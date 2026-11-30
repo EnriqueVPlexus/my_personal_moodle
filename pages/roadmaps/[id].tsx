@@ -637,17 +637,13 @@ export default function RoadmapDetailPage() {
           </div>
         </section>
 
-        {isAdmin ? (
+        {isAdmin && (
           <section className="panel mt-8 p-5">
             <h3 className="text-lg font-semibold text-slate-950">Añadir módulo</h3>
             <p className="mt-1 text-sm text-slate-600">Puedes ampliar este roadmap con módulos internos propios.</p>
             <div className="mt-4">
               <ModuleForm roadmapId={Number(id)} onCreate={() => load()} />
             </div>
-          </section>
-        ) : (
-          <section className="panel mt-8 p-5 text-sm text-slate-600">
-            Modo lectura: puedes consultar módulos y abrir enlaces, pero solo admin puede añadir contenido.
           </section>
         )}
         </div>
