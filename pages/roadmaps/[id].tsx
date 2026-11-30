@@ -527,6 +527,7 @@ export default function RoadmapDetailPage() {
                       handleModuleToggle(disclosureKey)
                     }}
                     onKeyDown={event => {
+                      if ((event.target as HTMLElement)?.closest('a, button')) return
                       if (event.key === 'Enter' || event.key === ' ') {
                         event.preventDefault()
                         handleModuleToggle(disclosureKey)
@@ -534,7 +535,7 @@ export default function RoadmapDetailPage() {
                     }}
                   >
                     <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                      <div className="flex gap-4">
+                      <div className="flex min-w-0 flex-1 gap-4">
                         <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-sm font-bold ${
                           module.progress?.status === 'completed'
                             ? 'bg-emerald-600 text-white'
@@ -577,14 +578,42 @@ export default function RoadmapDetailPage() {
                           )}
                         </div>
                       </div>
-                      <div className="flex items-center gap-3 text-sm">
-                        {module.duration && (
-                          <span className="rounded-md bg-emerald-50 px-3 py-1 font-medium text-emerald-700">{module.duration}</span>
-                        )}
-                        <span className="rounded-md bg-slate-100 px-3 py-1 font-medium text-slate-600">
-                          {moduleLevelLabel(module.level)}
-                        </span>
-                        <span className="font-medium text-sky-700">{isOpen ? 'Ocultar detalle' : 'Ver detalle'}</span>
+                      <div className="flex shrink-0 flex-col items-start gap-2.5 text-sm md:items-end">
+                        <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                          {module.duration && (
+                            <span className="whitespace-nowrap rounded-md bg-emerald-50 px-3 py-1 font-medium text-emerald-700">{module.duration}</span>
+                          )}
+                          <span className="whitespace-nowrap rounded-md bg-slate-100 px-3 py-1 font-medium text-slate-600">
+                            {moduleLevelLabel(module.level)}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                          {module.id && (
+                            <>
+                              <Link
+                                href={`/modules/${module.id}`}
+                                aria-label={`Abrir módulo ${module.title}`}
+                                onClick={event => event.stopPropagation()}
+                                className="inline-flex whitespace-nowrap items-center rounded-md bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-700"
+                              >
+                                Abrir módulo
+                              </Link>
+                              {isAdmin && (
+                                <Link
+                                  href={`/modules/${module.id}?edit=1`}
+                                  aria-label={`Editar módulo ${module.title}`}
+                                  onClick={event => event.stopPropagation()}
+                                  className="inline-flex whitespace-nowrap items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                                >
+                                  Editar
+                                </Link>
+                              )}
+                            </>
+                          )}
+                          <span className="whitespace-nowrap pl-1 font-medium text-sky-700">
+                            {isOpen ? 'Ocultar detalle' : 'Ver detalle'}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </summary>
