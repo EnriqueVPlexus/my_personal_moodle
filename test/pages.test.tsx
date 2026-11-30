@@ -211,8 +211,16 @@ describe('Next pages', () => {
       Boolean(element.textContent?.includes('1/3 lecciones completadas'))
     ))).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Amazon EC2/i })).toHaveAttribute('href', 'https://aws.amazon.com/ec2/')
+    expect(screen.getByRole('link', { name: 'Abrir módulo EC2' })).toHaveAttribute('href', '/modules/10')
+    expect(screen.getByRole('link', { name: 'Abrir módulo IAM' })).toHaveAttribute('href', '/modules/11')
+    expect(screen.getByRole('link', { name: 'Editar módulo EC2' })).toHaveAttribute('href', '/modules/10?edit=1')
+    expect(screen.getByRole('link', { name: 'Editar módulo IAM' })).toHaveAttribute('href', '/modules/11?edit=1')
     expect(screen.getByText('Ocultar detalle')).toBeInTheDocument()
     expect(screen.getByText('Ver detalle')).toBeInTheDocument()
+
+    // Clicking direct links in the header must not toggle the module disclosure
+    fireEvent.click(screen.getByRole('link', { name: 'Abrir módulo IAM' }))
+    expect(screen.getAllByText('Ver detalle')).toHaveLength(1)
 
     fireEvent.click(screen.getByRole('heading', { name: 'IAM' }))
     expect(screen.getAllByText('Ocultar detalle')).toHaveLength(2)
@@ -554,6 +562,18 @@ describe('Next pages', () => {
     expect(screen.queryByRole('button', { name: 'Eliminar módulo' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Editar lección SSH basics' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Eliminar lección SSH basics' })).not.toBeInTheDocument()
+
+    // Opening /modules/[id]?edit=1 automatically expands the edit form for admins only
+    cleanup()
+    vi.resetModules()
+    setRouter('/modules/4?edit=1', { id: '4', edit: '1' })
+    mockAuth({ user: adminUser, isAdmin: true })
+
+    const AutoEditModulePage = (await import('../pages/modules/[id]')).default
+    render(<AutoEditModulePage />)
+
+    expect(await screen.findByRole('heading', { name: 'Editar módulo' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Título')).toHaveValue('EC2')
   })
 
   it('shows the server error and loads a fresh attempt when the attempt was already sent or expired', async () => {
