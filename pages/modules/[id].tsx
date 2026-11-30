@@ -102,8 +102,9 @@ function fallbackProgress(lessons: LessonWithProgress[]): ModuleProgress {
 
 export default function ModulePage() {
   const router = useRouter()
-  const { id } = router.query
+  const { id, edit } = router.query
   const moduleId = Array.isArray(id) ? id[0] : id
+  const shouldAutoEdit = (Array.isArray(edit) ? edit[0] : edit) === '1' || (Array.isArray(edit) ? edit[0] : edit) === 'true'
   const { isAdmin, user, loading: authLoading } = useAuth()
   const userId = user?.id ?? null
   const routerRef = useRef(router)
@@ -134,6 +135,7 @@ export default function ModulePage() {
   const [lessonAdminError, setLessonAdminError] = useState('')
   const [expandedLessonIds, setExpandedLessonIds] = useState<number[]>([])
   const moduleOpenedAt = useRef(Date.now())
+  const autoEditAppliedRef = useRef<string | null>(null)
 
   function toggleLessonExpanded(lessonId: number) {
     setExpandedLessonIds(current => (
@@ -205,6 +207,19 @@ export default function ModulePage() {
     if (authLoading) return
     void load()
   }, [authLoading, load])
+
+  useEffect(() => {
+    if (!isAdmin || !module || !moduleId || !shouldAutoEdit) return
+    if (autoEditAppliedRef.current === moduleId) return
+    autoEditAppliedRef.current = moduleId
+    setEditTitle(module.title || '')
+    setEditLevel(module.level || '')
+    setEditDuration(module.duration || '')
+    setEditDurationMin(module.duration_weeks_min !== null && module.duration_weeks_min !== undefined ? String(module.duration_weeks_min) : '')
+    setEditDurationMax(module.duration_weeks_max !== null && module.duration_weeks_max !== undefined ? String(module.duration_weeks_max) : '')
+    setModuleActionError('')
+    setEditingModule(true)
+  }, [isAdmin, module, moduleId, shouldAutoEdit])
 
   async function toggleComplete(lesson: LessonWithProgress) {
     const elapsedSeconds = Math.max(30, Math.min(1800, Math.round((Date.now() - moduleOpenedAt.current) / 1000)))
