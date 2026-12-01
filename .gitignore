@@ -437,3 +437,11 @@ FodyWeavers.xsd
 
 # Local Docker demo config (real values)
 /.env.docker
+
+# Auditoría local (no versionar)
+AUDITORIA_*.md
+
+# Ficheros internos de herramientas (no versionar)
+.engram/
+.atl/
+.DS_Store
