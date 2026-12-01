@@ -159,6 +159,7 @@ describe('Next pages', () => {
           duration: '1 o 2 semanas',
           objective: 'Deploy compute',
           has_evidence: true,
+          evidence_review_status: 'aprobado',
           contents: '["AMI","Security groups"]',
           importance: 'Base operativa',
           official_resources: '[{"label":"Amazon EC2","url":"https://aws.amazon.com/ec2/"}]',
@@ -211,8 +212,8 @@ describe('Next pages', () => {
 
     expect(screen.getByText('Tu progreso en este roadmap')).toBeInTheDocument()
     expect(screen.getByText('Continuar con Instance review')).toBeInTheDocument()
-    expect(screen.getByText('Con evidencia')).toBeInTheDocument()
-    expect(screen.getByText('Sin evidencia')).toBeInTheDocument()
+    expect(screen.getByText('Entrega aprobada')).toBeInTheDocument()
+    expect(screen.getByText('Pendiente de entrega')).toBeInTheDocument()
     expect(screen.getByText((_content, element) => (
       element?.tagName.toLowerCase() === 'p' &&
       Boolean(element.textContent?.includes('1/3 lecciones completadas'))
@@ -351,6 +352,23 @@ describe('Next pages', () => {
     let quizFetches = 0
 
     const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+      if (url === '/api/evidences/modules/4') {
+        return jsonResponse({
+          evidence: {
+            id: 3,
+            user_id: 2,
+            module_id: 4,
+            evidence_type: 'github',
+            url: 'https://github.com/example/ec2-lab',
+            note: 'Desplegado',
+            review_status: 'requiere_cambios',
+            admin_comment: 'Añade el diagrama de red',
+            reviewed_at: '2026-07-22T10:00:00.000Z',
+            created_at: '2026-07-20T10:00:00.000Z',
+            updated_at: '2026-07-21T10:00:00.000Z'
+          }
+        })
+      }
       if (url === '/api/progress/lessons/9' && init?.method === 'PUT') return jsonResponse({ ok: true })
       if (url === '/api/quizzes/modules/4' && !init?.method) {
         quizFetches += 1
@@ -388,6 +406,11 @@ describe('Next pages', () => {
 
     expect(await screen.findByRole('heading', { name: 'EC2' })).toBeInTheDocument()
     expect(screen.getByText('Progreso del módulo')).toBeInTheDocument()
+    expect(screen.getByText('Estado de la entrega')).toBeInTheDocument()
+    expect(screen.getByText('Con comentario del mentor')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver corrección ↓' })).toHaveAttribute('href', '#entrega-modulo')
+    expect(await screen.findByText(/Veredicto del mentor: Requiere cambios/)).toBeInTheDocument()
+    expect(screen.getByText('Añade el diagrama de red')).toBeInTheDocument()
     expect(screen.getByText('1/2 lecciones')).toBeInTheDocument()
     expect(screen.getByText('15 min acumulado en este módulo.')).toBeInTheDocument()
     expect(screen.getByText('Lección 1')).toBeInTheDocument()

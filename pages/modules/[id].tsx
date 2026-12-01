@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/router'
 import Layout from '../../components/Layout'
 import LessonForm from '../../components/LessonForm'
-import ModuleEvidencePanel, { ModuleEvidence } from '../../components/ModuleEvidencePanel'
+import ModuleEvidencePanel, { ModuleEvidence, getDeliveryStatusPresentation } from '../../components/ModuleEvidencePanel'
 import ModuleLearningContent from '../../components/ModuleLearningContent'
 import { useAuth } from '../../components/AuthProvider'
 import {
@@ -543,6 +543,7 @@ export default function ModulePage() {
   )
 
   const progress = user ? module.progress || fallbackProgress(lessons) : null
+  const deliveryStatus = user ? getDeliveryStatusPresentation(Boolean(evidence), evidence?.review_status) : null
   const quiz = user ? attemptQuiz?.quiz : module.quiz
   const eligibilityNote = user ? describeEligibility(attemptQuiz?.eligibility ?? null) : ''
   const canAttempt = !attemptQuiz?.eligibility || attemptQuiz.eligibility.allowed
@@ -801,11 +802,36 @@ export default function ModulePage() {
                   </div>
                 </div>
 
-                <div className="min-w-[220px] rounded-md border border-slate-200 bg-slate-50 p-4 text-sm">
-                  <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Siguiente lección</span>
-                  <span className="mt-1 block font-semibold text-slate-950">
-                    {progress.next_lesson_title || 'Módulo completado'}
-                  </span>
+                <div className="grid gap-3 sm:grid-cols-2 lg:w-[460px]">
+                  <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm">
+                    <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Siguiente lección</span>
+                    <span className="mt-1 block font-semibold text-slate-950">
+                      {progress.next_lesson_title || 'Módulo completado'}
+                    </span>
+                  </div>
+
+                  {deliveryStatus && (
+                    <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm">
+                      <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Estado de la entrega</span>
+                      <span className={`mt-1.5 inline-flex rounded-md px-2 py-0.5 text-xs font-semibold ${deliveryStatus.badgeClass}`}>
+                        {deliveryStatus.label}
+                      </span>
+                      <p className="mt-1.5 text-xs leading-5 text-slate-600">{deliveryStatus.summary}</p>
+                      {evidence?.admin_comment && (evidence.review_status === 'aprobado' || evidence.review_status === 'requiere_cambios') && (
+                        <p className="mt-1 text-xs font-medium text-slate-700">Con comentario del mentor</p>
+                      )}
+                      <a
+                        href="#entrega-modulo"
+                        className="mt-2 inline-block text-xs font-semibold text-sky-700 hover:text-sky-900 underline"
+                      >
+                        {!evidence
+                          ? 'Hacer entrega ↓'
+                          : evidence.review_status === 'requiere_cambios'
+                            ? 'Ver corrección ↓'
+                            : 'Ver entrega ↓'}
+                      </a>
+                    </div>
+                  )}
                 </div>
               </div>
             </section>

@@ -4,6 +4,7 @@ import { useRouter } from 'next/router'
 import Link from 'next/link'
 import Layout from '../../components/Layout'
 import ModuleLearningContent from '../../components/ModuleLearningContent'
+import { getDeliveryStatusPresentation } from '../../components/ModuleEvidencePanel'
 import ModuleForm from '../../components/ModuleForm'
 import { useAuth } from '../../components/AuthProvider'
 import { branding } from '../../lib/branding'
@@ -17,7 +18,7 @@ import {
 type ModuleProgress = NonNullable<RoadmapDetailModule['progress']>
 type ModuleProgressStatus = ModuleProgress['status']
 type RoadmapProgress = RoadmapDetailProgress
-type RoadmapModule = LearningModule & Pick<RoadmapDetailModule, 'progress' | 'has_evidence'>
+type RoadmapModule = LearningModule & Pick<RoadmapDetailModule, 'progress' | 'has_evidence' | 'evidence_review_status'>
 type RoadmapDetail = Omit<RoadmapDetailResponse, 'modules'> & { modules?: RoadmapModule[] }
 
 function formatWeekCount(value: number) {
@@ -574,14 +575,17 @@ export default function RoadmapDetailPage() {
                                   {moduleStatusLabel(module.progress.status)}
                                 </span>
                               )}
-                              {user && (
-                                <span className={`ml-2 inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${module.has_evidence
-                                    ? 'bg-emerald-50 text-emerald-700'
-                                    : 'bg-amber-50 text-amber-700'
-                                  }`}>
-                                  {module.has_evidence ? 'Con evidencia' : 'Sin evidencia'}
-                                </span>
-                              )}
+                              {user && (() => {
+                                const delivery = getDeliveryStatusPresentation(
+                                  Boolean(module.has_evidence),
+                                  module.evidence_review_status
+                                )
+                                return (
+                                  <span className={`ml-2 inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${delivery.badgeClass}`}>
+                                    {delivery.label}
+                                  </span>
+                                )
+                              })()}
                               <h3 className="text-lg font-semibold text-slate-950">{module.title}</h3>
                               {module.objective && <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">{module.objective}</p>}
                               {module.progress && (
