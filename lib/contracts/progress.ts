@@ -7,6 +7,8 @@ const optionalText = z.string().nullable().optional()
 
 export const roadmapProgressStatusSchema = z.enum(['started', 'in_progress', 'paused', 'completed'])
 export const moduleProgressStatusSchema = z.enum(['not_started', 'in_progress', 'completed'])
+export const evidenceTypeSchema = z.enum(EVIDENCE_TYPES)
+export const evidenceReviewStatusSchema = z.enum(EVIDENCE_REVIEW_STATUSES)
 
 /** One entry of `GET /api/progress/roadmaps`. */
 export const userRoadmapProgressSchema = z.object({
@@ -68,9 +70,12 @@ export const roadmapDetailProgressSchema = z.object({
   modules: z.array(roadmapModuleProgressSchema)
 })
 
-/** Module row of a roadmap detail; `has_evidence` and `progress` only carry data for signed-in learners. */
+/** Module row of a roadmap detail; `has_evidence`, `evidence_review_status` and `progress` only carry data for signed-in learners. */
 export const roadmapDetailModuleSchema = moduleRecordSchema.extend({
   has_evidence: z.boolean().optional().meta({ description: 'Solo con sesión iniciada. Siempre booleano, con SQLite y con PostgreSQL.' }),
+  evidence_review_status: evidenceReviewStatusSchema.nullable().optional().meta({
+    description: 'Solo con sesión iniciada. Estado de revisión de la entrega del alumno (`null` si aún no ha entregado).'
+  }),
   progress: roadmapModuleProgressSchema.nullable().optional()
 })
 
@@ -190,9 +195,6 @@ export const lessonProgressResponseSchema = z.object({
 })
 
 // --- Evidences -------------------------------------------------------------
-
-export const evidenceTypeSchema = z.enum(EVIDENCE_TYPES)
-export const evidenceReviewStatusSchema = z.enum(EVIDENCE_REVIEW_STATUSES)
 
 export const moduleEvidenceSchema = z.object({
   id: z.number().int(),

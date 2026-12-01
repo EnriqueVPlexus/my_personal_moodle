@@ -153,8 +153,9 @@ describe('form components', () => {
     }
 
     render(<Harness />)
-    expect(screen.getByText('Sin evidencia')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Registrar evidencia' })).toBeDisabled()
+    expect(screen.getByText('Pendiente de entrega')).toBeInTheDocument()
+    expect(screen.queryByText('Paso 1')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Marcar como entregada' })).toBeDisabled()
 
     fireEvent.change(screen.getByPlaceholderText('https://github.com/usuario/proyecto'), {
       target: { value: firstEvidence.url }
@@ -162,16 +163,18 @@ describe('form components', () => {
     fireEvent.change(screen.getByPlaceholderText(/Describe brevemente/i), {
       target: { value: firstEvidence.note }
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Registrar evidencia' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar como entregada' }))
 
-    expect(await screen.findByText('Con evidencia')).toBeInTheDocument()
+    expect(await screen.findByText('Pendiente de revisión')).toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.getByText('Entrega enviada · Pendiente de revisión')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Abrir evidencia' })).toHaveAttribute('href', firstEvidence.url)
     expect(screen.getByText('Pipeline funcional')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Editar evidencia' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Editar entrega' }))
     fireEvent.change(screen.getByLabelText('Tipo de evidencia'), { target: { value: 'demo' } })
     fireEvent.change(screen.getByLabelText('Enlace'), { target: { value: updatedEvidence.url } })
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Actualizar entrega' }))
 
     expect(await screen.findByText('Demo', { selector: 'span' })).toBeInTheDocument()
     expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/evidences/modules/7', expect.objectContaining({
@@ -179,9 +182,64 @@ describe('form components', () => {
       body: expect.stringContaining('"evidence_type":"demo"')
     }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Eliminar evidencia' }))
-    expect(await screen.findByText('Sin evidencia')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar entrega' }))
+    expect(await screen.findByText('Pendiente de entrega')).toBeInTheDocument()
     expect(fetchMock).toHaveBeenLastCalledWith('/api/evidences/modules/7', { method: 'DELETE' })
+  })
+
+  it('shows mentor verdicts, comments and resubmit flow across review states', async () => {
+    const baseEvidence: ModuleEvidence = {
+      id: 4,
+      user_id: 2,
+      module_id: 7,
+      evidence_type: 'github',
+      url: 'https://github.com/example/project',
+      note: 'Mi práctica',
+      review_status: 'aprobado',
+      admin_comment: null,
+      reviewed_at: '2026-07-22T09:30:00.000Z',
+      created_at: '2026-07-20T10:00:00.000Z',
+      updated_at: '2026-07-21T10:00:00.000Z'
+    }
+
+    const { rerender } = render(
+      <ModuleEvidencePanel moduleId={7} evidence={baseEvidence} onChange={vi.fn()} />
+    )
+    expect(screen.getByText('Entrega aprobada')).toBeInTheDocument()
+    expect(screen.getByText(/Veredicto del mentor: Entrega aprobada/)).toBeInTheDocument()
+    expect(screen.getByText('Tu mentor ha revisado y aprobado tu entrega.')).toBeInTheDocument()
+
+    rerender(
+      <ModuleEvidencePanel
+        moduleId={7}
+        evidence={{
+          ...baseEvidence,
+          review_status: 'requiere_cambios',
+          admin_comment: 'Falta añadir pruebas en CI'
+        }}
+        onChange={vi.fn()}
+      />
+    )
+    expect(screen.getByText('Requiere cambios')).toBeInTheDocument()
+    expect(screen.getByText(/Veredicto del mentor: Requiere cambios/)).toBeInTheDocument()
+    expect(screen.getByText('Falta añadir pruebas en CI')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Corregir y reentregar' }))
+    expect(screen.getByRole('button', { name: 'Reentregar para corrección' })).toBeInTheDocument()
+
+    rerender(
+      <ModuleEvidencePanel
+        moduleId={7}
+        evidence={{
+          ...baseEvidence,
+          review_status: 'pendiente',
+          admin_comment: 'Revisión previa'
+        }}
+        onChange={vi.fn()}
+      />
+    )
+    expect(screen.getByText('Entrega enviada · Pendiente de revisión')).toBeInTheDocument()
+    expect(screen.getByText(/Comentario de la revisión anterior/)).toBeInTheDocument()
+    expect(screen.getByText('Revisión previa')).toBeInTheDocument()
   })
 
   it('keeps the evidence form open and shows API errors', async () => {
@@ -192,10 +250,10 @@ describe('form components', () => {
 
     render(<ModuleEvidencePanel moduleId={7} evidence={null} onChange={vi.fn()} />)
     fireEvent.change(screen.getByLabelText('Nota'), { target: { value: 'Mi entrega' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Registrar evidencia' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar como entregada' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('invalid url')
-    expect(screen.getByRole('button', { name: 'Registrar evidencia' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Marcar como entregada' })).toBeInTheDocument()
   })
 })
 

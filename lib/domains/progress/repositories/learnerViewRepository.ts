@@ -14,18 +14,29 @@ export function createLearnerViewRepository(db: DatabaseClient): LearnerViewRepo
       if (userId !== null) {
         const rows = await db.all(
           `SELECT ${publicModuleColumnsSql('modules')},
-                  EXISTS (
-                    SELECT 1 FROM user_module_evidences
-                    WHERE user_module_evidences.module_id = modules.id
-                      AND user_module_evidences.user_id = ?
-                  ) AS has_evidence
+                  CASE WHEN user_module_evidences.id IS NOT NULL THEN 1 ELSE 0 END AS has_evidence,
+                  CASE
+                    WHEN user_module_evidences.id IS NOT NULL
+                      THEN COALESCE(user_module_evidences.review_status, 'pendiente')
+                    ELSE NULL
+                  END AS evidence_review_status
            FROM modules
+           LEFT JOIN user_module_evidences
+             ON user_module_evidences.module_id = modules.id
+            AND user_module_evidences.user_id = ?
            WHERE modules.roadmap_id = ?
            ORDER BY COALESCE(modules.position, modules.id), modules.id`,
           [userId, roadmapId]
         )
         // 0/1 on SQLite, boolean on PostgreSQL: always a boolean.
-        return rows.map(row => ({ ...row, has_evidence: toBoolean(row.has_evidence) }))
+        return rows.map(row => {
+          const hasEvidence = toBoolean(row.has_evidence)
+          return {
+            ...row,
+            has_evidence: hasEvidence,
+            evidence_review_status: hasEvidence ? (row.evidence_review_status ?? 'pendiente') : null
+          }
+        })
       }
 
       return db.all(
