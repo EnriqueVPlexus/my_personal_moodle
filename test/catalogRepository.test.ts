@@ -57,17 +57,27 @@ describe('catalog repository numeric normalization', () => {
 })
 
 describe('learner view has_evidence normalization', () => {
-  it.each([[1, true], [0, false], [true, true], [false, false]])('maps %s to %s', async (raw, expected) => {
-    const repo = createLearnerViewRepository(pgLikeDb({ all: [{ id: 1, has_evidence: raw }] }))
+  it.each([
+    [1, undefined, true, 'pendiente'],
+    [1, 'aprobado', true, 'aprobado'],
+    [true, 'requiere_cambios', true, 'requiere_cambios'],
+    [0, 'pendiente', false, null],
+    [false, null, false, null]
+  ])('maps (%s, %s) to has_evidence=%s and evidence_review_status=%s', async (raw, rawStatus, expected, expectedStatus) => {
+    const repo = createLearnerViewRepository(pgLikeDb({
+      all: [{ id: 1, has_evidence: raw, evidence_review_status: rawStatus }]
+    }))
     const [row] = await repo.listRoadmapModules(1, 5)
 
     expect(row.has_evidence).toBe(expected)
+    expect(row.evidence_review_status).toBe(expectedStatus)
   })
 
-  it('does not add has_evidence for anonymous readers', async () => {
+  it('does not add has_evidence or evidence_review_status for anonymous readers', async () => {
     const repo = createLearnerViewRepository(pgLikeDb({ all: [{ id: 1 }] }))
     const [row] = await repo.listRoadmapModules(1, null)
 
     expect(row).not.toHaveProperty('has_evidence')
+    expect(row).not.toHaveProperty('evidence_review_status')
   })
 })

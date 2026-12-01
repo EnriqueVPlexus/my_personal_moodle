@@ -7505,6 +7505,22 @@
             "description": "Solo con sesión iniciada. Siempre booleano, con SQLite y con PostgreSQL.",
             "type": "boolean"
           },
+          "evidence_review_status": {
+            "description": "Solo con sesión iniciada. Estado de revisión de la entrega del alumno (`null` si aún no ha entregado).",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pendiente",
+                  "aprobado",
+                  "requiere_cambios"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "progress": {
             "anyOf": [
               {
