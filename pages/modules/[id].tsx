@@ -719,7 +719,7 @@ export default function ModulePage() {
                       />
                     </label>
                     <p className="text-xs text-slate-500">
-                      Las líneas nuevas también se añaden como lecciones. Para renombrar o borrar una lección ya creada, usa los botones de la lista de lecciones.
+                      Las líneas nuevas se añaden como lecciones. Al crear, renombrar o eliminar lecciones abajo, esta lista también se actualiza automáticamente.
                     </p>
                   </div>
                   <div className="grid gap-3 lg:grid-cols-2">
