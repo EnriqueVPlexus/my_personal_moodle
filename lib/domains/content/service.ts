@@ -67,11 +67,24 @@ export type ModuleDraft = {
   durationWeeks: DurationWeeks
 }
 
+export type ModuleLinkInput = {
+  label: string
+  url?: string
+}
+
 export type ModuleChanges = {
   title: string
   level?: string | null
   duration?: string | null
   durationWeeks?: DurationWeeks | null
+  objective?: string | null
+  importance?: string | null
+  evaluation?: string | null
+  contents?: string[] | null
+  practical_activity?: string[] | null
+  deliverable_evidence?: string[] | null
+  official_resources?: ModuleLinkInput[] | null
+  support_videos?: ModuleLinkInput[] | null
 }
 
 /** Progress bucket counts shown next to the status filters. */
@@ -327,9 +340,41 @@ export function makeContentService(ports: ContentPorts) {
         ...(changes.duration !== undefined ? { duration: changes.duration || null } : {}),
         ...(changes.durationWeeks
           ? { durationWeeks: { min: changes.durationWeeks.min, max: changes.durationWeeks.max } }
+          : {}),
+        ...(changes.objective !== undefined ? { objective: changes.objective || null } : {}),
+        ...(changes.importance !== undefined ? { importance: changes.importance || null } : {}),
+        ...(changes.evaluation !== undefined ? { evaluation: changes.evaluation || null } : {}),
+        ...(changes.contents !== undefined
+          ? { contents: changes.contents === null ? null : JSON.stringify(changes.contents) }
+          : {}),
+        ...(changes.practical_activity !== undefined
+          ? { practical_activity: changes.practical_activity === null ? null : JSON.stringify(changes.practical_activity) }
+          : {}),
+        ...(changes.deliverable_evidence !== undefined
+          ? { deliverable_evidence: changes.deliverable_evidence === null ? null : JSON.stringify(changes.deliverable_evidence) }
+          : {}),
+        ...(changes.official_resources !== undefined
+          ? { official_resources: changes.official_resources === null ? null : JSON.stringify(changes.official_resources) }
+          : {}),
+        ...(changes.support_videos !== undefined
+          ? { support_videos: changes.support_videos === null ? null : JSON.stringify(changes.support_videos) }
           : {})
       })
       if (!updatedRows) return null
+
+      if (Array.isArray(changes.contents) && changes.contents.length > 0) {
+        const existingLessons = await lessons.findByModuleId(id)
+        const existingTitles = new Set(existingLessons.map(lesson => lesson.title.trim().toLowerCase()))
+
+        for (const rawTitle of changes.contents) {
+          const title = rawTitle.trim()
+          const normalizedTitle = title.toLowerCase()
+          if (!title || existingTitles.has(normalizedTitle)) continue
+
+          await lessons.insert({ module_id: id, title })
+          existingTitles.add(normalizedTitle)
+        }
+      }
 
       return { module: await modules.findById(id) }
     },

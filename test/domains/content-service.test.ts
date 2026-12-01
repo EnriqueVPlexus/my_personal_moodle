@@ -250,6 +250,41 @@ describe('modules and lessons visibility', () => {
     expect(await service.updateLesson(1, { title: 'x', completed: false })).toBeNull()
     expect(await service.deleteLesson(1)).toBeNull()
   })
+
+  it('syncs newly added module contents into lessons without duplicating or deleting existing ones', async () => {
+    const findByModuleId = vi.fn().mockResolvedValue([
+      { id: 10, module_id: 4, title: 'AMIs', completed: 0 },
+      { id: 11, module_id: 4, title: 'Snapshots antiguos', completed: 1 }
+    ])
+    const insertLesson = vi.fn().mockResolvedValue(12)
+    const service = setup({
+      modules: {
+        updateCore: async () => 1,
+        findById: async () => moduleRecord(4, 1)
+      },
+      lessons: {
+        findByModuleId,
+        insert: insertLesson
+      }
+    })
+
+    await service.updateModule(4, {
+      title: 'EC2',
+      contents: ['  amis  ', 'Security Groups', 'security groups', 'Elastic IP', '']
+    })
+
+    expect(findByModuleId).toHaveBeenCalledWith(4)
+    expect(insertLesson).toHaveBeenCalledTimes(2)
+    expect(insertLesson).toHaveBeenNthCalledWith(1, { module_id: 4, title: 'Security Groups' })
+    expect(insertLesson).toHaveBeenNthCalledWith(2, { module_id: 4, title: 'Elastic IP' })
+
+    findByModuleId.mockClear()
+    insertLesson.mockClear()
+
+    await service.updateModule(4, { title: 'EC2' })
+    expect(findByModuleId).not.toHaveBeenCalled()
+    expect(insertLesson).not.toHaveBeenCalled()
+  })
 })
 
 describe('roadmap use cases', () => {

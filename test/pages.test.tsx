@@ -505,7 +505,13 @@ describe('Next pages', () => {
       duration_weeks_min: 1,
       duration_weeks_max: 2,
       objective: 'Compute foundations',
-      contents: '[]',
+      importance: 'Core compute service',
+      contents: '["AMI","Key pairs"]',
+      official_resources: '[{"label":"Docs EC2","url":"https://docs.aws.amazon.com/ec2/"}]',
+      support_videos: '[{"label":"Video intro","url":"https://example.com/video"}]',
+      practical_activity: '["Lanzar instancia"]',
+      deliverable_evidence: '["Captura consola"]',
+      evaluation: 'Quiz final',
       lessons: [{ id: 9, title: 'SSH basics', completed: 0 }],
       quiz: emptyQuiz.quiz,
       quiz_summary: null
@@ -527,8 +533,18 @@ describe('Next pages', () => {
     expect(await screen.findByRole('link', { name: /Volver al roadmap/ })).toHaveAttribute('href', '/roadmaps/7')
 
     fireEvent.click(screen.getByRole('button', { name: 'Editar módulo' }))
+    expect(screen.getByLabelText('Objetivo')).toHaveValue('Compute foundations')
+    expect(screen.getByLabelText('Contenidos (uno por línea)')).toHaveValue('AMI\nKey pairs')
+    expect(screen.getByLabelText('Título del recurso oficial 1')).toHaveValue('Docs EC2')
+
     fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'EC2 avanzado' } })
     fireEvent.change(screen.getByLabelText('Nivel'), { target: { value: 'advanced' } })
+    fireEvent.change(screen.getByLabelText('Objetivo'), { target: { value: 'Compute avanzado' } })
+    fireEvent.change(screen.getByLabelText('Contenidos (uno por línea)'), { target: { value: 'AMI\nAuto Scaling' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Añadir recurso oficial' }))
+    fireEvent.change(screen.getByLabelText('Título del recurso oficial 2'), { target: { value: 'Auto Scaling Guide' } })
+    fireEvent.change(screen.getByLabelText('URL del recurso oficial 2'), { target: { value: 'https://docs.aws.amazon.com/autoscaling/' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar recurso complementario 1' }))
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
     await waitFor(() => {
@@ -538,7 +554,21 @@ describe('Next pages', () => {
       }))
     })
     const modulePut = fetchMock.mock.calls.find(([url, init]) => url === '/api/modules/4' && init?.method === 'PUT')
-    expect(String(modulePut?.[1]?.body)).toContain('"level":"advanced"')
+    expect(JSON.parse(String(modulePut?.[1]?.body))).toMatchObject({
+      title: 'EC2 avanzado',
+      level: 'advanced',
+      objective: 'Compute avanzado',
+      contents: ['AMI', 'Auto Scaling'],
+      importance: 'Core compute service',
+      official_resources: [
+        { label: 'Docs EC2', url: 'https://docs.aws.amazon.com/ec2/' },
+        { label: 'Auto Scaling Guide', url: 'https://docs.aws.amazon.com/autoscaling/' }
+      ],
+      support_videos: [],
+      practical_activity: ['Lanzar instancia'],
+      deliverable_evidence: ['Captura consola'],
+      evaluation: 'Quiz final'
+    })
     await waitFor(() => {
       expect(screen.queryByRole('heading', { name: 'Editar módulo' })).not.toBeInTheDocument()
     })

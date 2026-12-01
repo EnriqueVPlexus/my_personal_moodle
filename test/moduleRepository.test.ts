@@ -58,8 +58,8 @@ describe('module repository', () => {
     const db = await setupTempDb('moodle-module-repo-update-')
     const repo = await import('../lib/domains/content/repositories/moduleRepository')
 
-    const moduleRow = await db.get<{ id: number; level: string | null }>(
-      'SELECT id, level FROM modules ORDER BY id LIMIT 1'
+    const moduleRow = await db.get<{ id: number; level: string | null; objective: string | null }>(
+      'SELECT id, level, objective FROM modules ORDER BY id LIMIT 1'
     )
 
     const changes = await repo.updateModuleCore(db, moduleRow.id, {
@@ -72,8 +72,34 @@ describe('module repository', () => {
     expect(updated).toMatchObject({
       title: 'Modulo actualizado',
       level: moduleRow.level,
+      objective: moduleRow.objective,
       duration_weeks_min: 3,
       duration_weeks_max: 4
+    })
+
+    const contentChanges = await repo.updateModuleCore(db, moduleRow.id, {
+      title: 'Modulo actualizado',
+      objective: 'Nuevo objetivo',
+      contents: '["Tema 1","Tema 2"]',
+      importance: 'Alta prioridad',
+      official_resources: '[{"label":"Docs","url":"https://docs.aws.amazon.com/"}]',
+      support_videos: '[{"label":"Video"}]',
+      practical_activity: '["Lab 1"]',
+      deliverable_evidence: '["README.md"]',
+      evaluation: 'Quiz técnico'
+    })
+    expect(contentChanges).toBe(1)
+
+    const updatedWithContent = await repo.findModuleById(db, moduleRow.id)
+    expect(updatedWithContent).toMatchObject({
+      objective: 'Nuevo objetivo',
+      contents: '["Tema 1","Tema 2"]',
+      importance: 'Alta prioridad',
+      official_resources: '[{"label":"Docs","url":"https://docs.aws.amazon.com/"}]',
+      support_videos: '[{"label":"Video"}]',
+      practical_activity: '["Lab 1"]',
+      deliverable_evidence: '["README.md"]',
+      evaluation: 'Quiz técnico'
     })
 
     const missing = await repo.updateModuleCore(db, 999999, { title: 'No existe' })

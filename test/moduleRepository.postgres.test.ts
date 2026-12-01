@@ -129,11 +129,13 @@ describe('moduleRepository (postgres backend)', () => {
   })
 
   describe('updateModuleCore', () => {
-    it('updates all optional fields when provided', async () => {
+    it('updates all optional fields including learning content when provided', async () => {
       const { updateModuleCore } = await import('../lib/domains/content/repositories/moduleRepository')
 
       const { pool } = createFakePool(async (sql) => {
         expect(sql).toContain('update "modules"')
+        expect(sql).toContain('"objective"')
+        expect(sql).toContain('"official_resources"')
         return { command: 'UPDATE', rowCount: 1, rows: [] }
       })
 
@@ -141,7 +143,15 @@ describe('moduleRepository (postgres backend)', () => {
         title: 'Updated',
         level: 'basic',
         duration: '2 weeks',
-        durationWeeks: { min: 1, max: 2 }
+        durationWeeks: { min: 1, max: 2 },
+        objective: 'Learn EC2',
+        contents: '["AMIs"]',
+        importance: 'Core compute',
+        official_resources: '[{"label":"Docs","url":"https://docs.aws.amazon.com/"}]',
+        support_videos: '[{"label":"Video"}]',
+        practical_activity: '["Launch instance"]',
+        deliverable_evidence: '["Screenshot"]',
+        evaluation: 'Quiz'
       })
 
       expect(changes).toBe(1)
@@ -153,6 +163,8 @@ describe('moduleRepository (postgres backend)', () => {
       const { pool } = createFakePool(async (sql) => {
         expect(sql).not.toContain('"level"')
         expect(sql).not.toContain('"duration"')
+        expect(sql).not.toContain('"objective"')
+        expect(sql).not.toContain('"contents"')
         return { command: 'UPDATE', rowCount: 0, rows: [] }
       })
 
