@@ -655,7 +655,7 @@ export default function ModulePage() {
               <h2 className="text-lg font-semibold text-slate-950">Lecciones</h2>
               {lessons.length > 0 && (
                 <p className="mt-1 text-xs text-slate-500">
-                  Pulsa sobre cualquier lección para desplegar su contenido, recursos y práctica asociada.
+                  Pulsa sobre cualquier lección para expandir su contenido, recursos y práctica asociada.
                 </p>
               )}
             </div>
@@ -665,7 +665,7 @@ export default function ModulePage() {
                 onClick={() => setExpandedLessonIds(allLessonsExpanded ? [] : lessons.map(l => l.id))}
                 className="secondary-action px-3 py-1.5 text-xs"
               >
-                {allLessonsExpanded ? 'Plegar todas' : 'Desplegar todas'}
+                {allLessonsExpanded ? 'Colapsar todas' : 'Expandir todas'}
               </button>
             )}
           </div>

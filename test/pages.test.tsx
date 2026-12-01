@@ -411,6 +411,11 @@ describe('Next pages', () => {
     expect(firstLessonToggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText('Tema de la lección')).not.toBeInTheDocument()
 
+    fireEvent.click(screen.getByRole('button', { name: 'Expandir todas' }))
+    expect(screen.getByRole('button', { name: 'Colapsar todas' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Colapsar todas' }))
+    expect(screen.getByRole('button', { name: 'Expandir todas' })).toBeInTheDocument()
+
     expect(await screen.findByText('Quiz del módulo')).toBeInTheDocument()
     // The learner answers the quiz of the attempt session, not the module-detail preview.
     expect(await screen.findByText('Te quedan 2 intentos.')).toBeInTheDocument()
