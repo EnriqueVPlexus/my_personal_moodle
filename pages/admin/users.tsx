@@ -27,6 +27,7 @@ export default function AdminUsersPage() {
   const [saving, setSaving] = useState(false)
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [expandedUserIds, setExpandedUserIds] = useState<Record<number, boolean>>({})
+  const [roadmapAccessSearch, setRoadmapAccessSearch] = useState<Record<number, string>>({})
   const [resetPasswords, setResetPasswords] = useState<Record<number, string>>({})
   const [resetFeedback, setResetFeedback] = useState<Record<number, { type: 'error' | 'success'; message: string } | undefined>>({})
   const [accessSaving, setAccessSaving] = useState<Record<number, boolean>>({})
@@ -358,6 +359,13 @@ export default function AdminUsersPage() {
                 </p>
               ) : filteredUsers.map(account => {
                 const isExpanded = Boolean(expandedUserIds[account.id])
+                const roadmapQuery = roadmapAccessSearch[account.id] || ''
+                const normalizedRoadmapQuery = normalizeSearchText(roadmapQuery)
+                const matchingRoadmaps = normalizedRoadmapQuery
+                  ? roadmaps.filter(roadmap => normalizeSearchText(roadmap.title).includes(normalizedRoadmapQuery))
+                  : roadmaps
+                const assignedCount = (account.roadmap_access_ids || []).length
+
                 return (
                   <div key={account.id} className="rounded-lg border border-slate-200 bg-slate-50">
                     <button
@@ -415,20 +423,50 @@ export default function AdminUsersPage() {
                               </label>
 
                               {Number(account.can_view_all_roadmaps) === 0 && (
-                                <div className="grid gap-2 rounded-md border border-slate-200 bg-white p-3">
+                                <div className="grid gap-2.5 rounded-md border border-slate-200 bg-white p-3">
                                   {roadmaps.length > 0 ? (
-                                    roadmaps.map(roadmap => (
-                                      <label key={roadmap.id} className="flex items-start gap-2 text-slate-700">
+                                    <>
+                                      <div className="flex flex-wrap items-center gap-2">
                                         <input
-                                          type="checkbox"
-                                          checked={(account.roadmap_access_ids || []).includes(roadmap.id)}
-                                          disabled={Boolean(accessSaving[account.id])}
-                                          onChange={e => handleRoadmapToggle(account, roadmap.id, e.target.checked)}
-                                          className="mt-1 h-4 w-4 rounded border-slate-300"
+                                          type="search"
+                                          aria-label={`Buscar roadmaps para ${account.email}`}
+                                          value={roadmapQuery}
+                                          onChange={e => setRoadmapAccessSearch(current => ({ ...current, [account.id]: e.target.value }))}
+                                          placeholder="Buscar roadmap..."
+                                          className="form-field min-w-0 flex-1 py-1.5 text-sm"
                                         />
-                                        <span>{roadmap.title}</span>
-                                      </label>
-                                    ))
+                                        <span className="shrink-0 text-xs font-medium text-slate-500">
+                                          {assignedCount} {assignedCount === 1 ? 'asignado' : 'asignados'}
+                                        </span>
+                                        {roadmapQuery.trim() && (
+                                          <button
+                                            type="button"
+                                            onClick={() => setRoadmapAccessSearch(current => ({ ...current, [account.id]: '' }))}
+                                            className="shrink-0 text-xs font-semibold text-sky-700 hover:text-sky-900"
+                                          >
+                                            Limpiar
+                                          </button>
+                                        )}
+                                      </div>
+                                      <div className="grid max-h-56 gap-2 overflow-y-auto pr-1">
+                                        {matchingRoadmaps.length > 0 ? (
+                                          matchingRoadmaps.map(roadmap => (
+                                            <label key={roadmap.id} className="flex items-start gap-2 text-slate-700">
+                                              <input
+                                                type="checkbox"
+                                                checked={(account.roadmap_access_ids || []).includes(roadmap.id)}
+                                                disabled={Boolean(accessSaving[account.id])}
+                                                onChange={e => handleRoadmapToggle(account, roadmap.id, e.target.checked)}
+                                                className="mt-1 h-4 w-4 rounded border-slate-300"
+                                              />
+                                              <span>{roadmap.title}</span>
+                                            </label>
+                                          ))
+                                        ) : (
+                                          <p className="text-xs text-slate-500">No hay roadmaps que coincidan con la búsqueda.</p>
+                                        )}
+                                      </div>
+                                    </>
                                   ) : (
                                     <p className="text-slate-500">No hay roadmaps disponibles.</p>
                                   )}
