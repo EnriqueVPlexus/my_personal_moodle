@@ -134,6 +134,7 @@ export default function ModulePage() {
   const [lessonAdminBusyId, setLessonAdminBusyId] = useState<number | null>(null)
   const [lessonAdminError, setLessonAdminError] = useState('')
   const [expandedLessonIds, setExpandedLessonIds] = useState<number[]>([])
+  const [showModuleGuide, setShowModuleGuide] = useState(false)
   const moduleOpenedAt = useRef(Date.now())
   const autoEditAppliedRef = useRef<string | null>(null)
 
@@ -202,6 +203,11 @@ export default function ModulePage() {
       setLoadError('No se pudo conectar con el servidor.')
     }
   }, [moduleId, userId, loadAttemptQuiz])
+
+  useEffect(() => {
+    setShowModuleGuide(false)
+    setExpandedLessonIds([])
+  }, [moduleId])
 
   useEffect(() => {
     if (authLoading) return
@@ -617,8 +623,29 @@ export default function ModulePage() {
           )}
 
           {hasLearningContent && (
-            <section>
-              <ModuleLearningContent module={module} />
+            <section className="panel overflow-hidden">
+              <button
+                type="button"
+                aria-expanded={showModuleGuide}
+                onClick={() => setShowModuleGuide(current => !current)}
+                className="flex w-full items-center justify-between gap-4 p-5 text-left transition hover:bg-slate-50"
+              >
+                <div>
+                  <h2 className="text-lg font-semibold text-slate-950">Guía y recursos del módulo</h2>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Objetivo, contenidos, recursos oficiales, práctica y evaluación.
+                  </p>
+                </div>
+                <span className="shrink-0 text-sm font-semibold text-sky-700">
+                  {showModuleGuide ? 'Ocultar guía ▴' : 'Ver guía ▾'}
+                </span>
+              </button>
+
+              {showModuleGuide && (
+                <div className="border-t border-slate-200 p-5">
+                  <ModuleLearningContent module={module} />
+                </div>
+              )}
             </section>
           )}
 
