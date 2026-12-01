@@ -75,6 +75,94 @@ function formatQuizPercentage(value?: number | null) {
   return value === null || value === undefined ? 'Sin nota' : `${value}%`
 }
 
+type EditableLink = {
+  label: string
+  url: string
+}
+
+function linesToList(value: string): string[] {
+  return value
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => line.length > 0)
+}
+
+function prepareLinks(links: EditableLink[]): Array<{ label: string; url?: string }> {
+  return links
+    .map(item => ({ label: item.label.trim(), url: item.url.trim() }))
+    .filter(item => item.label.length > 0 || item.url.length > 0)
+    .map(item => (item.url ? { label: item.label, url: item.url } : { label: item.label }))
+}
+
+function ResourceListEditor({
+  heading,
+  singularLabel,
+  addButtonLabel,
+  items,
+  onChange
+}: {
+  heading: string
+  singularLabel: string
+  addButtonLabel: string
+  items: EditableLink[]
+  onChange: (next: EditableLink[]) => void
+}) {
+  function updateItem(index: number, patch: Partial<EditableLink>) {
+    onChange(items.map((item, i) => (i === index ? { ...item, ...patch } : item)))
+  }
+
+  function removeItem(index: number) {
+    onChange(items.filter((_, i) => i !== index))
+  }
+
+  return (
+    <div className="grid gap-2 rounded-md border border-slate-200 bg-slate-50 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-medium text-slate-700">{heading}</span>
+        <button
+          type="button"
+          onClick={() => onChange([...items, { label: '', url: '' }])}
+          className="secondary-action px-2.5 py-1 text-xs"
+        >
+          {addButtonLabel}
+        </button>
+      </div>
+      {items.length === 0 ? (
+        <p className="text-xs text-slate-500">Sin enlaces añadidos.</p>
+      ) : (
+        <div className="grid gap-2">
+          {items.map((item, index) => (
+            <div key={index} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-center">
+              <input
+                aria-label={`Título del ${singularLabel} ${index + 1}`}
+                value={item.label}
+                onChange={e => updateItem(index, { label: e.target.value })}
+                placeholder="Título del recurso"
+                className="form-field"
+              />
+              <input
+                aria-label={`URL del ${singularLabel} ${index + 1}`}
+                value={item.url}
+                onChange={e => updateItem(index, { url: e.target.value })}
+                placeholder="https://..."
+                className="form-field"
+              />
+              <button
+                type="button"
+                aria-label={`Quitar ${singularLabel} ${index + 1}`}
+                onClick={() => removeItem(index)}
+                className="secondary-action px-2.5 py-1.5 text-xs text-red-700 hover:bg-red-50"
+              >
+                Quitar
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function fallbackProgress(lessons: LessonWithProgress[]): ModuleProgress {
   const completedLessonsCount = lessons.filter(lesson => Number(lesson.completed) === 1).length
   const totalLessons = lessons.length
@@ -127,6 +215,14 @@ export default function ModulePage() {
   const [editDuration, setEditDuration] = useState('')
   const [editDurationMin, setEditDurationMin] = useState('')
   const [editDurationMax, setEditDurationMax] = useState('')
+  const [editObjective, setEditObjective] = useState('')
+  const [editImportance, setEditImportance] = useState('')
+  const [editEvaluation, setEditEvaluation] = useState('')
+  const [editContents, setEditContents] = useState('')
+  const [editPracticalActivity, setEditPracticalActivity] = useState('')
+  const [editDeliverableEvidence, setEditDeliverableEvidence] = useState('')
+  const [editOfficialResources, setEditOfficialResources] = useState<EditableLink[]>([])
+  const [editSupportVideos, setEditSupportVideos] = useState<EditableLink[]>([])
   const [moduleActionBusy, setModuleActionBusy] = useState(false)
   const [moduleActionError, setModuleActionError] = useState('')
   const [editingLessonId, setEditingLessonId] = useState<number | null>(null)
@@ -214,18 +310,30 @@ export default function ModulePage() {
     void load()
   }, [authLoading, load])
 
+  const populateModuleEditForm = useCallback((target: ModuleDetail) => {
+    setEditTitle(target.title || '')
+    setEditLevel(target.level || '')
+    setEditDuration(target.duration || '')
+    setEditDurationMin(target.duration_weeks_min !== null && target.duration_weeks_min !== undefined ? String(target.duration_weeks_min) : '')
+    setEditDurationMax(target.duration_weeks_max !== null && target.duration_weeks_max !== undefined ? String(target.duration_weeks_max) : '')
+    setEditObjective(target.objective || '')
+    setEditImportance(target.importance || '')
+    setEditEvaluation(target.evaluation || '')
+    setEditContents(asTextList(target.contents).join('\n'))
+    setEditPracticalActivity(asTextList(target.practical_activity).join('\n'))
+    setEditDeliverableEvidence(asTextList(target.deliverable_evidence).join('\n'))
+    setEditOfficialResources(asLearningLinks(target.official_resources).map(item => ({ label: item.label, url: item.url || '' })))
+    setEditSupportVideos(asLearningLinks(target.support_videos).map(item => ({ label: item.label, url: item.url || '' })))
+    setModuleActionError('')
+  }, [])
+
   useEffect(() => {
     if (!isAdmin || !module || !moduleId || !shouldAutoEdit) return
     if (autoEditAppliedRef.current === moduleId) return
     autoEditAppliedRef.current = moduleId
-    setEditTitle(module.title || '')
-    setEditLevel(module.level || '')
-    setEditDuration(module.duration || '')
-    setEditDurationMin(module.duration_weeks_min !== null && module.duration_weeks_min !== undefined ? String(module.duration_weeks_min) : '')
-    setEditDurationMax(module.duration_weeks_max !== null && module.duration_weeks_max !== undefined ? String(module.duration_weeks_max) : '')
-    setModuleActionError('')
+    populateModuleEditForm(module)
     setEditingModule(true)
-  }, [isAdmin, module, moduleId, shouldAutoEdit])
+  }, [isAdmin, module, moduleId, shouldAutoEdit, populateModuleEditForm])
 
   async function toggleComplete(lesson: LessonWithProgress) {
     const elapsedSeconds = Math.max(30, Math.min(1800, Math.round((Date.now() - moduleOpenedAt.current) / 1000)))
@@ -255,12 +363,7 @@ export default function ModulePage() {
 
   function openModuleEditForm() {
     if (!module) return
-    setEditTitle(module.title || '')
-    setEditLevel(module.level || '')
-    setEditDuration(module.duration || '')
-    setEditDurationMin(module.duration_weeks_min !== null && module.duration_weeks_min !== undefined ? String(module.duration_weeks_min) : '')
-    setEditDurationMax(module.duration_weeks_max !== null && module.duration_weeks_max !== undefined ? String(module.duration_weeks_max) : '')
-    setModuleActionError('')
+    populateModuleEditForm(module)
     setEditingModule(true)
   }
 
@@ -278,7 +381,15 @@ export default function ModulePage() {
           level: editLevel,
           duration: editDuration,
           duration_weeks_min: editDurationMin,
-          duration_weeks_max: editDurationMax
+          duration_weeks_max: editDurationMax,
+          objective: editObjective,
+          importance: editImportance,
+          evaluation: editEvaluation,
+          contents: linesToList(editContents),
+          practical_activity: linesToList(editPracticalActivity),
+          deliverable_evidence: linesToList(editDeliverableEvidence),
+          official_resources: prepareLinks(editOfficialResources),
+          support_videos: prepareLinks(editSupportVideos)
         })
       })
       const data = await res.json().catch(() => ({}))
@@ -573,6 +684,84 @@ export default function ModulePage() {
                       step="0.5"
                       value={editDurationMax}
                       onChange={e => setEditDurationMax(e.target.value)}
+                      className="form-field"
+                    />
+                  </label>
+                </div>
+                <div className="mt-2 grid gap-3 border-t border-slate-200 pt-4">
+                  <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-slate-500">Contenido didáctico</h3>
+                  <label className="grid gap-1 text-sm font-medium text-slate-700">
+                    Objetivo
+                    <textarea
+                      rows={2}
+                      value={editObjective}
+                      onChange={e => setEditObjective(e.target.value)}
+                      className="form-field"
+                    />
+                  </label>
+                  <label className="grid gap-1 text-sm font-medium text-slate-700">
+                    Importancia
+                    <textarea
+                      rows={2}
+                      value={editImportance}
+                      onChange={e => setEditImportance(e.target.value)}
+                      className="form-field"
+                    />
+                  </label>
+                  <div className="grid gap-1">
+                    <label className="grid gap-1 text-sm font-medium text-slate-700">
+                      Contenidos (uno por línea)
+                      <textarea
+                        rows={4}
+                        value={editContents}
+                        onChange={e => setEditContents(e.target.value)}
+                        className="form-field"
+                      />
+                    </label>
+                    <p className="text-xs text-slate-500">
+                      Las líneas nuevas se añaden como lecciones. Al crear, renombrar o eliminar lecciones abajo, esta lista también se actualiza automáticamente.
+                    </p>
+                  </div>
+                  <div className="grid gap-3 lg:grid-cols-2">
+                    <label className="grid gap-1 text-sm font-medium text-slate-700">
+                      Actividad práctica (uno por línea)
+                      <textarea
+                        rows={3}
+                        value={editPracticalActivity}
+                        onChange={e => setEditPracticalActivity(e.target.value)}
+                        className="form-field"
+                      />
+                    </label>
+                    <label className="grid gap-1 text-sm font-medium text-slate-700">
+                      Evidencia entregable (uno por línea)
+                      <textarea
+                        rows={3}
+                        value={editDeliverableEvidence}
+                        onChange={e => setEditDeliverableEvidence(e.target.value)}
+                        className="form-field"
+                      />
+                    </label>
+                  </div>
+                  <ResourceListEditor
+                    heading="Recursos oficiales"
+                    singularLabel="recurso oficial"
+                    addButtonLabel="+ Añadir recurso oficial"
+                    items={editOfficialResources}
+                    onChange={setEditOfficialResources}
+                  />
+                  <ResourceListEditor
+                    heading="Recursos complementarios"
+                    singularLabel="recurso complementario"
+                    addButtonLabel="+ Añadir recurso complementario"
+                    items={editSupportVideos}
+                    onChange={setEditSupportVideos}
+                  />
+                  <label className="grid gap-1 text-sm font-medium text-slate-700">
+                    Evaluación
+                    <textarea
+                      rows={2}
+                      value={editEvaluation}
+                      onChange={e => setEditEvaluation(e.target.value)}
                       className="form-field"
                     />
                   </label>

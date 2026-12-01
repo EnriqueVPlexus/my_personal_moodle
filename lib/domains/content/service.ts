@@ -2,6 +2,7 @@ import { scopeAllowsRoadmap } from '../auth/policy'
 import type { UnitOfWork } from '../shared/unitOfWork'
 import { RoadmapImportConflictError } from './import'
 import { MODULE_LEVELS } from './metadata'
+import { asTextList } from './presentation'
 import { ROADMAP_DURATION_FILTERS, ROADMAP_PROGRESS_STATUS_FILTERS, type RoadmapCatalogFilters } from './filters'
 import { computeFilteredCatalogMetadata, filterAndRankRoadmaps, type RoadmapSearchQuery } from './search'
 import type {
@@ -67,11 +68,24 @@ export type ModuleDraft = {
   durationWeeks: DurationWeeks
 }
 
+export type ModuleLinkInput = {
+  label: string
+  url?: string
+}
+
 export type ModuleChanges = {
   title: string
   level?: string | null
   duration?: string | null
   durationWeeks?: DurationWeeks | null
+  objective?: string | null
+  importance?: string | null
+  evaluation?: string | null
+  contents?: string[] | null
+  practical_activity?: string[] | null
+  deliverable_evidence?: string[] | null
+  official_resources?: ModuleLinkInput[] | null
+  support_videos?: ModuleLinkInput[] | null
 }
 
 /** Progress bucket counts shown next to the status filters. */
@@ -160,6 +174,19 @@ export function makeContentService(ports: ContentPorts) {
     })
     visibleRows.forEach(row => {
       row.user_progress_status = progressMap.get(Number(row.id)) || 'not_started'
+    })
+  }
+
+  async function syncModuleContents(moduleId: number, transform: (current: string[]) => string[] | null) {
+    const moduleRow = await modules.findById(moduleId)
+    if (!moduleRow) return
+
+    const next = transform(asTextList(moduleRow.contents))
+    if (next === null) return
+
+    await modules.updateCore(moduleRow.id, {
+      title: moduleRow.title,
+      contents: JSON.stringify(next)
     })
   }
 
@@ -327,9 +354,41 @@ export function makeContentService(ports: ContentPorts) {
         ...(changes.duration !== undefined ? { duration: changes.duration || null } : {}),
         ...(changes.durationWeeks
           ? { durationWeeks: { min: changes.durationWeeks.min, max: changes.durationWeeks.max } }
+          : {}),
+        ...(changes.objective !== undefined ? { objective: changes.objective || null } : {}),
+        ...(changes.importance !== undefined ? { importance: changes.importance || null } : {}),
+        ...(changes.evaluation !== undefined ? { evaluation: changes.evaluation || null } : {}),
+        ...(changes.contents !== undefined
+          ? { contents: changes.contents === null ? null : JSON.stringify(changes.contents) }
+          : {}),
+        ...(changes.practical_activity !== undefined
+          ? { practical_activity: changes.practical_activity === null ? null : JSON.stringify(changes.practical_activity) }
+          : {}),
+        ...(changes.deliverable_evidence !== undefined
+          ? { deliverable_evidence: changes.deliverable_evidence === null ? null : JSON.stringify(changes.deliverable_evidence) }
+          : {}),
+        ...(changes.official_resources !== undefined
+          ? { official_resources: changes.official_resources === null ? null : JSON.stringify(changes.official_resources) }
+          : {}),
+        ...(changes.support_videos !== undefined
+          ? { support_videos: changes.support_videos === null ? null : JSON.stringify(changes.support_videos) }
           : {})
       })
       if (!updatedRows) return null
+
+      if (Array.isArray(changes.contents) && changes.contents.length > 0) {
+        const existingLessons = await lessons.findByModuleId(id)
+        const existingTitles = new Set(existingLessons.map(lesson => lesson.title.trim().toLowerCase()))
+
+        for (const rawTitle of changes.contents) {
+          const title = rawTitle.trim()
+          const normalizedTitle = title.toLowerCase()
+          if (!title || existingTitles.has(normalizedTitle)) continue
+
+          await lessons.insert({ module_id: id, title })
+          existingTitles.add(normalizedTitle)
+        }
+      }
 
       return { module: await modules.findById(id) }
     },
@@ -363,14 +422,57 @@ export function makeContentService(ports: ContentPorts) {
 
     async createLesson(draft: { module_id: number; title: string }) {
       const id = await lessons.insert(draft)
-      return { id, lesson: await lessons.findById(id) }
+      const lesson = await lessons.findById(id)
+      const cleanTitle = draft.title.trim()
+
+      if (cleanTitle) {
+        await syncModuleContents(draft.module_id, current => {
+          const normalized = cleanTitle.toLowerCase()
+          if (current.some(item => item.trim().toLowerCase() === normalized)) return null
+          return [...current, cleanTitle]
+        })
+      }
+
+      return { id, lesson }
     },
 
     async updateLesson(id: number, changes: { title: string; completed: boolean }): Promise<{ lesson: LessonRecord | undefined } | null> {
+      const previous = await lessons.findById(id)
+      if (!previous) return null
+
       const updatedRows = await lessons.update(id, changes)
       if (!updatedRows) return null
 
-      return { lesson: await lessons.findById(id) }
+      const prevNormalized = previous.title.trim().toLowerCase()
+      const nextTitle = changes.title.trim()
+
+      if (previous.module_id && nextTitle && previous.title.trim() !== nextTitle) {
+        await syncModuleContents(previous.module_id, current => {
+          let replaced = false
+          const seen = new Set<string>()
+          const updated: string[] = []
+
+          for (const item of current) {
+            const matchesOld = item.trim().toLowerCase() === prevNormalized
+            if (matchesOld) replaced = true
+            const candidate = matchesOld ? nextTitle : item.trim()
+            const key = candidate.toLowerCase()
+            if (!candidate || seen.has(key)) continue
+            seen.add(key)
+            updated.push(candidate)
+          }
+
+          return replaced ? updated : null
+        })
+      }
+
+      return {
+        lesson: {
+          ...previous,
+          title: changes.title,
+          completed: changes.completed ? 1 : 0
+        }
+      }
     },
 
     /** Returns the deleted lesson, or null when it does not exist. */
@@ -379,6 +481,15 @@ export function makeContentService(ports: ContentPorts) {
       if (!lesson) return null
 
       await lessons.delete(id)
+
+      const targetNormalized = lesson.title.trim().toLowerCase()
+      if (lesson.module_id && targetNormalized) {
+        await syncModuleContents(lesson.module_id, current => {
+          const filtered = current.filter(item => item.trim().toLowerCase() !== targetNormalized)
+          return filtered.length !== current.length ? filtered : null
+        })
+      }
+
       return lesson
     },
 

@@ -90,6 +90,14 @@ export type ModuleCoreUpdate = {
   level?: string | null
   duration?: string | null
   durationWeeks?: DurationWeeks
+  objective?: string | null
+  contents?: string | null
+  importance?: string | null
+  official_resources?: string | null
+  support_videos?: string | null
+  practical_activity?: string | null
+  deliverable_evidence?: string | null
+  evaluation?: string | null
 }
 
 /** What a caller may read: the structural part of the auth read scope. */

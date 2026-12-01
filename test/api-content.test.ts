@@ -463,6 +463,81 @@ describe('content API handlers', () => {
     expect(deleteRes.statusCode).toBe(204)
   })
 
+  it('validates and persists module learning content on update', async () => {
+    const db = {
+      all: vi.fn().mockResolvedValue([{ id: 10, module_id: 1, title: 'AMIs', completed: 0 }]),
+      get: vi.fn().mockResolvedValue({
+        id: 1,
+        title: 'EC2',
+        objective: 'Compute foundations',
+        contents: '["AMIs","Security Groups"]',
+        importance: 'Core AWS service',
+        official_resources: '[{"label":"Docs","url":"https://docs.aws.amazon.com/"}]',
+        support_videos: '[{"label":"Video"}]',
+        practical_activity: '["Crear instancia"]',
+        deliverable_evidence: '["README"]',
+        evaluation: 'Quiz'
+      }),
+      run: vi.fn().mockResolvedValue({ changes: 1, lastID: 11 })
+    }
+    await mockApi(db)
+    const handler = (await import('../pages/api/modules/[id]')).default
+
+    const badUrlRes = createResponse()
+    await handler(createRequest({
+      method: 'PUT',
+      query: { id: '1' },
+      body: {
+        title: 'EC2',
+        official_resources: [{ label: 'Bad', url: 'javascript:alert(1)' }]
+      }
+    }), badUrlRes)
+    expect(badUrlRes.statusCode).toBe(400)
+    expect(db.run).not.toHaveBeenCalled()
+
+    const putRes = createResponse()
+    await handler(createRequest({
+      method: 'PUT',
+      query: { id: '1' },
+      body: {
+        title: 'EC2',
+        objective: 'Compute foundations',
+        contents: ['AMIs', '', 'Security Groups'],
+        importance: 'Core AWS service',
+        official_resources: [{ label: 'Docs', url: 'https://docs.aws.amazon.com/' }],
+        support_videos: [{ label: 'Video', url: '' }],
+        practical_activity: ['Crear instancia'],
+        deliverable_evidence: ['README'],
+        evaluation: 'Quiz'
+      }
+    }), putRes)
+
+    expect(putRes.statusCode).toBe(200)
+    expect(db.run).toHaveBeenCalledWith(
+      expect.stringContaining('objective = CASE WHEN ? = 1 THEN ? ELSE objective END'),
+      expect.arrayContaining([
+        'EC2',
+        'Compute foundations',
+        '["AMIs","Security Groups"]',
+        'Core AWS service',
+        '[{"label":"Docs","url":"https://docs.aws.amazon.com/"}]',
+        '[{"label":"Video"}]',
+        '["Crear instancia"]',
+        '["README"]',
+        'Quiz',
+        1
+      ])
+    )
+    expect(db.run).toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO lessons'),
+      [1, 'Security Groups', 0]
+    )
+    expect(db.run).not.toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO lessons'),
+      [1, 'AMIs', 0]
+    )
+  })
+
   it('returns personal progress on module detail reads', async () => {
     const db = {
       get: vi.fn()

@@ -121,9 +121,28 @@ const SQLITE_UPDATE_MODULE_CORE = `
     level = CASE WHEN ? = 1 THEN ? ELSE level END,
     duration = CASE WHEN ? = 1 THEN ? ELSE duration END,
     duration_weeks_min = CASE WHEN ? = 1 THEN ? ELSE duration_weeks_min END,
-    duration_weeks_max = CASE WHEN ? = 1 THEN ? ELSE duration_weeks_max END
+    duration_weeks_max = CASE WHEN ? = 1 THEN ? ELSE duration_weeks_max END,
+    objective = CASE WHEN ? = 1 THEN ? ELSE objective END,
+    contents = CASE WHEN ? = 1 THEN ? ELSE contents END,
+    importance = CASE WHEN ? = 1 THEN ? ELSE importance END,
+    official_resources = CASE WHEN ? = 1 THEN ? ELSE official_resources END,
+    support_videos = CASE WHEN ? = 1 THEN ? ELSE support_videos END,
+    practical_activity = CASE WHEN ? = 1 THEN ? ELSE practical_activity END,
+    deliverable_evidence = CASE WHEN ? = 1 THEN ? ELSE deliverable_evidence END,
+    evaluation = CASE WHEN ? = 1 THEN ? ELSE evaluation END
   WHERE id = ?
 `
+
+const OPTIONAL_TEXT_PATCH_COLUMNS = [
+  'objective',
+  'contents',
+  'importance',
+  'official_resources',
+  'support_videos',
+  'practical_activity',
+  'deliverable_evidence',
+  'evaluation'
+] as const
 
 export async function updateModuleCore(db: DatabaseClient, id: number | string, patch: ModuleCoreUpdate): Promise<number> {
   const hasLevel = patch.level !== undefined
@@ -131,6 +150,10 @@ export async function updateModuleCore(db: DatabaseClient, id: number | string, 
   const hasDurationWeeks = patch.durationWeeks !== undefined
 
   if (db.backend !== 'postgres') {
+    const contentParams = OPTIONAL_TEXT_PATCH_COLUMNS.flatMap(col => [
+      patch[col] !== undefined ? 1 : 0,
+      patch[col] ?? null
+    ])
     const result = await db.run(SQLITE_UPDATE_MODULE_CORE, [
       patch.title,
       hasLevel ? 1 : 0,
@@ -141,6 +164,7 @@ export async function updateModuleCore(db: DatabaseClient, id: number | string, 
       patch.durationWeeks?.min ?? null,
       hasDurationWeeks ? 1 : 0,
       patch.durationWeeks?.max ?? null,
+      ...contentParams,
       id
     ])
     return result.changes ?? 0
@@ -152,6 +176,9 @@ export async function updateModuleCore(db: DatabaseClient, id: number | string, 
   if (hasDurationWeeks) {
     values.duration_weeks_min = patch.durationWeeks?.min ?? null
     values.duration_weeks_max = patch.durationWeeks?.max ?? null
+  }
+  for (const col of OPTIONAL_TEXT_PATCH_COLUMNS) {
+    if (patch[col] !== undefined) values[col] = patch[col] ?? null
   }
 
   const result = await getQueryDatabase(pool(db))

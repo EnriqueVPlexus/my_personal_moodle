@@ -250,6 +250,123 @@ describe('modules and lessons visibility', () => {
     expect(await service.updateLesson(1, { title: 'x', completed: false })).toBeNull()
     expect(await service.deleteLesson(1)).toBeNull()
   })
+
+  it('syncs newly added module contents into lessons without duplicating or deleting existing ones', async () => {
+    const findByModuleId = vi.fn().mockResolvedValue([
+      { id: 10, module_id: 4, title: 'AMIs', completed: 0 },
+      { id: 11, module_id: 4, title: 'Snapshots antiguos', completed: 1 }
+    ])
+    const insertLesson = vi.fn().mockResolvedValue(12)
+    const service = setup({
+      modules: {
+        updateCore: async () => 1,
+        findById: async () => moduleRecord(4, 1)
+      },
+      lessons: {
+        findByModuleId,
+        insert: insertLesson
+      }
+    })
+
+    await service.updateModule(4, {
+      title: 'EC2',
+      contents: ['  amis  ', 'Security Groups', 'security groups', 'Elastic IP', '']
+    })
+
+    expect(findByModuleId).toHaveBeenCalledWith(4)
+    expect(insertLesson).toHaveBeenCalledTimes(2)
+    expect(insertLesson).toHaveBeenNthCalledWith(1, { module_id: 4, title: 'Security Groups' })
+    expect(insertLesson).toHaveBeenNthCalledWith(2, { module_id: 4, title: 'Elastic IP' })
+
+    findByModuleId.mockClear()
+    insertLesson.mockClear()
+
+    await service.updateModule(4, { title: 'EC2' })
+    expect(findByModuleId).not.toHaveBeenCalled()
+    expect(insertLesson).not.toHaveBeenCalled()
+  })
+
+  it('syncs creating, renaming and deleting a lesson into module contents', async () => {
+    const updateCore = vi.fn().mockResolvedValue(1)
+    let currentModule = {
+      ...moduleRecord(4, 1),
+      title: 'EC2',
+      contents: JSON.stringify(['SSH basics', 'Key pairs'])
+    }
+    const findByIdModule = vi.fn(async () => currentModule)
+    const lessonsState = {
+      10: { id: 10, module_id: 4, title: 'SSH basics', completed: 0 },
+      11: { id: 11, module_id: 4, title: 'Key pairs', completed: 0 }
+    } as Record<number, { id: number; module_id: number; title: string; completed: number }>
+
+    const service = setup({
+      modules: {
+        findById: findByIdModule,
+        updateCore: async (id, patch) => {
+          updateCore(id, patch)
+          if (patch.contents !== undefined) {
+            currentModule = { ...currentModule, contents: patch.contents }
+          }
+          return 1
+        }
+      },
+      lessons: {
+        insert: async ({ module_id, title }) => {
+          lessonsState[12] = { id: 12, module_id, title, completed: 0 }
+          return 12
+        },
+        findById: async id => (lessonsState[Number(id)] ? { ...lessonsState[Number(id)] } : undefined),
+        update: async (id, data) => {
+          const entry = lessonsState[Number(id)]
+          if (!entry) return 0
+          entry.title = data.title
+          entry.completed = data.completed ? 1 : 0
+          return 1
+        },
+        delete: async id => {
+          delete lessonsState[Number(id)]
+          return 1
+        }
+      }
+    })
+
+    // Creating a new lesson appends it to module.contents.
+    await service.createLesson({ module_id: 4, title: 'Security Groups' })
+    expect(updateCore).toHaveBeenLastCalledWith(4, {
+      title: 'EC2',
+      contents: JSON.stringify(['SSH basics', 'Key pairs', 'Security Groups'])
+    })
+
+    // Creating a lesson whose title is already present (case-insensitive) does not duplicate it.
+    updateCore.mockClear()
+    await service.createLesson({ module_id: 4, title: 'key pairs' })
+    expect(updateCore).not.toHaveBeenCalled()
+
+    // Updating only completion status without changing the title leaves module.contents untouched.
+    await service.updateLesson(10, { title: 'SSH basics', completed: true })
+    expect(updateCore).not.toHaveBeenCalled()
+
+    // Renaming a lesson updates its entry in place in module.contents.
+    const renamed = await service.updateLesson(10, { title: 'SSH avanzado', completed: false })
+    expect(renamed?.lesson?.title).toBe('SSH avanzado')
+    expect(updateCore).toHaveBeenLastCalledWith(4, {
+      title: 'EC2',
+      contents: JSON.stringify(['SSH avanzado', 'Key pairs', 'Security Groups'])
+    })
+
+    // Deleting a lesson removes its entry from module.contents.
+    await service.deleteLesson(11)
+    expect(updateCore).toHaveBeenLastCalledWith(4, {
+      title: 'EC2',
+      contents: JSON.stringify(['SSH avanzado', 'Security Groups'])
+    })
+
+    // Deleting a lesson absent from module.contents does not write module.
+    updateCore.mockClear()
+    lessonsState[13] = { id: 13, module_id: 4, title: 'No está en contents', completed: 0 }
+    await service.deleteLesson(13)
+    expect(updateCore).not.toHaveBeenCalled()
+  })
 })
 
 describe('roadmap use cases', () => {
