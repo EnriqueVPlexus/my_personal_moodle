@@ -432,4 +432,59 @@ describe('admin users page', () => {
     expect(screen.getByText('carlos.lopez@plexus.es')).toBeInTheDocument()
     expect(screen.getByText('3 cuentas')).toBeInTheDocument()
   })
+
+  it('filters roadmaps by search query when assigning restricted roadmap access', async () => {
+    mockAuth({ user: adminUser, isAdmin: true })
+    const users = [
+      {
+        id: 2,
+        email: 'user@example.com',
+        name: 'User Two',
+        role: 'user',
+        is_active: 1,
+        can_view_all_roadmaps: 0,
+        roadmap_access_ids: [1],
+        created_at: '2026-05-30'
+      }
+    ]
+    const roadmaps = [
+      { id: 1, title: 'Roadmap AWS para cantera junior DevOps' },
+      { id: 2, title: 'Roadmap IA para SRE/DevOps' },
+      { id: 3, title: 'Roadmap desde 0 a DevOps Junior' }
+    ]
+    const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init: any) => {
+      if (init?.method === 'PATCH') return jsonResponse({ ok: true })
+      if (url === '/api/roadmaps') return jsonResponse(roadmaps)
+      return jsonResponse(users)
+    })
+
+    const AdminUsersPage = (await import('../pages/admin/users')).default
+    render(<AdminUsersPage />)
+
+    fireEvent.click(await screen.findByText('user@example.com'))
+    expect(screen.getByText('1 asignado')).toBeInTheDocument()
+
+    const searchInput = screen.getByLabelText('Buscar roadmaps para user@example.com')
+    fireEvent.change(searchInput, { target: { value: 'ia' } })
+
+    expect(screen.getByLabelText('Roadmap IA para SRE/DevOps')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Roadmap AWS para cantera junior DevOps')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Roadmap desde 0 a DevOps Junior')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByLabelText('Roadmap IA para SRE/DevOps'))
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith('/api/users/2', expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'set_roadmap_access', can_view_all_roadmaps: false, roadmap_ids: [1, 2] })
+      }))
+    })
+
+    fireEvent.change(searchInput, { target: { value: 'inexistente' } })
+    expect(screen.getByText('No hay roadmaps que coincidan con la búsqueda.')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar' }))
+    expect(screen.getByLabelText('Roadmap AWS para cantera junior DevOps')).toBeInTheDocument()
+    expect(screen.getByLabelText('Roadmap IA para SRE/DevOps')).toBeInTheDocument()
+    expect(screen.getByLabelText('Roadmap desde 0 a DevOps Junior')).toBeInTheDocument()
+  })
 })
