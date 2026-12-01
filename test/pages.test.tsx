@@ -201,7 +201,14 @@ describe('Next pages', () => {
 
     expect(await screen.findByRole('heading', { name: 'AWS Roadmap' })).toBeInTheDocument()
     expect(screen.getByText('6 meses (5-8 h/semana)')).toBeInTheDocument()
+    expect(screen.queryByText('Launch AWS')).not.toBeInTheDocument()
+
+    const guideToggle = screen.getByRole('button', { name: /Información del itinerario/i })
+    expect(guideToggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(guideToggle)
+    expect(guideToggle).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText('Launch AWS')).toBeInTheDocument()
+
     expect(screen.getByText('Tu progreso en este roadmap')).toBeInTheDocument()
     expect(screen.getByText('Continuar con Instance review')).toBeInTheDocument()
     expect(screen.getByText('Con evidencia')).toBeInTheDocument()
@@ -210,23 +217,23 @@ describe('Next pages', () => {
       element?.tagName.toLowerCase() === 'p' &&
       Boolean(element.textContent?.includes('1/3 lecciones completadas'))
     ))).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Amazon EC2/i })).toHaveAttribute('href', 'https://aws.amazon.com/ec2/')
     expect(screen.getByRole('link', { name: 'Abrir módulo EC2' })).toHaveAttribute('href', '/modules/10')
     expect(screen.getByRole('link', { name: 'Abrir módulo IAM' })).toHaveAttribute('href', '/modules/11')
     expect(screen.getByRole('link', { name: 'Editar módulo EC2' })).toHaveAttribute('href', '/modules/10?edit=1')
     expect(screen.getByRole('link', { name: 'Editar módulo IAM' })).toHaveAttribute('href', '/modules/11?edit=1')
-    expect(screen.getByText('Ocultar detalle')).toBeInTheDocument()
-    expect(screen.getByText('Ver detalle')).toBeInTheDocument()
+    expect(screen.getAllByText('Ver detalle')).toHaveLength(2)
 
     // Clicking direct links in the header must not toggle the module disclosure
     fireEvent.click(screen.getByRole('link', { name: 'Abrir módulo IAM' }))
-    expect(screen.getAllByText('Ver detalle')).toHaveLength(1)
+    expect(screen.getAllByText('Ver detalle')).toHaveLength(2)
 
     fireEvent.click(screen.getByRole('heading', { name: 'IAM' }))
-    expect(screen.getAllByText('Ocultar detalle')).toHaveLength(2)
+    expect(screen.getAllByText('Ocultar detalle')).toHaveLength(1)
+    expect(screen.getAllByText('Ver detalle')).toHaveLength(1)
 
     fireEvent.click(screen.getByRole('heading', { name: 'EC2' }))
-    expect(screen.getAllByText('Ver detalle')).toHaveLength(1)
+    expect(screen.getAllByText('Ocultar detalle')).toHaveLength(2)
+    expect(screen.getByRole('link', { name: /Amazon EC2/i })).toHaveAttribute('href', 'https://aws.amazon.com/ec2/')
 
     fireEvent.change(screen.getByPlaceholderText('Título del módulo'), { target: { value: 'S3' } })
     fireEvent.click(screen.getByRole('button', { name: 'Añadir módulo' }))
@@ -385,13 +392,21 @@ describe('Next pages', () => {
     expect(screen.getByText('15 min acumulado en este módulo.')).toBeInTheDocument()
     expect(screen.getByText('Lección 1')).toBeInTheDocument()
 
+    const moduleGuideToggle = screen.getByRole('button', { name: /Guía y recursos del módulo/i })
+    expect(moduleGuideToggle).toHaveAttribute('aria-expanded', 'false')
+
     const firstLessonToggle = screen.getByRole('button', { name: /Lección 1.*SSH basics/i })
     expect(firstLessonToggle).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(firstLessonToggle)
     expect(firstLessonToggle).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText('Tema de la lección')).toBeInTheDocument()
     expect(screen.getByText('Recursos oficiales para estudiar')).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: /Docs EC2/i }).length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByRole('link', { name: /Docs EC2/i })).toHaveAttribute('href', 'https://docs.aws.amazon.com/ec2/')
+
+    fireEvent.click(moduleGuideToggle)
+    expect(moduleGuideToggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getAllByRole('link', { name: /Docs EC2/i })).toHaveLength(2)
+
     fireEvent.click(firstLessonToggle)
     expect(firstLessonToggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText('Tema de la lección')).not.toBeInTheDocument()
