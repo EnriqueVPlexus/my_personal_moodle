@@ -7990,6 +7990,27 @@
                     "null"
                   ]
                 },
+                "lessons": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "description"
+                    ]
+                  }
+                },
                 "quiz": {
                   "type": "array",
                   "items": {
@@ -8350,6 +8371,35 @@
                       "type": "null"
                     }
                   ]
+                },
+                "lessons": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "description": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 5000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "title"
+                    ]
+                  },
+                  "maxItems": 100,
+                  "description": "Lista opcional de lecciones del módulo: texto o `{ title, description? }`."
                 },
                 "quiz": {
                   "type": "array",

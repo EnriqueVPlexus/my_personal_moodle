@@ -220,6 +220,39 @@ describe('roadmap JSON import validation', () => {
       'No puede incluir más de 100 módulos.'
     ]))
   })
+
+  it('validates optional per-lesson title and description entries', () => {
+    const valid = validateRoadmapImport({
+      title: 'Con lecciones',
+      modules: [{
+        title: 'Módulo 1',
+        lessons: [
+          'Solo título',
+          { title: 'Con directrices', description: 'Compara X e Y con un ejemplo real.' },
+          { title: 'Descripción vacía', description: '   ' }
+        ]
+      }]
+    })
+    expect(valid.valid).toBe(true)
+    expect(valid.roadmap?.modules[0].lessons).toEqual([
+      { title: 'Solo título', description: null },
+      { title: 'Con directrices', description: 'Compara X e Y con un ejemplo real.' },
+      { title: 'Descripción vacía', description: null }
+    ])
+
+    const invalid = validateRoadmapImport({
+      title: 'Lecciones inválidas',
+      modules: [{
+        title: 'Módulo 1',
+        lessons: [{ title: '   ', description: 'd'.repeat(5001) }]
+      }]
+    })
+    expect(invalid.valid).toBe(false)
+    expect(invalid.issues.map(issue => issue.path)).toEqual(expect.arrayContaining([
+      'modules[0].lessons[0].title',
+      'modules[0].lessons[0].description'
+    ]))
+  })
 })
 
 describe('roadmap JSON import persistence', () => {
@@ -289,6 +322,50 @@ describe('roadmap JSON import persistence', () => {
       code
     } satisfies Partial<RoadmapImportConflictError>)
     expect(await db.get('SELECT COUNT(*) AS count FROM roadmaps')).toEqual({ count: strategy === 'create' ? 1 : 0 })
+    await db.close()
+  })
+
+  it('persists explicit lessons with descriptions on create and updates matching lessons without deleting existing ones', async () => {
+    const db = await importDb()
+    const createdDoc = validateRoadmapImport({
+      ...validInput,
+      modules: [{
+        position: 0,
+        title: 'Fundamentos',
+        contents: ['IAM', 'STS'],
+        lessons: [
+          { title: 'IAM', description: 'Investiga usuarios vs roles en IAM.' },
+          { title: 'STS', description: null }
+        ]
+      }]
+    }).roadmap!
+
+    await persistRoadmapImport(db, createdDoc, 'create')
+    const initialLessons = await db.all('SELECT id, title, description FROM lessons ORDER BY id')
+    expect(initialLessons).toEqual([
+      { id: 1, title: 'IAM', description: 'Investiga usuarios vs roles en IAM.' },
+      { id: 2, title: 'STS', description: null }
+    ])
+
+    const updatedDoc = validateRoadmapImport({
+      ...validInput,
+      modules: [{
+        position: 0,
+        title: 'Fundamentos',
+        contents: ['IAM', 'STS', 'SCP'],
+        lessons: [
+          { title: 'iam', description: 'Actualizada guía de IAM.' },
+          { title: 'SCP', description: 'Analiza guardrails organizativos.' }
+        ]
+      }]
+    }).roadmap!
+
+    await persistRoadmapImport(db, updatedDoc, 'update')
+    expect(await db.all('SELECT id, title, description FROM lessons ORDER BY id')).toEqual([
+      { id: 1, title: 'iam', description: 'Actualizada guía de IAM.' },
+      { id: 2, title: 'STS', description: null },
+      { id: 3, title: 'SCP', description: 'Analiza guardrails organizativos.' }
+    ])
     await db.close()
   })
 })

@@ -25,7 +25,11 @@ const exampleRoadmap = {
     official_resources: [{ label: 'Documentación oficial', url: 'https://www.typescriptlang.org/docs/' }],
     practical_activity: ['Crear un proyecto pequeño'],
     deliverable_evidence: ['Enlace al repositorio'],
-    evaluation: 'Revisión del entregable.'
+    evaluation: 'Revisión del entregable.',
+    lessons: [{
+      title: 'Conceptos básicos',
+      description: 'Investiga los conceptos base y anota dos ejemplos propios.'
+    }]
   }]
 }
 
@@ -208,6 +212,11 @@ export default function ImportRoadmapPage() {
                     <li key={`${module.position}-${module.title}`} className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">
                       <span className="font-semibold">{module.position + 1}. {module.title}</span>
                       {module.duration && <span className="ml-2 text-slate-500">· {module.duration}</span>}
+                      {module.lessons && module.lessons.length > 0 && (
+                        <span className="ml-2 text-slate-500">
+                          · {module.lessons.length} {module.lessons.length === 1 ? 'lección' : 'lecciones'}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ol>

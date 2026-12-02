@@ -117,16 +117,47 @@ async function applyRoadmapImport(
       createdModules += 1
     }
 
-    if (moduleId && (moduleItem.contents.length > 0 || moduleItem.practical_activity.length > 0)) {
-      const existingLessons = await db.get('SELECT COUNT(*) AS count FROM lessons WHERE module_id = ?', [moduleId])
-      if (Number(existingLessons?.count ?? 0) === 0) {
-        const lessonTitles = deriveModuleLessonTitles(
-          moduleItem.contents,
-          moduleItem.practical_activity,
-          moduleItem.title
-        )
-        for (const title of lessonTitles) {
-          await db.run('INSERT INTO lessons (module_id, title, completed) VALUES (?, ?, 0)', [moduleId, title])
+    if (moduleId) {
+      if (moduleItem.lessons !== undefined) {
+        const existingRows = await db.all('SELECT id, title FROM lessons WHERE module_id = ? ORDER BY id', [moduleId])
+        const existingByTitle = new Map<string, number>()
+        for (const row of existingRows) {
+          const normalized = String(row.title || '').trim().toLowerCase()
+          if (normalized && !existingByTitle.has(normalized)) {
+            existingByTitle.set(normalized, Number(row.id))
+          }
+        }
+
+        const seenInPayload = new Set<string>()
+        for (const lesson of moduleItem.lessons) {
+          const normalized = lesson.title.trim().toLowerCase()
+          if (!normalized || seenInPayload.has(normalized)) continue
+          seenInPayload.add(normalized)
+
+          const existingId = existingByTitle.get(normalized)
+          if (existingId) {
+            await db.run(
+              'UPDATE lessons SET title = ?, description = ? WHERE id = ?',
+              [lesson.title, lesson.description, existingId]
+            )
+          } else {
+            await db.run(
+              'INSERT INTO lessons (module_id, title, description, completed) VALUES (?, ?, ?, 0)',
+              [moduleId, lesson.title, lesson.description]
+            )
+          }
+        }
+      } else if (moduleItem.contents.length > 0 || moduleItem.practical_activity.length > 0) {
+        const existingLessons = await db.get('SELECT COUNT(*) AS count FROM lessons WHERE module_id = ?', [moduleId])
+        if (Number(existingLessons?.count ?? 0) === 0) {
+          const lessonTitles = deriveModuleLessonTitles(
+            moduleItem.contents,
+            moduleItem.practical_activity,
+            moduleItem.title
+          )
+          for (const title of lessonTitles) {
+            await db.run('INSERT INTO lessons (module_id, title, completed) VALUES (?, ?, 0)', [moduleId, title])
+          }
         }
       }
     }
@@ -192,6 +223,28 @@ export async function exportRoadmapAsJson(
     [roadmapId]
   )
 
+  const lessonsByModule = new Map<number, Array<{ title: string; description: string | null }>>()
+  if (moduleRows.length > 0) {
+    const moduleIds = moduleRows.map((m: any) => Number(m.id))
+    const placeholders = moduleIds.map(() => '?').join(', ')
+    const lessonRows = await db.all(
+      `SELECT module_id, title, description
+       FROM lessons
+       WHERE module_id IN (${placeholders})
+       ORDER BY id`,
+      moduleIds
+    )
+    for (const row of lessonRows) {
+      const modId = Number(row.module_id)
+      const list = lessonsByModule.get(modId) ?? []
+      list.push({
+        title: String(row.title || ''),
+        description: row.description ? String(row.description) : null
+      })
+      lessonsByModule.set(modId, list)
+    }
+  }
+
   const modules = moduleRows.map((m: any, index: number) => ({
     position: m.position !== null && m.position !== undefined ? Number(m.position) : index,
     title: String(m.title || ''),
@@ -207,6 +260,7 @@ export async function exportRoadmapAsJson(
     practical_activity: parseJsonArray(m.practical_activity),
     deliverable_evidence: parseJsonArray(m.deliverable_evidence),
     evaluation: m.evaluation ? String(m.evaluation) : null,
+    lessons: lessonsByModule.get(Number(m.id)) ?? [],
     quiz: parseJsonArray(m.quiz_bank)
   }))
 

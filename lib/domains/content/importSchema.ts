@@ -19,6 +19,7 @@ import { publishedAtField, roadmapVersionField } from './roadmapFields'
  */
 
 export type ImportLink = { label: string; url?: string }
+export type ImportLesson = { title: string; description: string | null }
 export type ImportQuizQuestion = {
   question: string
   answer: string
@@ -55,6 +56,7 @@ export type NormalizedRoadmapImport = {
     practical_activity: string[]
     deliverable_evidence: string[]
     evaluation: string | null
+    lessons?: ImportLesson[]
     quiz: ImportQuizQuestion[]
   }>
 }
@@ -66,6 +68,8 @@ const MSG = {
   textList: 'Debe ser una lista de textos.',
   linkList: 'Debe ser una lista de recursos.',
   link: 'Debe ser texto o un objeto con label y url opcional.',
+  lessonList: 'Debe ser una lista de lecciones.',
+  lesson: 'Cada lección debe ser texto o un objeto con title y description opcional.',
   url: 'La URL debe comenzar por http:// o https://.',
   weights: 'Debe ser un objeto de etiqueta y peso.',
   weight: 'Cada peso debe tener etiqueta y texto.',
@@ -164,6 +168,27 @@ const linkList = z
   .meta({ description: 'Cada recurso es un texto (su `label`) o un objeto `{ label, url? }`; `url` debe comenzar por http:// o https://.' })
   .optional()
   .transform(value => value ?? [])
+
+const lessonObject = z.object(
+  {
+    title: requiredText(200),
+    description: optionalText(5000)
+  },
+  { error: MSG.lesson }
+)
+
+/** A lesson is a non-empty string (its title) or `{ title, description? }`. */
+const importLesson = z
+  .preprocess(value => (typeof value === 'string' && value.trim() ? { title: value.trim() } : value), lessonObject)
+  .transform((value): ImportLesson => ({ title: value.title, description: value.description }))
+
+const lessonList = limitItems(
+  z.array(importLesson, { error: MSG.lessonList }),
+  atMost(100, tooManyItems(100)),
+  { maxItems: 100 }
+)
+  .meta({ description: 'Lista opcional de lecciones del módulo: texto o `{ title, description? }`.' })
+  .optional()
 
 const evaluationWeights = z
   .record(z.string().trim().min(1, MSG.weight), z.string({ error: MSG.weight }).trim().min(1, MSG.weight), {
@@ -319,6 +344,7 @@ const importModule = z
       practical_activity: textList(),
       deliverable_evidence: textList(),
       evaluation: optionalText(5000),
+      lessons: lessonList,
       quiz
     },
     { error: MSG.module }
@@ -341,6 +367,7 @@ const importModule = z
       practical_activity: module.practical_activity,
       deliverable_evidence: module.deliverable_evidence,
       evaluation: module.evaluation,
+      ...(module.lessons !== undefined ? { lessons: module.lessons } : {}),
       quiz: module.quiz
     }
   })

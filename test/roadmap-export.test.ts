@@ -3,7 +3,7 @@ import os from 'os'
 import path from 'path'
 import { describe, expect, it, vi } from 'vitest'
 import { validateRoadmapImport } from '../lib/domains/content/import'
-import { exportRoadmapAsJson } from '../lib/domains/content/repositories/importRepository'
+import { exportRoadmapAsJson, persistRoadmapImport } from '../lib/domains/content/repositories/importRepository'
 import { openSqliteDb } from '../lib/persistence'
 import { createRequest, createResponse } from './helpers/api'
 import type { DatabaseClient } from '../lib/persistence/database'
@@ -44,6 +44,10 @@ async function setupDb(): Promise<DatabaseClient> {
       '["Link a GitHub"]',
       'Evaluación continua'
     );
+
+    INSERT INTO lessons (id, module_id, title, description, completed) VALUES
+      (101, 15, 'Evaluación de prompts', 'Compara dos técnicas de evaluación y documenta ejemplos.', 0),
+      (102, 15, 'Métricas', NULL, 0);
   `)
 
   return db
@@ -71,11 +75,22 @@ describe('roadmap JSON export', () => {
       level: 'intermediate',
       contents: ['Evaluación de prompts', 'Métricas'],
       official_resources: [{ label: 'Doc oficial', url: 'https://example.com' }],
-      practical_activity: ['Crear dashboard']
+      practical_activity: ['Crear dashboard'],
+      lessons: [
+        { title: 'Evaluación de prompts', description: 'Compara dos técnicas de evaluación y documenta ejemplos.' },
+        { title: 'Métricas', description: null }
+      ]
     })
 
     const validation = validateRoadmapImport(exported)
     expect(validation.valid).toBe(true)
+
+    const reimported = await persistRoadmapImport(db, validation.roadmap!, 'update')
+    expect(reimported.updated_modules).toBe(1)
+    expect(await db.all('SELECT id, title, description FROM lessons WHERE module_id = 15 ORDER BY id')).toEqual([
+      { id: 101, title: 'Evaluación de prompts', description: 'Compara dos técnicas de evaluación y documenta ejemplos.' },
+      { id: 102, title: 'Métricas', description: null }
+    ])
 
     await db.close()
   })
