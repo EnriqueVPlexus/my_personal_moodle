@@ -530,11 +530,11 @@ describe('content API handlers', () => {
     )
     expect(db.run).toHaveBeenCalledWith(
       expect.stringContaining('INSERT INTO lessons'),
-      [1, 'Security Groups', 0]
+      [1, 'Security Groups', null, 0]
     )
     expect(db.run).not.toHaveBeenCalledWith(
       expect.stringContaining('INSERT INTO lessons'),
-      [1, 'AMIs', 0]
+      [1, 'AMIs', null, 0]
     )
   })
 
@@ -753,8 +753,15 @@ describe('content API handlers', () => {
     expect(getRes.body).toEqual([{ id: 1, title: 'SSH' }])
 
     const postRes = createResponse()
-    await handler(createRequest({ method: 'POST', body: { title: 'SSH', module_id: 1 } }), postRes)
+    await handler(createRequest({
+      method: 'POST',
+      body: { title: 'SSH', module_id: 1, description: 'Compara SSH por contraseña vs clave pública' }
+    }), postRes)
     expect(postRes.statusCode).toBe(201)
+    expect(db.run).toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO lessons'),
+      [1, 'SSH', 'Compara SSH por contraseña vs clave pública', 0]
+    )
   })
 
   it('reads, updates and deletes lessons', async () => {
@@ -773,8 +780,13 @@ describe('content API handlers', () => {
     expect(getRes.body.title).toBe('SSH')
 
     const putRes = createResponse()
-    await handler(createRequest({ method: 'PUT', query: { id: '1' }, body: { title: 'SSH', completed: true } }), putRes)
+    await handler(createRequest({
+      method: 'PUT',
+      query: { id: '1' },
+      body: { title: 'SSH', description: 'Revisa ~/.ssh/authorized_keys', completed: true }
+    }), putRes)
     expect(putRes.body.completed).toBe(1)
+    expect(putRes.body.description).toBe('Revisa ~/.ssh/authorized_keys')
 
     const deleteRes = createResponse()
     await handler(createRequest({ method: 'DELETE', query: { id: '1' } }), deleteRes)

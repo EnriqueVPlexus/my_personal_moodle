@@ -59,6 +59,7 @@ export const lessonRecordSchema = z.object({
   id: z.number().int(),
   module_id: z.number().int(),
   title: z.string(),
+  description: nullableText.optional(),
   completed: z.number()
 })
 

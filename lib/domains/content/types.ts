@@ -51,6 +51,7 @@ export type LessonRecord = {
   id: number
   module_id: number
   title: string
+  description?: string | null
   completed: number
 }
 

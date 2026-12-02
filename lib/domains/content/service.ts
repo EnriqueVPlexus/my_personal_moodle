@@ -420,8 +420,12 @@ export function makeContentService(ports: ContentPorts) {
       return lessonBody
     },
 
-    async createLesson(draft: { module_id: number; title: string }) {
-      const id = await lessons.insert(draft)
+    async createLesson(draft: { module_id: number; title: string; description?: string | null }) {
+      const id = await lessons.insert({
+        module_id: draft.module_id,
+        title: draft.title,
+        ...(draft.description !== undefined ? { description: draft.description || null } : {})
+      })
       const lesson = await lessons.findById(id)
       const cleanTitle = draft.title.trim()
 
@@ -436,11 +440,21 @@ export function makeContentService(ports: ContentPorts) {
       return { id, lesson }
     },
 
-    async updateLesson(id: number, changes: { title: string; completed: boolean }): Promise<{ lesson: LessonRecord | undefined } | null> {
+    async updateLesson(
+      id: number,
+      changes: { title: string; description?: string | null; completed: boolean }
+    ): Promise<{ lesson: LessonRecord | undefined } | null> {
       const previous = await lessons.findById(id)
       if (!previous) return null
 
-      const updatedRows = await lessons.update(id, changes)
+      const hasDescription = changes.description !== undefined
+      const normalizedDescription = hasDescription ? (changes.description || null) : undefined
+
+      const updatedRows = await lessons.update(id, {
+        title: changes.title,
+        completed: changes.completed,
+        ...(hasDescription ? { description: normalizedDescription } : {})
+      })
       if (!updatedRows) return null
 
       const prevNormalized = previous.title.trim().toLowerCase()
@@ -470,6 +484,7 @@ export function makeContentService(ports: ContentPorts) {
         lesson: {
           ...previous,
           title: changes.title,
+          description: hasDescription ? (normalizedDescription ?? null) : (previous.description ?? null),
           completed: changes.completed ? 1 : 0
         }
       }

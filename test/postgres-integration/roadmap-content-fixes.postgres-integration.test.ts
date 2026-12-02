@@ -182,7 +182,8 @@ describeIfPostgres('migration 0005: roadmap content fixes (real postgres, throwa
     expect(results?.map(r => r.migrationName)).toEqual([
       '0005_roadmap_content_fixes',
       '0006_remove_gratuito_wording',
-      '0007_seed_module_lessons'
+      '0007_seed_module_lessons',
+      '0008_lesson_description'
     ])
 
     const aws = seedFor(AWS_TITLE)

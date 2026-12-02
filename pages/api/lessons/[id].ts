@@ -33,10 +33,14 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (!admin) return
     const body = parseOrRespond(updateLessonBodySchema, req.body, res)
     if (!body) return
-    const { title } = body
+    const { title, description } = body
     const completed = body.completed ?? false
 
-    const updated = await content.updateLesson(id, { title, completed })
+    const updated = await content.updateLesson(id, {
+      title,
+      completed,
+      ...(description !== undefined ? { description: description || null } : {})
+    })
     if (!updated) return res.status(404).json({ error: 'Lección no encontrada.' })
 
     await writeAuditLog({
