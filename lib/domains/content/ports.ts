@@ -59,8 +59,8 @@ export interface LessonRepository {
   findByModuleId(moduleId: number | string): Promise<LessonRecord[]>
   findById(id: number | string): Promise<LessonRecord | undefined>
   findWithRoadmapId(id: number | string): Promise<LessonWithRoadmapId | undefined>
-  insert(data: { module_id: number; title: string }): Promise<number>
-  update(id: number | string, data: { title: string; completed: boolean }): Promise<number>
+  insert(data: { module_id: number; title: string; description?: string | null }): Promise<number>
+  update(id: number | string, data: { title: string; description?: string | null; completed: boolean }): Promise<number>
   delete(id: number | string): Promise<number>
 }
 

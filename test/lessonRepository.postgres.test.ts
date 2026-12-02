@@ -20,7 +20,7 @@ function fakeDb(pool: unknown): PostgresDb {
   return { backend: 'postgres', getPool: () => pool } as unknown as PostgresDb
 }
 
-const sampleLesson = { id: 1, module_id: 5, title: 'Lesson 1', completed: 0 }
+const sampleLesson = { id: 1, module_id: 5, title: 'Lesson 1', description: null, completed: 0 }
 
 describe('lessonRepository (postgres backend)', () => {
   beforeEach(() => {
@@ -55,16 +55,17 @@ describe('lessonRepository (postgres backend)', () => {
 
     const { pool } = createFakePool(async (sql) => {
       expect(sql).toContain('inner join')
+      expect(sql).toContain('"lessons"."description"')
       return {
         command: 'SELECT',
         rowCount: 1,
-        rows: [{ id: 1, module_id: 5, title: 'Lesson 1', completed: 0, roadmap_id: 10 }]
+        rows: [{ id: 1, module_id: 5, title: 'Lesson 1', description: 'Directriz', completed: 0, roadmap_id: 10 }]
       }
     })
 
     const result = await findLessonWithRoadmapId(fakeDb(pool), 1)
 
-    expect(result).toEqual({ id: 1, module_id: 5, title: 'Lesson 1', completed: 0, roadmap_id: 10 })
+    expect(result).toEqual({ id: 1, module_id: 5, title: 'Lesson 1', description: 'Directriz', completed: 0, roadmap_id: 10 })
   })
 
   it('findLessonWithRoadmapId returns undefined when nothing matches', async () => {
@@ -80,34 +81,38 @@ describe('lessonRepository (postgres backend)', () => {
   it('insertLesson inserts a lesson and returns the new id', async () => {
     const { insertLesson } = await import('../lib/domains/content/repositories/lessonRepository')
 
-    const { pool, client } = createFakePool(async (sql) => {
+    const { pool, client } = createFakePool(async (sql, params) => {
       expect(sql).toContain('insert into')
+      expect(params).toEqual([5, 'New lesson', 'Compara X e Y', 0])
       return { command: 'INSERT', rowCount: 1, rows: [{ id: 99 }] }
     })
 
-    const id = await insertLesson(fakeDb(pool), { module_id: 5, title: 'New lesson' })
+    const id = await insertLesson(fakeDb(pool), { module_id: 5, title: 'New lesson', description: 'Compara X e Y' })
 
     expect(id).toBe(99)
     expect(client.query).toHaveBeenCalled()
   })
 
-  it('updateLesson updates the lesson title and completion state', async () => {
+  it('updateLesson updates the lesson title, description and completion state', async () => {
     const { updateLesson } = await import('../lib/domains/content/repositories/lessonRepository')
 
-    const { pool } = createFakePool(async (sql) => {
+    const { pool } = createFakePool(async (sql, params) => {
       expect(sql).toContain('update "lessons"')
+      expect(sql).toContain('"description"')
+      expect(params).toContain('Nueva guía')
       return { command: 'UPDATE', rowCount: 1, rows: [] }
     })
 
-    const changes = await updateLesson(fakeDb(pool), 1, { title: 'Updated', completed: true })
+    const changes = await updateLesson(fakeDb(pool), 1, { title: 'Updated', description: 'Nueva guía', completed: true })
 
     expect(changes).toBe(1)
   })
 
-  it('updateLesson marks the lesson as not completed', async () => {
+  it('updateLesson marks the lesson as not completed and preserves description when omitted', async () => {
     const { updateLesson } = await import('../lib/domains/content/repositories/lessonRepository')
 
     const { pool } = createFakePool(async (sql, params) => {
+      expect(sql).not.toContain('"description"')
       expect(params).toContain(0)
       return { command: 'UPDATE', rowCount: 1, rows: [] }
     })

@@ -333,7 +333,13 @@ describe('Next pages', () => {
         average_score_percentage: 50
       },
       lessons: [
-        { id: 9, title: 'SSH basics', completed: 0, progress_time_spent_seconds: 0 },
+        {
+          id: 9,
+          title: 'SSH basics',
+          description: 'Busca diferencias entre instancias On-Demand y Spot.',
+          completed: 0,
+          progress_time_spent_seconds: 0
+        },
         { id: 10, title: 'Instance review', completed: 1, progress_time_spent_seconds: 900 }
       ]
     }
@@ -422,17 +428,21 @@ describe('Next pages', () => {
     expect(firstLessonToggle).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(firstLessonToggle)
     expect(firstLessonToggle).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByText('Tema de la lección')).toBeInTheDocument()
-    expect(screen.getByText('Recursos oficiales para estudiar')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Docs EC2/i })).toHaveAttribute('href', 'https://docs.aws.amazon.com/ec2/')
+    expect(screen.getByText('Directrices de la lección')).toBeInTheDocument()
+    expect(screen.getByText('Busca diferencias entre instancias On-Demand y Spot.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Docs EC2/i })).not.toBeInTheDocument()
+
+    const secondLessonToggle = screen.getByRole('button', { name: /Lección 2.*Instance review/i })
+    fireEvent.click(secondLessonToggle)
+    expect(screen.getByText(/Sin directrices específicas todavía/)).toBeInTheDocument()
 
     fireEvent.click(moduleGuideToggle)
     expect(moduleGuideToggle).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getAllByRole('link', { name: /Docs EC2/i })).toHaveLength(2)
+    expect(screen.getAllByRole('link', { name: /Docs EC2/i })).toHaveLength(1)
 
     fireEvent.click(firstLessonToggle)
     expect(firstLessonToggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByText('Tema de la lección')).not.toBeInTheDocument()
+    expect(screen.queryByText('Directrices de la lección')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Expandir todas' }))
     expect(screen.getByRole('button', { name: 'Colapsar todas' })).toBeInTheDocument()
@@ -598,12 +608,13 @@ describe('Next pages', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Editar lección SSH basics' }))
     fireEvent.change(screen.getByLabelText('Editar título de la lección'), { target: { value: 'SSH avanzado' } })
+    fireEvent.change(screen.getByLabelText('Editar directrices de la lección'), { target: { value: 'Compara claves Ed25519 vs RSA.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith('/api/lessons/9', expect.objectContaining({
         method: 'PUT',
-        body: JSON.stringify({ title: 'SSH avanzado' })
+        body: JSON.stringify({ title: 'SSH avanzado', description: 'Compara claves Ed25519 vs RSA.' })
       }))
     })
     await waitFor(() => {

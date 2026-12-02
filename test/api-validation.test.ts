@@ -200,6 +200,6 @@ describe('API input validation contract', () => {
     await handler(createRequest({ method: 'POST', body: { title: '  Intro  ', module_id: '5' } }), res)
 
     expect(res.statusCode).toBe(201)
-    expect(db.run).toHaveBeenCalledWith(expect.any(String), [5, 'Intro', 0])
+    expect(db.run).toHaveBeenCalledWith(expect.any(String), [5, 'Intro', null, 0])
   })
 })

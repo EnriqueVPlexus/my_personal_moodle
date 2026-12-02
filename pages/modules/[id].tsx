@@ -227,6 +227,7 @@ export default function ModulePage() {
   const [moduleActionError, setModuleActionError] = useState('')
   const [editingLessonId, setEditingLessonId] = useState<number | null>(null)
   const [editLessonTitle, setEditLessonTitle] = useState('')
+  const [editLessonDescription, setEditLessonDescription] = useState('')
   const [lessonAdminBusyId, setLessonAdminBusyId] = useState<number | null>(null)
   const [lessonAdminError, setLessonAdminError] = useState('')
   const [expandedLessonIds, setExpandedLessonIds] = useState<number[]>([])
@@ -429,12 +430,14 @@ export default function ModulePage() {
   function startEditLesson(lesson: LessonWithProgress) {
     setEditingLessonId(lesson.id)
     setEditLessonTitle(lesson.title)
+    setEditLessonDescription(lesson.description || '')
     setLessonAdminError('')
   }
 
   function cancelEditLesson() {
     setEditingLessonId(null)
     setEditLessonTitle('')
+    setEditLessonDescription('')
     setLessonAdminError('')
   }
 
@@ -446,7 +449,10 @@ export default function ModulePage() {
       const res = await fetch(`/api/lessons/${lessonId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: editLessonTitle })
+        body: JSON.stringify({
+          title: editLessonTitle,
+          description: editLessonDescription
+        })
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
@@ -455,6 +461,7 @@ export default function ModulePage() {
       }
       setEditingLessonId(null)
       setEditLessonTitle('')
+      setEditLessonDescription('')
       await load()
     } catch {
       setLessonAdminError('No se pudo conectar con el servidor.')
@@ -870,7 +877,7 @@ export default function ModulePage() {
               <h2 className="text-lg font-semibold text-slate-950">Lecciones</h2>
               {lessons.length > 0 && (
                 <p className="mt-1 text-xs text-slate-500">
-                  Pulsa sobre cualquier lección para expandir su contenido, recursos y práctica asociada.
+                  Pulsa sobre una lección para ver sus directrices.
                 </p>
               )}
             </div>
@@ -894,45 +901,45 @@ export default function ModulePage() {
             {lessons.length > 0 ? (
               lessons.map((l, lessonIndex) => {
                 const isExpanded = expandedLessonIds.includes(l.id)
-                const focusedActivity = modulePracticalActivities.length > 1 && lessonIndex < modulePracticalActivities.length
-                  ? modulePracticalActivities[lessonIndex]
-                  : null
-                const hasAnyLessonStudyContext = Boolean(
-                  module.objective ||
-                  module.importance ||
-                  modulePracticalActivities.length > 0 ||
-                  moduleDeliverables.length > 0 ||
-                  moduleOfficialResources.length > 0 ||
-                  moduleSupportVideos.length > 0
-                )
+                const lessonDescription = l.description?.trim() || ''
 
                 return (
                   <div key={l.id} className="overflow-hidden rounded-md border border-slate-200 bg-slate-50">
                     <div className="flex flex-col gap-3 p-3 md:flex-row md:items-center md:justify-between">
                       {isAdmin && editingLessonId === l.id ? (
-                        <form onSubmit={event => void handleUpdateLesson(event, l.id)} className="flex flex-1 flex-wrap items-center gap-2">
+                        <form onSubmit={event => void handleUpdateLesson(event, l.id)} className="grid flex-1 gap-2">
                           <input
                             aria-label="Editar título de la lección"
                             value={editLessonTitle}
                             onChange={e => setEditLessonTitle(e.target.value)}
                             required
-                            className="form-field min-w-[200px] flex-1"
+                            className="form-field w-full"
                           />
-                          <button
-                            type="submit"
-                            disabled={lessonAdminBusyId !== null || !editLessonTitle.trim()}
-                            className="primary-action px-3 py-1.5 text-sm"
-                          >
-                            {lessonAdminBusyId === l.id ? 'Guardando...' : 'Guardar'}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={lessonAdminBusyId !== null}
-                            onClick={cancelEditLesson}
-                            className="secondary-action px-3 py-1.5 text-sm"
-                          >
-                            Cancelar
-                          </button>
+                          <textarea
+                            aria-label="Editar directrices de la lección"
+                            value={editLessonDescription}
+                            onChange={e => setEditLessonDescription(e.target.value)}
+                            rows={3}
+                            placeholder="Directrices para el alumno (ej. Haz una búsqueda sobre X e Y y compáralos entre sí)"
+                            className="form-field w-full"
+                          />
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="submit"
+                              disabled={lessonAdminBusyId !== null || !editLessonTitle.trim()}
+                              className="primary-action px-3 py-1.5 text-sm"
+                            >
+                              {lessonAdminBusyId === l.id ? 'Guardando...' : 'Guardar'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={lessonAdminBusyId !== null}
+                              onClick={cancelEditLesson}
+                              className="secondary-action px-3 py-1.5 text-sm"
+                            >
+                              Cancelar
+                            </button>
+                          </div>
                         </form>
                       ) : (
                         <>
@@ -952,7 +959,9 @@ export default function ModulePage() {
                                 Lección {lessonIndex + 1}
                               </span>
                               <span className="text-xs font-medium text-sky-700">
-                                {isExpanded ? 'Ocultar contenido ▴' : 'Ver contenido ▾'}
+                                {lessonDescription
+                                  ? (isExpanded ? 'Ocultar directrices ▴' : 'Ver directrices ▾')
+                                  : (isExpanded ? 'Ocultar ▴' : 'Ver detalle ▾')}
                               </span>
                             </div>
                             <div className={`text-sm font-medium ${l.completed ? 'line-through text-slate-500' : 'text-slate-800'}`}>
@@ -1003,138 +1012,29 @@ export default function ModulePage() {
 
                     {isExpanded && editingLessonId !== l.id && (
                       <div className="border-t border-slate-200 bg-white p-4 text-sm text-slate-700">
-                        <div className="grid gap-4 lg:grid-cols-2">
-                          <div className="space-y-3">
-                            <div>
-                              <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                                Tema de la lección
-                              </h3>
-                              <p className="mt-1 font-medium text-slate-900">{l.title}</p>
-                            </div>
-
-                            {module.objective && (
-                              <div>
-                                <h4 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                                  Objetivo del módulo
-                                </h4>
-                                <p className="mt-1 leading-6 text-slate-600">{module.objective}</p>
-                              </div>
-                            )}
-
-                            {module.importance && (
-                              <div>
-                                <h4 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                                  Por qué es importante
-                                </h4>
-                                <p className="mt-1 leading-6 text-slate-600">{module.importance}</p>
-                              </div>
-                            )}
-
-                            {!hasAnyLessonStudyContext && (
-                              <p className="rounded-md border border-slate-200 bg-slate-50 p-3 text-slate-600">
-                                Esta lección cubre: <span className="font-medium text-slate-800">{l.title}</span>. Marca la lección como completada cuando termines su estudio.
-                              </p>
+                        {lessonDescription ? (
+                          <div>
+                            <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                              Directrices de la lección
+                            </h3>
+                            <p className="mt-1.5 whitespace-pre-wrap leading-6 text-slate-700">{lessonDescription}</p>
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <p className="text-slate-600">
+                              Sin directrices específicas todavía. Apóyate en la guía y recursos del módulo y marca la lección como completada al terminar.
+                            </p>
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                onClick={() => startEditLesson(l)}
+                                className="secondary-action px-3 py-1.5 text-xs shrink-0"
+                              >
+                                Añadir directrices
+                              </button>
                             )}
                           </div>
-
-                          <div className="space-y-3">
-                            {(focusedActivity || modulePracticalActivities.length > 0) && (
-                              <div>
-                                <h4 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                                  Práctica recomendada
-                                </h4>
-                                {focusedActivity ? (
-                                  <p className="mt-1 rounded-md border border-emerald-100 bg-emerald-50 px-3 py-2 text-emerald-950">
-                                    {focusedActivity}
-                                  </p>
-                                ) : (
-                                  <ul className="mt-1 space-y-1.5 text-slate-600">
-                                    {modulePracticalActivities.map(activity => (
-                                      <li key={activity} className="flex gap-2">
-                                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
-                                        <span>{activity}</span>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                )}
-                              </div>
-                            )}
-
-                            {moduleDeliverables.length > 0 && (
-                              <div>
-                                <h4 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                                  Evidencia entregable
-                                </h4>
-                                <ul className="mt-1 space-y-1.5 text-slate-600">
-                                  {moduleDeliverables.map(item => (
-                                    <li key={item} className="flex gap-2">
-                                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />
-                                      <span>{item}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-
-                            {moduleOfficialResources.length > 0 && (
-                              <div>
-                                <h4 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                                  Recursos oficiales para estudiar
-                                </h4>
-                                <ul className="mt-1.5 grid gap-1.5">
-                                  {moduleOfficialResources.map(resource => (
-                                    <li key={`${resource.label}-${resource.url || 'plain'}`}>
-                                      {resource.url ? (
-                                        <a
-                                          href={resource.url}
-                                          target="_blank"
-                                          rel="noreferrer"
-                                          className="flex items-center justify-between gap-2 rounded-md border border-sky-100 bg-sky-50 px-3 py-1.5 text-sky-800 transition hover:border-sky-300 hover:bg-sky-100"
-                                        >
-                                          <span>{resource.label}</span>
-                                          <span className="text-xs font-semibold uppercase">Abrir</span>
-                                        </a>
-                                      ) : (
-                                        <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-slate-700">
-                                          {resource.label}
-                                        </div>
-                                      )}
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-
-                            {moduleSupportVideos.length > 0 && (
-                              <div>
-                                <h4 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                                  Recursos complementarios
-                                </h4>
-                                <ul className="mt-1.5 grid gap-1.5">
-                                  {moduleSupportVideos.map(resource => (
-                                    <li key={`${resource.label}-${resource.url || 'plain'}`}>
-                                      {resource.url ? (
-                                        <a
-                                          href={resource.url}
-                                          target="_blank"
-                                          rel="noreferrer"
-                                          className="flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-slate-800 transition hover:border-slate-300 hover:bg-slate-100"
-                                        >
-                                          <span>{resource.label}</span>
-                                          <span className="text-xs font-semibold uppercase">Abrir</span>
-                                        </a>
-                                      ) : (
-                                        <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-slate-700">
-                                          {resource.label}
-                                        </div>
-                                      )}
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-                          </div>
-                        </div>
+                        )}
                       </div>
                     )}
                   </div>

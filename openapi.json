@@ -2830,6 +2830,17 @@
                     "minLength": 1,
                     "maxLength": 200
                   },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 5000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "module_id": {
                     "type": "integer",
                     "minimum": 1,
@@ -3050,6 +3061,17 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 5000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "completed": {
                     "type": "boolean"
@@ -6323,6 +6345,12 @@
           "title": {
             "type": "string"
           },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "completed": {
             "type": "number"
           }
@@ -6602,6 +6630,12 @@
           },
           "title": {
             "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "completed": {
             "type": "number"
@@ -7956,6 +7990,27 @@
                     "null"
                   ]
                 },
+                "lessons": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "description"
+                    ]
+                  }
+                },
                 "quiz": {
                   "type": "array",
                   "items": {
@@ -8316,6 +8371,35 @@
                       "type": "null"
                     }
                   ]
+                },
+                "lessons": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "description": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 5000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "title"
+                    ]
+                  },
+                  "maxItems": 100,
+                  "description": "Lista opcional de lecciones del módulo: texto o `{ title, description? }`."
                 },
                 "quiz": {
                   "type": "array",

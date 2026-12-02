@@ -59,6 +59,7 @@ export const lessonRecordSchema = z.object({
   id: z.number().int(),
   module_id: z.number().int(),
   title: z.string(),
+  description: nullableText.optional(),
   completed: z.number()
 })
 
@@ -79,6 +80,7 @@ export const catalogMetadataSchema = z.object({
 // --- Import / export -------------------------------------------------------
 
 const importLinkSchema = z.object({ label: z.string(), url: z.string().optional() })
+const importLessonSchema = z.object({ title: z.string(), description: nullableText })
 
 const importQuizQuestionSchema = z.object({
   question: z.string(),
@@ -117,6 +119,7 @@ export const roadmapDocumentSchema = z.object({
     practical_activity: z.array(z.string()),
     deliverable_evidence: z.array(z.string()),
     evaluation: nullableText,
+    lessons: z.array(importLessonSchema).optional(),
     quiz: z.array(importQuizQuestionSchema)
   }))
 })

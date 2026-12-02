@@ -26,9 +26,13 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (!admin) return
     const body = parseOrRespond(createLessonBodySchema, req.body, res)
     if (!body) return
-    const { title, module_id } = body
+    const { title, module_id, description } = body
 
-    const created = await content.createLesson({ module_id, title })
+    const created = await content.createLesson({
+      module_id,
+      title,
+      ...(description !== undefined ? { description: description || null } : {})
+    })
     await writeAuditLog({
       db,
       req,

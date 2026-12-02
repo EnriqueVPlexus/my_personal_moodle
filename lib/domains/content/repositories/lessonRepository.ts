@@ -55,6 +55,7 @@ export async function findLessonWithRoadmapId(db: DatabaseClient, id: number | s
       'lessons.id',
       'lessons.module_id',
       'lessons.title',
+      'lessons.description',
       'lessons.completed',
       'modules.roadmap_id'
     ])
@@ -62,35 +63,63 @@ export async function findLessonWithRoadmapId(db: DatabaseClient, id: number | s
     .executeTakeFirst() as Promise<LessonWithRoadmapId | undefined>
 }
 
-export async function insertLesson(db: DatabaseClient, data: { module_id: number; title: string }): Promise<number> {
+export async function insertLesson(
+  db: DatabaseClient,
+  data: { module_id: number; title: string; description?: string | null }
+): Promise<number> {
+  const description = data.description ?? null
+
   if (db.backend !== 'postgres') {
     const result = await db.run(
-      'INSERT INTO lessons (module_id, title, completed) VALUES (?, ?, ?)',
-      [data.module_id, data.title, 0]
+      'INSERT INTO lessons (module_id, title, description, completed) VALUES (?, ?, ?, ?)',
+      [data.module_id, data.title, description, 0]
     )
     return result.lastID as number
   }
 
   const inserted = await getQueryDatabase(pool(db))
     .insertInto('lessons')
-    .values({ module_id: data.module_id, title: data.title, completed: 0 })
+    .values({ module_id: data.module_id, title: data.title, description, completed: 0 })
     .returning('id')
     .executeTakeFirstOrThrow()
   return inserted.id
 }
 
-export async function updateLesson(db: DatabaseClient, id: number | string, data: { title: string; completed: boolean }): Promise<number> {
+const SQLITE_UPDATE_LESSON = `
+  UPDATE lessons
+  SET title = ?,
+      completed = ?,
+      description = CASE WHEN ? = 1 THEN ? ELSE description END
+  WHERE id = ?
+`
+
+export async function updateLesson(
+  db: DatabaseClient,
+  id: number | string,
+  data: { title: string; description?: string | null; completed: boolean }
+): Promise<number> {
+  const hasDescription = data.description !== undefined
+
   if (db.backend !== 'postgres') {
-    const result = await db.run(
-      'UPDATE lessons SET title = ?, completed = ? WHERE id = ?',
-      [data.title, data.completed ? 1 : 0, id]
-    )
+    const result = await db.run(SQLITE_UPDATE_LESSON, [
+      data.title,
+      data.completed ? 1 : 0,
+      hasDescription ? 1 : 0,
+      data.description ?? null,
+      id
+    ])
     return result.changes ?? 0
   }
 
+  const values: { title: string; completed: number; description?: string | null } = {
+    title: data.title,
+    completed: data.completed ? 1 : 0
+  }
+  if (hasDescription) values.description = data.description ?? null
+
   const result = await getQueryDatabase(pool(db))
     .updateTable('lessons')
-    .set({ title: data.title, completed: data.completed ? 1 : 0 })
+    .set(values)
     .where('id', '=', Number(id))
     .executeTakeFirst()
 

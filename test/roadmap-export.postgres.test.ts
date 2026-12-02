@@ -71,6 +71,15 @@ describe('exportRoadmapAsJson (postgres backend)', () => {
         return { rows: [{ label: 'AWS' }, { label: 'DevOps' }], rowCount: 2 }
       }
       if (/FROM modules/i.test(sql)) return { rows: [moduleRow], rowCount: 1 }
+      if (/FROM lessons/i.test(sql)) {
+        return {
+          rows: [
+            { module_id: 15, title: 'Evaluación de prompts', description: 'Compara dos rúbricas.' },
+            { module_id: 15, title: 'Métricas', description: null }
+          ],
+          rowCount: 2
+        }
+      }
       throw new Error(`Unexpected query: ${sql}`)
     })
 
@@ -87,6 +96,10 @@ describe('exportRoadmapAsJson (postgres backend)', () => {
     expect(exported?.modules[0]).toMatchObject({
       position: 1,
       title: 'Observabilidad de agentes',
+      lessons: [
+        { title: 'Evaluación de prompts', description: 'Compara dos rúbricas.' },
+        { title: 'Métricas', description: null }
+      ],
       quiz: []
     })
   })
@@ -100,6 +113,7 @@ describe('exportRoadmapAsJson (postgres backend)', () => {
       if (/FROM roadmaps/i.test(sql)) return { rows: [roadmapRow], rowCount: 1 }
       if (/FROM topics/i.test(sql)) return { rows: [], rowCount: 0 }
       if (/FROM modules/i.test(sql)) return { rows: [{ ...moduleRow, quiz_bank: JSON.stringify(quiz) }], rowCount: 1 }
+      if (/FROM lessons/i.test(sql)) return { rows: [], rowCount: 0 }
       throw new Error(`Unexpected query: ${sql}`)
     })
 

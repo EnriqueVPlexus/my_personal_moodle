@@ -36,11 +36,16 @@ describe('lesson repository', () => {
       roadmap_id: moduleRow.roadmap_id
     })
 
-    const newId = await repo.insertLesson(db, { module_id: moduleRow.id, title: 'Nueva leccion' })
+    const newId = await repo.insertLesson(db, {
+      module_id: moduleRow.id,
+      title: 'Nueva leccion',
+      description: 'Investiga EC2 vs Fargate y anota diferencias.'
+    })
     const inserted = await repo.findLessonById(db, newId)
     expect(inserted).toMatchObject({
       module_id: moduleRow.id,
       title: 'Nueva leccion',
+      description: 'Investiga EC2 vs Fargate y anota diferencias.',
       completed: 0
     })
 
@@ -52,11 +57,28 @@ describe('lesson repository', () => {
     const repo = await import('../lib/domains/content/repositories/lessonRepository')
 
     const moduleRow = await db.get<{ id: number }>('SELECT id FROM modules ORDER BY id LIMIT 1')
-    const lessonId = await repo.insertLesson(db, { module_id: moduleRow.id, title: 'Leccion original' })
+    const lessonId = await repo.insertLesson(db, { module_id: moduleRow.id, title: 'Leccion original', description: 'Guía inicial' })
 
     const changes = await repo.updateLesson(db, lessonId, { title: 'Actualizada', completed: true })
     expect(changes).toBe(1)
-    expect(await repo.findLessonById(db, lessonId)).toMatchObject({ title: 'Actualizada', completed: 1 })
+    expect(await repo.findLessonById(db, lessonId)).toMatchObject({
+      title: 'Actualizada',
+      description: 'Guía inicial',
+      completed: 1
+    })
+
+    await repo.updateLesson(db, lessonId, { title: 'Con directrices nuevas', description: 'Compara X e Y', completed: false })
+    expect(await repo.findLessonById(db, lessonId)).toMatchObject({
+      title: 'Con directrices nuevas',
+      description: 'Compara X e Y',
+      completed: 0
+    })
+
+    await repo.updateLesson(db, lessonId, { title: 'Sin directrices', description: null, completed: false })
+    expect(await repo.findLessonById(db, lessonId)).toMatchObject({
+      title: 'Sin directrices',
+      description: null
+    })
     expect(await repo.updateLesson(db, 999999, { title: 'No existe', completed: false })).toBe(0)
 
     const deleted = await repo.deleteLesson(db, lessonId)
