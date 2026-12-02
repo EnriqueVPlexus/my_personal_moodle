@@ -7,7 +7,7 @@
 #   - migrate: `command: ["node_modules/.bin/tsx", "scripts/migrate.ts", "up"]`
 #              (see docker-compose.yml), so users only pull a single tag.
 
-FROM node:20-alpine AS base
+FROM node:24-alpine AS base
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 

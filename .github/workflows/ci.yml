@@ -19,9 +19,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Same major version as the Docker image (Dockerfile: node:20-alpine).
+  # Same major version as the Docker image (Dockerfile: node:24-alpine) and .nvmrc.
   # Change both together.
-  NODE_VERSION: '20'
+  NODE_VERSION: '24'
   NEXT_TELEMETRY_DISABLED: '1'
 
 jobs:
@@ -56,8 +56,10 @@ jobs:
       - name: Unit tests with coverage
         run: npm run test:coverage
 
+      # npm audit --omit=dev --audit-level=high, minus the packages listed (and
+      # justified) in scripts/audit-prod.mjs.
       - name: Audit production dependencies
-        run: npm audit --omit=dev --audit-level=high
+        run: node scripts/audit-prod.mjs
 
       - name: Build
         run: npm run build
