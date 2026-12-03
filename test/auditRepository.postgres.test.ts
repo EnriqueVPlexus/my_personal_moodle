@@ -88,4 +88,34 @@ describe('auditRepository (postgres backend)', () => {
 
     expect(rows).toEqual([])
   })
+
+  it('listAuditLogs applies created_at bounds and offset when provided', async () => {
+    const { listAuditLogs } = await import('../lib/domains/audit/repositories/auditRepository')
+
+    let capturedSql = ''
+    let capturedParams: unknown[] = []
+    const { pool } = createFakePool(async (sql, params) => {
+      capturedSql = sql
+      capturedParams = params
+      return { command: 'SELECT', rowCount: 0, rows: [] }
+    })
+
+    await listAuditLogs(fakeDb(pool), {
+      from: '2026-05-01T00:00:00.000Z',
+      to: '2026-05-31T23:59:59.999Z',
+      limit: 50,
+      offset: 100
+    })
+
+    expect(capturedSql).toContain('"created_at" >=')
+    expect(capturedSql).toContain('"created_at" <=')
+    expect(capturedSql).toContain('limit')
+    expect(capturedSql).toContain('offset')
+    expect(capturedParams).toEqual([
+      '2026-05-01T00:00:00.000Z',
+      '2026-05-31T23:59:59.999Z',
+      50,
+      100
+    ])
+  })
 })

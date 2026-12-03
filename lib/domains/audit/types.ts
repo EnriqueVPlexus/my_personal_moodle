@@ -32,3 +32,10 @@ export type AuditLogEntry = {
 }
 
 export type NewAuditLogEntry = Omit<AuditLogEntry, 'id'>
+
+export type AuditListQuery = {
+  limit?: number
+  offset?: number
+  from?: string
+  to?: string
+}

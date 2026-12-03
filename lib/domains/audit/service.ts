@@ -1,11 +1,11 @@
 import type { AuditLogRepository } from './ports'
-import type { AuditContext, AuditEvent, AuditLogEntry } from './types'
+import type { AuditContext, AuditEvent, AuditListQuery, AuditLogEntry } from './types'
 
 export const DEFAULT_AUDIT_LIST_LIMIT = 200
 
 export type AuditService = {
   record(event: AuditEvent, context: AuditContext): Promise<void>
-  list(limit?: number): Promise<AuditLogEntry[]>
+  list(query?: number | AuditListQuery): Promise<AuditLogEntry[]>
 }
 
 export function makeAuditService(
@@ -26,8 +26,16 @@ export function makeAuditService(
         created_at: now().toISOString()
       })
     },
-    list(limit = DEFAULT_AUDIT_LIST_LIMIT) {
-      return repository.list(limit)
+    list(query: number | AuditListQuery = DEFAULT_AUDIT_LIST_LIMIT) {
+      if (typeof query === 'number') {
+        return repository.list(query)
+      }
+      return repository.list({
+        limit: query.limit ?? DEFAULT_AUDIT_LIST_LIMIT,
+        offset: query.offset ?? 0,
+        from: query.from,
+        to: query.to
+      })
     }
   }
 }

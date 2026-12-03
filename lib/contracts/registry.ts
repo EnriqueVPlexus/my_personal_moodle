@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+  auditLogsQuerySchema,
   createLessonBodySchema,
   createModuleBodySchema,
   createRoadmapBodySchema,
@@ -710,10 +711,21 @@ export const operations: ApiOperation[] = [
     method: 'get',
     path: '/api/audit-logs',
     tag: 'Administración',
-    summary: 'Últimos registros de auditoría',
-    description: 'Los 200 más recientes, del más nuevo al más antiguo.',
+    summary: 'Registros de auditoría',
+    description:
+      'Registros de auditoría ordenados del más reciente al más antiguo. ' +
+      'Admite filtro por rango de fechas (`from`, `to`) y paginación (`limit`, `offset`). ' +
+      'La cabecera `X-Has-More` indica si existen más registros.',
     auth: 'admin',
-    responses: { 200: json('Registros de auditoría.', z.array(auditLogEntrySchema)) }
+    request: { query: auditLogsQuerySchema },
+    responses: {
+      200: {
+        ...json('Registros de auditoría.', z.array(auditLogEntrySchema)),
+        headers: {
+          'X-Has-More': 'Indica `true` si existen más registros tras el bloque devuelto o `false` en caso contrario.'
+        }
+      }
+    }
   }),
   operation({
     operationId: 'listUsers',

@@ -361,6 +361,8 @@ const calls: Array<[string, Call]> = [
   ['dashboard', { operationId: 'getAdminDashboard', status: 200 }],
   ['dashboard as learner', { operationId: 'getAdminDashboard', status: 403, role: 'user' }],
   ['audit logs', { operationId: 'listAuditLogs', status: 200 }],
+  ['audit logs filtered and paginated', { operationId: 'listAuditLogs', status: 200, req: { query: { from: '2026-05-01', to: '2026-05-31', limit: '50', offset: '0' } } }],
+  ['audit logs invalid query', { operationId: 'listAuditLogs', status: 400, req: { query: { from: '2026-06-10', to: '2026-06-01' } } }],
   ['list users', { operationId: 'listUsers', status: 200 }],
   ['create user', { operationId: 'createUser', status: 201, req: { body: { email: 'ana@example.com', name: 'Ana', password: goodPassword } } }],
   ['create user invalid body', { operationId: 'createUser', status: 400, req: { body: {} } }],

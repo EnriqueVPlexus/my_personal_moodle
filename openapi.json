@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Cantera Hub API",
-    "version": "3.5.0",
+    "version": "3.6.0",
     "description": "Contrato de la API HTTP de Cantera Hub. Generado desde `lib/contracts` (`npm run contracts:generate`); no editar a mano. Describe el comportamiento actual: los mensajes de error son texto en español salvo los de autenticación, origen y límite de intentos, que están en inglés. Reglas de versionado y compatibilidad: `API_CONTRACTS.md`."
   },
   "servers": [
@@ -4841,11 +4841,61 @@
         "tags": [
           "Administración"
         ],
-        "summary": "Últimos registros de auditoría",
-        "description": "Los 200 más recientes, del más nuevo al más antiguo.\n\nRequiere sesión de administrador.",
+        "summary": "Registros de auditoría",
+        "description": "Registros de auditoría ordenados del más reciente al más antiguo. Admite filtro por rango de fechas (`from`, `to`) y paginación (`limit`, `offset`). La cabecera `X-Has-More` indica si existen más registros.\n\nRequiere sesión de administrador.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Fecha o instante ISO-8601 inicial (inclusivo).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Fecha o instante ISO-8601 final (inclusivo).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Máximo de registros a devolver (por defecto 200, máximo 500).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Desplazamiento para paginación (por defecto 0).",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Registros de auditoría.",
+            "headers": {
+              "X-Has-More": {
+                "description": "Indica `true` si existen más registros tras el bloque devuelto o `false` en caso contrario.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -4853,6 +4903,16 @@
                   "items": {
                     "$ref": "#/components/schemas/AuditLogEntry"
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos de entrada no válidos. `error` resume el problema y `issues` lista cada campo con su `path` y `message` (máximo 20).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
