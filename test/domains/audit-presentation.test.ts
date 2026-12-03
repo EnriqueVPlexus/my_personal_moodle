@@ -1,0 +1,237 @@
+import { describe, expect, it } from 'vitest'
+import type { AuditLogEntryContract } from '../../lib/contracts'
+import { actionLabel, entityLabel, entitySingularLabel, getAuditEventPresentation } from '../../lib/domains/audit/presentation'
+
+function makeLog(overrides: Partial<AuditLogEntryContract> = {}): AuditLogEntryContract {
+  return {
+    id: 1,
+    actor_user_id: 1,
+    actor_email: 'admin@plexus.es',
+    action: 'user.create',
+    entity_type: 'user',
+    entity_id: '2',
+    details: null,
+    ip_address: '10.0.0.1',
+    user_agent: 'vitest',
+    created_at: '2026-06-15T10:30:00.000Z',
+    ...overrides
+  }
+}
+
+describe('audit presentation', () => {
+  it('translates user.create with role label and positive tone', () => {
+    const view = getAuditEventPresentation(
+      makeLog({
+        action: 'user.create',
+        entity_type: 'user',
+        entity_id: '42',
+        details: JSON.stringify({ email: 'elena@plexus.es', role: 'user' })
+      })
+    )
+
+    expect(view.title).toBe('Usuario creado')
+    expect(view.tone).toBe('positive')
+    expect(view.entityBadge).toBe('Usuario')
+    expect(view.actorLabel).toBe('admin@plexus.es')
+    expect(view.entityRef).toBe('Usuario #42')
+    expect(view.entityHref).toBeNull()
+    expect(view.summary).toBe('Se dio de alta a elena@plexus.es con rol Alumno.')
+    expect(view.fields).toEqual([
+      { label: 'Correo', value: 'elena@plexus.es' },
+      { label: 'Rol', value: 'Alumno' }
+    ])
+    expect(view.rawJson).toContain('"role": "user"')
+    expect(view.searchableText).toContain('Alumno')
+  })
+
+  it('handles user.update_roadmap_access for full access, restricted roadmaps and empty access', () => {
+    const full = getAuditEventPresentation(
+      makeLog({
+        action: 'user.update_roadmap_access',
+        details: JSON.stringify({
+          email: 'ana@plexus.es',
+          can_view_all_roadmaps: true,
+          roadmap_ids: []
+        })
+      })
+    )
+    expect(full.tone).toBe('info')
+    expect(full.summary).toBe('Se concedió acceso a todos los roadmaps para ana@plexus.es.')
+    expect(full.fields).toEqual([
+      { label: 'Correo', value: 'ana@plexus.es' },
+      { label: 'Acceso a roadmaps', value: 'Todos los roadmaps' }
+    ])
+
+    const restricted = getAuditEventPresentation(
+      makeLog({
+        action: 'user.update_roadmap_access',
+        details: JSON.stringify({
+          email: 'ana@plexus.es',
+          can_view_all_roadmaps: false,
+          roadmap_ids: [1, 4]
+        })
+      })
+    )
+    expect(restricted.summary).toBe('Se restringió el acceso de ana@plexus.es a 2 roadmaps.')
+    expect(restricted.fields).toEqual([
+      { label: 'Correo', value: 'ana@plexus.es' },
+      { label: 'Acceso a roadmaps', value: 'Solo seleccionados' },
+      { label: 'Roadmaps asignados', value: '#1, #4' }
+    ])
+
+    const empty = getAuditEventPresentation(
+      makeLog({
+        action: 'user.update_roadmap_access',
+        details: JSON.stringify({
+          email: 'ana@plexus.es',
+          can_view_all_roadmaps: false,
+          roadmap_ids: []
+        })
+      })
+    )
+    expect(empty.summary).toBe('Se retiró el acceso a roadmaps específicos de ana@plexus.es.')
+    expect(empty.fields).toContainEqual({ label: 'Roadmaps asignados', value: 'Ninguno' })
+  })
+
+  it('maps evidence.review verdicts to Spanish labels and semantic tones', () => {
+    const approved = getAuditEventPresentation(
+      makeLog({
+        action: 'evidence.review',
+        entity_type: 'evidence',
+        entity_id: '9',
+        details: JSON.stringify({
+          user_id: 5,
+          module_id: 12,
+          previous_review_status: null,
+          review_status: 'aprobado',
+          admin_comment: 'Muy buen trabajo.'
+        })
+      })
+    )
+
+    expect(approved.tone).toBe('positive')
+    expect(approved.summary).toBe('Revisión marcada como «Aprobado» del alumno #5 en el módulo #12.')
+    expect(approved.fields).toEqual([
+      { label: 'Módulo', value: '#12' },
+      { label: 'Alumno', value: '#5' },
+      { label: 'Estado anterior', value: 'Sin revisar' },
+      { label: 'Veredicto', value: 'Aprobado' },
+      { label: 'Comentario', value: 'Muy buen trabajo.' }
+    ])
+
+    const changes = getAuditEventPresentation(
+      makeLog({
+        action: 'evidence.review',
+        entity_type: 'evidence',
+        details: JSON.stringify({
+          user_id: 5,
+          module_id: 12,
+          previous_review_status: 'pendiente',
+          review_status: 'requiere_cambios'
+        })
+      })
+    )
+    expect(changes.tone).toBe('warning')
+    expect(changes.fields).toContainEqual({ label: 'Estado anterior', value: 'Pendiente' })
+    expect(changes.fields).toContainEqual({ label: 'Veredicto', value: 'Requiere cambios' })
+
+    const pending = getAuditEventPresentation(
+      makeLog({
+        action: 'evidence.review',
+        entity_type: 'evidence',
+        details: JSON.stringify({ review_status: 'pendiente' })
+      })
+    )
+    expect(pending.tone).toBe('info')
+  })
+
+  it('builds entity links for active roadmaps/modules and omits links on delete', () => {
+    const roadmapUpdate = getAuditEventPresentation(
+      makeLog({
+        action: 'roadmap.update',
+        entity_type: 'roadmap',
+        entity_id: '7',
+        details: JSON.stringify({ title: 'AWS Cloud', category: 'Cloud', topics: ['IAM', 'S3'] })
+      })
+    )
+    expect(roadmapUpdate.entityHref).toBe('/roadmaps/7')
+    expect(roadmapUpdate.summary).toBe('Se editó el roadmap «AWS Cloud».')
+    expect(roadmapUpdate.fields).toEqual([
+      { label: 'Título', value: 'AWS Cloud' },
+      { label: 'Categoría', value: 'Cloud' },
+      { label: 'Temas', value: 'IAM, S3' }
+    ])
+
+    const moduleCreate = getAuditEventPresentation(
+      makeLog({
+        action: 'module.create',
+        entity_type: 'module',
+        entity_id: '4',
+        details: JSON.stringify({ title: 'Redes', roadmap_id: 7, level: 'beginner' })
+      })
+    )
+    expect(moduleCreate.entityHref).toBe('/modules/4')
+    expect(moduleCreate.fields).toContainEqual({ label: 'Nivel', value: 'Inicial' })
+
+    const moduleDelete = getAuditEventPresentation(
+      makeLog({
+        action: 'module.delete',
+        entity_type: 'module',
+        entity_id: '4',
+        details: JSON.stringify({ title: 'Redes', roadmap_id: 7 })
+      })
+    )
+    expect(moduleDelete.tone).toBe('danger')
+    expect(moduleDelete.entityHref).toBeNull()
+  })
+
+  it('handles roadmap imports, lesson updates, plain text details and unknown keys cleanly', () => {
+    const imported = getAuditEventPresentation(
+      makeLog({
+        action: 'roadmap.import_update',
+        entity_type: 'roadmap',
+        entity_id: '3',
+        details: JSON.stringify({
+          title: 'Kubernetes',
+          modules: 6,
+          created_modules: 2,
+          updated_modules: 4
+        })
+      })
+    )
+    expect(imported.tone).toBe('info')
+    expect(imported.summary).toBe('Se actualizó por JSON el roadmap «Kubernetes» (2 módulos creados, 4 actualizados).')
+
+    const lessonUpdate = getAuditEventPresentation(
+      makeLog({
+        action: 'lesson.update',
+        entity_type: 'lesson',
+        entity_id: '15',
+        details: JSON.stringify({ title: 'Intro', completed: true, extra_flag: 'custom' })
+      })
+    )
+    expect(lessonUpdate.summary).toBe('Se editó la lección «Intro» (marcada como completada).')
+    expect(lessonUpdate.fields).toContainEqual({ label: 'Completada', value: 'Sí' })
+    expect(lessonUpdate.fields).toContainEqual({ label: 'extra flag', value: 'custom' })
+
+    const plainText = getAuditEventPresentation(
+      makeLog({
+        actor_email: null,
+        action: 'roadmap.seed',
+        entity_type: 'roadmap',
+        entity_id: null,
+        details: 'seed automatico inicial'
+      })
+    )
+    expect(plainText.title).toBe('roadmap seed')
+    expect(plainText.tone).toBe('neutral')
+    expect(plainText.actorLabel).toBe('Sistema')
+    expect(plainText.entityRef).toBe('Roadmap')
+    expect(plainText.plainDetails).toBe('seed automatico inicial')
+    expect(plainText.rawJson).toBeNull()
+
+    expect(entityLabel('user')).toBe('Usuarios')
+    expect(entitySingularLabel('evidence')).toBe('Evidencia')
+    expect(actionLabel('user.deactivate')).toBe('Usuario desactivado')
+  })
+})

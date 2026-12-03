@@ -1121,11 +1121,14 @@ describe('Next pages', () => {
     const AuditPage = (await import('../pages/admin/audit')).default
     render(<AuditPage />)
 
-    expect(await screen.findByText('user.create')).toBeInTheDocument()
-    expect(screen.getByText('admin@example.com · user #2')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Usuario creado' })).toBeInTheDocument()
+    expect(screen.getByText('Se dio de alta la cuenta de user@example.com.')).toBeInTheDocument()
+    expect(screen.getByText('admin@example.com', { selector: 'span' })).toBeInTheDocument()
+    expect(screen.getByText('Usuario #2')).toBeInTheDocument()
     expect(screen.getByText(/"email": "user@example.com"/)).toBeInTheDocument()
-    expect(screen.getByText('sistema · roadmap')).toBeInTheDocument()
+    expect(screen.getByText('Sistema', { selector: 'span' })).toBeInTheDocument()
     expect(screen.getByText('raw details')).toBeInTheDocument()
+    expect(screen.getAllByText('Ver detalle técnico').length).toBeGreaterThan(0)
 
     vi.resetModules()
     setRouter('/admin/audit')

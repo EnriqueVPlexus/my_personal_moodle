@@ -5,60 +5,20 @@ import Layout from '../../components/Layout'
 import { useAuth } from '../../components/AuthProvider'
 import { branding } from '../../lib/branding'
 import type { AuditLogEntryContract } from '../../lib/contracts'
+import {
+  actionLabel,
+  entityLabel,
+  getAuditEventPresentation,
+  type AuditEventPresentation
+} from '../../lib/domains/audit/presentation'
 
 type AuditRow = AuditLogEntryContract
 
 const SYSTEM_ACTOR_KEY = '__system__'
 const AUDIT_PAGE_SIZE = 200
 
-const ENTITY_LABELS: Record<string, string> = {
-  user: 'Usuarios',
-  roadmap: 'Roadmaps',
-  module: 'Módulos',
-  lesson: 'Lecciones',
-  evidence: 'Evidencias'
-}
-
-const ACTION_LABELS: Record<string, string> = {
-  'auth.setup_admin': 'Setup admin inicial',
-  'user.create': 'Usuario creado',
-  'user.activate': 'Usuario reactivado',
-  'user.deactivate': 'Usuario desactivado',
-  'user.reset_password': 'Contraseña reseteada',
-  'user.update_roadmap_access': 'Acceso a roadmaps actualizado',
-  'roadmap.create': 'Roadmap creado',
-  'roadmap.update': 'Roadmap editado',
-  'roadmap.delete': 'Roadmap eliminado',
-  'roadmap.import_create': 'Roadmap importado (nuevo)',
-  'roadmap.import_update': 'Roadmap importado (actualizado)',
-  'module.create': 'Módulo creado',
-  'module.update': 'Módulo editado',
-  'module.delete': 'Módulo eliminado',
-  'lesson.create': 'Lección creada',
-  'lesson.update': 'Lección editada',
-  'lesson.delete': 'Lección eliminada',
-  'evidence.review': 'Evidencia revisada'
-}
-
 function normalizeSearchText(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
-}
-
-function entityLabel(entityType: string) {
-  return ENTITY_LABELS[entityType] || (entityType ? entityType.charAt(0).toUpperCase() + entityType.slice(1) : 'Otro')
-}
-
-function actionLabel(action: string) {
-  return ACTION_LABELS[action] || action.replace(/[._]/g, ' ')
-}
-
-function parseDetails(details?: string | null) {
-  if (!details) return ''
-  try {
-    return JSON.stringify(JSON.parse(details), null, 2)
-  } catch {
-    return details
-  }
 }
 
 function toLocalDateKey(value: string | Date): string | null {
@@ -212,6 +172,14 @@ export default function AuditPage() {
     [logs]
   )
 
+  const presentationsById = useMemo(() => {
+    const map = new Map<number, AuditEventPresentation>()
+    for (const log of logs) {
+      map.set(log.id, getAuditEventPresentation(log))
+    }
+    return map
+  }, [logs])
+
   const hasActiveFilters = Boolean(
     searchQuery.trim() || entityFilter !== 'all' || actionFilter !== 'all' || actorFilter !== 'all' || dateFrom || dateTo
   )
@@ -234,7 +202,9 @@ export default function AuditPage() {
         if (dateTo && logDate > dateTo) return false
       }
       if (normalizedQuery) {
+        const view = presentationsById.get(log.id)
         const haystack = [
+          view?.searchableText ?? '',
           log.actor_email || 'sistema',
           log.action,
           actionLabel(log.action),
@@ -248,7 +218,7 @@ export default function AuditPage() {
       }
       return true
     })
-  }, [logs, searchQuery, entityFilter, actionFilter, actorFilter, dateFrom, dateTo, isDateRangeInvalid])
+  }, [logs, presentationsById, searchQuery, entityFilter, actionFilter, actorFilter, dateFrom, dateTo, isDateRangeInvalid])
 
   function clearFilters() {
     setSearchQuery('')
@@ -422,27 +392,104 @@ export default function AuditPage() {
             </p>
           ) : (
             <>
-              {filteredLogs.map(log => (
-                <article key={log.id} className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                  <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-                    <div>
-                      <h2 className="font-semibold text-slate-950">{log.action}</h2>
-                      <p className="mt-1 text-sm text-slate-600">
-                        {log.actor_email || 'sistema'} · {log.entity_type}{log.entity_id ? ` #${log.entity_id}` : ''}
+              {filteredLogs.map(log => {
+                const view = presentationsById.get(log.id) ?? getAuditEventPresentation(log)
+                const isoTimestamp =
+                  typeof log.created_at === 'string' ? log.created_at : new Date(log.created_at).toISOString()
+
+                return (
+                  <article
+                    key={log.id}
+                    className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+                  >
+                    <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-base font-semibold text-slate-950">{view.title}</h2>
+                          <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                            {view.entityBadge}
+                          </span>
+                        </div>
+                        {view.summary && (
+                          <p className="text-sm text-slate-700">{view.summary}</p>
+                        )}
+                        <p className="text-xs text-slate-500">
+                          Por <span className="font-medium text-slate-700">{view.actorLabel}</span>
+                          {' · '}
+                          {view.entityHref ? (
+                            <Link href={view.entityHref} className="font-medium text-sky-700 hover:underline">
+                              {view.entityRef}
+                            </Link>
+                          ) : (
+                            <span>{view.entityRef}</span>
+                          )}
+                        </p>
+                      </div>
+                      <div className="text-xs text-slate-500 md:text-right">
+                        <time dateTime={isoTimestamp} title={view.exactDate} className="block font-medium text-slate-600">
+                          {view.formattedDate}
+                        </time>
+                        {log.ip_address && <p className="mt-0.5">IP {log.ip_address}</p>}
+                      </div>
+                    </div>
+
+                    {view.fields.length > 0 && (
+                      <dl className="mt-3 flex flex-wrap gap-2">
+                        {view.fields.map(field => (
+                          <div
+                            key={`${field.label}-${field.value}`}
+                            className="inline-flex flex-wrap items-baseline gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs"
+                          >
+                            <dt className="font-medium text-slate-500">{field.label}:</dt>
+                            <dd className="text-slate-800">{field.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+
+                    {view.plainDetails && (
+                      <p className="mt-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                        {view.plainDetails}
                       </p>
-                    </div>
-                    <div className="text-sm text-slate-500 md:text-right">
-                      <p>{new Date(log.created_at).toLocaleString()}</p>
-                      {log.ip_address && <p>{log.ip_address}</p>}
-                    </div>
-                  </div>
-                  {log.details && (
-                    <pre className="mt-3 overflow-x-auto rounded-md bg-slate-50 p-3 text-xs text-slate-700">
-                      {parseDetails(log.details)}
-                    </pre>
-                  )}
-                </article>
-              ))}
+                    )}
+
+                    <details className="mt-3 border-t border-slate-100 pt-2 text-xs text-slate-500">
+                      <summary className="cursor-pointer select-none font-medium hover:text-slate-800">
+                        Ver detalle técnico
+                      </summary>
+                      <div className="mt-2 grid gap-2 rounded-md bg-slate-50 p-3 text-xs text-slate-700">
+                        <div className="flex flex-wrap gap-x-4 gap-y-1">
+                          <span>
+                            <strong>Evento:</strong> <code>{log.action}</code>
+                          </span>
+                          <span>
+                            <strong>Entidad:</strong>{' '}
+                            <code>
+                              {log.entity_type}
+                              {log.entity_id ? ` #${log.entity_id}` : ''}
+                            </code>
+                          </span>
+                          {log.ip_address && (
+                            <span>
+                              <strong>IP:</strong> <code>{log.ip_address}</code>
+                            </span>
+                          )}
+                          {log.user_agent && (
+                            <span className="break-all">
+                              <strong>Agente:</strong> <code>{log.user_agent}</code>
+                            </span>
+                          )}
+                        </div>
+                        {view.rawJson && (
+                          <pre className="overflow-x-auto rounded border border-slate-200 bg-white p-2.5 text-xs text-slate-700">
+                            {view.rawJson}
+                          </pre>
+                        )}
+                      </div>
+                    </details>
+                  </article>
+                )
+              })}
               {!isDateRangeInvalid && hasMore && (
                 <div className="flex justify-center pt-2">
                   <button
