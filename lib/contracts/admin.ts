@@ -63,7 +63,7 @@ export const dashboardResponseSchema = z.object({
   }))
 })
 
-/** Row of `GET /api/audit-logs` (latest 200, newest first). `details` is a JSON document stored as text. */
+/** Row of `GET /api/audit-logs` (newest first, paginated via `limit`/`offset`). `details` is a JSON document stored as text. */
 export const auditLogEntrySchema = z.object({
   id: z.number().int(),
   actor_user_id: z.number().nullable(),

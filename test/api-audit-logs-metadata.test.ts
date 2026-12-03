@@ -85,6 +85,101 @@ describe('GET /api/audit-logs', () => {
     expect(res.statusCode).toBe(403)
     expect(db.all).not.toHaveBeenCalled()
   })
+
+  it('forwards from, to, limit and offset to the repository and sets X-Has-More: false when no extra rows exist', async () => {
+    const sampleRows = [
+      {
+        id: 10,
+        actor_user_id: 1,
+        actor_email: 'admin@example.com',
+        action: 'user.create',
+        entity_type: 'user',
+        entity_id: '2',
+        details: null,
+        ip_address: '127.0.0.1',
+        user_agent: 'vitest',
+        created_at: '2026-05-10T12:00:00.000Z'
+      }
+    ]
+    const db = { all: vi.fn().mockResolvedValue(sampleRows) }
+    await mockAuditLogsApi(db)
+    const handler = (await import('../pages/api/audit-logs/index')).default
+
+    const res = createResponse()
+    await handler(
+      createRequest({
+        method: 'GET',
+        query: {
+          from: '2026-05-01',
+          to: '2026-05-31',
+          limit: '50',
+          offset: '100'
+        }
+      }),
+      res
+    )
+
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['X-Has-More']).toBe('false')
+    expect(res.body).toEqual(sampleRows)
+
+    const [sql, params] = db.all.mock.calls[0]
+    expect(sql).toContain('julianday(created_at) >= julianday(?)')
+    expect(sql).toContain('julianday(created_at) <= julianday(?)')
+    expect(sql).toContain('OFFSET ?')
+    expect(params).toEqual([
+      '2026-05-01T00:00:00.000Z',
+      '2026-05-31T23:59:59.999Z',
+      51,
+      100
+    ])
+  })
+
+  it('sets X-Has-More: true and trims the extra lookahead row when more events exist', async () => {
+    const rowsFromDb = [1, 2, 3].map(id => ({
+      id,
+      actor_user_id: 1,
+      actor_email: 'admin@example.com',
+      action: `event.${id}`,
+      entity_type: 'user',
+      entity_id: String(id),
+      details: null,
+      ip_address: null,
+      user_agent: null,
+      created_at: '2026-05-10T12:00:00.000Z'
+    }))
+    const db = { all: vi.fn().mockResolvedValue(rowsFromDb) }
+    await mockAuditLogsApi(db)
+    const handler = (await import('../pages/api/audit-logs/index')).default
+
+    const res = createResponse()
+    await handler(createRequest({ method: 'GET', query: { limit: '2' } }), res)
+
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['X-Has-More']).toBe('true')
+    expect(res.body).toHaveLength(2)
+    expect(res.body.map((r: any) => r.id)).toEqual([1, 2])
+  })
+
+  it.each([
+    ['invalid from date', { from: 'no-es-fecha' }],
+    ['impossible calendar date', { from: '2026-02-31' }],
+    ['from after to', { from: '2026-06-10', to: '2026-06-01' }],
+    ['non-integer limit', { limit: 'abc' }],
+    ['limit above maximum', { limit: '501' }],
+    ['negative offset', { offset: '-1' }]
+  ])('returns 400 for %s', async (_label, query) => {
+    const db = { all: vi.fn() }
+    await mockAuditLogsApi(db)
+    const handler = (await import('../pages/api/audit-logs/index')).default
+
+    const res = createResponse()
+    await handler(createRequest({ method: 'GET', query }), res)
+
+    expect(res.statusCode).toBe(400)
+    expect(res.body.error).toBeTruthy()
+    expect(db.all).not.toHaveBeenCalled()
+  })
 })
 
 describe('GET /api/roadmaps/[id]/export', () => {

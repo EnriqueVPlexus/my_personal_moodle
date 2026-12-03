@@ -3,6 +3,7 @@ import type { DatabaseClient } from '../../../persistence/database'
 import type { PostgresDb } from '../../../persistence/postgresDb'
 import { getQueryDatabase, AuditLogsTable } from '../../../persistence/kyselyDatabase'
 import type { AuditLogRepository } from '../ports'
+import type { AuditListQuery } from '../types'
 
 export type AuditLogRow = Selectable<AuditLogsTable>
 export type AuditLogInsert = Omit<Insertable<AuditLogsTable>, 'id'>
@@ -36,35 +37,82 @@ export async function insertAuditLog(db: DatabaseClient, entry: AuditLogInsert):
     .execute()
 }
 
-const SQLITE_LIST_AUDIT_LOGS = `
-  SELECT id, actor_user_id, actor_email, action, entity_type, entity_id, details, ip_address, user_agent, created_at
-  FROM audit_logs
-  ORDER BY datetime(created_at) DESC, id DESC
-  LIMIT ?
-`
+function normalizeAuditListQuery(query: number | AuditListQuery = 200) {
+  if (typeof query === 'number') {
+    return { limit: query, offset: 0, from: undefined, to: undefined }
+  }
+  return {
+    limit: query.limit ?? 200,
+    offset: query.offset ?? 0,
+    from: query.from,
+    to: query.to
+  }
+}
 
-export async function listAuditLogs(db: DatabaseClient, limit = 200): Promise<AuditLogRow[]> {
+export async function listAuditLogs(
+  db: DatabaseClient,
+  query: number | AuditListQuery = 200
+): Promise<AuditLogRow[]> {
+  const { limit, offset, from, to } = normalizeAuditListQuery(query)
+
   if (db.backend !== 'postgres') {
-    return db.all<AuditLogRow>(SQLITE_LIST_AUDIT_LOGS, [limit])
+    const conditions: string[] = []
+    const params: unknown[] = []
+    if (from) {
+      conditions.push('julianday(created_at) >= julianday(?)')
+      params.push(from)
+    }
+    if (to) {
+      conditions.push('julianday(created_at) <= julianday(?)')
+      params.push(to)
+    }
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
+    let sql = `
+      SELECT id, actor_user_id, actor_email, action, entity_type, entity_id, details, ip_address, user_agent, created_at
+      FROM audit_logs
+      ${whereClause}
+      ORDER BY datetime(created_at) DESC, id DESC
+      LIMIT ?
+    `
+    params.push(limit)
+    if (offset > 0) {
+      sql += '\n      OFFSET ?'
+      params.push(offset)
+    }
+    return db.all<AuditLogRow>(sql, params)
   }
 
   const pool = (db as PostgresDb).getPool()
-  return getQueryDatabase(pool)
+  let builder = getQueryDatabase(pool)
     .selectFrom('audit_logs')
     .select([
       'id', 'actor_user_id', 'actor_email', 'action', 'entity_type',
       'entity_id', 'details', 'ip_address', 'user_agent', 'created_at'
     ])
+
+  if (from) {
+    builder = builder.where('created_at', '>=', from)
+  }
+  if (to) {
+    builder = builder.where('created_at', '<=', to)
+  }
+
+  builder = builder
     .orderBy('created_at', 'desc')
     .orderBy('id', 'desc')
     .limit(limit)
-    .execute()
+
+  if (offset > 0) {
+    builder = builder.offset(offset)
+  }
+
+  return builder.execute()
 }
 
 /** Adapter: the single implementation of the audit log port. */
 export function createAuditLogRepository(db: DatabaseClient): AuditLogRepository {
   return {
     insert: entry => insertAuditLog(db, entry),
-    list: limit => listAuditLogs(db, limit)
+    list: query => listAuditLogs(db, query)
   }
 }

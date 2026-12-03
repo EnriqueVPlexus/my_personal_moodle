@@ -1,63 +1,65 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
 import Layout from '../../components/Layout'
 import { useAuth } from '../../components/AuthProvider'
 import { branding } from '../../lib/branding'
 import type { AuditLogEntryContract } from '../../lib/contracts'
+import {
+  actionLabel,
+  entityLabel,
+  getAuditEventPresentation,
+  type AuditEventPresentation
+} from '../../lib/domains/audit/presentation'
 
 type AuditRow = AuditLogEntryContract
 
 const SYSTEM_ACTOR_KEY = '__system__'
-
-const ENTITY_LABELS: Record<string, string> = {
-  user: 'Usuarios',
-  roadmap: 'Roadmaps',
-  module: 'Módulos',
-  lesson: 'Lecciones',
-  evidence: 'Evidencias'
-}
-
-const ACTION_LABELS: Record<string, string> = {
-  'auth.setup_admin': 'Setup admin inicial',
-  'user.create': 'Usuario creado',
-  'user.activate': 'Usuario reactivado',
-  'user.deactivate': 'Usuario desactivado',
-  'user.reset_password': 'Contraseña reseteada',
-  'user.update_roadmap_access': 'Acceso a roadmaps actualizado',
-  'roadmap.create': 'Roadmap creado',
-  'roadmap.update': 'Roadmap editado',
-  'roadmap.delete': 'Roadmap eliminado',
-  'roadmap.import_create': 'Roadmap importado (nuevo)',
-  'roadmap.import_update': 'Roadmap importado (actualizado)',
-  'module.create': 'Módulo creado',
-  'module.update': 'Módulo editado',
-  'module.delete': 'Módulo eliminado',
-  'lesson.create': 'Lección creada',
-  'lesson.update': 'Lección editada',
-  'lesson.delete': 'Lección eliminada',
-  'evidence.review': 'Evidencia revisada'
-}
+const AUDIT_PAGE_SIZE = 200
 
 function normalizeSearchText(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 }
 
-function entityLabel(entityType: string) {
-  return ENTITY_LABELS[entityType] || (entityType ? entityType.charAt(0).toUpperCase() + entityType.slice(1) : 'Otro')
+function toLocalDateKey(value: string | Date): string | null {
+  const parsed = new Date(value)
+  if (Number.isNaN(parsed.getTime())) return null
+
+  const year = parsed.getFullYear()
+  const month = String(parsed.getMonth() + 1).padStart(2, '0')
+  const day = String(parsed.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
 
-function actionLabel(action: string) {
-  return ACTION_LABELS[action] || action.replace(/[._]/g, ' ')
+function localDateBoundaryToIso(dateKey: string, boundary: 'start' | 'end'): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey)
+  if (!match) return null
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const local =
+    boundary === 'start'
+      ? new Date(year, month - 1, day, 0, 0, 0, 0)
+      : new Date(year, month - 1, day, 23, 59, 59, 999)
+  return Number.isNaN(local.getTime()) ? null : local.toISOString()
 }
 
-function parseDetails(details?: string | null) {
-  if (!details) return ''
-  try {
-    return JSON.stringify(JSON.parse(details), null, 2)
-  } catch {
-    return details
+function buildAuditLogsUrl(dateFrom: string, dateTo: string, offset: number): string {
+  const params = new URLSearchParams()
+  if (dateFrom) {
+    const fromIso = localDateBoundaryToIso(dateFrom, 'start')
+    if (fromIso) params.set('from', fromIso)
   }
+  if (dateTo) {
+    const toIso = localDateBoundaryToIso(dateTo, 'end')
+    if (toIso) params.set('to', toIso)
+  }
+  if (offset > 0) {
+    params.set('limit', String(AUDIT_PAGE_SIZE))
+    params.set('offset', String(offset))
+  }
+  const qs = params.toString()
+  return qs ? `/api/audit-logs?${qs}` : '/api/audit-logs'
 }
 
 export default function AuditPage() {
@@ -67,13 +69,98 @@ export default function AuditPage() {
   const [entityFilter, setEntityFilter] = useState('all')
   const [actionFilter, setActionFilter] = useState('all')
   const [actorFilter, setActorFilter] = useState('all')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
+  const [isFetching, setIsFetching] = useState(false)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [hasMore, setHasMore] = useState(false)
+  const [fetchError, setFetchError] = useState<string | null>(null)
+  const [loadedOffset, setLoadedOffset] = useState(0)
+  const [reloadNonce, setReloadNonce] = useState(0)
+  const [expandedLogIds, setExpandedLogIds] = useState<Record<number, boolean>>({})
+  const requestSeqRef = useRef(0)
+
+  function toggleLogExpanded(id: number) {
+    setExpandedLogIds(current => ({ ...current, [id]: !current[id] }))
+  }
+
+  const isDateRangeInvalid = Boolean(dateFrom && dateTo && dateFrom > dateTo)
 
   useEffect(() => {
-    if (!isAdmin) return
-    fetch('/api/audit-logs')
-      .then(res => res.ok ? res.json() : [])
-      .then(setLogs)
-  }, [isAdmin])
+    if (!isAdmin || isDateRangeInvalid) return
+
+    requestSeqRef.current += 1
+    const seq = requestSeqRef.current
+
+    setIsFetching(true)
+    setFetchError(null)
+
+    fetch(buildAuditLogsUrl(dateFrom, dateTo, 0))
+      .then(async res => {
+        if (seq !== requestSeqRef.current) return
+        if (!res.ok) {
+          setFetchError('No se pudieron cargar los eventos de auditoría.')
+          setLogs([])
+          setHasMore(false)
+          setLoadedOffset(0)
+          setIsFetching(false)
+          return
+        }
+        const data: AuditRow[] = await res.json()
+        if (seq !== requestSeqRef.current) return
+        const hasMoreHeader = res.headers?.get?.('X-Has-More')
+        setLogs(data)
+        setLoadedOffset(data.length)
+        setHasMore(hasMoreHeader === 'true' || (hasMoreHeader == null && data.length >= AUDIT_PAGE_SIZE))
+        setIsFetching(false)
+      })
+      .catch(() => {
+        if (seq !== requestSeqRef.current) return
+        setFetchError('No se pudieron cargar los eventos de auditoría.')
+        setLogs([])
+        setHasMore(false)
+        setLoadedOffset(0)
+        setIsFetching(false)
+      })
+  }, [isAdmin, dateFrom, dateTo, isDateRangeInvalid, reloadNonce])
+
+  async function handleLoadMore() {
+    if (!hasMore || isFetching || isLoadingMore || isDateRangeInvalid) return
+
+    const seq = requestSeqRef.current
+    setIsLoadingMore(true)
+    setFetchError(null)
+
+    try {
+      const res = await fetch(buildAuditLogsUrl(dateFrom, dateTo, loadedOffset))
+      if (seq !== requestSeqRef.current) return
+      if (!res.ok) {
+        setFetchError('No se pudieron cargar más eventos de auditoría.')
+        setIsLoadingMore(false)
+        return
+      }
+      const batch: AuditRow[] = await res.json()
+      if (seq !== requestSeqRef.current) return
+      const hasMoreHeader = res.headers?.get?.('X-Has-More')
+      const nextHasMore =
+        hasMoreHeader === 'true' || (hasMoreHeader == null && batch.length >= AUDIT_PAGE_SIZE)
+
+      setLogs(prev => {
+        const seenIds = new Set(prev.map(item => item.id))
+        const uniqueNew = batch.filter(item => !seenIds.has(item.id))
+        return [...prev, ...uniqueNew]
+      })
+      setLoadedOffset(prev => prev + batch.length)
+      setHasMore(nextHasMore)
+    } catch {
+      if (seq !== requestSeqRef.current) return
+      setFetchError('No se pudieron cargar más eventos de auditoría.')
+    } finally {
+      if (seq === requestSeqRef.current) {
+        setIsLoadingMore(false)
+      }
+    }
+  }
 
   const entityOptions = useMemo(
     () => Array.from(new Set(logs.map(log => log.entity_type).filter(Boolean))).sort(),
@@ -90,11 +177,21 @@ export default function AuditPage() {
     [logs]
   )
 
+  const presentationsById = useMemo(() => {
+    const map = new Map<number, AuditEventPresentation>()
+    for (const log of logs) {
+      map.set(log.id, getAuditEventPresentation(log))
+    }
+    return map
+  }, [logs])
+
   const hasActiveFilters = Boolean(
-    searchQuery.trim() || entityFilter !== 'all' || actionFilter !== 'all' || actorFilter !== 'all'
+    searchQuery.trim() || entityFilter !== 'all' || actionFilter !== 'all' || actorFilter !== 'all' || dateFrom || dateTo
   )
 
   const filteredLogs = useMemo(() => {
+    if (isDateRangeInvalid) return []
+
     const normalizedQuery = normalizeSearchText(searchQuery)
     return logs.filter(log => {
       if (entityFilter !== 'all' && log.entity_type !== entityFilter) return false
@@ -103,8 +200,16 @@ export default function AuditPage() {
         const logActorKey = log.actor_email || SYSTEM_ACTOR_KEY
         if (logActorKey !== actorFilter) return false
       }
+      if (dateFrom || dateTo) {
+        const logDate = toLocalDateKey(log.created_at)
+        if (!logDate) return false
+        if (dateFrom && logDate < dateFrom) return false
+        if (dateTo && logDate > dateTo) return false
+      }
       if (normalizedQuery) {
+        const view = presentationsById.get(log.id)
         const haystack = [
+          view?.searchableText ?? '',
           log.actor_email || 'sistema',
           log.action,
           actionLabel(log.action),
@@ -118,13 +223,15 @@ export default function AuditPage() {
       }
       return true
     })
-  }, [logs, searchQuery, entityFilter, actionFilter, actorFilter])
+  }, [logs, presentationsById, searchQuery, entityFilter, actionFilter, actorFilter, dateFrom, dateTo, isDateRangeInvalid])
 
   function clearFilters() {
     setSearchQuery('')
     setEntityFilter('all')
     setActionFilter('all')
     setActorFilter('all')
+    setDateFrom('')
+    setDateTo('')
   }
 
   if (loading) {
@@ -173,16 +280,27 @@ export default function AuditPage() {
                 {hasActiveFilters
                   ? `Mostrando ${filteredLogs.length} de ${logs.length} ${logs.length === 1 ? 'evento' : 'eventos'}`
                   : `${logs.length} ${logs.length === 1 ? 'evento' : 'eventos'}`}
+                {hasMore ? ' (hay más disponibles)' : ''}
               </span>
-              {hasActiveFilters && (
+              <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
-                  onClick={clearFilters}
-                  className="text-sm font-semibold text-sky-700 hover:text-sky-900"
+                  onClick={() => setReloadNonce(prev => prev + 1)}
+                  disabled={isFetching || isLoadingMore}
+                  className="text-sm font-semibold text-slate-600 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Limpiar filtros
+                  {isFetching ? 'Actualizando...' : 'Actualizar'}
                 </button>
-              )}
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="text-sm font-semibold text-sky-700 hover:text-sky-900"
+                  >
+                    Limpiar filtros
+                  </button>
+                )}
+              </div>
             </div>
             <input
               type="search"
@@ -227,38 +345,179 @@ export default function AuditPage() {
                 ))}
               </select>
             </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="grid gap-1 text-xs font-medium text-slate-600">
+                Desde
+                <input
+                  type="date"
+                  aria-label="Filtrar desde fecha"
+                  value={dateFrom}
+                  max={dateTo || undefined}
+                  onChange={e => setDateFrom(e.target.value)}
+                  className="form-field"
+                />
+              </label>
+              <label className="grid gap-1 text-xs font-medium text-slate-600">
+                Hasta
+                <input
+                  type="date"
+                  aria-label="Filtrar hasta fecha"
+                  value={dateTo}
+                  min={dateFrom || undefined}
+                  onChange={e => setDateTo(e.target.value)}
+                  className="form-field"
+                />
+              </label>
+            </div>
+            {isDateRangeInvalid && (
+              <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                La fecha «Desde» no puede ser posterior a la fecha «Hasta».
+              </p>
+            )}
+            {fetchError && (
+              <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {fetchError}
+              </p>
+            )}
           </div>
 
-          {logs.length === 0 ? (
+          {isFetching && logs.length === 0 ? (
             <p className="rounded-lg border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-500">
-              Todavía no hay eventos de auditoría.
+              Cargando eventos de auditoría...
+            </p>
+          ) : logs.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-500">
+              {hasActiveFilters
+                ? 'No hay eventos que coincidan con los filtros actuales.'
+                : 'Todavía no hay eventos de auditoría.'}
             </p>
           ) : filteredLogs.length === 0 ? (
             <p className="rounded-lg border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-500">
               No hay eventos que coincidan con los filtros actuales.
             </p>
           ) : (
-            filteredLogs.map(log => (
-              <article key={log.id} className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-                  <div>
-                    <h2 className="font-semibold text-slate-950">{log.action}</h2>
-                    <p className="mt-1 text-sm text-slate-600">
-                      {log.actor_email || 'sistema'} · {log.entity_type}{log.entity_id ? ` #${log.entity_id}` : ''}
-                    </p>
-                  </div>
-                  <div className="text-sm text-slate-500 md:text-right">
-                    <p>{new Date(log.created_at).toLocaleString()}</p>
-                    {log.ip_address && <p>{log.ip_address}</p>}
-                  </div>
+            <>
+              {filteredLogs.map(log => {
+                const view = presentationsById.get(log.id) ?? getAuditEventPresentation(log)
+                const isExpanded = Boolean(expandedLogIds[log.id])
+                const isoTimestamp =
+                  typeof log.created_at === 'string' ? log.created_at : new Date(log.created_at).toISOString()
+
+                return (
+                  <article
+                    key={log.id}
+                    className="rounded-lg border border-slate-200 bg-white shadow-sm"
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      onClick={() => toggleLogExpanded(log.id)}
+                      className="flex w-full items-start justify-between gap-3 rounded-lg p-4 text-left transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-base font-semibold text-slate-950">{view.title}</h2>
+                          <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                            {view.entityBadge}
+                          </span>
+                        </div>
+                        {view.summary ? (
+                          <p className="text-sm text-slate-700">{view.summary}</p>
+                        ) : view.plainDetails ? (
+                          <p className="truncate text-sm text-slate-600">{view.plainDetails}</p>
+                        ) : null}
+                        <p className="text-xs text-slate-500">
+                          Por <span className="font-medium text-slate-700">{view.actorLabel}</span>
+                          {' · '}
+                          <span>{view.entityRef}</span>
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-3 text-right text-xs text-slate-500">
+                        <time dateTime={isoTimestamp} title={view.exactDate} className="font-medium text-slate-600">
+                          {view.formattedDate}
+                        </time>
+                        <span aria-hidden="true" className="text-xs text-slate-500">
+                          {isExpanded ? '▲' : '▼'}
+                        </span>
+                      </div>
+                    </button>
+
+                    {isExpanded && (
+                      <div className="grid gap-3 border-t border-slate-200 px-4 pb-4 pt-3">
+                        {view.entityHref && (
+                          <div className="text-xs text-slate-500">
+                            Recurso:{' '}
+                            <Link href={view.entityHref} className="font-medium text-sky-700 hover:underline">
+                              {view.entityRef}
+                            </Link>
+                          </div>
+                        )}
+
+                        {view.fields.length > 0 && (
+                          <dl className="flex flex-wrap gap-2">
+                            {view.fields.map(field => (
+                              <div
+                                key={`${field.label}-${field.value}`}
+                                className="inline-flex flex-wrap items-baseline gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs"
+                              >
+                                <dt className="font-medium text-slate-500">{field.label}:</dt>
+                                <dd className="text-slate-800">{field.value}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        )}
+
+                        {view.plainDetails && (
+                          <p className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                            {view.plainDetails}
+                          </p>
+                        )}
+
+                        <div className="border-t border-slate-100 pt-3 text-xs text-slate-500">
+                          <p className="font-medium text-slate-600">Detalle técnico</p>
+                          <div className="mt-2 grid gap-2 rounded-md bg-slate-50 p-3 text-xs text-slate-700">
+                            <div className="flex flex-wrap gap-x-4 gap-y-1">
+                              <span>
+                                <strong>Evento:</strong> <code>{log.action}</code>
+                              </span>
+                              <span>
+                                <strong>Entidad:</strong>{' '}
+                                <code>
+                                  {log.entity_type}
+                                  {log.entity_id ? ` #${log.entity_id}` : ''}
+                                </code>
+                              </span>
+                              {log.ip_address && (
+                                <span>
+                                  <strong>IP:</strong> <code>{log.ip_address}</code>
+                                </span>
+                              )}
+                            </div>
+                            {view.rawJson && (
+                              <pre className="overflow-x-auto rounded border border-slate-200 bg-white p-2.5 text-xs text-slate-700">
+                                {view.rawJson}
+                              </pre>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </article>
+                )
+              })}
+              {!isDateRangeInvalid && hasMore && (
+                <div className="flex justify-center pt-2">
+                  <button
+                    type="button"
+                    onClick={handleLoadMore}
+                    disabled={isFetching || isLoadingMore}
+                    className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isLoadingMore ? 'Cargando más eventos...' : 'Cargar más eventos'}
+                  </button>
                 </div>
-                {log.details && (
-                  <pre className="mt-3 overflow-x-auto rounded-md bg-slate-50 p-3 text-xs text-slate-700">
-                    {parseDetails(log.details)}
-                  </pre>
-                )}
-              </article>
-            ))
+              )}
+            </>
           )}
         </section>
       </main>

@@ -1,11 +1,16 @@
 import React from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-function jsonResponse(body: unknown, status = 200) {
+function jsonResponse(body: unknown, status = 200, headers?: Record<string, string>) {
   return {
     ok: status >= 200 && status < 300,
     status,
+    headers: headers
+      ? {
+          get: (name: string) => headers[name] ?? headers[name.toLowerCase()] ?? null
+        }
+      : undefined,
     json: vi.fn().mockResolvedValue(body)
   } as any
 }
@@ -71,30 +76,30 @@ describe('admin audit page search and filters', () => {
     const AuditPage = (await import('../pages/admin/audit')).default
     render(<AuditPage />)
 
-    expect(await screen.findByText('user.create')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Usuario creado' })).toBeInTheDocument()
     expect(screen.getByText('3 eventos')).toBeInTheDocument()
 
     // Search matching JSON details / IP / ID
     fireEvent.change(screen.getByLabelText('Buscar en auditoría'), { target: { value: '192.168.1.20' } })
-    expect(screen.getByText('roadmap.update')).toBeInTheDocument()
-    expect(screen.queryByText('user.create')).not.toBeInTheDocument()
-    expect(screen.queryByText('roadmap.seed')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Roadmap editado' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Usuario creado' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'roadmap seed' })).not.toBeInTheDocument()
     expect(screen.getByText('Mostrando 1 de 3 eventos')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
-    expect(screen.getByText('user.create')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Usuario creado' })).toBeInTheDocument()
     expect(screen.getByText('3 eventos')).toBeInTheDocument()
 
     // Entity filter -> roadmap
     fireEvent.change(screen.getByLabelText('Filtrar por entidad'), { target: { value: 'roadmap' } })
-    expect(screen.queryByText('user.create')).not.toBeInTheDocument()
-    expect(screen.getByText('roadmap.update')).toBeInTheDocument()
-    expect(screen.getByText('roadmap.seed')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Usuario creado' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Roadmap editado' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'roadmap seed' })).toBeInTheDocument()
 
     // Combine with system actor filter -> only roadmap.seed
     fireEvent.change(screen.getByLabelText('Filtrar por actor'), { target: { value: '__system__' } })
-    expect(screen.queryByText('roadmap.update')).not.toBeInTheDocument()
-    expect(screen.getByText('roadmap.seed')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Roadmap editado' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'roadmap seed' })).toBeInTheDocument()
 
     // Action filter incompatible with current actor/entity -> empty filter state
     fireEvent.change(screen.getByLabelText('Filtrar por acción'), { target: { value: 'user.create' } })
@@ -102,14 +107,14 @@ describe('admin audit page search and filters', () => {
     expect(screen.getByText('Mostrando 0 de 3 eventos')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
-    expect(screen.getByText('user.create')).toBeInTheDocument()
-    expect(screen.getByText('roadmap.update')).toBeInTheDocument()
-    expect(screen.getByText('roadmap.seed')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Usuario creado' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Roadmap editado' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'roadmap seed' })).toBeInTheDocument()
 
     // Filter directly by action
     fireEvent.change(screen.getByLabelText('Filtrar por acción'), { target: { value: 'user.create' } })
-    expect(screen.getByText('user.create')).toBeInTheDocument()
-    expect(screen.queryByText('roadmap.update')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Usuario creado' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Roadmap editado' })).not.toBeInTheDocument()
   })
 
   it('shows the empty audit message when there are no events', async () => {
@@ -121,5 +126,332 @@ describe('admin audit page search and filters', () => {
 
     expect(await screen.findByText('Todavía no hay eventos de auditoría.')).toBeInTheDocument()
     expect(screen.getByText('0 eventos')).toBeInTheDocument()
+  })
+
+  it('filters audit events by Desde-Hasta date range, warns on invalid range and clears dates', async () => {
+    mockAdminAuth()
+    const logs = [
+      {
+        id: 1,
+        actor_email: 'mentor@plexus.es',
+        action: 'user.create',
+        entity_type: 'user',
+        entity_id: '42',
+        details: null,
+        ip_address: '10.0.0.5',
+        created_at: '2026-05-20T12:00:00.000Z'
+      },
+      {
+        id: 2,
+        actor_email: 'admin2@plexus.es',
+        action: 'roadmap.update',
+        entity_type: 'roadmap',
+        entity_id: '7',
+        details: null,
+        ip_address: '192.168.1.20',
+        created_at: '2026-06-01T12:00:00.000Z'
+      },
+      {
+        id: 3,
+        actor_email: 'admin@plexus.es',
+        action: 'evidence.review',
+        entity_type: 'evidence',
+        entity_id: '9',
+        details: null,
+        ip_address: '10.0.0.8',
+        created_at: '2026-06-15T12:00:00.000Z'
+      }
+    ]
+
+    vi.spyOn(global, 'fetch').mockResolvedValue(jsonResponse(logs))
+
+    const AuditPage = (await import('../pages/admin/audit')).default
+    render(<AuditPage />)
+
+    expect(await screen.findByRole('heading', { name: 'Usuario creado' })).toBeInTheDocument()
+
+    const fromInput = screen.getByLabelText('Filtrar desde fecha') as HTMLInputElement
+    const toInput = screen.getByLabelText('Filtrar hasta fecha') as HTMLInputElement
+
+    // Desde only
+    fireEvent.change(fromInput, { target: { value: '2026-06-01' } })
+    expect(screen.queryByRole('heading', { name: 'Usuario creado' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Roadmap editado' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Evidencia revisada' })).toBeInTheDocument()
+    expect(screen.getByText('Mostrando 2 de 3 eventos')).toBeInTheDocument()
+
+    // Desde + Hasta (single day)
+    fireEvent.change(toInput, { target: { value: '2026-06-01' } })
+    expect(screen.getByRole('heading', { name: 'Roadmap editado' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Evidencia revisada' })).not.toBeInTheDocument()
+    expect(screen.getByText('Mostrando 1 de 3 eventos')).toBeInTheDocument()
+
+    // Hasta only
+    fireEvent.change(fromInput, { target: { value: '' } })
+    expect(screen.getByRole('heading', { name: 'Usuario creado' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Roadmap editado' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Evidencia revisada' })).not.toBeInTheDocument()
+    expect(screen.getByText('Mostrando 2 de 3 eventos')).toBeInTheDocument()
+
+    // Invalid range (Desde > Hasta)
+    fireEvent.change(fromInput, { target: { value: '2026-06-20' } })
+    expect(screen.getByRole('alert')).toHaveTextContent('La fecha «Desde» no puede ser posterior a la fecha «Hasta».')
+    expect(screen.getByText('Mostrando 0 de 3 eventos')).toBeInTheDocument()
+
+    // Clear filters restores everything
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+    expect(fromInput.value).toBe('')
+    expect(toInput.value).toBe('')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Usuario creado' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Roadmap editado' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Evidencia revisada' })).toBeInTheDocument()
+    expect(screen.getByText('3 eventos')).toBeInTheDocument()
+  })
+
+  it('fetches from the server with ISO UTC bounds on Desde-Hasta changes and skips invalid ranges', async () => {
+    mockAdminAuth()
+    const initialLogs = [
+      {
+        id: 2,
+        actor_email: 'admin@plexus.es',
+        action: 'roadmap.update',
+        entity_type: 'roadmap',
+        entity_id: '7',
+        details: null,
+        ip_address: '10.0.0.1',
+        created_at: '2026-06-10T12:00:00.000Z'
+      }
+    ]
+    const historicalLogs = [
+      {
+        id: 1,
+        actor_email: 'admin@plexus.es',
+        action: 'user.create',
+        entity_type: 'user',
+        entity_id: '3',
+        details: null,
+        ip_address: '10.0.0.1',
+        created_at: '2026-04-05T12:00:00.000Z'
+      }
+    ]
+
+    const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('from=')) {
+        return jsonResponse(historicalLogs, 200, { 'X-Has-More': 'false' })
+      }
+      return jsonResponse(initialLogs, 200, { 'X-Has-More': 'false' })
+    })
+
+    const AuditPage = (await import('../pages/admin/audit')).default
+    render(<AuditPage />)
+
+    expect(await screen.findByRole('heading', { name: 'Roadmap editado' })).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/audit-logs')
+
+    const fromInput = screen.getByLabelText('Filtrar desde fecha') as HTMLInputElement
+    const toInput = screen.getByLabelText('Filtrar hasta fecha') as HTMLInputElement
+
+    fireEvent.change(fromInput, { target: { value: '2026-04-05' } })
+    expect(await screen.findByRole('heading', { name: 'Usuario creado' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Roadmap editado' })).not.toBeInTheDocument()
+
+    const expectedFrom = encodeURIComponent(new Date(2026, 3, 5, 0, 0, 0, 0).toISOString())
+    expect(fetchMock).toHaveBeenLastCalledWith(`/api/audit-logs?from=${expectedFrom}`)
+
+    fireEvent.change(toInput, { target: { value: '2026-04-06' } })
+    const expectedTo = encodeURIComponent(new Date(2026, 3, 6, 23, 59, 59, 999).toISOString())
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith(`/api/audit-logs?from=${expectedFrom}&to=${expectedTo}`)
+    })
+
+    const callsBeforeInvalid = fetchMock.mock.calls.length
+    fireEvent.change(fromInput, { target: { value: '2026-04-20' } })
+    expect(screen.getByRole('alert')).toHaveTextContent('La fecha «Desde» no puede ser posterior a la fecha «Hasta».')
+    expect(fetchMock).toHaveBeenCalledTimes(callsBeforeInvalid)
+  })
+
+  it('loads more than 200 events with Cargar más eventos without duplicates and hides button when exhausted', async () => {
+    mockAdminAuth()
+    const page1 = [
+      {
+        id: 2,
+        actor_email: 'admin@plexus.es',
+        action: 'user.create',
+        entity_type: 'user',
+        entity_id: '2',
+        details: null,
+        ip_address: null,
+        created_at: '2026-06-10T12:00:00.000Z'
+      },
+      {
+        id: 1,
+        actor_email: 'admin@plexus.es',
+        action: 'roadmap.create',
+        entity_type: 'roadmap',
+        entity_id: '1',
+        details: null,
+        ip_address: null,
+        created_at: '2026-06-09T12:00:00.000Z'
+      }
+    ]
+    const page2 = [
+      // overlapping id=1 should be deduplicated
+      page1[1],
+      {
+        id: 0,
+        actor_email: 'admin@plexus.es',
+        action: 'auth.setup_admin',
+        entity_type: 'user',
+        entity_id: '1',
+        details: null,
+        ip_address: null,
+        created_at: '2026-06-01T08:00:00.000Z'
+      }
+    ]
+
+    const fetchMock = vi
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce(jsonResponse(page1, 200, { 'X-Has-More': 'true' }))
+      .mockResolvedValueOnce(jsonResponse(page2, 200, { 'X-Has-More': 'false' }))
+
+    const AuditPage = (await import('../pages/admin/audit')).default
+    render(<AuditPage />)
+
+    expect(await screen.findByRole('heading', { name: 'Usuario creado' })).toBeInTheDocument()
+    expect(screen.getByText('2 eventos (hay más disponibles)')).toBeInTheDocument()
+
+    const loadMoreBtn = screen.getByRole('button', { name: 'Cargar más eventos' })
+    fireEvent.click(loadMoreBtn)
+
+    expect(await screen.findByRole('heading', { name: 'Setup admin inicial' })).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/audit-logs?limit=200&offset=2')
+    expect(screen.getAllByRole('heading', { name: 'Roadmap creado' })).toHaveLength(1)
+    expect(screen.getByText('3 eventos')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cargar más eventos' })).not.toBeInTheDocument()
+  })
+
+  it('refreshes events from offset 0 when clicking Actualizar', async () => {
+    mockAdminAuth()
+    const initial = [
+      {
+        id: 1,
+        actor_email: 'admin@plexus.es',
+        action: 'user.create',
+        entity_type: 'user',
+        entity_id: '1',
+        details: null,
+        ip_address: null,
+        created_at: '2026-06-10T12:00:00.000Z'
+      }
+    ]
+    const refreshed = [
+      {
+        id: 2,
+        actor_email: 'admin@plexus.es',
+        action: 'evidence.review',
+        entity_type: 'evidence',
+        entity_id: '5',
+        details: null,
+        ip_address: null,
+        created_at: '2026-06-10T12:05:00.000Z'
+      },
+      ...initial
+    ]
+
+    const fetchMock = vi
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce(jsonResponse(initial, 200, { 'X-Has-More': 'false' }))
+      .mockResolvedValueOnce(jsonResponse(refreshed, 200, { 'X-Has-More': 'false' }))
+
+    const AuditPage = (await import('../pages/admin/audit')).default
+    render(<AuditPage />)
+
+    expect(await screen.findByRole('heading', { name: 'Usuario creado' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Actualizar' }))
+
+    expect(await screen.findByRole('heading', { name: 'Evidencia revisada' })).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/audit-logs')
+    expect(screen.getByText('2 eventos')).toBeInTheDocument()
+  })
+
+  it('renders cards collapsed by default with summary, expands on click with details and links, and searches Spanish labels', async () => {
+    mockAdminAuth()
+    const logs = [
+      {
+        id: 1,
+        actor_email: 'mentor@plexus.es',
+        action: 'evidence.review',
+        entity_type: 'evidence',
+        entity_id: '9',
+        details: JSON.stringify({
+          user_id: 5,
+          module_id: 12,
+          previous_review_status: null,
+          review_status: 'aprobado',
+          admin_comment: 'Buen esquema.'
+        }),
+        ip_address: '10.0.0.8',
+        created_at: '2026-06-15T12:00:00.000Z'
+      },
+      {
+        id: 2,
+        actor_email: 'admin@plexus.es',
+        action: 'roadmap.update',
+        entity_type: 'roadmap',
+        entity_id: '7',
+        details: JSON.stringify({ title: 'Cloud AWS', category: 'Cloud' }),
+        ip_address: '10.0.0.1',
+        created_at: '2026-06-14T12:00:00.000Z'
+      }
+    ]
+
+    vi.spyOn(global, 'fetch').mockResolvedValue(jsonResponse(logs, 200, { 'X-Has-More': 'false' }))
+
+    const AuditPage = (await import('../pages/admin/audit')).default
+    render(<AuditPage />)
+
+    expect(await screen.findByRole('heading', { name: 'Evidencia revisada' })).toBeInTheDocument()
+    const evidenceButton = screen.getByRole('button', { name: /Evidencia revisada/i })
+    const roadmapButton = screen.getByRole('button', { name: /Roadmap editado/i })
+
+    // Collapsed by default: summary is visible, full fields/links/technical details are hidden
+    expect(evidenceButton).toHaveAttribute('aria-expanded', 'false')
+    expect(roadmapButton).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByText('Revisión marcada como «Aprobado» del alumno #5 en el módulo #12.')).toBeInTheDocument()
+    expect(screen.queryByText('Veredicto:')).not.toBeInTheDocument()
+    expect(screen.queryByText('Buen esquema.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Roadmap #7' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Detalle técnico')).not.toBeInTheDocument()
+
+    // Expanding first card directly shows translated fields and technical details (no nested toggle)
+    fireEvent.click(evidenceButton)
+    expect(evidenceButton).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Veredicto:')).toBeInTheDocument()
+    expect(screen.getByText('Aprobado')).toBeInTheDocument()
+    expect(screen.getByText('Buen esquema.')).toBeInTheDocument()
+    expect(screen.getByText('Detalle técnico')).toBeInTheDocument()
+    expect(screen.getByText('evidence.review')).toBeInTheDocument()
+    expect(screen.getByText(/"review_status": "aprobado"/)).toBeInTheDocument()
+    expect(document.querySelectorAll('details').length).toBe(0)
+
+    // Expanding roadmap card reveals clickable link
+    fireEvent.click(roadmapButton)
+    expect(roadmapButton).toHaveAttribute('aria-expanded', 'true')
+    const roadmapLink = screen.getByRole('link', { name: 'Roadmap #7' })
+    expect(roadmapLink).toHaveAttribute('href', '/roadmaps/7')
+
+    // Clicking again collapses it
+    fireEvent.click(evidenceButton)
+    expect(evidenceButton).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('Buen esquema.')).not.toBeInTheDocument()
+
+    // Search still matches translated Spanish field value ("Aprobado") even when collapsed
+    fireEvent.change(screen.getByLabelText('Buscar en auditoría'), { target: { value: 'Aprobado' } })
+    expect(screen.getByRole('heading', { name: 'Evidencia revisada' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Roadmap editado' })).not.toBeInTheDocument()
   })
 })

@@ -1,19 +1,34 @@
 import { describe, expect, it } from 'vitest'
 import { makeAuditService } from '../../lib/domains/audit/service'
 import type { AuditLogRepository } from '../../lib/domains/audit/ports'
-import type { AuditLogEntry, NewAuditLogEntry } from '../../lib/domains/audit/types'
+import type { AuditListQuery, AuditLogEntry, NewAuditLogEntry } from '../../lib/domains/audit/types'
 
 function fakeRepository() {
   const rows: AuditLogEntry[] = []
+  const queries: Array<number | AuditListQuery | undefined> = []
   const repository: AuditLogRepository = {
     async insert(entry: NewAuditLogEntry) {
       rows.push({ id: rows.length + 1, ...entry })
     },
-    async list(limit: number) {
-      return rows.slice().reverse().slice(0, limit)
+    async list(query?: number | AuditListQuery) {
+      queries.push(query)
+      const limit = typeof query === 'number' ? query : (query?.limit ?? 200)
+      const offset = typeof query === 'number' ? 0 : (query?.offset ?? 0)
+      const from = typeof query === 'number' ? undefined : query?.from
+      const to = typeof query === 'number' ? undefined : query?.to
+      const filtered = rows
+        .slice()
+        .reverse()
+        .filter(row => {
+          const ts = String(row.created_at)
+          if (from && ts < from) return false
+          if (to && ts > to) return false
+          return true
+        })
+      return filtered.slice(offset, offset + limit)
     }
   }
-  return { rows, repository }
+  return { rows, queries, repository }
 }
 
 const fixedNow = () => new Date('2026-01-02T03:04:05.000Z')
@@ -72,5 +87,34 @@ describe('audit service', () => {
 
     expect((await service.list()).map(row => row.action)).toEqual(['b', 'a'])
     expect(await service.list(1)).toHaveLength(1)
+  })
+
+  it('forwards structured date range and pagination queries with default limit and offset', async () => {
+    const { queries, repository } = fakeRepository()
+    const service = makeAuditService(repository, fixedNow)
+    await service.record({ action: 'a', entityType: 'x' }, { ip: null, userAgent: null })
+
+    await service.list({
+      from: '2026-01-01T00:00:00.000Z',
+      to: '2026-01-03T00:00:00.000Z',
+      limit: 50,
+      offset: 10
+    })
+    await service.list({ from: '2026-01-01T00:00:00.000Z' })
+
+    expect(queries).toEqual([
+      {
+        from: '2026-01-01T00:00:00.000Z',
+        to: '2026-01-03T00:00:00.000Z',
+        limit: 50,
+        offset: 10
+      },
+      {
+        from: '2026-01-01T00:00:00.000Z',
+        to: undefined,
+        limit: 200,
+        offset: 0
+      }
+    ])
   })
 })
