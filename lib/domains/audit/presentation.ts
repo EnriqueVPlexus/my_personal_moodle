@@ -14,11 +14,14 @@ export type AuditEventPresentation = {
   actorLabel: string
   entityRef: string
   entityHref: string | null
+  targetSummary: string
   summary: string | null
   fields: AuditDetailField[]
+  extraFields: AuditDetailField[]
   plainDetails: string | null
   rawJson: string | null
   formattedDate: string
+  formattedTime: string
   exactDate: string
   searchableText: string
 }
@@ -279,6 +282,83 @@ function buildSummary(action: string, record: JsonRecord | null): string | null 
   return builders[action]?.() ?? null
 }
 
+function buildTargetSummary(
+  action: string,
+  record: JsonRecord | null,
+  entityRef: string,
+  plainDetails: string | null,
+  fields: AuditDetailField[]
+): string {
+  const email = asString(record?.email)
+  const title = asString(record?.title)
+
+  const builders: Record<string, () => string> = {
+    'auth.setup_admin': () => email || entityRef,
+    'user.create': () => [email, translateRole(record?.role)].filter(Boolean).join(' · ') || entityRef,
+    'user.activate': () => email || entityRef,
+    'user.deactivate': () => email || entityRef,
+    'user.reset_password': () => email || entityRef,
+    'user.update_roadmap_access': () => {
+      if (record?.can_view_all_roadmaps === true) {
+        return [email, 'Todos los roadmaps'].filter(Boolean).join(' · ') || entityRef
+      }
+      if (record?.can_view_all_roadmaps === false) {
+        const ids = Array.isArray(record.roadmap_ids) ? record.roadmap_ids : []
+        const accessText =
+          ids.length > 0 ? `${ids.length} ${ids.length === 1 ? 'roadmap' : 'roadmaps'}` : 'Sin roadmaps'
+        return [email, accessText].filter(Boolean).join(' · ') || entityRef
+      }
+      return email || entityRef
+    },
+    'roadmap.create': () => [title, asString(record?.category)].filter(Boolean).join(' · ') || entityRef,
+    'roadmap.update': () => [title, asString(record?.category)].filter(Boolean).join(' · ') || entityRef,
+    'roadmap.delete': () => title || entityRef,
+    'roadmap.import_create': () => {
+      const count = asNumber(record?.created_modules) ?? asNumber(record?.modules)
+      return [title, count !== null ? `${count} módulos` : null].filter(Boolean).join(' · ') || entityRef
+    },
+    'roadmap.import_update': () => {
+      const created = asNumber(record?.created_modules)
+      const updated = asNumber(record?.updated_modules)
+      const counts = created !== null && updated !== null ? `+${created} / ${updated} act.` : null
+      return [title, counts].filter(Boolean).join(' · ') || entityRef
+    },
+    'module.create': () => [title, translateLevel(record?.level)].filter(Boolean).join(' · ') || entityRef,
+    'module.update': () => [title, translateLevel(record?.level)].filter(Boolean).join(' · ') || entityRef,
+    'module.delete': () => title || entityRef,
+    'lesson.create': () => title || entityRef,
+    'lesson.update': () => {
+      const statusText =
+        typeof record?.completed === 'boolean'
+          ? record.completed
+            ? 'Completada'
+            : 'Pendiente'
+          : null
+      return [title, statusText].filter(Boolean).join(' · ') || entityRef
+    },
+    'lesson.delete': () => title || entityRef,
+    'evidence.review': () => {
+      const verdict = translateReviewStatus(record?.review_status)
+      const userId = record?.user_id
+      const moduleId = record?.module_id
+      return (
+        [
+          verdict,
+          userId !== undefined && userId !== null ? `Alumno #${userId}` : null,
+          moduleId !== undefined && moduleId !== null ? `Módulo #${moduleId}` : null
+        ]
+          .filter(Boolean)
+          .join(' · ') || entityRef
+      )
+    }
+  }
+
+  if (builders[action]) return builders[action]()
+  if (plainDetails) return plainDetails
+  if (fields.length > 0) return fields.slice(0, 2).map(field => field.value).join(' · ')
+  return entityRef
+}
+
 function formatFieldValue(key: string, value: unknown, action: string, record: JsonRecord): string | null {
   if (key === 'previous_review_status' && action === 'evidence.review') {
     return translateReviewStatus(value, 'Sin revisar')
@@ -320,7 +400,32 @@ function formatFieldValue(key: string, value: unknown, action: string, record: J
   return String(value)
 }
 
-function buildFields(action: string, record: JsonRecord | null): AuditDetailField[] {
+const ROW_SHOWN_KEYS_BY_ACTION: Record<string, readonly string[]> = {
+  'auth.setup_admin': ['email'],
+  'user.create': ['email', 'role'],
+  'user.activate': ['email'],
+  'user.deactivate': ['email'],
+  'user.reset_password': ['email'],
+  'user.update_roadmap_access': ['email', 'can_view_all_roadmaps'],
+  'roadmap.create': ['title', 'category'],
+  'roadmap.update': ['title', 'category'],
+  'roadmap.delete': ['title'],
+  'roadmap.import_create': ['title'],
+  'roadmap.import_update': ['title'],
+  'module.create': ['title', 'level'],
+  'module.update': ['title', 'level'],
+  'module.delete': ['title', 'level'],
+  'lesson.create': ['title'],
+  'lesson.update': ['title', 'completed'],
+  'lesson.delete': ['title'],
+  'evidence.review': ['review_status', 'user_id', 'module_id']
+}
+
+function buildFields(
+  action: string,
+  record: JsonRecord | null,
+  excludeKeys: ReadonlySet<string> = new Set()
+): AuditDetailField[] {
   if (!record) return []
 
   const knownKeys = FIELD_ORDER.filter(key => key in record)
@@ -329,6 +434,7 @@ function buildFields(action: string, record: JsonRecord | null): AuditDetailFiel
 
   const fields: AuditDetailField[] = []
   for (const key of orderedKeys) {
+    if (excludeKeys.has(key)) continue
     const formatted = formatFieldValue(key, record[key], action, record)
     if (formatted === null) continue
     fields.push({
@@ -339,15 +445,23 @@ function buildFields(action: string, record: JsonRecord | null): AuditDetailFiel
   return fields
 }
 
-export function formatAuditDate(value: string | Date): { formattedDate: string; exactDate: string } {
+export function formatAuditDate(value: string | Date): {
+  formattedDate: string
+  formattedTime: string
+  exactDate: string
+} {
   const parsed = new Date(value)
   if (Number.isNaN(parsed.getTime())) {
     const raw = String(value)
-    return { formattedDate: raw, exactDate: raw }
+    return { formattedDate: raw, formattedTime: '', exactDate: raw }
   }
 
   const formattedDate = new Intl.DateTimeFormat('es-ES', {
     dateStyle: 'medium',
+    timeStyle: 'short'
+  }).format(parsed)
+
+  const formattedTime = new Intl.DateTimeFormat('es-ES', {
     timeStyle: 'short'
   }).format(parsed)
 
@@ -356,7 +470,27 @@ export function formatAuditDate(value: string | Date): { formattedDate: string; 
     timeStyle: 'medium'
   }).format(parsed)
 
-  return { formattedDate, exactDate }
+  return { formattedDate, formattedTime, exactDate }
+}
+
+export function formatAuditDayHeading(dateKey: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey)
+  if (!match) return 'Fecha desconocida'
+
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const date = new Date(year, month - 1, day)
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return 'Fecha desconocida'
+  }
+
+  return new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium' }).format(date)
 }
 
 export function getAuditEventPresentation(log: AuditLogEntryContract): AuditEventPresentation {
@@ -370,13 +504,16 @@ export function getAuditEventPresentation(log: AuditLogEntryContract): AuditEven
   const entityHref = resolveEntityHref(log.entity_type, entityId, log.action)
   const summary = buildSummary(log.action, record)
   const fields = buildFields(log.action, record)
-  const { formattedDate, exactDate } = formatAuditDate(log.created_at)
+  const extraFields = buildFields(log.action, record, new Set(ROW_SHOWN_KEYS_BY_ACTION[log.action] ?? []))
+  const targetSummary = buildTargetSummary(log.action, record, entityRef, plainDetails, fields)
+  const { formattedDate, formattedTime, exactDate } = formatAuditDate(log.created_at)
 
   const searchableText = [
     title,
     entityBadge,
     actorLabel,
     entityRef,
+    targetSummary,
     summary ?? '',
     plainDetails ?? '',
     ...fields.map(field => `${field.label} ${field.value}`)
@@ -391,11 +528,14 @@ export function getAuditEventPresentation(log: AuditLogEntryContract): AuditEven
     actorLabel,
     entityRef,
     entityHref,
+    targetSummary,
     summary,
     fields,
+    extraFields,
     plainDetails,
     rawJson,
     formattedDate,
+    formattedTime,
     exactDate,
     searchableText
   }

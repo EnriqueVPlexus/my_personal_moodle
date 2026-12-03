@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { AuditLogEntryContract } from '../../lib/contracts'
-import { actionLabel, entityLabel, entitySingularLabel, getAuditEventPresentation } from '../../lib/domains/audit/presentation'
+import {
+  actionLabel,
+  entityLabel,
+  entitySingularLabel,
+  formatAuditDayHeading,
+  getAuditEventPresentation
+} from '../../lib/domains/audit/presentation'
 
 function makeLog(overrides: Partial<AuditLogEntryContract> = {}): AuditLogEntryContract {
   return {
@@ -35,11 +41,14 @@ describe('audit presentation', () => {
     expect(view.actorLabel).toBe('admin@plexus.es')
     expect(view.entityRef).toBe('Usuario #42')
     expect(view.entityHref).toBeNull()
+    expect(view.targetSummary).toBe('elena@plexus.es · Alumno')
+    expect(view.formattedTime).toMatch(/^\d{1,2}:\d{2}$/)
     expect(view.summary).toBe('Se dio de alta a elena@plexus.es con rol Alumno.')
     expect(view.fields).toEqual([
       { label: 'Correo', value: 'elena@plexus.es' },
       { label: 'Rol', value: 'Alumno' }
     ])
+    expect(view.extraFields).toEqual([])
     expect(view.rawJson).toContain('"role": "user"')
     expect(view.searchableText).toContain('Alumno')
   })
@@ -72,10 +81,14 @@ describe('audit presentation', () => {
         })
       })
     )
+    expect(restricted.targetSummary).toBe('ana@plexus.es · 2 roadmaps')
     expect(restricted.summary).toBe('Se restringió el acceso de ana@plexus.es a 2 roadmaps.')
     expect(restricted.fields).toEqual([
       { label: 'Correo', value: 'ana@plexus.es' },
       { label: 'Acceso a roadmaps', value: 'Solo seleccionados' },
+      { label: 'Roadmaps asignados', value: '#1, #4' }
+    ])
+    expect(restricted.extraFields).toEqual([
       { label: 'Roadmaps asignados', value: '#1, #4' }
     ])
 
@@ -110,12 +123,17 @@ describe('audit presentation', () => {
     )
 
     expect(approved.tone).toBe('positive')
+    expect(approved.targetSummary).toBe('Aprobado · Alumno #5 · Módulo #12')
     expect(approved.summary).toBe('Revisión marcada como «Aprobado» del alumno #5 en el módulo #12.')
     expect(approved.fields).toEqual([
       { label: 'Módulo', value: '#12' },
       { label: 'Alumno', value: '#5' },
       { label: 'Estado anterior', value: 'Sin revisar' },
       { label: 'Veredicto', value: 'Aprobado' },
+      { label: 'Comentario', value: 'Muy buen trabajo.' }
+    ])
+    expect(approved.extraFields).toEqual([
+      { label: 'Estado anterior', value: 'Sin revisar' },
       { label: 'Comentario', value: 'Muy buen trabajo.' }
     ])
 
@@ -161,6 +179,9 @@ describe('audit presentation', () => {
       { label: 'Categoría', value: 'Cloud' },
       { label: 'Temas', value: 'IAM, S3' }
     ])
+    expect(roadmapUpdate.extraFields).toEqual([
+      { label: 'Temas', value: 'IAM, S3' }
+    ])
 
     const moduleCreate = getAuditEventPresentation(
       makeLog({
@@ -172,6 +193,7 @@ describe('audit presentation', () => {
     )
     expect(moduleCreate.entityHref).toBe('/modules/4')
     expect(moduleCreate.fields).toContainEqual({ label: 'Nivel', value: 'Inicial' })
+    expect(moduleCreate.extraFields).toEqual([{ label: 'Roadmap', value: '#7' }])
 
     const moduleDelete = getAuditEventPresentation(
       makeLog({
@@ -233,5 +255,15 @@ describe('audit presentation', () => {
     expect(entityLabel('user')).toBe('Usuarios')
     expect(entitySingularLabel('evidence')).toBe('Evidencia')
     expect(actionLabel('user.deactivate')).toBe('Usuario desactivado')
+  })
+
+  it('formats day headings as plain formatted dates with invalid fallback', () => {
+    const juneHeading = formatAuditDayHeading('2026-06-15')
+    expect(juneHeading).not.toMatch(/Hoy|Ayer/)
+    expect(juneHeading).toContain('2026')
+    const decHeading = formatAuditDayHeading('2026-12-02')
+    expect(decHeading).not.toMatch(/Hoy|Ayer/)
+    expect(decHeading).toContain('2026')
+    expect(formatAuditDayHeading('unknown')).toBe('Fecha desconocida')
   })
 })
