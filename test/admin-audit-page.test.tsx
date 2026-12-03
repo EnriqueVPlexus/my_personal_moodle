@@ -378,7 +378,7 @@ describe('admin audit page search and filters', () => {
     expect(screen.getByText('2 eventos')).toBeInTheDocument()
   })
 
-  it('renders readable summaries, translated fields, entity links, collapsed technical details and searches Spanish labels', async () => {
+  it('renders cards collapsed by default with summary, expands on click with details and links, and searches Spanish labels', async () => {
     mockAdminAuth()
     const logs = [
       {
@@ -415,19 +415,41 @@ describe('admin audit page search and filters', () => {
     render(<AuditPage />)
 
     expect(await screen.findByRole('heading', { name: 'Evidencia revisada' })).toBeInTheDocument()
+    const evidenceButton = screen.getByRole('button', { name: /Evidencia revisada/i })
+    const roadmapButton = screen.getByRole('button', { name: /Roadmap editado/i })
+
+    // Collapsed by default: summary is visible, full fields/links/technical details are hidden
+    expect(evidenceButton).toHaveAttribute('aria-expanded', 'false')
+    expect(roadmapButton).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByText('Revisión marcada como «Aprobado» del alumno #5 en el módulo #12.')).toBeInTheDocument()
+    expect(screen.queryByText('Veredicto:')).not.toBeInTheDocument()
+    expect(screen.queryByText('Buen esquema.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Roadmap #7' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Detalle técnico')).not.toBeInTheDocument()
+
+    // Expanding first card directly shows translated fields and technical details (no nested toggle)
+    fireEvent.click(evidenceButton)
+    expect(evidenceButton).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText('Veredicto:')).toBeInTheDocument()
     expect(screen.getByText('Aprobado')).toBeInTheDocument()
     expect(screen.getByText('Buen esquema.')).toBeInTheDocument()
+    expect(screen.getByText('Detalle técnico')).toBeInTheDocument()
+    expect(screen.getByText('evidence.review')).toBeInTheDocument()
+    expect(screen.getByText(/"review_status": "aprobado"/)).toBeInTheDocument()
+    expect(document.querySelectorAll('details').length).toBe(0)
 
+    // Expanding roadmap card reveals clickable link
+    fireEvent.click(roadmapButton)
+    expect(roadmapButton).toHaveAttribute('aria-expanded', 'true')
     const roadmapLink = screen.getByRole('link', { name: 'Roadmap #7' })
     expect(roadmapLink).toHaveAttribute('href', '/roadmaps/7')
 
-    const detailsElements = document.querySelectorAll('details')
-    expect(detailsElements.length).toBe(2)
-    expect(detailsElements[0].open).toBe(false)
+    // Clicking again collapses it
+    fireEvent.click(evidenceButton)
+    expect(evidenceButton).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('Buen esquema.')).not.toBeInTheDocument()
 
-    // Search using translated Spanish field value ("Aprobado")
+    // Search still matches translated Spanish field value ("Aprobado") even when collapsed
     fireEvent.change(screen.getByLabelText('Buscar en auditoría'), { target: { value: 'Aprobado' } })
     expect(screen.getByRole('heading', { name: 'Evidencia revisada' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Roadmap editado' })).not.toBeInTheDocument()

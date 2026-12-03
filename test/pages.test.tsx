@@ -1122,13 +1122,20 @@ describe('Next pages', () => {
     render(<AuditPage />)
 
     expect(await screen.findByRole('heading', { name: 'Usuario creado' })).toBeInTheDocument()
+    const userCardButton = screen.getByRole('button', { name: /Usuario creado/i })
+    expect(userCardButton).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByText('Se dio de alta la cuenta de user@example.com.')).toBeInTheDocument()
     expect(screen.getByText('admin@example.com', { selector: 'span' })).toBeInTheDocument()
     expect(screen.getByText('Usuario #2')).toBeInTheDocument()
-    expect(screen.getByText(/"email": "user@example.com"/)).toBeInTheDocument()
     expect(screen.getByText('Sistema', { selector: 'span' })).toBeInTheDocument()
     expect(screen.getByText('raw details')).toBeInTheDocument()
-    expect(screen.getAllByText('Ver detalle técnico').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Detalle técnico')).not.toBeInTheDocument()
+    expect(screen.queryByText(/"email": "user@example.com"/)).not.toBeInTheDocument()
+
+    fireEvent.click(userCardButton)
+    expect(userCardButton).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Detalle técnico')).toBeInTheDocument()
+    expect(screen.getByText(/"email": "user@example.com"/)).toBeInTheDocument()
 
     vi.resetModules()
     setRouter('/admin/audit')

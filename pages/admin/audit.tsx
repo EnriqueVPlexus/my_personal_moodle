@@ -77,7 +77,12 @@ export default function AuditPage() {
   const [fetchError, setFetchError] = useState<string | null>(null)
   const [loadedOffset, setLoadedOffset] = useState(0)
   const [reloadNonce, setReloadNonce] = useState(0)
+  const [expandedLogIds, setExpandedLogIds] = useState<Record<number, boolean>>({})
   const requestSeqRef = useRef(0)
+
+  function toggleLogExpanded(id: number) {
+    setExpandedLogIds(current => ({ ...current, [id]: !current[id] }))
+  }
 
   const isDateRangeInvalid = Boolean(dateFrom && dateTo && dateFrom > dateTo)
 
@@ -394,99 +399,109 @@ export default function AuditPage() {
             <>
               {filteredLogs.map(log => {
                 const view = presentationsById.get(log.id) ?? getAuditEventPresentation(log)
+                const isExpanded = Boolean(expandedLogIds[log.id])
                 const isoTimestamp =
                   typeof log.created_at === 'string' ? log.created_at : new Date(log.created_at).toISOString()
 
                 return (
                   <article
                     key={log.id}
-                    className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+                    className="rounded-lg border border-slate-200 bg-white shadow-sm"
                   >
-                    <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-                      <div className="space-y-1">
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      onClick={() => toggleLogExpanded(log.id)}
+                      className="flex w-full items-start justify-between gap-3 rounded-lg p-4 text-left transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    >
+                      <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h2 className="text-base font-semibold text-slate-950">{view.title}</h2>
                           <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
                             {view.entityBadge}
                           </span>
                         </div>
-                        {view.summary && (
+                        {view.summary ? (
                           <p className="text-sm text-slate-700">{view.summary}</p>
-                        )}
+                        ) : view.plainDetails ? (
+                          <p className="truncate text-sm text-slate-600">{view.plainDetails}</p>
+                        ) : null}
                         <p className="text-xs text-slate-500">
                           Por <span className="font-medium text-slate-700">{view.actorLabel}</span>
                           {' · '}
-                          {view.entityHref ? (
+                          <span>{view.entityRef}</span>
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-3 text-right text-xs text-slate-500">
+                        <time dateTime={isoTimestamp} title={view.exactDate} className="font-medium text-slate-600">
+                          {view.formattedDate}
+                        </time>
+                        <span aria-hidden="true" className="text-xs text-slate-500">
+                          {isExpanded ? '▲' : '▼'}
+                        </span>
+                      </div>
+                    </button>
+
+                    {isExpanded && (
+                      <div className="grid gap-3 border-t border-slate-200 px-4 pb-4 pt-3">
+                        {view.entityHref && (
+                          <div className="text-xs text-slate-500">
+                            Recurso:{' '}
                             <Link href={view.entityHref} className="font-medium text-sky-700 hover:underline">
                               {view.entityRef}
                             </Link>
-                          ) : (
-                            <span>{view.entityRef}</span>
-                          )}
-                        </p>
-                      </div>
-                      <div className="text-xs text-slate-500 md:text-right">
-                        <time dateTime={isoTimestamp} title={view.exactDate} className="block font-medium text-slate-600">
-                          {view.formattedDate}
-                        </time>
-                        {log.ip_address && <p className="mt-0.5">IP {log.ip_address}</p>}
-                      </div>
-                    </div>
-
-                    {view.fields.length > 0 && (
-                      <dl className="mt-3 flex flex-wrap gap-2">
-                        {view.fields.map(field => (
-                          <div
-                            key={`${field.label}-${field.value}`}
-                            className="inline-flex flex-wrap items-baseline gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs"
-                          >
-                            <dt className="font-medium text-slate-500">{field.label}:</dt>
-                            <dd className="text-slate-800">{field.value}</dd>
                           </div>
-                        ))}
-                      </dl>
-                    )}
-
-                    {view.plainDetails && (
-                      <p className="mt-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
-                        {view.plainDetails}
-                      </p>
-                    )}
-
-                    <details className="mt-3 border-t border-slate-100 pt-2 text-xs text-slate-500">
-                      <summary className="cursor-pointer select-none font-medium hover:text-slate-800">
-                        Ver detalle técnico
-                      </summary>
-                      <div className="mt-2 grid gap-2 rounded-md bg-slate-50 p-3 text-xs text-slate-700">
-                        <div className="flex flex-wrap gap-x-4 gap-y-1">
-                          <span>
-                            <strong>Evento:</strong> <code>{log.action}</code>
-                          </span>
-                          <span>
-                            <strong>Entidad:</strong>{' '}
-                            <code>
-                              {log.entity_type}
-                              {log.entity_id ? ` #${log.entity_id}` : ''}
-                            </code>
-                          </span>
-                          {log.ip_address && (
-                            <span>
-                              <strong>IP:</strong> <code>{log.ip_address}</code>
-                            </span>
-                          )}
-                          {log.user_agent && (
-                            <span className="break-all">
-                              <strong>Agente:</strong> <code>{log.user_agent}</code>
-                            </span>
-                          )}
-                        </div>
-                        {view.rawJson && (
-                          <pre className="overflow-x-auto rounded border border-slate-200 bg-white p-2.5 text-xs text-slate-700">
-                            {view.rawJson}
-                          </pre>
                         )}
+
+                        {view.fields.length > 0 && (
+                          <dl className="flex flex-wrap gap-2">
+                            {view.fields.map(field => (
+                              <div
+                                key={`${field.label}-${field.value}`}
+                                className="inline-flex flex-wrap items-baseline gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs"
+                              >
+                                <dt className="font-medium text-slate-500">{field.label}:</dt>
+                                <dd className="text-slate-800">{field.value}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        )}
+
+                        {view.plainDetails && (
+                          <p className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                            {view.plainDetails}
+                          </p>
+                        )}
+
+                        <div className="border-t border-slate-100 pt-3 text-xs text-slate-500">
+                          <p className="font-medium text-slate-600">Detalle técnico</p>
+                          <div className="mt-2 grid gap-2 rounded-md bg-slate-50 p-3 text-xs text-slate-700">
+                            <div className="flex flex-wrap gap-x-4 gap-y-1">
+                              <span>
+                                <strong>Evento:</strong> <code>{log.action}</code>
+                              </span>
+                              <span>
+                                <strong>Entidad:</strong>{' '}
+                                <code>
+                                  {log.entity_type}
+                                  {log.entity_id ? ` #${log.entity_id}` : ''}
+                                </code>
+                              </span>
+                              {log.ip_address && (
+                                <span>
+                                  <strong>IP:</strong> <code>{log.ip_address}</code>
+                                </span>
+                              )}
+                            </div>
+                            {view.rawJson && (
+                              <pre className="overflow-x-auto rounded border border-slate-200 bg-white p-2.5 text-xs text-slate-700">
+                                {view.rawJson}
+                              </pre>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                    </details>
+                    )}
                   </article>
                 )
               })}
