@@ -208,6 +208,10 @@ describe('form components', () => {
     expect(screen.getByText('Entrega aprobada')).toBeInTheDocument()
     expect(screen.getByText(/Veredicto del mentor: Entrega aprobada/)).toBeInTheDocument()
     expect(screen.getByText('Tu mentor ha revisado y aprobado tu entrega.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Editar entrega' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Corregir y reentregar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Eliminar entrega' })).not.toBeInTheDocument()
+    expect(screen.getByText('Esta entrega ya ha sido aprobada y no se puede modificar ni eliminar.')).toBeInTheDocument()
 
     rerender(
       <ModuleEvidencePanel
@@ -223,6 +227,7 @@ describe('form components', () => {
     expect(screen.getByText('Requiere cambios')).toBeInTheDocument()
     expect(screen.getByText(/Veredicto del mentor: Requiere cambios/)).toBeInTheDocument()
     expect(screen.getByText('Falta añadir pruebas en CI')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Eliminar entrega' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Corregir y reentregar' }))
     expect(screen.getByRole('button', { name: 'Reentregar para corrección' })).toBeInTheDocument()
 
@@ -240,6 +245,8 @@ describe('form components', () => {
     expect(screen.getByText('Entrega enviada · Pendiente de revisión')).toBeInTheDocument()
     expect(screen.getByText(/Comentario de la revisión anterior/)).toBeInTheDocument()
     expect(screen.getByText('Revisión previa')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Editar entrega' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Eliminar entrega' })).toBeInTheDocument()
   })
 
   it('keeps the evidence form open and shows API errors', async () => {

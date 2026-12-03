@@ -44,6 +44,9 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     const result = await progress.saveModuleEvidence(user.id, moduleId, body, loadScope)
     if (scopeRejected) return
     if (!result) return res.status(404).json({ error: 'No encontrado.' })
+    if ('locked' in result) {
+      return res.status(409).json({ error: 'No puedes modificar una entrega ya aprobada.' })
+    }
 
     return res.status(200).json(result)
   }
@@ -52,9 +55,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     const user = await requireUser(req, res, db)
     if (!user) return
 
-    const deleted = await progress.deleteModuleEvidence(user.id, moduleId, loadScope)
+    const outcome = await progress.deleteModuleEvidence(user.id, moduleId, loadScope)
     if (scopeRejected) return
-    if (!deleted) return res.status(404).json({ error: 'No encontrado.' })
+    if (outcome === 'approved') {
+      return res.status(409).json({ error: 'No puedes eliminar una entrega ya aprobada.' })
+    }
+    if (!outcome) return res.status(404).json({ error: 'No encontrado.' })
     return res.status(204).end()
   }
 

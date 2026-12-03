@@ -625,12 +625,13 @@ export const operations: ApiOperation[] = [
     summary: 'Guardar (crear o reemplazar) la evidencia de un módulo',
     description:
       '`evidence_type` es obligatorio y hace falta al menos una `url` (http/https, máximo 2048) o una `note` (máximo 4000). ' +
-      'Los parámetros se validan antes de comprobar la sesión.',
+      'Los parámetros se validan antes de comprobar la sesión. Si la entrega ya fue aprobada devuelve `409`.',
     auth: 'user',
     request: { params: evidenceModuleQuerySchema, body: saveEvidenceBodySchema },
     responses: {
       200: json('Evidencia guardada.', moduleEvidenceResponseSchema),
-      404: notFound('No encontrado.')
+      404: notFound('No encontrado.'),
+      409: error('La entrega ya fue aprobada y no se puede modificar (`No puedes modificar una entrega ya aprobada.`).')
     }
   }),
   operation({
@@ -639,12 +640,15 @@ export const operations: ApiOperation[] = [
     path: '/api/evidences/modules/{id}',
     tag: 'Evidencias',
     summary: 'Eliminar la evidencia del alumno en un módulo',
-    description: 'Los parámetros se validan antes de comprobar la sesión. 404 también cuando no había evidencia que borrar.',
+    description:
+      'Los parámetros se validan antes de comprobar la sesión. 404 también cuando no había evidencia que borrar. ' +
+      'Si la entrega ya fue aprobada devuelve `409`.',
     auth: 'user',
     request: { params: evidenceModuleQuerySchema },
     responses: {
       204: noContent('Eliminada.'),
-      404: notFound('No encontrado.')
+      404: notFound('No encontrado.'),
+      409: error('La entrega ya fue aprobada y no se puede eliminar (`No puedes eliminar una entrega ya aprobada.`).')
     }
   }),
   operation({
