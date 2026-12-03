@@ -287,26 +287,34 @@ export function makeProgressService(ports: ProgressPorts) {
       const scope = await loadScope()
       if (!scope || !scopeAllowsRoadmap(scope, moduleRow.roadmap_id)) return null
 
-      const evidence = await unitOfWork.run(async ({ evidences: txEvidences, progress: txProgress }) => {
-        const saved = await txEvidences.save(userId, moduleId, input)
+      return unitOfWork.run(async ({ evidences: txEvidences, progress: txProgress }) => {
+        const existing = await txEvidences.get(userId, moduleId)
+        if (existing?.review_status === 'aprobado') {
+          return { locked: 'approved' as const }
+        }
+
+        const evidence = await txEvidences.save(userId, moduleId, input)
         await txProgress.touchRoadmapProgress({
           userId,
           roadmapId: moduleRow.roadmap_id,
           moduleId
         })
-        return saved
+        return { evidence }
       })
-
-      return { evidence }
     },
 
-    /** Returns false when the module, the scope or the evidence is missing. */
+    /** Returns false when missing/out of scope, or `'approved'` when already approved. */
     async deleteModuleEvidence(userId: number, moduleId: number, loadScope: ScopeLoader) {
       const moduleRow = await content.findModule(moduleId)
       if (!moduleRow) return false
 
       const scope = await loadScope()
       if (!scope || !scopeAllowsRoadmap(scope, moduleRow.roadmap_id)) return false
+
+      const existing = await evidences.get(userId, moduleId)
+      if (existing?.review_status === 'aprobado') {
+        return 'approved' as const
+      }
 
       const changes = await evidences.delete(userId, moduleId)
       return Boolean(changes)

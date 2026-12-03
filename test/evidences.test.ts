@@ -67,6 +67,7 @@ describe('evidence API handlers', () => {
         .mockResolvedValueOnce({ id: 7, roadmap_id: 4 })
         .mockResolvedValueOnce(evidence)
         .mockResolvedValueOnce({ id: 7, roadmap_id: 4 })
+        .mockResolvedValueOnce(evidence)
         .mockResolvedValueOnce(evidence),
       run: vi.fn().mockResolvedValue({ changes: 1 })
     }
@@ -86,6 +87,45 @@ describe('evidence API handlers', () => {
     expect(putRes.statusCode).toBe(200)
     expect(putRes.body.evidence).toEqual(evidence)
     expect(db.run).toHaveBeenCalled()
+  })
+
+  it('rejects PUT and DELETE with 409 when the evidence is already approved', async () => {
+    const approved = {
+      id: 3,
+      user_id: 2,
+      module_id: 7,
+      evidence_type: 'github',
+      url: 'https://github.com/example/project',
+      note: null,
+      review_status: 'aprobado',
+      created_at: '2026-07-20T10:00:00.000Z',
+      updated_at: '2026-07-20T10:00:00.000Z'
+    }
+    const db = {
+      get: vi.fn()
+        .mockResolvedValueOnce({ id: 7, roadmap_id: 4 })
+        .mockResolvedValueOnce(approved)
+        .mockResolvedValueOnce({ id: 7, roadmap_id: 4 })
+        .mockResolvedValueOnce(approved),
+      run: vi.fn()
+    }
+    await mockModuleApi(db)
+    const handler = (await import('../pages/api/evidences/modules/[id]')).default
+
+    const putRes = createResponse()
+    await handler(createRequest({
+      method: 'PUT',
+      query: { id: '7' },
+      body: { evidence_type: 'note', note: 'Intento de cambio' }
+    }), putRes)
+    expect(putRes.statusCode).toBe(409)
+    expect(putRes.body).toEqual({ error: 'No puedes modificar una entrega ya aprobada.' })
+
+    const deleteRes = createResponse()
+    await handler(createRequest({ method: 'DELETE', query: { id: '7' } }), deleteRes)
+    expect(deleteRes.statusCode).toBe(409)
+    expect(deleteRes.body).toEqual({ error: 'No puedes eliminar una entrega ya aprobada.' })
+    expect(db.run).not.toHaveBeenCalled()
   })
 
   it('allows admins to review evidences via PUT /api/evidences/[id]/review', async () => {

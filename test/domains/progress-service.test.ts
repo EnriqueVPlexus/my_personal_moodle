@@ -508,7 +508,7 @@ describe('evidence flows', () => {
     const touch = vi.fn().mockResolvedValue(undefined)
     const service = setup({
       content: { findModule: async () => moduleRecord() },
-      evidences: { save: async () => ({ id: 1 }) as never, delete: async () => 0 },
+      evidences: { get: async () => null, save: async () => ({ id: 1 }) as never, delete: async () => 0 },
       progress: { touchRoadmapProgress: touch }
     })
     const loadScope = async () => everything
@@ -516,6 +516,32 @@ describe('evidence flows', () => {
     expect(await service.saveModuleEvidence(2, 7, input, loadScope)).toEqual({ evidence: { id: 1 } })
     expect(touch).toHaveBeenCalledWith({ userId: 2, roadmapId: 4, moduleId: 7 })
     expect(await service.deleteModuleEvidence(2, 7, loadScope)).toBe(false)
+  })
+
+  it('blocks saving or deleting an already approved evidence, while allowing pending or changes-requested', async () => {
+    const save = vi.fn(async () => ({ id: 1 }) as never)
+    const del = vi.fn(async () => 1)
+    const touch = vi.fn().mockResolvedValue(undefined)
+    const get = vi.fn()
+    const service = setup({
+      content: { findModule: async () => moduleRecord() },
+      evidences: { get, save, delete: del },
+      progress: { touchRoadmapProgress: touch }
+    })
+    const loadScope = async () => everything
+
+    get.mockResolvedValue({ id: 1, review_status: 'aprobado' })
+    expect(await service.saveModuleEvidence(2, 7, input, loadScope)).toEqual({ locked: 'approved' })
+    expect(await service.deleteModuleEvidence(2, 7, loadScope)).toBe('approved')
+    expect(save).not.toHaveBeenCalled()
+    expect(del).not.toHaveBeenCalled()
+    expect(touch).not.toHaveBeenCalled()
+
+    get.mockResolvedValue({ id: 1, review_status: 'requiere_cambios' })
+    expect(await service.saveModuleEvidence(2, 7, input, loadScope)).toEqual({ evidence: { id: 1 } })
+    expect(await service.deleteModuleEvidence(2, 7, loadScope)).toBe(true)
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(del).toHaveBeenCalledTimes(1)
   })
 
   it('reads evidence only for visible modules', async () => {

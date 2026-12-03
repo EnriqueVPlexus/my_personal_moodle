@@ -79,6 +79,7 @@ export default function ModuleEvidencePanel({ moduleId, evidence, onChange }: Pr
   }, [evidence])
 
   function openEditForm() {
+    if (evidence?.review_status === 'aprobado') return
     setError('')
     setEditing(true)
   }
@@ -131,6 +132,7 @@ export default function ModuleEvidencePanel({ moduleId, evidence, onChange }: Pr
     }
   }
 
+  const isApproved = evidence?.review_status === 'aprobado'
   const status = getDeliveryStatusPresentation(Boolean(evidence), evidence?.review_status)
   const submitLabel = saving
     ? 'Enviando...'
@@ -149,7 +151,7 @@ export default function ModuleEvidencePanel({ moduleId, evidence, onChange }: Pr
             Sube el enlace o detalle de tu práctica y márcala como entregada para que tu mentor la revise y te deje su veredicto.
           </p>
         </div>
-        {evidence && !editing && evidence.review_status !== 'requiere_cambios' && (
+        {evidence && !editing && !isApproved && evidence.review_status !== 'requiere_cambios' && (
           <button type="button" onClick={openEditForm} className="secondary-action shrink-0">
             Editar entrega
           </button>
@@ -170,7 +172,7 @@ export default function ModuleEvidencePanel({ moduleId, evidence, onChange }: Pr
         </p>
       )}
 
-      {evidence && !editing ? (
+      {evidence && (!editing || isApproved) ? (
         <div className="mt-4 space-y-4">
           {evidence.review_status === 'aprobado' && (
             <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-emerald-950">
@@ -238,14 +240,20 @@ export default function ModuleEvidencePanel({ moduleId, evidence, onChange }: Pr
             )}
             {evidence.note && <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-900">{evidence.note}</p>}
 
-            <button
-              type="button"
-              onClick={remove}
-              disabled={saving}
-              className="mt-4 text-sm font-semibold text-red-700 disabled:text-slate-400"
-            >
-              {saving ? 'Eliminando...' : 'Eliminar entrega'}
-            </button>
+            {isApproved ? (
+              <p className="mt-4 text-xs text-slate-500">
+                Esta entrega ya ha sido aprobada y no se puede modificar ni eliminar.
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={remove}
+                disabled={saving}
+                className="mt-4 text-sm font-semibold text-red-700 disabled:text-slate-400"
+              >
+                {saving ? 'Eliminando...' : 'Eliminar entrega'}
+              </button>
+            )}
           </div>
         </div>
       ) : (

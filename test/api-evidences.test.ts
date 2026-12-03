@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createRequest, createResponse } from './helpers/api'
+import { createRequest, createResponse, withFakeTransaction } from './helpers/api'
 
 const admin = { id: 1, email: 'admin@example.com', role: 'admin' as const }
 const user = { id: 2, email: 'user@example.com', role: 'user' as const }
@@ -295,6 +295,24 @@ describe('/api/evidences/modules/[id]', () => {
     expect(db.get).not.toHaveBeenCalled()
   })
 
+  it('returns 409 on PUT when existing evidence is already approved', async () => {
+    const db = withFakeTransaction({
+      get: vi.fn()
+        .mockResolvedValueOnce({ id: 7, roadmap_id: 4 })
+        .mockResolvedValueOnce({ id: 3, review_status: 'aprobado' }),
+      run: vi.fn()
+    })
+    await mockModuleIdApi(db)
+    const handler = (await import('../pages/api/evidences/modules/[id]')).default
+
+    const res = createResponse()
+    await handler(createRequest({ method: 'PUT', query: { id: '7' }, body: { evidence_type: 'note', note: 'Nota' } }), res)
+
+    expect(res.statusCode).toBe(409)
+    expect(res.body).toEqual({ error: 'No puedes modificar una entrega ya aprobada.' })
+    expect(db.run).not.toHaveBeenCalled()
+  })
+
   it('requires an authenticated user for DELETE', async () => {
     const db = { get: vi.fn(), run: vi.fn() }
     await mockModuleIdApi(db, { user: null })
@@ -352,7 +370,9 @@ describe('/api/evidences/modules/[id]', () => {
 
   it('returns 404 on DELETE when no evidence row was removed', async () => {
     const db = {
-      get: vi.fn().mockResolvedValueOnce({ id: 7, roadmap_id: 4 }),
+      get: vi.fn()
+        .mockResolvedValueOnce({ id: 7, roadmap_id: 4 })
+        .mockResolvedValueOnce(null),
       run: vi.fn().mockResolvedValue({ changes: 0 })
     }
     await mockModuleIdApi(db)
@@ -364,9 +384,29 @@ describe('/api/evidences/modules/[id]', () => {
     expect(res.statusCode).toBe(404)
   })
 
+  it('returns 409 on DELETE when existing evidence is already approved', async () => {
+    const db = {
+      get: vi.fn()
+        .mockResolvedValueOnce({ id: 7, roadmap_id: 4 })
+        .mockResolvedValueOnce({ id: 3, review_status: 'aprobado' }),
+      run: vi.fn()
+    }
+    await mockModuleIdApi(db)
+    const handler = (await import('../pages/api/evidences/modules/[id]')).default
+
+    const res = createResponse()
+    await handler(createRequest({ method: 'DELETE', query: { id: '7' } }), res)
+
+    expect(res.statusCode).toBe(409)
+    expect(res.body).toEqual({ error: 'No puedes eliminar una entrega ya aprobada.' })
+    expect(db.run).not.toHaveBeenCalled()
+  })
+
   it('deletes evidence and returns 204', async () => {
     const db = {
-      get: vi.fn().mockResolvedValueOnce({ id: 7, roadmap_id: 4 }),
+      get: vi.fn()
+        .mockResolvedValueOnce({ id: 7, roadmap_id: 4 })
+        .mockResolvedValueOnce({ id: 3, review_status: 'pendiente' }),
       run: vi.fn().mockResolvedValue({ changes: 1 })
     }
     await mockModuleIdApi(db)
