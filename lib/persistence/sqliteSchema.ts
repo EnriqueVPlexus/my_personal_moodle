@@ -65,6 +65,28 @@ export async function migrateSqliteSchema(db: any) {
 
     CREATE INDEX IF NOT EXISTS idx_user_roadmap_access_roadmap_id ON user_roadmap_access(roadmap_id);
 
+    CREATE TABLE IF NOT EXISTS mentor_roadmaps (
+      mentor_user_id INTEGER NOT NULL,
+      roadmap_id INTEGER NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (mentor_user_id, roadmap_id),
+      FOREIGN KEY (mentor_user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (roadmap_id) REFERENCES roadmaps(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_mentor_roadmaps_roadmap_id ON mentor_roadmaps(roadmap_id);
+
+    CREATE TABLE IF NOT EXISTS mentor_students (
+      mentor_user_id INTEGER NOT NULL,
+      student_user_id INTEGER NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (mentor_user_id, student_user_id),
+      FOREIGN KEY (mentor_user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (student_user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_mentor_students_student_user_id ON mentor_students(student_user_id);
+
     CREATE TABLE IF NOT EXISTS audit_logs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       actor_user_id INTEGER,

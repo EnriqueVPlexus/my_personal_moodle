@@ -1,10 +1,16 @@
-export type AuthRole = 'admin' | 'user'
+export type AuthRole = 'admin' | 'mentor' | 'user'
 
 export type AuthUser = {
   id: number
   email: string
   name?: string | null
   role: AuthRole
+  managed_roadmap_ids?: number[]
+}
+
+export type MentorScope = {
+  roadmapIds: number[]
+  studentIds: number[]
 }
 
 /** Why an access check failed. The HTTP layer decides how to present it. */

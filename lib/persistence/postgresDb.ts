@@ -86,6 +86,20 @@ CREATE TABLE IF NOT EXISTS user_roadmap_access (
   PRIMARY KEY (user_id, roadmap_id)
 );
 CREATE INDEX IF NOT EXISTS idx_user_roadmap_access_roadmap_id ON user_roadmap_access(roadmap_id);
+CREATE TABLE IF NOT EXISTS mentor_roadmaps (
+  mentor_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  roadmap_id INTEGER NOT NULL REFERENCES roadmaps(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (mentor_user_id, roadmap_id)
+);
+CREATE INDEX IF NOT EXISTS idx_mentor_roadmaps_roadmap_id ON mentor_roadmaps(roadmap_id);
+CREATE TABLE IF NOT EXISTS mentor_students (
+  mentor_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  student_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (mentor_user_id, student_user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_mentor_students_student_user_id ON mentor_students(student_user_id);
 CREATE TABLE IF NOT EXISTS audit_logs (
   id SERIAL PRIMARY KEY,
   actor_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,

@@ -25,6 +25,22 @@ export function createAccountRepository(db: DatabaseClient): AccountRepository {
       return rows.map(row => Number(row.roadmap_id)).filter(id => Number.isInteger(id))
     },
 
+    async listManagedRoadmapIds(mentorUserId) {
+      const rows = await db.all<{ roadmap_id: unknown }>(
+        'SELECT roadmap_id FROM mentor_roadmaps WHERE mentor_user_id = ? ORDER BY roadmap_id',
+        [mentorUserId]
+      )
+      return rows.map(row => Number(row.roadmap_id)).filter(id => Number.isInteger(id))
+    },
+
+    async listManagedStudentIds(mentorUserId) {
+      const rows = await db.all<{ student_user_id: unknown }>(
+        'SELECT student_user_id FROM mentor_students WHERE mentor_user_id = ? ORDER BY student_user_id',
+        [mentorUserId]
+      )
+      return rows.map(row => Number(row.student_user_id)).filter(id => Number.isInteger(id))
+    },
+
     async countUsers() {
       const row = await db.get('SELECT COUNT(*) AS count FROM users')
       return Number(row.count)

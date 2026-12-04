@@ -8,6 +8,7 @@ import type {
   AuthUser,
   FirstAdminResult,
   LoginResult,
+  MentorScope,
   RateLimitPolicy,
   RoadmapReadScope
 } from './types'
@@ -42,6 +43,13 @@ export function makeAuthService(ports: AuthServicePorts, config: AuthServiceConf
     if (!user || !isValidRole(user.role)) return null
 
     await sessions.touch(tokenHash, nowIso)
+    if (user.role === 'mentor') {
+      const managedRoadmapIds = await accounts.listManagedRoadmapIds(user.id)
+      return {
+        ...(user as AuthUser),
+        managed_roadmap_ids: managedRoadmapIds
+      }
+    }
     return user as AuthUser
   }
 
@@ -73,6 +81,9 @@ export function makeAuthService(ports: AuthServicePorts, config: AuthServiceConf
       const user = await authenticate(token)
       if (!user) return { ok: false, reason: 'unauthenticated' }
       if (role === 'admin' && user.role !== 'admin') return { ok: false, reason: 'forbidden' }
+      if (role === 'mentor' && user.role !== 'admin' && user.role !== 'mentor') {
+        return { ok: false, reason: 'forbidden' }
+      }
       return { ok: true, value: user }
     },
 
@@ -93,19 +104,23 @@ export function makeAuthService(ports: AuthServicePorts, config: AuthServiceConf
         return { ok: false, reason: 'unauthenticated' }
       }
 
-      if (user.role === 'admin') {
+      if (user.role === 'admin' || user.role === 'mentor') {
         return { ok: true, value: { user, allRoadmaps: true, roadmapIds: [] } }
       }
 
       const settings = await accounts.findReadSettings(user.id)
       if (!settings) return { ok: false, reason: 'unauthenticated' }
 
-      if (Number(settings.can_view_all_roadmaps) !== 0) {
-        return { ok: true, value: { user, allRoadmaps: true, roadmapIds: [] } }
-      }
-
       const ids = await accounts.listAccessibleRoadmapIds(user.id)
       return { ok: true, value: { user, allRoadmaps: false, roadmapIds: ids } }
+    },
+
+    async getMentorScope(mentorUserId: number): Promise<MentorScope> {
+      const [roadmapIds, studentIds] = await Promise.all([
+        accounts.listManagedRoadmapIds(mentorUserId),
+        accounts.listManagedStudentIds(mentorUserId)
+      ])
+      return { roadmapIds, studentIds }
     },
 
     async login(email: string, password: string): Promise<LoginResult> {

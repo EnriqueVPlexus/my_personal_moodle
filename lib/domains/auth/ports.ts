@@ -23,6 +23,8 @@ export interface AccountRepository {
   findActiveLoginUser(email: string): Promise<LoginUserRow | undefined | null>
   findReadSettings(userId: number): Promise<{ can_view_all_roadmaps: number } | undefined | null>
   listAccessibleRoadmapIds(userId: number): Promise<number[]>
+  listManagedRoadmapIds(mentorUserId: number): Promise<number[]>
+  listManagedStudentIds(mentorUserId: number): Promise<number[]>
   countUsers(): Promise<number>
   insertAdmin(input: { email: string; name: string | null; passwordHash: string; nowIso: string }): Promise<number | undefined>
 }

@@ -5,7 +5,11 @@ export const authUserSchema = z.object({
   id: z.number().int(),
   email: z.string(),
   name: z.string().nullable().optional(),
-  role: z.enum(['admin', 'user'])
+  role: z.enum(['admin', 'mentor', 'user']),
+  managed_roadmap_ids: z
+    .array(z.number().int())
+    .optional()
+    .meta({ description: 'Roadmaps gestionados cuando `role` es `mentor`.' })
 })
 
 export const meResponseSchema = z.object({

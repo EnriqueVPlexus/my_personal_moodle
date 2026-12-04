@@ -39,6 +39,8 @@ const EXPECTED_TABLES = [
   'users',
   'sessions',
   'user_roadmap_access',
+  'mentor_roadmaps',
+  'mentor_students',
   'audit_logs',
   'roadmap_topics',
   'user_lesson_progress',

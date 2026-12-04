@@ -11,9 +11,18 @@ export type {
   AuthResult,
   AuthRole,
   AuthUser,
+  MentorScope,
   RoadmapReadScope
 } from './types'
-export { isSetupTokenValid, isValidRole, scopeAllowsRoadmap } from './policy'
+export {
+  canUserManageRoadmap,
+  isAdminRole,
+  isMentorRole,
+  isSetupTokenValid,
+  isStaffRole,
+  isValidRole,
+  scopeAllowsRoadmap
+} from './policy'
 
 function isReadAuthRequired() {
   return ['1', 'true', 'yes'].includes(String(process.env.REQUIRE_AUTH_FOR_READS || '').toLowerCase())

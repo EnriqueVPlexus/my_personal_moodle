@@ -329,4 +329,37 @@ describe('auth provider and header', () => {
     fireEvent.click(screen.getByText('logout'))
     await waitFor(() => expect(screen.getByText('anonymous')).toBeInTheDocument())
   })
+
+  it('exposes mentor role helpers and canManageRoadmap from AuthProvider', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+      json: vi.fn().mockResolvedValue({
+        user: { id: 9, email: 'mentor@example.com', role: 'mentor', managed_roadmap_ids: [2, 5] }
+      })
+    } as any)
+
+    function Consumer() {
+      const { isAdmin, isMentor, managedRoadmapIds, canManageRoadmap } = useAuth()
+      return (
+        <div>
+          <span>{`admin:${String(isAdmin)}`}</span>
+          <span>{`mentor:${String(isMentor)}`}</span>
+          <span>{`managed:${managedRoadmapIds.join(',')}`}</span>
+          <span>{`can2:${String(canManageRoadmap(2))}`}</span>
+          <span>{`can9:${String(canManageRoadmap(9))}`}</span>
+        </div>
+      )
+    }
+
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>
+    )
+
+    expect(await screen.findByText('mentor:true')).toBeInTheDocument()
+    expect(screen.getByText('admin:false')).toBeInTheDocument()
+    expect(screen.getByText('managed:2,5')).toBeInTheDocument()
+    expect(screen.getByText('can2:true')).toBeInTheDocument()
+    expect(screen.getByText('can9:false')).toBeInTheDocument()
+  })
 })
