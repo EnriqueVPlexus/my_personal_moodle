@@ -26,6 +26,8 @@ async function loadHandler(route: string) {
   vi.doMock('../lib/http/auth', async () => ({
     ...(await vi.importActual('../lib/http/auth') as object),
     requireAdmin: vi.fn().mockResolvedValue(admin),
+    requireMentorOrAdmin: vi.fn().mockResolvedValue(admin),
+    requireRoadmapManager: vi.fn().mockReturnValue(true),
     requireUser: vi.fn().mockResolvedValue(user),
     requireSameOrigin: vi.fn().mockReturnValue(true),
     validateSetupToken: vi.fn().mockReturnValue(true),
@@ -167,8 +169,8 @@ describe('API input validation contract', () => {
     vi.doMock('../lib/http/audit', () => ({ writeAuditLog: vi.fn() }))
     vi.doMock('../lib/http/auth', async () => ({
       ...(await vi.importActual('../lib/http/auth') as object),
-      requireAdmin: vi.fn((_req: unknown, res: any) => {
-        res.status(403).json({ error: 'Necesitas permisos de administrador.' })
+      requireMentorOrAdmin: vi.fn((_req: unknown, res: any) => {
+        res.status(403).json({ error: 'Necesitas permisos de mentor o administrador.' })
         return null
       })
     }))
@@ -176,7 +178,7 @@ describe('API input validation contract', () => {
     const res = createResponse()
     await handler(createRequest({ method: 'POST', body: undefined }), res)
     expect(res.statusCode).toBe(403)
-    expect(res.body).toEqual({ error: 'Necesitas permisos de administrador.' })
+    expect(res.body).toEqual({ error: 'Necesitas permisos de mentor o administrador.' })
   })
 
   it('passes parsed numeric ids to the repositories', async () => {

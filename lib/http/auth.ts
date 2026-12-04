@@ -166,6 +166,12 @@ export function requireMentorOrAdmin(req: NextApiRequest, res: NextApiResponse, 
   return requireRole(req, res, 'mentor', db, 'Necesitas permisos de mentor o administrador.')
 }
 
+export function requireRoadmapManager(actor: AuthUser, roadmapId: number, res: NextApiResponse): boolean {
+  if (canUserManageRoadmap(actor, roadmapId)) return true
+  res.status(403).json({ error: 'No tienes permisos para gestionar este roadmap.' })
+  return false
+}
+
 export function requireUser(req: NextApiRequest, res: NextApiResponse, db?: DatabaseClient) {
   return requireRole(req, res, 'user', db)
 }

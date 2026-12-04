@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Cantera Hub API",
-    "version": "3.9.0",
+    "version": "3.10.0",
     "description": "Contrato de la API HTTP de Cantera Hub. Generado desde `lib/contracts` (`npm run contracts:generate`); no editar a mano. Describe el comportamiento actual: los mensajes de error son texto en español salvo los de autenticación, origen y límite de intentos, que están en inglés. Reglas de versionado y compatibilidad: `API_CONTRACTS.md`."
   },
   "servers": [
@@ -1521,7 +1521,7 @@
           "Catálogo"
         ],
         "summary": "Actualizar un roadmap",
-        "description": "Los campos omitidos conservan su valor. Registra `roadmap.update` en la auditoría.\n\nRequiere sesión de administrador.",
+        "description": "Los campos omitidos conservan su valor. Registra `roadmap.update` en la auditoría.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "parameters": [
           {
             "name": "id",
@@ -1676,7 +1676,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1729,7 +1729,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       },
       "delete": {
         "operationId": "deleteRoadmap",
@@ -2053,7 +2053,7 @@
           "Catálogo"
         ],
         "summary": "Crear un módulo",
-        "description": "Registra `module.create` en la auditoría.\n\nRequiere sesión de administrador.",
+        "description": "Registra `module.create` en la auditoría.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2157,7 +2157,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2200,7 +2200,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       }
     },
     "/api/modules/{id}": {
@@ -2307,7 +2307,7 @@
           "Catálogo"
         ],
         "summary": "Actualizar un módulo",
-        "description": "Registra `module.update` en la auditoría.\n\nRequiere sesión de administrador.",
+        "description": "Registra `module.update` en la auditoría.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "parameters": [
           {
             "name": "id",
@@ -2565,7 +2565,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2618,7 +2618,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       },
       "delete": {
         "operationId": "deleteModule",
@@ -2626,7 +2626,7 @@
           "Catálogo"
         ],
         "summary": "Eliminar un módulo",
-        "description": "Requiere sesión de administrador.",
+        "description": "Requiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "parameters": [
           {
             "name": "id",
@@ -2664,7 +2664,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2717,7 +2717,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       }
     },
     "/api/lessons": {
@@ -2817,7 +2817,7 @@
           "Catálogo"
         ],
         "summary": "Crear una lección",
-        "description": "Registra `lesson.create` en la auditoría.\n\nRequiere sesión de administrador.",
+        "description": "Registra `lesson.create` en la auditoría.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2887,7 +2887,17 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe o no es visible para el usuario. Mensaje: `Módulo no encontrado.`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2930,7 +2940,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       }
     },
     "/api/lessons/{id}": {
@@ -3037,7 +3047,7 @@
           "Catálogo"
         ],
         "summary": "Actualizar una lección",
-        "description": "Registra `lesson.update` en la auditoría. Si se omite `completed` se guarda `false`.\n\nRequiere sesión de administrador.",
+        "description": "Registra `lesson.update` en la auditoría. Si se omite `completed` se guarda `false`.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "parameters": [
           {
             "name": "id",
@@ -3116,7 +3126,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3169,7 +3179,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       },
       "delete": {
         "operationId": "deleteLesson",
@@ -3177,7 +3187,7 @@
           "Catálogo"
         ],
         "summary": "Eliminar una lección",
-        "description": "Requiere sesión de administrador.",
+        "description": "Requiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "parameters": [
           {
             "name": "id",
@@ -3215,7 +3225,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3268,7 +3278,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       }
     },
     "/api/progress/roadmaps": {

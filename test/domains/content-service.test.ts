@@ -487,3 +487,21 @@ describe('roadmap import', () => {
     expect(await service.findImportTarget('Plataforma')).toBeNull()
   })
 })
+
+describe('roadmap ownership lookups', () => {
+  it('resolves the owning roadmap id for modules and lessons or returns null when missing', async () => {
+    const service = setup({
+      modules: {
+        findById: async id => (id === 10 ? moduleRecord(10, 4) : undefined)
+      },
+      lessons: {
+        findWithRoadmapId: async id => (id === 20 ? { id: 20, module_id: 10, title: 'L', completed: 0, roadmap_id: 4 } as LessonWithRoadmapId : undefined)
+      }
+    })
+
+    expect(await service.findModuleRoadmapId(10)).toBe(4)
+    expect(await service.findModuleRoadmapId(99)).toBeNull()
+    expect(await service.findLessonRoadmapId(20)).toBe(4)
+    expect(await service.findLessonRoadmapId(99)).toBeNull()
+  })
+})

@@ -91,9 +91,10 @@ export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete'
  * - `read`: public unless the server sets `REQUIRE_AUTH_FOR_READS`; with it, a session is required.
  *   Non-admin users with restricted access only see the roadmaps they were granted.
  * - `user`: any signed-in active user.
+ * - `mentor`: signed-in `admin` or `mentor` assigned to the target roadmap.
  * - `admin`: signed-in user with the `admin` role.
  */
-export type AuthLevel = 'public' | 'read' | 'user' | 'admin'
+export type AuthLevel = 'public' | 'read' | 'user' | 'mentor' | 'admin'
 
 export type ContractResponse = {
   description: string
@@ -155,7 +156,7 @@ function crossCutting(input: OperationInput): Record<number, ContractResponse> {
     )
   }
 
-  if (auth === 'user' || auth === 'admin') {
+  if (auth === 'user' || auth === 'mentor' || auth === 'admin') {
     extra[401] = error('No hay sesión válida (`Debes iniciar sesión.`).')
   } else if (auth === 'read') {
     extra[401] = error(
@@ -165,6 +166,11 @@ function crossCutting(input: OperationInput): Record<number, ContractResponse> {
 
   const forbidden: string[] = []
   if (auth === 'admin') forbidden.push('`Necesitas permisos de administrador.`: el usuario no es administrador.')
+  if (auth === 'mentor') {
+    forbidden.push(
+      '`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap.'
+    )
+  }
   if (MUTATING.has(method)) {
     forbidden.push(
       'Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).'
@@ -347,7 +353,7 @@ export const operations: ApiOperation[] = [
     tag: 'Catálogo',
     summary: 'Actualizar un roadmap',
     description: 'Los campos omitidos conservan su valor. Registra `roadmap.update` en la auditoría.',
-    auth: 'admin',
+    auth: 'mentor',
     request: { params: roadmapIdQuerySchema, body: updateRoadmapBodySchema },
     responses: {
       200: json('Roadmap actualizado.', roadmapRecordSchema),
@@ -402,7 +408,7 @@ export const operations: ApiOperation[] = [
     tag: 'Catálogo',
     summary: 'Crear un módulo',
     description: 'Registra `module.create` en la auditoría.',
-    auth: 'admin',
+    auth: 'mentor',
     request: { body: createModuleBodySchema },
     responses: { 201: json('Módulo creado.', moduleRecordSchema) }
   }),
@@ -429,7 +435,7 @@ export const operations: ApiOperation[] = [
     tag: 'Catálogo',
     summary: 'Actualizar un módulo',
     description: 'Registra `module.update` en la auditoría.',
-    auth: 'admin',
+    auth: 'mentor',
     request: { params: moduleIdQuerySchema, body: updateModuleBodySchema },
     responses: {
       200: json('Módulo actualizado.', moduleRecordSchema),
@@ -442,7 +448,7 @@ export const operations: ApiOperation[] = [
     path: '/api/modules/{id}',
     tag: 'Catálogo',
     summary: 'Eliminar un módulo',
-    auth: 'admin',
+    auth: 'mentor',
     request: { params: moduleIdQuerySchema },
     responses: {
       204: noContent('Eliminado.'),
@@ -467,9 +473,12 @@ export const operations: ApiOperation[] = [
     tag: 'Catálogo',
     summary: 'Crear una lección',
     description: 'Registra `lesson.create` en la auditoría.',
-    auth: 'admin',
+    auth: 'mentor',
     request: { body: createLessonBodySchema },
-    responses: { 201: json('Lección creada.', lessonRecordSchema) }
+    responses: {
+      201: json('Lección creada.', lessonRecordSchema),
+      404: notFound('Módulo no encontrado.')
+    }
   }),
   operation({
     operationId: 'getLesson',
@@ -491,7 +500,7 @@ export const operations: ApiOperation[] = [
     tag: 'Catálogo',
     summary: 'Actualizar una lección',
     description: 'Registra `lesson.update` en la auditoría. Si se omite `completed` se guarda `false`.',
-    auth: 'admin',
+    auth: 'mentor',
     request: { params: lessonIdQuerySchema, body: updateLessonBodySchema },
     responses: {
       200: json('Lección actualizada.', lessonRecordSchema),
@@ -504,7 +513,7 @@ export const operations: ApiOperation[] = [
     path: '/api/lessons/{id}',
     tag: 'Catálogo',
     summary: 'Eliminar una lección',
-    auth: 'admin',
+    auth: 'mentor',
     request: { params: lessonIdQuerySchema },
     responses: {
       204: noContent('Eliminada.'),

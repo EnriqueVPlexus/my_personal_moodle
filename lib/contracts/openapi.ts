@@ -20,7 +20,7 @@ import {
  */
 
 /** Bump on every contract change (semver). See API_CONTRACTS.md, "Versionado". */
-export const API_CONTRACT_VERSION = '3.9.0'
+export const API_CONTRACT_VERSION = '3.10.0'
 
 const JSON_SCHEMA_OPTIONS = {
   target: 'draft-2020-12',
@@ -34,6 +34,7 @@ const SECURITY_BY_AUTH: Record<AuthLevel, JsonObject[]> = {
   public: [],
   read: [{}, { sessionCookie: [] }],
   user: [{ sessionCookie: [] }],
+  mentor: [{ sessionCookie: [] }],
   admin: [{ sessionCookie: [] }]
 }
 
@@ -41,6 +42,7 @@ const AUTH_LABEL: Record<AuthLevel, string> = {
   public: 'Pública.',
   read: 'Lectura: pública salvo que el servidor defina `REQUIRE_AUTH_FOR_READS`.',
   user: 'Requiere sesión (cualquier usuario activo).',
+  mentor: 'Requiere sesión de mentor (en sus roadmaps asignados) o administrador.',
   admin: 'Requiere sesión de administrador.'
 }
 

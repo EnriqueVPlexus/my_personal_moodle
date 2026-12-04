@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { withApiErrors } from '../../../lib/http/errors'
 import { createServices } from '../../../lib/container'
 import { writeAuditLog } from '../../../lib/http/audit'
-import { getRoadmapReadScope, requireAdmin } from '../../../lib/http/auth'
+import { getRoadmapReadScope, requireMentorOrAdmin, requireRoadmapManager } from '../../../lib/http/auth'
 import { openDb } from '../../../lib/persistence'
 import { parseOrRespond } from '../../../lib/validation/http'
 import { lessonIdQuerySchema, updateLessonBodySchema } from '../../../lib/validation/lessons'
@@ -29,10 +29,15 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   if (req.method === 'PUT') {
-    const admin = await requireAdmin(req, res, db)
-    if (!admin) return
+    const actor = await requireMentorOrAdmin(req, res, db)
+    if (!actor) return
     const body = parseOrRespond(updateLessonBodySchema, req.body, res)
     if (!body) return
+    if (actor.role === 'mentor') {
+      const roadmapId = await content.findLessonRoadmapId(id)
+      if (roadmapId === null) return res.status(404).json({ error: 'Lección no encontrada.' })
+      if (!requireRoadmapManager(actor, roadmapId, res)) return
+    }
     const { title, description } = body
     const completed = body.completed ?? false
 
@@ -46,7 +51,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     await writeAuditLog({
       db,
       req,
-      user: admin,
+      user: actor,
       action: 'lesson.update',
       entityType: 'lesson',
       entityId: String(id),
@@ -56,8 +61,13 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   if (req.method === 'DELETE') {
-    const admin = await requireAdmin(req, res, db)
-    if (!admin) return
+    const actor = await requireMentorOrAdmin(req, res, db)
+    if (!actor) return
+    if (actor.role === 'mentor') {
+      const roadmapId = await content.findLessonRoadmapId(id)
+      if (roadmapId === null) return res.status(404).json({ error: 'Lección no encontrada.' })
+      if (!requireRoadmapManager(actor, roadmapId, res)) return
+    }
 
     const lesson = await content.deleteLesson(id)
     if (!lesson) return res.status(404).json({ error: 'Lección no encontrada.' })
@@ -65,7 +75,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     await writeAuditLog({
       db,
       req,
-      user: admin,
+      user: actor,
       action: 'lesson.delete',
       entityType: 'lesson',
       entityId: String(id),

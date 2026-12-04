@@ -193,7 +193,7 @@ export default function ModulePage() {
   const { id, edit } = router.query
   const moduleId = Array.isArray(id) ? id[0] : id
   const shouldAutoEdit = (Array.isArray(edit) ? edit[0] : edit) === '1' || (Array.isArray(edit) ? edit[0] : edit) === 'true'
-  const { isAdmin, user, loading: authLoading } = useAuth()
+  const { isAdmin, user, loading: authLoading, canManageRoadmap } = useAuth()
   const userId = user?.id ?? null
   const routerRef = useRef(router)
   routerRef.current = router
@@ -329,12 +329,14 @@ export default function ModulePage() {
   }, [])
 
   useEffect(() => {
-    if (!isAdmin || !module || !moduleId || !shouldAutoEdit) return
+    if (!module || !moduleId || !shouldAutoEdit) return
+    const allowed = canManageRoadmap ? canManageRoadmap(module.roadmap_id) : isAdmin
+    if (!allowed) return
     if (autoEditAppliedRef.current === moduleId) return
     autoEditAppliedRef.current = moduleId
     populateModuleEditForm(module)
     setEditingModule(true)
-  }, [isAdmin, module, moduleId, shouldAutoEdit, populateModuleEditForm])
+  }, [isAdmin, canManageRoadmap, module, moduleId, shouldAutoEdit, populateModuleEditForm])
 
   async function toggleComplete(lesson: LessonWithProgress) {
     const elapsedSeconds = Math.max(30, Math.min(1800, Math.round((Date.now() - moduleOpenedAt.current) / 1000)))
@@ -549,6 +551,7 @@ export default function ModulePage() {
     </Layout>
   )
 
+  const canManageThisModule = canManageRoadmap ? canManageRoadmap(module.roadmap_id) : isAdmin
   const progress = user ? module.progress || fallbackProgress(lessons) : null
   const deliveryStatus = user ? getDeliveryStatusPresentation(Boolean(evidence), evidence?.review_status) : null
   const quiz = user ? attemptQuiz?.quiz : module.quiz
@@ -608,7 +611,7 @@ export default function ModulePage() {
                   </div>
                 )}
               </div>
-              {isAdmin && (
+              {canManageThisModule && (
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -638,7 +641,7 @@ export default function ModulePage() {
               {moduleActionError}
             </div>
           )}
-          {isAdmin && editingModule && (
+          {canManageThisModule && editingModule && (
             <section className="panel mb-6 p-5">
               <h2 className="text-lg font-semibold text-slate-950">Editar módulo</h2>
               <form onSubmit={handleUpdateModule} className="mt-4 grid gap-3">
@@ -906,7 +909,7 @@ export default function ModulePage() {
                 return (
                   <div key={l.id} className="overflow-hidden rounded-md border border-slate-200 bg-slate-50">
                     <div className="flex flex-col gap-3 p-3 md:flex-row md:items-center md:justify-between">
-                      {isAdmin && editingLessonId === l.id ? (
+                      {canManageThisModule && editingLessonId === l.id ? (
                         <form onSubmit={event => void handleUpdateLesson(event, l.id)} className="grid flex-1 gap-2">
                           <input
                             aria-label="Editar título de la lección"
@@ -968,7 +971,7 @@ export default function ModulePage() {
                               {l.title}
                             </div>
                           </button>
-                          {(user || isAdmin) && (
+                          {(user || canManageThisModule) && (
                             <div className="flex flex-wrap items-center gap-3 shrink-0">
                               {user && (
                                 <button
@@ -982,7 +985,7 @@ export default function ModulePage() {
                                     : l.completed ? 'Marcar como pendiente' : 'Marcar completada'}
                                 </button>
                               )}
-                              {isAdmin && (
+                              {canManageThisModule && (
                                 <>
                                   <button
                                     type="button"
@@ -1024,7 +1027,7 @@ export default function ModulePage() {
                             <p className="text-slate-600">
                               Sin directrices específicas todavía. Apóyate en la guía y recursos del módulo y marca la lección como completada al terminar.
                             </p>
-                            {isAdmin && (
+                            {canManageThisModule && (
                               <button
                                 type="button"
                                 onClick={() => startEditLesson(l)}
@@ -1045,7 +1048,7 @@ export default function ModulePage() {
             )}
           </div>
 
-          {isAdmin ? (
+          {canManageThisModule ? (
             <div className="mt-4">
               <h3 className="font-semibold text-slate-950">Añadir lección</h3>
               <div className="mt-2">

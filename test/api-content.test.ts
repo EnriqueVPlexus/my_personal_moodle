@@ -1,14 +1,29 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { canUserManageRoadmap } from '../lib/domains/auth/roles'
 import { createRequest, withFakeTransaction, createResponse } from './helpers/api'
 
 const admin = { id: 1, email: 'admin@example.com', role: 'admin' as const }
 const user = { id: 2, email: 'user@example.com', role: 'user' as const }
+const mentor = { id: 3, email: 'mentor@example.com', role: 'mentor' as const, managed_roadmap_ids: [1] }
 
-async function mockApi(db: any, options: { admin?: any; read?: boolean; user?: any; scope?: any } = {}) {
+async function mockApi(
+  db: any,
+  options: { admin?: any; staff?: any; read?: boolean; user?: any; scope?: any } = {}
+) {
   vi.resetModules()
   vi.doMock('../lib/persistence', () => ({ openDb: vi.fn().mockResolvedValue(withFakeTransaction(db)) }))
   vi.doMock('../lib/http/auth', () => ({
     requireAdmin: vi.fn().mockResolvedValue(options.admin === undefined ? admin : options.admin),
+    requireMentorOrAdmin: vi.fn().mockResolvedValue(
+      options.staff !== undefined
+        ? options.staff
+        : (options.admin === undefined ? admin : options.admin)
+    ),
+    requireRoadmapManager: vi.fn((actor: any, roadmapId: number, res: any) => {
+      if (canUserManageRoadmap(actor, roadmapId)) return true
+      res.status(403).json({ error: 'No tienes permisos para gestionar este roadmap.' })
+      return false
+    }),
     requireReadAccess: vi.fn().mockResolvedValue(options.read !== false),
     getUserFromRequest: vi.fn().mockResolvedValue(options.user ?? null),
     requireUser: vi.fn().mockResolvedValue(options.user ?? null),
@@ -803,5 +818,128 @@ describe('content API handlers', () => {
     const res = createResponse()
     await handler(createRequest({ method: 'GET' }), res)
     expect(res.body).toEqual([{ id: 1, action: 'user.create' }])
+  })
+
+  it('allows mentors to manage content only inside their assigned roadmaps', async () => {
+    const db = {
+      get: vi.fn()
+        // updateRoadmap(1)
+        .mockResolvedValueOnce({ id: 1, title: 'AWS Mentor' })
+        // createModule(1)
+        .mockResolvedValueOnce({ id: 11, roadmap_id: 1, title: 'M1' })
+        // updateModule(10): findModuleRoadmapId -> findById
+        .mockResolvedValueOnce({ id: 10, roadmap_id: 1, title: 'M10' })
+        .mockResolvedValueOnce({ id: 10, roadmap_id: 1, title: 'M10 Updated' })
+        // deleteModule(10): findModuleRoadmapId -> findById
+        .mockResolvedValueOnce({ id: 10, roadmap_id: 1, title: 'M10 Updated' })
+        .mockResolvedValueOnce({ id: 10, roadmap_id: 1, title: 'M10 Updated' })
+        // createLesson(10): findModuleRoadmapId -> findById(insert) -> syncModuleContents
+        .mockResolvedValueOnce({ id: 10, roadmap_id: 1, title: 'M10' })
+        .mockResolvedValueOnce({ id: 21, module_id: 10, title: 'L21' })
+        .mockResolvedValueOnce({ id: 10, roadmap_id: 1, title: 'M10', contents: '[]' })
+        // updateLesson(20): findLessonRoadmapId -> findById(previous)
+        .mockResolvedValueOnce({ id: 20, module_id: 10, roadmap_id: 1, title: 'L20' })
+        .mockResolvedValueOnce({ id: 20, module_id: 10, title: 'L20' })
+        .mockResolvedValueOnce({ id: 10, roadmap_id: 1, title: 'M10', contents: '["L20"]' })
+        // deleteLesson(20): findLessonRoadmapId -> findById(previous)
+        .mockResolvedValueOnce({ id: 20, module_id: 10, roadmap_id: 1, title: 'L20' })
+        .mockResolvedValueOnce({ id: 20, module_id: 10, title: 'L20' })
+        .mockResolvedValueOnce({ id: 10, roadmap_id: 1, title: 'M10', contents: '["L20"]' }),
+      run: vi.fn().mockResolvedValue({ changes: 1, lastID: 11 })
+    }
+    await mockApi(db, { staff: mentor })
+
+    const roadmapDetail = (await import('../pages/api/roadmaps/[id]')).default
+    const modules = (await import('../pages/api/modules/index')).default
+    const moduleDetail = (await import('../pages/api/modules/[id]')).default
+    const lessons = (await import('../pages/api/lessons/index')).default
+    const lessonDetail = (await import('../pages/api/lessons/[id]')).default
+
+    const putRm = createResponse()
+    await roadmapDetail(createRequest({ method: 'PUT', query: { id: '1' }, body: { title: 'AWS Mentor' } }), putRm)
+    expect(putRm.statusCode).toBe(200)
+
+    const postMod = createResponse()
+    await modules(createRequest({ method: 'POST', body: { title: 'M1', roadmap_id: 1 } }), postMod)
+    expect(postMod.statusCode).toBe(201)
+
+    const putMod = createResponse()
+    await moduleDetail(createRequest({ method: 'PUT', query: { id: '10' }, body: { title: 'M10 Updated' } }), putMod)
+    expect(putMod.statusCode).toBe(200)
+
+    const delMod = createResponse()
+    await moduleDetail(createRequest({ method: 'DELETE', query: { id: '10' } }), delMod)
+    expect(delMod.statusCode).toBe(204)
+
+    const postLes = createResponse()
+    await lessons(createRequest({ method: 'POST', body: { title: 'L21', module_id: 10 } }), postLes)
+    expect(postLes.statusCode).toBe(201)
+
+    const putLes = createResponse()
+    await lessonDetail(createRequest({ method: 'PUT', query: { id: '20' }, body: { title: 'L20 Updated' } }), putLes)
+    expect(putLes.statusCode).toBe(200)
+
+    const delLes = createResponse()
+    await lessonDetail(createRequest({ method: 'DELETE', query: { id: '20' } }), delLes)
+    expect(delLes.statusCode).toBe(204)
+  })
+
+  it('forbids mentors from modifying unassigned roadmaps and returns 404 for missing modules/lessons', async () => {
+    const db = {
+      get: vi.fn()
+        .mockResolvedValueOnce({ id: 50, roadmap_id: 2 }) // put module unassigned
+        .mockResolvedValueOnce({ id: 50, roadmap_id: 2 }) // delete module unassigned
+        .mockResolvedValueOnce({ id: 50, roadmap_id: 2 }) // post lesson unassigned
+        .mockResolvedValueOnce(undefined) // post lesson missing module
+        .mockResolvedValueOnce({ id: 80, roadmap_id: 2 }) // put lesson unassigned
+        .mockResolvedValueOnce({ id: 80, roadmap_id: 2 }) // delete lesson unassigned
+        .mockResolvedValueOnce(undefined), // delete lesson missing
+      run: vi.fn()
+    }
+    await mockApi(db, { staff: mentor })
+
+    const roadmapDetail = (await import('../pages/api/roadmaps/[id]')).default
+    const modules = (await import('../pages/api/modules/index')).default
+    const moduleDetail = (await import('../pages/api/modules/[id]')).default
+    const lessons = (await import('../pages/api/lessons/index')).default
+    const lessonDetail = (await import('../pages/api/lessons/[id]')).default
+
+    const putRm = createResponse()
+    await roadmapDetail(createRequest({ method: 'PUT', query: { id: '2' }, body: { title: 'No' } }), putRm)
+    expect(putRm.statusCode).toBe(403)
+
+    const postMod = createResponse()
+    await modules(createRequest({ method: 'POST', body: { title: 'No', roadmap_id: 2 } }), postMod)
+    expect(postMod.statusCode).toBe(403)
+
+    const putMod = createResponse()
+    await moduleDetail(createRequest({ method: 'PUT', query: { id: '50' }, body: { title: 'No' } }), putMod)
+    expect(putMod.statusCode).toBe(403)
+
+    const delMod = createResponse()
+    await moduleDetail(createRequest({ method: 'DELETE', query: { id: '50' } }), delMod)
+    expect(delMod.statusCode).toBe(403)
+
+    const postLes = createResponse()
+    await lessons(createRequest({ method: 'POST', body: { title: 'No', module_id: 50 } }), postLes)
+    expect(postLes.statusCode).toBe(403)
+
+    const postLesMissing = createResponse()
+    await lessons(createRequest({ method: 'POST', body: { title: 'No', module_id: 999 } }), postLesMissing)
+    expect(postLesMissing.statusCode).toBe(404)
+
+    const putLes = createResponse()
+    await lessonDetail(createRequest({ method: 'PUT', query: { id: '80' }, body: { title: 'No' } }), putLes)
+    expect(putLes.statusCode).toBe(403)
+
+    const delLes = createResponse()
+    await lessonDetail(createRequest({ method: 'DELETE', query: { id: '80' } }), delLes)
+    expect(delLes.statusCode).toBe(403)
+
+    const delLesMissing = createResponse()
+    await lessonDetail(createRequest({ method: 'DELETE', query: { id: '999' } }), delLesMissing)
+    expect(delLesMissing.statusCode).toBe(404)
+
+    expect(db.run).not.toHaveBeenCalled()
   })
 })

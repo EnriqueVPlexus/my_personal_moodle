@@ -21,6 +21,13 @@ async function mockContentApi(
       const actor = options.admin === undefined ? admin : options.admin
       return actor || denyAdmin(res)
     }),
+    requireMentorOrAdmin: vi.fn((_req: any, res: any) => {
+      const actor = options.admin === undefined ? admin : options.admin
+      if (actor) return actor
+      res.status(403).json({ error: 'Necesitas permisos de mentor o administrador.' })
+      return null
+    }),
+    requireRoadmapManager: vi.fn(() => true),
     requireReadAccess: vi.fn((_req: any, res: any) => {
       if (options.read === false) {
         res.status(401).json({ error: 'Debes iniciar sesión.' })

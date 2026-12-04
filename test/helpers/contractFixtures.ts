@@ -8,6 +8,13 @@ import { emptyCatalogMetadata } from '../../lib/domains/content'
  */
 
 export const admin = { id: 1, email: 'admin@example.com', name: 'Admin', role: 'admin' as const }
+export const mentor = {
+  id: 3,
+  email: 'mentor@example.com',
+  name: 'Mentor',
+  role: 'mentor' as const,
+  managed_roadmap_ids: [1]
+}
 export const learner = { id: 2, email: 'ana@example.com', name: 'Ana', role: 'user' as const }
 
 export const roadmapRecord = {

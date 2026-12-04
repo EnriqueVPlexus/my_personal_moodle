@@ -106,7 +106,7 @@ function formatPublishedAt(value?: string) {
 export default function RoadmapDetailPage() {
   const router = useRouter()
   const { id } = router.query
-  const { isAdmin, user } = useAuth()
+  const { isAdmin, user, canManageRoadmap } = useAuth()
   const [roadmap, setRoadmap] = useState<RoadmapDetail | null>(null)
   const [openModuleKeys, setOpenModuleKeys] = useState<Set<string>>(new Set())
   const [showRoadmapGuide, setShowRoadmapGuide] = useState(false)
@@ -251,6 +251,8 @@ export default function RoadmapDetailPage() {
     </Layout>
   )
 
+  const canManageThisRoadmap = canManageRoadmap ? canManageRoadmap(roadmap.id) : isAdmin
+
   return (
     <Layout>
       <Head>
@@ -291,34 +293,40 @@ export default function RoadmapDetailPage() {
                   <span className="text-emerald-900">duración</span>
                 </div>
               </div>
-              {isAdmin && (
+              {(canManageThisRoadmap || isAdmin) && (
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={adminActionBusy}
-                    onClick={() => (editingRoadmap ? setEditingRoadmap(false) : openEditForm())}
-                    className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
-                  >
-                    {editingRoadmap ? 'Cancelar edición' : 'Editar roadmap'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={adminActionBusy}
-                    onClick={() => void handleDeleteRoadmap()}
-                    className="inline-flex items-center rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 shadow-sm transition hover:bg-red-100 disabled:opacity-50"
-                  >
-                    Eliminar roadmap
-                  </button>
-                  <a
-                    href={`/api/roadmaps/${roadmap.id}/export`}
-                    download
-                    className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
-                  >
-                    <svg className="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                    </svg>
-                    Exportar JSON
-                  </a>
+                  {canManageThisRoadmap && (
+                    <button
+                      type="button"
+                      disabled={adminActionBusy}
+                      onClick={() => (editingRoadmap ? setEditingRoadmap(false) : openEditForm())}
+                      className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      {editingRoadmap ? 'Cancelar edición' : 'Editar roadmap'}
+                    </button>
+                  )}
+                  {isAdmin && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={adminActionBusy}
+                        onClick={() => void handleDeleteRoadmap()}
+                        className="inline-flex items-center rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 shadow-sm transition hover:bg-red-100 disabled:opacity-50"
+                      >
+                        Eliminar roadmap
+                      </button>
+                      <a
+                        href={`/api/roadmaps/${roadmap.id}/export`}
+                        download
+                        className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
+                      >
+                        <svg className="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Exportar JSON
+                      </a>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -331,7 +339,7 @@ export default function RoadmapDetailPage() {
               {adminActionError}
             </div>
           )}
-          {isAdmin && editingRoadmap && (
+          {canManageThisRoadmap && editingRoadmap && (
             <section className="panel mb-6 p-5">
               <h2 className="text-lg font-semibold text-slate-950">Editar roadmap</h2>
               <form onSubmit={handleUpdateRoadmap} className="mt-4 grid gap-3">
@@ -624,7 +632,7 @@ export default function RoadmapDetailPage() {
                                   >
                                     Abrir módulo
                                   </Link>
-                                  {isAdmin && (
+                                  {canManageThisRoadmap && (
                                     <Link
                                       href={`/modules/${module.id}?edit=1`}
                                       aria-label={`Editar módulo ${module.title}`}
@@ -663,7 +671,7 @@ export default function RoadmapDetailPage() {
             </div>
           </section>
 
-          {isAdmin && (
+          {canManageThisRoadmap && (
             <section className="panel mt-8 p-5">
               <h3 className="text-lg font-semibold text-slate-950">Añadir módulo</h3>
               <p className="mt-1 text-sm text-slate-600">Puedes ampliar este roadmap con módulos internos propios.</p>

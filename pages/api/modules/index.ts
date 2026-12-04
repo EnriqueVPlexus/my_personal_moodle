@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { withApiErrors } from '../../../lib/http/errors'
 import { createServices } from '../../../lib/container'
 import { writeAuditLog } from '../../../lib/http/audit'
-import { getRoadmapReadScope, requireAdmin } from '../../../lib/http/auth'
+import { getRoadmapReadScope, requireMentorOrAdmin, requireRoadmapManager } from '../../../lib/http/auth'
 import { openDb } from '../../../lib/persistence'
 import { parseOrRespond } from '../../../lib/validation/http'
 import { createModuleBodySchema, moduleListQuerySchema } from '../../../lib/validation/modules'
@@ -22,17 +22,18 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   if (req.method === 'POST') {
-    const admin = await requireAdmin(req, res, db)
-    if (!admin) return
+    const actor = await requireMentorOrAdmin(req, res, db)
+    if (!actor) return
     const body = parseOrRespond(createModuleBodySchema, req.body, res)
     if (!body) return
+    if (!requireRoadmapManager(actor, body.roadmap_id, res)) return
     const { title, roadmap_id, level } = body
 
     const created = await content.createModule(body)
     await writeAuditLog({
       db,
       req,
-      user: admin,
+      user: actor,
       action: 'module.create',
       entityType: 'module',
       entityId: created.id,
