@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Cantera Hub API",
-    "version": "3.8.0",
+    "version": "3.9.0",
     "description": "Contrato de la API HTTP de Cantera Hub. Generado desde `lib/contracts` (`npm run contracts:generate`); no editar a mano. Describe el comportamiento actual: los mensajes de error son texto en español salvo los de autenticación, origen y límite de intentos, que están en inglés. Reglas de versionado y compatibilidad: `API_CONTRACTS.md`."
   },
   "servers": [
@@ -5004,7 +5004,7 @@
         "description": "Requiere sesión de administrador.",
         "responses": {
           "200": {
-            "description": "Usuarios con los roadmaps a los que tienen acceso.",
+            "description": "Usuarios con su acceso a roadmaps y asignaciones de mentor.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5078,7 +5078,7 @@
           "Administración"
         ],
         "summary": "Crear un usuario",
-        "description": "Un `role` ausente o desconocido se guarda como `user`. Registra `user.create` en la auditoría.\n\nRequiere sesión de administrador.",
+        "description": "Acepta roles `admin`, `mentor` o `user`. Un `role` ausente o desconocido se guarda como `user`. Registra `user.create` en la auditoría.\n\nRequiere sesión de administrador.",
         "requestBody": {
           "required": true,
           "content": {
@@ -5106,6 +5106,7 @@
                     "type": "string",
                     "enum": [
                       "admin",
+                      "mentor",
                       "user"
                     ],
                     "description": "Rol; cualquier otro valor se trata como `user`."
@@ -5124,7 +5125,7 @@
         },
         "responses": {
           "201": {
-            "description": "Usuario creado, con los mismos campos que en el listado y en `PATCH` (`can_view_all_roadmaps` efectivo y `roadmap_access_ids`, vacío al crearlo).",
+            "description": "Usuario creado, con los mismos campos que en el listado y en `PATCH` (`can_view_all_roadmaps` efectivo, `roadmap_access_ids`, `managed_roadmap_ids` y `managed_student_ids` vacíos al crearlo).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5216,8 +5217,8 @@
         "tags": [
           "Administración"
         ],
-        "summary": "Activar/desactivar, cambiar contraseña o acceso a roadmaps de un usuario",
-        "description": "El campo `action` elige la operación: `set_active`, `reset_password` o `set_roadmap_access`. Desactivar o cambiar la contraseña cierra las sesiones del usuario. La respuesta es siempre el mismo usuario con sus campos de acceso a roadmaps (`can_view_all_roadmaps`, `roadmap_access_ids`), sea cual sea la acción.\n\nRequiere sesión de administrador.",
+        "summary": "Actualizar estado, rol, contraseña, acceso a roadmaps o asignaciones de mentor",
+        "description": "El campo `action` elige la operación: `set_active`, `reset_password`, `set_role`, `set_roadmap_access`, `set_mentor_roadmaps` o `set_mentor_students`. Desactivar, cambiar el rol o cambiar la contraseña cierra las sesiones del usuario. Cambiar el rol limpia además las asignaciones del rol anterior. La respuesta es siempre el mismo usuario con sus campos de acceso y asignaciones (`can_view_all_roadmaps`, `roadmap_access_ids`, `managed_roadmap_ids`, `managed_student_ids`), sea cual sea la acción.\n\nRequiere sesión de administrador.",
         "parameters": [
           {
             "name": "id",
@@ -5273,6 +5274,27 @@
                     "properties": {
                       "action": {
                         "type": "string",
+                        "const": "set_role"
+                      },
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "admin",
+                          "mentor",
+                          "user"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "role"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
                         "const": "set_roadmap_access"
                       },
                       "can_view_all_roadmaps": {
@@ -5289,8 +5311,51 @@
                       }
                     },
                     "required": [
+                      "action"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "const": "set_mentor_roadmaps"
+                      },
+                      "roadmap_ids": {
+                        "maxItems": 1000,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "Identificador numérico positivo."
+                        }
+                      }
+                    },
+                    "required": [
                       "action",
-                      "can_view_all_roadmaps"
+                      "roadmap_ids"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "const": "set_mentor_students"
+                      },
+                      "student_ids": {
+                        "maxItems": 1000,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "Identificador numérico positivo."
+                        }
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "student_ids"
                     ]
                   }
                 ]
@@ -5310,7 +5375,7 @@
             }
           },
           "400": {
-            "description": "Cuerpo no válido (`issues`) o regla de negocio incumplida: no desactivarse a uno mismo, no desactivar al último admin activo, los admin tienen acceso total, roadmaps inexistentes (este caso incluye `issues`).",
+            "description": "Cuerpo no válido (`issues`) o regla de negocio incumplida: no desactivarse ni degradarse a uno mismo, no modificar al último admin activo, los admin y mentores tienen acceso completo de lectura, los alumnos requieren acceso explícito, las asignaciones de mentor requieren rol `mentor`, roadmaps inexistentes o alumnos inválidos (estos dos últimos incluyen `issues`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5508,6 +5573,22 @@
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
             }
+          },
+          "managed_roadmap_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "managed_student_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
           }
         },
         "required": [
@@ -5519,7 +5600,9 @@
           "can_view_all_roadmaps",
           "created_at",
           "updated_at",
-          "roadmap_access_ids"
+          "roadmap_access_ids",
+          "managed_roadmap_ids",
+          "managed_student_ids"
         ]
       },
       "AttemptEligibility": {

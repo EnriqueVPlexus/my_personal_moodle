@@ -165,9 +165,10 @@ describe('auth schemas', () => {
 })
 
 describe('users schemas', () => {
-  it('defaults unknown roles to user and keeps admin', () => {
+  it('defaults unknown roles to user and keeps admin and mentor', () => {
     const base = { email: 'a@b.es', password: 'valid-password-123' }
     expect(createUserBodySchema.parse({ ...base, role: 'admin' }).role).toBe('admin')
+    expect(createUserBodySchema.parse({ ...base, role: 'mentor' }).role).toBe('mentor')
     expect(createUserBodySchema.parse({ ...base, role: 'owner' }).role).toBe('user')
     expect(createUserBodySchema.parse(base).role).toBeUndefined()
   })
@@ -180,6 +181,8 @@ describe('users schemas', () => {
 
   it('discriminates PATCH actions and requires strict booleans', () => {
     expect(updateUserBodySchema.parse({ action: 'set_active', is_active: false })).toEqual({ action: 'set_active', is_active: false })
+    expect(updateUserBodySchema.parse({ action: 'set_role', role: 'mentor' })).toEqual({ action: 'set_role', role: 'mentor' })
+    expect(messagesOf(updateUserBodySchema, { action: 'set_role', role: 'owner' })).toEqual(['El rol debe ser admin, mentor o user.'])
     expect(messagesOf(updateUserBodySchema, { action: 'set_active' })).toEqual(['Falta el campo «is_active».'])
     expect(messagesOf(updateUserBodySchema, { action: 'set_active', is_active: 'false' })).toEqual(['El campo «is_active» debe ser verdadero o falso.'])
     expect(messagesOf(updateUserBodySchema, { action: 'rename' })).toEqual(['Acción no admitida.'])
@@ -188,22 +191,42 @@ describe('users schemas', () => {
     expect(messagesOf(updateUserBodySchema, { action: 'reset_password', password: 'short' })).toEqual(['La contraseña debe tener al menos 12 caracteres.'])
   })
 
-  it('normalizes and deduplicates roadmap ids for access updates', () => {
+  it('normalizes and deduplicates roadmap and student ids for access and mentor updates', () => {
     expect(updateUserBodySchema.parse({
       action: 'set_roadmap_access',
       can_view_all_roadmaps: false,
       roadmap_ids: [1, '2', 2]
     })).toEqual({ action: 'set_roadmap_access', can_view_all_roadmaps: false, roadmap_ids: [1, 2] })
+    expect(updateUserBodySchema.parse({
+      action: 'set_roadmap_access',
+      roadmap_ids: [1, '3']
+    })).toEqual({ action: 'set_roadmap_access', roadmap_ids: [1, 3] })
+    expect(updateUserBodySchema.parse({
+      action: 'set_mentor_roadmaps',
+      roadmap_ids: [1, '2', 2]
+    })).toEqual({ action: 'set_mentor_roadmaps', roadmap_ids: [1, 2] })
+    expect(updateUserBodySchema.parse({
+      action: 'set_mentor_students',
+      student_ids: ['4', 5, 4]
+    })).toEqual({ action: 'set_mentor_students', student_ids: [4, 5] })
     expect(issuesOf(updateUserBodySchema, {
       action: 'set_roadmap_access',
       can_view_all_roadmaps: false,
       roadmap_ids: [1, 0]
     })[0]).toEqual({ path: 'roadmap_ids[1]', message: 'El campo «roadmap_ids» debe ser un número entero positivo.' })
+    expect(issuesOf(updateUserBodySchema, {
+      action: 'set_mentor_students',
+      student_ids: [1, -1]
+    })[0]).toEqual({ path: 'student_ids[1]', message: 'El campo «student_ids» debe ser un número entero positivo.' })
     expect(messagesOf(updateUserBodySchema, {
       action: 'set_roadmap_access',
       can_view_all_roadmaps: false,
       roadmap_ids: Array.from({ length: 1001 }, (_, index) => index + 1)
     })).toEqual(['No se pueden asignar más de 1000 roadmaps.'])
+    expect(messagesOf(updateUserBodySchema, {
+      action: 'set_mentor_students',
+      student_ids: Array.from({ length: 1001 }, (_, index) => index + 1)
+    })).toEqual(['No se pueden asignar más de 1000 alumnos.'])
   })
 })
 

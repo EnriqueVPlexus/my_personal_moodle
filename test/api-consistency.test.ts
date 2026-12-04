@@ -167,7 +167,12 @@ describe('PATCH /api/users/{id}', () => {
     const keys = responses.map(res => Object.keys(res.body).sort())
     expect(keys[1]).toEqual(keys[0])
     expect(keys[2]).toEqual(keys[0])
-    expect(keys[0]).toEqual(expect.arrayContaining(['can_view_all_roadmaps', 'roadmap_access_ids']))
+    expect(keys[0]).toEqual(expect.arrayContaining([
+      'can_view_all_roadmaps',
+      'roadmap_access_ids',
+      'managed_roadmap_ids',
+      'managed_student_ids'
+    ]))
   })
 })
 

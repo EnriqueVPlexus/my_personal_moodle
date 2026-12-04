@@ -13,9 +13,11 @@ export const adminUserSchema = z.object({
   updated_at: timestampSchema
 })
 
-/** `GET /api/users` rows and the result of `set_roadmap_access`: the user plus the roadmaps they can open. */
+/** `GET /api/users` rows and user mutation responses: the user plus their roadmap and mentor assignments. */
 export const adminUserWithAccessSchema = adminUserSchema.extend({
-  roadmap_access_ids: z.array(z.number().int())
+  roadmap_access_ids: z.array(z.number().int()),
+  managed_roadmap_ids: z.array(z.number().int()),
+  managed_student_ids: z.array(z.number().int())
 })
 
 export const adminUserListResponseSchema = z.array(adminUserWithAccessSchema)

@@ -1011,6 +1011,8 @@ describe('Next pages', () => {
         is_active: 1,
         can_view_all_roadmaps: 1,
         roadmap_access_ids: [],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
         created_at: '2026-05-30'
       },
       {
@@ -1021,6 +1023,8 @@ describe('Next pages', () => {
         is_active: 0,
         can_view_all_roadmaps: 0,
         roadmap_access_ids: [1],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
         created_at: '2026-05-30'
       }
     ]
@@ -1062,6 +1066,7 @@ describe('Next pages', () => {
       expect(fetchMock).toHaveBeenCalledWith('/api/users/2', expect.objectContaining({ method: 'PATCH' }))
     })
 
+    fireEvent.click(screen.getByRole('button', { name: /Acceso a roadmaps/i }))
     expect(await screen.findByText('AWS Roadmap')).toBeInTheDocument()
     fireEvent.click(screen.getByLabelText('DevOps Roadmap'))
     await waitFor(() => {

@@ -452,6 +452,7 @@ describe('users API edge cases', () => {
       null,
       'user',
       'hash',
+      0,
       expect.any(String),
       expect.any(String)
     ])

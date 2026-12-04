@@ -11,9 +11,14 @@ import { methodNotAllowed } from '../../../lib/http/methods'
 
 const VIOLATION_MESSAGES: Record<UserRuleViolation, string> = {
   cannot_deactivate_self: 'No puedes desactivar tu propia cuenta.',
-  last_active_admin: 'No se puede desactivar al último administrador activo.',
+  cannot_change_own_role: 'No puedes cambiar tu propio rol de administrador.',
+  last_active_admin: 'No se puede modificar ni desactivar al último administrador activo.',
   admin_has_full_access: 'Los administradores siempre tienen acceso a todos los roadmaps.',
-  unknown_roadmaps: 'Algún roadmap indicado no existe.'
+  mentor_has_full_access: 'Los mentores siempre tienen acceso de lectura a todos los roadmaps.',
+  students_require_explicit_access: 'Los alumnos solo pueden acceder a los roadmaps asignados explícitamente.',
+  target_not_mentor: 'Esta operación solo se puede aplicar a usuarios con rol mentor.',
+  unknown_roadmaps: 'Algún roadmap indicado no existe.',
+  invalid_students: 'Algún alumno indicado no existe o no tiene rol de alumno.'
 }
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -41,6 +46,9 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     const error = VIOLATION_MESSAGES[outcome.violation]
     if (outcome.violation === 'unknown_roadmaps') {
       return res.status(400).json({ error, issues: [{ path: 'roadmap_ids', message: error }] })
+    }
+    if (outcome.violation === 'invalid_students') {
+      return res.status(400).json({ error, issues: [{ path: 'student_ids', message: error }] })
     }
     return res.status(400).json({ error })
   }

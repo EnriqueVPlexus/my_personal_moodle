@@ -371,10 +371,14 @@ const calls: Array<[string, Call]> = [
   ['create user duplicate email', { operationId: 'createUser', status: 409, arrange: () => { state.services.admin.createUser = vi.fn(async () => ({ status: 'duplicate_email' })) }, req: { body: { email: 'ana@example.com', password: goodPassword } } }],
   ['create user fails', { operationId: 'createUser', status: 500, arrange: () => { state.services.admin.createUser = vi.fn(async () => ({ status: 'failed' })) }, req: { body: { email: 'ana@example.com', password: goodPassword } } }],
   ['update user active flag', { operationId: 'updateUser', status: 200, req: { body: { action: 'set_active', is_active: false } } }],
+  ['update user role', { operationId: 'updateUser', status: 200, req: { body: { action: 'set_role', role: 'mentor' } } }],
   ['update user roadmap access', { operationId: 'updateUser', status: 200, arrange: () => { state.services.admin.updateUser = vi.fn(async () => ({ status: 'ok', user: fx.adminUserWithAccess, audit: { action: 'user.update_roadmap_access', details: {} } })) }, req: { body: { action: 'set_roadmap_access', can_view_all_roadmaps: false, roadmap_ids: [1] } } }],
+  ['update mentor roadmaps', { operationId: 'updateUser', status: 200, req: { body: { action: 'set_mentor_roadmaps', roadmap_ids: [1] } } }],
+  ['update mentor students', { operationId: 'updateUser', status: 200, req: { body: { action: 'set_mentor_students', student_ids: [2] } } }],
   ['update user invalid body', { operationId: 'updateUser', status: 400, req: { body: { action: 'delete' } } }],
   ['update user business rule', { operationId: 'updateUser', status: 400, arrange: () => { state.services.admin.updateUser = vi.fn(async () => ({ status: 'rejected', violation: 'cannot_deactivate_self' })) }, req: { body: { action: 'set_active', is_active: false } } }],
   ['update user with unknown roadmaps', { operationId: 'updateUser', status: 400, arrange: () => { state.services.admin.updateUser = vi.fn(async () => ({ status: 'rejected', violation: 'unknown_roadmaps' })) }, req: { body: { action: 'set_roadmap_access', can_view_all_roadmaps: false, roadmap_ids: [99] } } }],
+  ['update mentor with invalid students', { operationId: 'updateUser', status: 400, arrange: () => { state.services.admin.updateUser = vi.fn(async () => ({ status: 'rejected', violation: 'invalid_students' })) }, req: { body: { action: 'set_mentor_students', student_ids: [99] } } }],
   ['update user missing', { operationId: 'updateUser', status: 404, arrange: () => { state.services.admin.updateUser = vi.fn(async () => ({ status: 'not_found' })) }, req: { body: { action: 'set_active', is_active: true } } }],
 
   // Unexpected failures: a throwing service must still answer the JSON 500 contract.

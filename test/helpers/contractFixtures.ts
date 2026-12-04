@@ -236,12 +236,17 @@ export const adminUser = {
   name: 'Ana',
   role: 'user',
   is_active: 1,
-  can_view_all_roadmaps: 1,
+  can_view_all_roadmaps: 0,
   created_at: '2026-01-01T00:00:00.000Z',
   updated_at: '2026-01-01T00:00:00.000Z'
 }
 
-export const adminUserWithAccess = { ...adminUser, roadmap_access_ids: [1] }
+export const adminUserWithAccess = {
+  ...adminUser,
+  roadmap_access_ids: [1],
+  managed_roadmap_ids: [],
+  managed_student_ids: []
+}
 
 export const dashboard = {
   generated_at: '2026-02-02T10:00:00.000Z',

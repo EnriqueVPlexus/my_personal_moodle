@@ -5,14 +5,137 @@ import Layout from '../../components/Layout'
 import { useAuth } from '../../components/AuthProvider'
 import { branding } from '../../lib/branding'
 import type { AdminUserWithAccess, CatalogRoadmap } from '../../lib/contracts'
+import type { UserRole } from '../../lib/domains/auth/roles'
 
 type UserRow = AdminUserWithAccess
 type RoadmapRow = Pick<CatalogRoadmap, 'id' | 'title'>
+
+type AssignmentItem = {
+  id: number
+  label: string
+  hint?: string
+}
+
+const ROLE_LABELS: Record<UserRole, string> = {
+  admin: 'Admin',
+  mentor: 'Mentor',
+  user: 'Alumno'
+}
+
+function getRoleBadge(role: string | null) {
+  if (role === 'admin') return { label: ROLE_LABELS.admin, className: 'border border-sky-200 bg-sky-50 text-sky-800' }
+  if (role === 'mentor') return { label: ROLE_LABELS.mentor, className: 'border border-indigo-200 bg-indigo-50 text-indigo-800' }
+  return { label: ROLE_LABELS.user, className: 'border border-slate-200 bg-white text-slate-700' }
+}
 
 function normalizeSearchText(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 }
 
+function toggleId(ids: number[], targetId: number, enabled: boolean) {
+  return enabled ? Array.from(new Set([...ids, targetId])) : ids.filter(id => id !== targetId)
+}
+
+function SearchableAssignmentList({
+  title,
+  items,
+  selectedIds,
+  query,
+  onQueryChange,
+  onToggle,
+  disabled,
+  searchAriaLabel,
+  searchPlaceholder,
+  emptyListMessage,
+  emptySearchMessage
+}: {
+  title: string
+  items: AssignmentItem[]
+  selectedIds: number[]
+  query: string
+  onQueryChange: (value: string) => void
+  onToggle: (id: number, enabled: boolean) => void
+  disabled: boolean
+  searchAriaLabel: string
+  searchPlaceholder: string
+  emptyListMessage: string
+  emptySearchMessage: string
+}) {
+  const [isOpen, setIsOpen] = useState(false)
+  const normalizedQuery = normalizeSearchText(query)
+  const matchingItems = normalizedQuery
+    ? items.filter(item => normalizeSearchText(`${item.label} ${item.hint || ''}`).includes(normalizedQuery))
+    : items
+  const assignedCount = selectedIds.length
+
+  return (
+    <div className="rounded-md border border-slate-200 bg-white">
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen(current => !current)}
+        className="flex w-full items-center justify-between gap-2 rounded-md px-3 py-2.5 text-left transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500"
+      >
+        <span className="font-semibold text-slate-950">{title}</span>
+        <span className="flex shrink-0 items-center gap-2 text-xs font-medium text-slate-500">
+          <span>{assignedCount} {assignedCount === 1 ? 'asignado' : 'asignados'}</span>
+          <span aria-hidden="true">{isOpen ? '▲' : '▼'}</span>
+        </span>
+      </button>
+
+      {isOpen && (
+        <div className="grid gap-2.5 border-t border-slate-200 p-3">
+          {items.length === 0 ? (
+            <p className="text-slate-500">{emptyListMessage}</p>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="search"
+                  aria-label={searchAriaLabel}
+                  value={query}
+                  onChange={e => onQueryChange(e.target.value)}
+                  placeholder={searchPlaceholder}
+                  className="form-field min-w-0 flex-1 py-1.5 text-sm"
+                />
+                {query.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => onQueryChange('')}
+                    className="shrink-0 text-xs font-semibold text-sky-700 hover:text-sky-900"
+                  >
+                    Limpiar
+                  </button>
+                )}
+              </div>
+              <div className="grid max-h-56 gap-2 overflow-y-auto pr-1">
+                {matchingItems.length > 0 ? (
+                  matchingItems.map(item => (
+                    <label key={item.id} className="flex items-start gap-2 text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(item.id)}
+                        disabled={disabled}
+                        onChange={e => onToggle(item.id, e.target.checked)}
+                        className="mt-1 h-4 w-4 rounded border-slate-300"
+                      />
+                      <span>
+                        {item.label}
+                        {item.hint && <span className="ml-1.5 text-xs text-slate-500">{item.hint}</span>}
+                      </span>
+                    </label>
+                  ))
+                ) : (
+                  <p className="text-xs text-slate-500">{emptySearchMessage}</p>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
 
 export default function AdminUsersPage() {
   const { user, isAdmin, loading } = useAuth()
@@ -20,7 +143,7 @@ export default function AdminUsersPage() {
   const [roadmaps, setRoadmaps] = useState<RoadmapRow[]>([])
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
-  const [role, setRole] = useState<'admin' | 'user'>('user')
+  const [role, setRole] = useState<UserRole>('user')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [actionError, setActionError] = useState('')
@@ -28,16 +151,18 @@ export default function AdminUsersPage() {
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [expandedUserIds, setExpandedUserIds] = useState<Record<number, boolean>>({})
   const [roadmapAccessSearch, setRoadmapAccessSearch] = useState<Record<number, string>>({})
+  const [mentorRoadmapSearch, setMentorRoadmapSearch] = useState<Record<number, string>>({})
+  const [mentorStudentSearch, setMentorStudentSearch] = useState<Record<number, string>>({})
   const [resetPasswords, setResetPasswords] = useState<Record<number, string>>({})
   const [resetFeedback, setResetFeedback] = useState<Record<number, { type: 'error' | 'success'; message: string } | undefined>>({})
   const [accessSaving, setAccessSaving] = useState<Record<number, boolean>>({})
+  const [roleSaving, setRoleSaving] = useState<Record<number, boolean>>({})
   const [searchQuery, setSearchQuery] = useState('')
-  const [roleFilter, setRoleFilter] = useState<'all' | 'admin' | 'user'>('all')
+  const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all')
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
-  const [accessFilter, setAccessFilter] = useState<'all' | 'all_roadmaps' | 'restricted'>('all')
 
   const hasActiveFilters = Boolean(
-    searchQuery.trim() || roleFilter !== 'all' || statusFilter !== 'all' || accessFilter !== 'all'
+    searchQuery.trim() || roleFilter !== 'all' || statusFilter !== 'all'
   )
 
   const filteredUsers = useMemo(() => {
@@ -51,23 +176,28 @@ export default function AdminUsersPage() {
       if (roleFilter !== 'all' && account.role !== roleFilter) return false
       if (statusFilter === 'active' && !account.is_active) return false
       if (statusFilter === 'inactive' && Boolean(account.is_active)) return false
-      if (accessFilter === 'all_roadmaps') {
-        const hasAll = account.role === 'admin' || Number(account.can_view_all_roadmaps) !== 0
-        if (!hasAll) return false
-      }
-      if (accessFilter === 'restricted') {
-        const isRestricted = account.role !== 'admin' && Number(account.can_view_all_roadmaps) === 0
-        if (!isRestricted) return false
-      }
       return true
     })
-  }, [users, searchQuery, roleFilter, statusFilter, accessFilter])
+  }, [users, searchQuery, roleFilter, statusFilter])
+
+  const studentItems = useMemo<AssignmentItem[]>(() => (
+    users
+      .filter(candidate => candidate.role === 'user')
+      .map(student => ({
+        id: student.id,
+        label: student.name ? `${student.name} (${student.email})` : student.email,
+        hint: student.is_active ? undefined : 'inactivo'
+      }))
+  ), [users])
+
+  const roadmapItems = useMemo<AssignmentItem[]>(() => (
+    roadmaps.map(roadmap => ({ id: roadmap.id, label: roadmap.title }))
+  ), [roadmaps])
 
   function clearFilters() {
     setSearchQuery('')
     setRoleFilter('all')
     setStatusFilter('all')
-    setAccessFilter('all')
   }
 
   function toggleUserExpanded(userId: number) {
@@ -138,28 +268,54 @@ export default function AdminUsersPage() {
     }
   }
 
-  async function updateRoadmapAccess(target: UserRow, canViewAllRoadmaps: boolean, roadmapIds: number[]) {
+  async function handleSetRole(target: UserRow, nextRole: UserRole) {
+    if (target.role === nextRole) return
     setActionError('')
-    setAccessSaving(current => ({ ...current, [target.id]: true }))
+    setRoleSaving(current => ({ ...current, [target.id]: true }))
     try {
-      await patchUser(target.id, {
-        action: 'set_roadmap_access',
-        can_view_all_roadmaps: canViewAllRoadmaps,
-        roadmap_ids: roadmapIds
-      })
+      await patchUser(target.id, { action: 'set_role', role: nextRole })
     } catch (err: any) {
       setActionError(err.message)
     } finally {
-      setAccessSaving(current => ({ ...current, [target.id]: false }))
+      setRoleSaving(current => ({ ...current, [target.id]: false }))
+    }
+  }
+
+  async function saveAssignmentPatch(targetId: number, payload: Record<string, unknown>) {
+    setActionError('')
+    setAccessSaving(current => ({ ...current, [targetId]: true }))
+    try {
+      await patchUser(targetId, payload)
+    } catch (err: any) {
+      setActionError(err.message)
+    } finally {
+      setAccessSaving(current => ({ ...current, [targetId]: false }))
     }
   }
 
   function handleRoadmapToggle(target: UserRow, roadmapId: number, enabled: boolean) {
-    const currentIds = target.roadmap_access_ids || []
-    const nextIds = enabled
-      ? Array.from(new Set([...currentIds, roadmapId]))
-      : currentIds.filter(id => id !== roadmapId)
-    updateRoadmapAccess(target, false, nextIds)
+    const nextIds = toggleId(target.roadmap_access_ids || [], roadmapId, enabled)
+    void saveAssignmentPatch(target.id, {
+      action: 'set_roadmap_access',
+      can_view_all_roadmaps: false,
+      roadmap_ids: nextIds
+    })
+  }
+
+  function handleMentorRoadmapToggle(target: UserRow, roadmapId: number, enabled: boolean) {
+    const nextIds = toggleId(target.managed_roadmap_ids || [], roadmapId, enabled)
+    void saveAssignmentPatch(target.id, {
+      action: 'set_mentor_roadmaps',
+      roadmap_ids: nextIds
+    })
+  }
+
+  function handleMentorStudentToggle(target: UserRow, studentId: number, enabled: boolean) {
+    const nextIds = toggleId(target.managed_student_ids || [], studentId, enabled)
+    void saveAssignmentPatch(target.id, {
+      action: 'set_mentor_students',
+      student_ids: nextIds
+    })
   }
 
   async function handleResetPassword(target: UserRow) {
@@ -223,7 +379,7 @@ export default function AdminUsersPage() {
               <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sky-700">Admin</p>
               <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Usuarios</h1>
               <p className="mt-2 text-sm leading-6 text-slate-600">
-                Crea cuentas normales de lectura o nuevas cuentas admin. Las contraseñas se guardan con hash fuerte.
+                Crea cuentas de alumnos, mentores o administradores y gestiona sus asignaciones y contraseñas.
               </p>
             </div>
             <button
@@ -260,11 +416,13 @@ export default function AdminUsersPage() {
                   className="form-field"
                 />
                 <select
+                  aria-label="Rol del nuevo usuario"
                   value={role}
-                  onChange={e => setRole(e.target.value as 'admin' | 'user')}
+                  onChange={e => setRole(e.target.value as UserRole)}
                   className="form-field"
                 >
-                  <option value="user">Usuario normal</option>
+                  <option value="user">Alumno</option>
+                  <option value="mentor">Mentor</option>
                   <option value="admin">Admin</option>
                 </select>
                 <input
@@ -317,16 +475,17 @@ export default function AdminUsersPage() {
                   </button>
                 )}
               </div>
-              <div className="grid gap-2 sm:grid-cols-3">
+              <div className="grid gap-2 sm:grid-cols-2">
                 <select
                   aria-label="Filtrar por rol"
                   value={roleFilter}
-                  onChange={e => setRoleFilter(e.target.value as 'all' | 'admin' | 'user')}
+                  onChange={e => setRoleFilter(e.target.value as 'all' | UserRole)}
                   className="form-field bg-white"
                 >
                   <option value="all">Todos los roles</option>
                   <option value="admin">Admins</option>
-                  <option value="user">Usuarios normales</option>
+                  <option value="mentor">Mentores</option>
+                  <option value="user">Alumnos</option>
                 </select>
                 <select
                   aria-label="Filtrar por estado"
@@ -337,16 +496,6 @@ export default function AdminUsersPage() {
                   <option value="all">Todos los estados</option>
                   <option value="active">Activos</option>
                   <option value="inactive">Inactivos</option>
-                </select>
-                <select
-                  aria-label="Filtrar por acceso"
-                  value={accessFilter}
-                  onChange={e => setAccessFilter(e.target.value as 'all' | 'all_roadmaps' | 'restricted')}
-                  className="form-field bg-white"
-                >
-                  <option value="all">Todo acceso</option>
-                  <option value="all_roadmaps">Acceso completo</option>
-                  <option value="restricted">Acceso restringido</option>
                 </select>
               </div>
             </div>
@@ -359,12 +508,9 @@ export default function AdminUsersPage() {
                 </p>
               ) : filteredUsers.map(account => {
                 const isExpanded = Boolean(expandedUserIds[account.id])
-                const roadmapQuery = roadmapAccessSearch[account.id] || ''
-                const normalizedRoadmapQuery = normalizeSearchText(roadmapQuery)
-                const matchingRoadmaps = normalizedRoadmapQuery
-                  ? roadmaps.filter(roadmap => normalizeSearchText(roadmap.title).includes(normalizedRoadmapQuery))
-                  : roadmaps
-                const assignedCount = (account.roadmap_access_ids || []).length
+                const roleBadge = getRoleBadge(account.role)
+                const isOwnAccount = account.id === user?.id
+                const isSavingAssignments = Boolean(accessSaving[account.id])
 
                 return (
                   <div key={account.id} className="rounded-lg border border-slate-200 bg-slate-50">
@@ -379,7 +525,9 @@ export default function AdminUsersPage() {
                         <p className="truncate text-sm text-slate-600">{account.email}</p>
                       </div>
                       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 text-sm">
-                        <span className="rounded-md bg-white px-2 py-1 text-slate-700 shadow-sm">{account.role}</span>
+                        <span className={`rounded-md px-2 py-1 font-medium shadow-sm ${roleBadge.className}`}>
+                          {roleBadge.label}
+                        </span>
                         <span className={`rounded-md px-2 py-1 ${account.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
                           {account.is_active ? 'activo' : 'inactivo'}
                         </span>
@@ -392,91 +540,102 @@ export default function AdminUsersPage() {
                     {isExpanded && (
                       <div className="grid gap-4 border-t border-slate-200 px-4 pb-4 pt-4 text-sm">
                         <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <span className="font-semibold text-slate-950">Rol de la cuenta</span>
+                            <p className="text-xs text-slate-500">
+                              Cambiar el rol cierra las sesiones activas y limpia las asignaciones del rol anterior.
+                            </p>
+                          </div>
+                          <select
+                            aria-label={`Rol de ${account.email}`}
+                            value={account.role || 'user'}
+                            disabled={isOwnAccount || Boolean(roleSaving[account.id])}
+                            onChange={e => void handleSetRole(account, e.target.value as UserRole)}
+                            className="form-field bg-white py-1.5 sm:w-44"
+                          >
+                            <option value="user">Alumno</option>
+                            <option value="mentor">Mentor</option>
+                            <option value="admin">Admin</option>
+                          </select>
+                        </div>
+
+                        {roleSaving[account.id] && (
+                          <p className="text-xs font-medium text-slate-500">Actualizando rol...</p>
+                        )}
+
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-semibold text-slate-950">Estado de la cuenta</span>
                           <button
                             type="button"
                             onClick={() => handleSetActive(account, !account.is_active)}
-                            disabled={account.id === user?.id && Boolean(account.is_active)}
+                            disabled={isOwnAccount && Boolean(account.is_active)}
                             className="secondary-action px-2 py-1"
                           >
                             {account.is_active ? 'Desactivar' : 'Reactivar'}
                           </button>
                         </div>
 
-                        <div>
-                          <p className="font-semibold text-slate-950">Acceso a roadmaps</p>
-                          {account.role === 'admin' ? (
+                        {account.role === 'admin' && (
+                          <div>
+                            <p className="font-semibold text-slate-950">Acceso a roadmaps</p>
                             <p className="mt-2 rounded-md bg-sky-50 px-3 py-2 text-sky-800">
                               Las cuentas admin pueden ver y gestionar todos los roadmaps.
                             </p>
-                          ) : (
-                            <div className="mt-2 grid gap-2">
-                              <label className="flex items-center gap-2 rounded-md bg-white px-3 py-2 text-slate-700 shadow-sm">
-                                <input
-                                  type="checkbox"
-                                  checked={Number(account.can_view_all_roadmaps) !== 0}
-                                  disabled={Boolean(accessSaving[account.id])}
-                                  onChange={e => updateRoadmapAccess(account, e.target.checked, account.roadmap_access_ids || [])}
-                                  className="h-4 w-4 rounded border-slate-300"
-                                />
-                                <span>Puede ver todos los roadmaps</span>
-                              </label>
+                          </div>
+                        )}
 
-                              {Number(account.can_view_all_roadmaps) === 0 && (
-                                <div className="grid gap-2.5 rounded-md border border-slate-200 bg-white p-3">
-                                  {roadmaps.length > 0 ? (
-                                    <>
-                                      <div className="flex flex-wrap items-center gap-2">
-                                        <input
-                                          type="search"
-                                          aria-label={`Buscar roadmaps para ${account.email}`}
-                                          value={roadmapQuery}
-                                          onChange={e => setRoadmapAccessSearch(current => ({ ...current, [account.id]: e.target.value }))}
-                                          placeholder="Buscar roadmap..."
-                                          className="form-field min-w-0 flex-1 py-1.5 text-sm"
-                                        />
-                                        <span className="shrink-0 text-xs font-medium text-slate-500">
-                                          {assignedCount} {assignedCount === 1 ? 'asignado' : 'asignados'}
-                                        </span>
-                                        {roadmapQuery.trim() && (
-                                          <button
-                                            type="button"
-                                            onClick={() => setRoadmapAccessSearch(current => ({ ...current, [account.id]: '' }))}
-                                            className="shrink-0 text-xs font-semibold text-sky-700 hover:text-sky-900"
-                                          >
-                                            Limpiar
-                                          </button>
-                                        )}
-                                      </div>
-                                      <div className="grid max-h-56 gap-2 overflow-y-auto pr-1">
-                                        {matchingRoadmaps.length > 0 ? (
-                                          matchingRoadmaps.map(roadmap => (
-                                            <label key={roadmap.id} className="flex items-start gap-2 text-slate-700">
-                                              <input
-                                                type="checkbox"
-                                                checked={(account.roadmap_access_ids || []).includes(roadmap.id)}
-                                                disabled={Boolean(accessSaving[account.id])}
-                                                onChange={e => handleRoadmapToggle(account, roadmap.id, e.target.checked)}
-                                                className="mt-1 h-4 w-4 rounded border-slate-300"
-                                              />
-                                              <span>{roadmap.title}</span>
-                                            </label>
-                                          ))
-                                        ) : (
-                                          <p className="text-xs text-slate-500">No hay roadmaps que coincidan con la búsqueda.</p>
-                                        )}
-                                      </div>
-                                    </>
-                                  ) : (
-                                    <p className="text-slate-500">No hay roadmaps disponibles.</p>
-                                  )}
-                                </div>
-                              )}
+                        {account.role === 'mentor' && (
+                          <div className="grid gap-3">
+                            <SearchableAssignmentList
+                              title="Roadmaps gestionados"
+                              items={roadmapItems}
+                              selectedIds={account.managed_roadmap_ids || []}
+                              query={mentorRoadmapSearch[account.id] || ''}
+                              onQueryChange={value => setMentorRoadmapSearch(current => ({ ...current, [account.id]: value }))}
+                              onToggle={(roadmapId, enabled) => handleMentorRoadmapToggle(account, roadmapId, enabled)}
+                              disabled={isSavingAssignments}
+                              searchAriaLabel={`Buscar roadmaps gestionados para ${account.email}`}
+                              searchPlaceholder="Buscar roadmap..."
+                              emptyListMessage="No hay roadmaps disponibles."
+                              emptySearchMessage="No hay roadmaps que coincidan con la búsqueda."
+                            />
 
-                              {accessSaving[account.id] && <p className="text-xs font-medium text-slate-500">Guardando acceso...</p>}
-                            </div>
-                          )}
-                        </div>
+                            <SearchableAssignmentList
+                              title="Alumnos a cargo"
+                              items={studentItems}
+                              selectedIds={account.managed_student_ids || []}
+                              query={mentorStudentSearch[account.id] || ''}
+                              onQueryChange={value => setMentorStudentSearch(current => ({ ...current, [account.id]: value }))}
+                              onToggle={(studentId, enabled) => handleMentorStudentToggle(account, studentId, enabled)}
+                              disabled={isSavingAssignments}
+                              searchAriaLabel={`Buscar alumnos para ${account.email}`}
+                              searchPlaceholder="Buscar alumno..."
+                              emptyListMessage="No hay cuentas de alumnos disponibles."
+                              emptySearchMessage="No hay alumnos que coincidan con la búsqueda."
+                            />
+
+                            {isSavingAssignments && <p className="text-xs font-medium text-slate-500">Guardando asignaciones...</p>}
+                          </div>
+                        )}
+
+                        {account.role !== 'admin' && account.role !== 'mentor' && (
+                          <div className="grid gap-2">
+                            <SearchableAssignmentList
+                              title="Acceso a roadmaps"
+                              items={roadmapItems}
+                              selectedIds={account.roadmap_access_ids || []}
+                              query={roadmapAccessSearch[account.id] || ''}
+                              onQueryChange={value => setRoadmapAccessSearch(current => ({ ...current, [account.id]: value }))}
+                              onToggle={(roadmapId, enabled) => handleRoadmapToggle(account, roadmapId, enabled)}
+                              disabled={isSavingAssignments}
+                              searchAriaLabel={`Buscar roadmaps para ${account.email}`}
+                              searchPlaceholder="Buscar roadmap..."
+                              emptyListMessage="No hay roadmaps disponibles."
+                              emptySearchMessage="No hay roadmaps que coincidan con la búsqueda."
+                            />
+                            {isSavingAssignments && <p className="text-xs font-medium text-slate-500">Guardando acceso...</p>}
+                          </div>
+                        )}
 
                         <div className="border-t border-slate-200 pt-4">
                           <form

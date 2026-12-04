@@ -738,7 +738,7 @@ export const operations: ApiOperation[] = [
     tag: 'Administración',
     summary: 'Listar usuarios',
     auth: 'admin',
-    responses: { 200: json('Usuarios con los roadmaps a los que tienen acceso.', adminUserListResponseSchema) }
+    responses: { 200: json('Usuarios con su acceso a roadmaps y asignaciones de mentor.', adminUserListResponseSchema) }
   }),
   operation({
     operationId: 'createUser',
@@ -746,11 +746,11 @@ export const operations: ApiOperation[] = [
     path: '/api/users',
     tag: 'Administración',
     summary: 'Crear un usuario',
-    description: 'Un `role` ausente o desconocido se guarda como `user`. Registra `user.create` en la auditoría.',
+    description: 'Acepta roles `admin`, `mentor` o `user`. Un `role` ausente o desconocido se guarda como `user`. Registra `user.create` en la auditoría.',
     auth: 'admin',
     request: { body: createUserBodySchema },
     responses: {
-      201: json('Usuario creado, con los mismos campos que en el listado y en `PATCH` (`can_view_all_roadmaps` efectivo y `roadmap_access_ids`, vacío al crearlo).', adminUserWithAccessSchema),
+      201: json('Usuario creado, con los mismos campos que en el listado y en `PATCH` (`can_view_all_roadmaps` efectivo, `roadmap_access_ids`, `managed_roadmap_ids` y `managed_student_ids` vacíos al crearlo).', adminUserWithAccessSchema),
       409: error('Ya existe un usuario con ese correo (`Ya existe un usuario con ese correo electrónico.`).'),
       500: error('No se pudo crear el usuario (`No se pudo crear el usuario.`).')
     }
@@ -760,17 +760,19 @@ export const operations: ApiOperation[] = [
     method: 'patch',
     path: '/api/users/{id}',
     tag: 'Administración',
-    summary: 'Activar/desactivar, cambiar contraseña o acceso a roadmaps de un usuario',
+    summary: 'Actualizar estado, rol, contraseña, acceso a roadmaps o asignaciones de mentor',
     description:
-      'El campo `action` elige la operación: `set_active`, `reset_password` o `set_roadmap_access`. ' +
-      'Desactivar o cambiar la contraseña cierra las sesiones del usuario. La respuesta es siempre el mismo usuario con sus campos de acceso a roadmaps (`can_view_all_roadmaps`, `roadmap_access_ids`), sea cual sea la acción.',
+      'El campo `action` elige la operación: `set_active`, `reset_password`, `set_role`, `set_roadmap_access`, `set_mentor_roadmaps` o `set_mentor_students`. ' +
+      'Desactivar, cambiar el rol o cambiar la contraseña cierra las sesiones del usuario. Cambiar el rol limpia además las asignaciones del rol anterior. ' +
+      'La respuesta es siempre el mismo usuario con sus campos de acceso y asignaciones (`can_view_all_roadmaps`, `roadmap_access_ids`, `managed_roadmap_ids`, `managed_student_ids`), sea cual sea la acción.',
     auth: 'admin',
     request: { params: userIdQuerySchema, body: updateUserBodySchema },
     responses: {
       200: json('Usuario actualizado.', adminUserWithAccessSchema),
       400: error(
-        'Cuerpo no válido (`issues`) o regla de negocio incumplida: no desactivarse a uno mismo, no desactivar al último admin activo, ' +
-          'los admin tienen acceso total, roadmaps inexistentes (este caso incluye `issues`).'
+        'Cuerpo no válido (`issues`) o regla de negocio incumplida: no desactivarse ni degradarse a uno mismo, no modificar al último admin activo, ' +
+          'los admin y mentores tienen acceso completo de lectura, los alumnos requieren acceso explícito, las asignaciones de mentor requieren rol `mentor`, ' +
+          'roadmaps inexistentes o alumnos inválidos (estos dos últimos incluyen `issues`).'
       ),
       404: notFound('Usuario no encontrado.')
     }

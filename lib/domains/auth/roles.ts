@@ -1,5 +1,8 @@
 import type { AuthRole, AuthUser } from './types'
 
+export type { AuthRole }
+export type UserRole = AuthRole
+
 export function isValidRole(role: unknown): role is AuthRole {
   return role === 'admin' || role === 'mentor' || role === 'user'
 }

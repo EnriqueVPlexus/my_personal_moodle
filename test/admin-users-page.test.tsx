@@ -96,7 +96,31 @@ describe('admin users page', () => {
     expect(screen.queryByPlaceholderText('email@empresa.com')).not.toBeInTheDocument()
   })
 
-  it('collapses user cards by default, expands on click, disables self-deactivation and allows toggling others off', async () => {
+  it('creates a mentor user when mentor role is selected', async () => {
+    mockAuth({ user: adminUser, isAdmin: true })
+    const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(async (_url: any, init: any) => {
+      if (init?.method === 'POST') return jsonResponse({ id: 2, email: 'mentor@example.com', role: 'mentor' }, 201)
+      return jsonResponse([])
+    })
+    const AdminUsersPage = (await import('../pages/admin/users')).default
+    render(<AdminUsersPage />)
+
+    await screen.findByText('Cuentas existentes')
+    fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }))
+    fireEvent.change(screen.getByPlaceholderText('email@empresa.com'), { target: { value: 'mentor@example.com' } })
+    fireEvent.change(screen.getByLabelText('Rol del nuevo usuario'), { target: { value: 'mentor' } })
+    fireEvent.change(screen.getByPlaceholderText('Contraseña de al menos 12 caracteres'), { target: { value: 'valid-password-123' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }))
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith('/api/users', expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ email: 'mentor@example.com', name: '', role: 'mentor', password: 'valid-password-123' })
+      }))
+    })
+  })
+
+  it('collapses user cards by default, expands on click, disables self-deactivation/self-role change and toggles others off', async () => {
     mockAuth({ user: adminUser, isAdmin: true })
     const users = [
       {
@@ -107,6 +131,8 @@ describe('admin users page', () => {
         is_active: 1,
         can_view_all_roadmaps: 1,
         roadmap_access_ids: [],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
         created_at: '2026-05-30'
       },
       {
@@ -115,8 +141,10 @@ describe('admin users page', () => {
         name: 'User Two',
         role: 'user',
         is_active: 1,
-        can_view_all_roadmaps: 1,
+        can_view_all_roadmaps: 0,
         roadmap_access_ids: [],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
         created_at: '2026-05-30'
       }
     ]
@@ -145,6 +173,8 @@ describe('admin users page', () => {
     // The current admin's own row (active) must be disabled.
     expect(deactivateButtons[0]).toBeDisabled()
     expect(deactivateButtons[1]).not.toBeDisabled()
+    expect(screen.getByLabelText('Rol de admin@example.com')).toBeDisabled()
+    expect(screen.getByLabelText('Rol de user@example.com')).not.toBeDisabled()
 
     fireEvent.click(deactivateButtons[1])
     await waitFor(() => {
@@ -154,12 +184,20 @@ describe('admin users page', () => {
       }))
     })
 
+    fireEvent.change(screen.getByLabelText('Rol de user@example.com'), { target: { value: 'mentor' } })
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith('/api/users/2', expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'set_role', role: 'mentor' })
+      }))
+    })
+
     // Clicking header again collapses the card
     fireEvent.click(screen.getByText('user@example.com'))
     expect(screen.getAllByRole('button', { name: 'Desactivar' })).toHaveLength(1)
   })
 
-  it('shows an admin-only roadmap access message and hides the roadmap list when access is granted to all', async () => {
+  it('shows an admin-only roadmap access message and does not render view-all toggle for students', async () => {
     mockAuth({ user: adminUser, isAdmin: true })
     const users = [
       {
@@ -170,6 +208,8 @@ describe('admin users page', () => {
         is_active: 1,
         can_view_all_roadmaps: 1,
         roadmap_access_ids: [],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
         created_at: '2026-05-30'
       },
       {
@@ -178,13 +218,15 @@ describe('admin users page', () => {
         name: null,
         role: 'user',
         is_active: 1,
-        can_view_all_roadmaps: 1,
+        can_view_all_roadmaps: 0,
         roadmap_access_ids: [],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
         created_at: '2026-05-30'
       }
     ]
     vi.spyOn(global, 'fetch').mockImplementation(async (url: any) => {
-      if (url === '/api/roadmaps') return jsonResponse([])
+      if (url === '/api/roadmaps') return jsonResponse([{ id: 1, title: 'AWS Roadmap' }])
       return jsonResponse(users)
     })
     const AdminUsersPage = (await import('../pages/admin/users')).default
@@ -194,11 +236,23 @@ describe('admin users page', () => {
     fireEvent.click(screen.getByText('user@example.com'))
 
     expect(await screen.findByText('Las cuentas admin pueden ver y gestionar todos los roadmaps.')).toBeInTheDocument()
-    expect(screen.getByText('Puede ver todos los roadmaps')).toBeInTheDocument()
-    expect(screen.queryByText('No hay roadmaps disponibles.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Puede ver todos los roadmaps')).not.toBeInTheDocument()
+
+    // Student roadmap access starts collapsed
+    const studentAccessToggle = screen.getByRole('button', { name: /Acceso a roadmaps/i })
+    expect(studentAccessToggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByLabelText('AWS Roadmap')).not.toBeInTheDocument()
+
+    fireEvent.click(studentAccessToggle)
+    expect(studentAccessToggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByLabelText('AWS Roadmap')).toBeInTheDocument()
+
+    fireEvent.click(studentAccessToggle)
+    expect(studentAccessToggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByLabelText('AWS Roadmap')).not.toBeInTheDocument()
   })
 
-  it('shows "no roadmaps available" when the user has restricted access and none exist', async () => {
+  it('shows "no roadmaps available" when a student has no roadmaps in the catalog', async () => {
     mockAuth({ user: adminUser, isAdmin: true })
     const users = [
       {
@@ -209,6 +263,8 @@ describe('admin users page', () => {
         is_active: 1,
         can_view_all_roadmaps: 0,
         roadmap_access_ids: [],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
         created_at: '2026-05-30'
       }
     ]
@@ -220,7 +276,90 @@ describe('admin users page', () => {
     render(<AdminUsersPage />)
 
     fireEvent.click(await screen.findByText('user@example.com'))
+    fireEvent.click(screen.getByRole('button', { name: /Acceso a roadmaps/i }))
     expect(await screen.findByText('No hay roadmaps disponibles.')).toBeInTheDocument()
+  })
+
+  it('assigns managed roadmaps and students to a mentor account', async () => {
+    mockAuth({ user: adminUser, isAdmin: true })
+    const users = [
+      {
+        id: 2,
+        email: 'mentor@example.com',
+        name: 'Mentor AWS',
+        role: 'mentor',
+        is_active: 1,
+        can_view_all_roadmaps: 1,
+        roadmap_access_ids: [],
+        managed_roadmap_ids: [1],
+        managed_student_ids: [3],
+        created_at: '2026-05-30'
+      },
+      {
+        id: 3,
+        email: 'ana@example.com',
+        name: 'Ana García',
+        role: 'user',
+        is_active: 1,
+        can_view_all_roadmaps: 0,
+        roadmap_access_ids: [1],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
+        created_at: '2026-05-30'
+      },
+      {
+        id: 4,
+        email: 'luis@example.com',
+        name: 'Luis Pérez',
+        role: 'user',
+        is_active: 1,
+        can_view_all_roadmaps: 0,
+        roadmap_access_ids: [],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
+        created_at: '2026-05-30'
+      }
+    ]
+    const roadmaps = [
+      { id: 1, title: 'AWS Roadmap' },
+      { id: 2, title: 'Kubernetes Roadmap' }
+    ]
+    const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init: any) => {
+      if (init?.method === 'PATCH') return jsonResponse({ ok: true })
+      if (url === '/api/roadmaps') return jsonResponse(roadmaps)
+      return jsonResponse(users)
+    })
+
+    const AdminUsersPage = (await import('../pages/admin/users')).default
+    render(<AdminUsersPage />)
+
+    fireEvent.click(await screen.findByText('mentor@example.com'))
+    const managedRoadmapsToggle = screen.getByRole('button', { name: /Roadmaps gestionados/i })
+    const managedStudentsToggle = screen.getByRole('button', { name: /Alumnos a cargo/i })
+    expect(managedRoadmapsToggle).toHaveAttribute('aria-expanded', 'false')
+    expect(managedStudentsToggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByLabelText('AWS Roadmap')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Ana García (ana@example.com)')).not.toBeInTheDocument()
+
+    fireEvent.click(managedRoadmapsToggle)
+    expect(screen.getByLabelText('AWS Roadmap')).toBeChecked()
+    fireEvent.click(screen.getByLabelText('Kubernetes Roadmap'))
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith('/api/users/2', expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'set_mentor_roadmaps', roadmap_ids: [1, 2] })
+      }))
+    })
+
+    fireEvent.click(managedStudentsToggle)
+    expect(screen.getByLabelText('Ana García (ana@example.com)')).toBeChecked()
+    fireEvent.click(screen.getByLabelText('Luis Pérez (luis@example.com)'))
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith('/api/users/2', expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'set_mentor_students', student_ids: [3, 4] })
+      }))
+    })
   })
 
   it('toggles a roadmap checkbox off, removing it from the access list', async () => {
@@ -234,6 +373,8 @@ describe('admin users page', () => {
         is_active: 1,
         can_view_all_roadmaps: 0,
         roadmap_access_ids: [1],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
         created_at: '2026-05-30'
       }
     ]
@@ -247,6 +388,7 @@ describe('admin users page', () => {
     render(<AdminUsersPage />)
 
     fireEvent.click(await screen.findByText('user@example.com'))
+    fireEvent.click(screen.getByRole('button', { name: /Acceso a roadmaps/i }))
     const checkbox = await screen.findByLabelText('AWS Roadmap')
     expect(checkbox).toBeChecked()
     fireEvent.click(checkbox)
@@ -268,8 +410,10 @@ describe('admin users page', () => {
         name: 'User Two',
         role: 'user',
         is_active: 0,
-        can_view_all_roadmaps: 1,
+        can_view_all_roadmaps: 0,
         roadmap_access_ids: [],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
         created_at: '2026-05-30'
       }
     ]
@@ -295,21 +439,24 @@ describe('admin users page', () => {
         name: 'User Two',
         role: 'user',
         is_active: 1,
-        can_view_all_roadmaps: 1,
+        can_view_all_roadmaps: 0,
         roadmap_access_ids: [],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
         created_at: '2026-05-30'
       }
     ]
     vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init: any) => {
       if (init?.method === 'PATCH') return jsonResponse({ error: 'No se pudo actualizar el acceso.' }, 400)
-      if (url === '/api/roadmaps') return jsonResponse([])
+      if (url === '/api/roadmaps') return jsonResponse([{ id: 1, title: 'AWS Roadmap' }])
       return jsonResponse(users)
     })
     const AdminUsersPage = (await import('../pages/admin/users')).default
     render(<AdminUsersPage />)
 
     fireEvent.click(await screen.findByText('user@example.com'))
-    fireEvent.click(await screen.findByLabelText('Puede ver todos los roadmaps'))
+    fireEvent.click(screen.getByRole('button', { name: /Acceso a roadmaps/i }))
+    fireEvent.click(await screen.findByLabelText('AWS Roadmap'))
     expect(await screen.findByText('No se pudo actualizar el acceso.')).toBeInTheDocument()
   })
 
@@ -322,8 +469,10 @@ describe('admin users page', () => {
         name: 'User Two',
         role: 'user',
         is_active: 1,
-        can_view_all_roadmaps: 1,
+        can_view_all_roadmaps: 0,
         roadmap_access_ids: [],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
         created_at: '2026-05-30'
       }
     ]
@@ -343,17 +492,19 @@ describe('admin users page', () => {
     expect(await screen.findByText('password too weak')).toBeInTheDocument()
   })
 
-  it('filters users by search query, role, active status and roadmap access and clears filters', async () => {
+  it('filters users by search query, role and active status and clears filters', async () => {
     mockAuth({ user: adminUser, isAdmin: true })
     const users = [
       {
         id: 1,
-        email: 'mentor.demo@plexus.es',
-        name: 'Mentor Demo',
+        email: 'admin.demo@plexus.es',
+        name: 'Admin Demo',
         role: 'admin',
         is_active: 1,
         can_view_all_roadmaps: 1,
         roadmap_access_ids: [],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
         created_at: '2026-05-30'
       },
       {
@@ -364,16 +515,20 @@ describe('admin users page', () => {
         is_active: 1,
         can_view_all_roadmaps: 0,
         roadmap_access_ids: [1],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
         created_at: '2026-05-30'
       },
       {
         id: 3,
         email: 'carlos.lopez@plexus.es',
         name: 'Carlos López',
-        role: 'user',
+        role: 'mentor',
         is_active: 0,
         can_view_all_roadmaps: 1,
         roadmap_access_ids: [],
+        managed_roadmap_ids: [1],
+        managed_student_ids: [2],
         created_at: '2026-05-30'
       }
     ]
@@ -385,49 +540,41 @@ describe('admin users page', () => {
     const AdminUsersPage = (await import('../pages/admin/users')).default
     render(<AdminUsersPage />)
 
-    expect(await screen.findByText('mentor.demo@plexus.es')).toBeInTheDocument()
+    expect(await screen.findByText('admin.demo@plexus.es')).toBeInTheDocument()
     expect(screen.getByText('3 cuentas')).toBeInTheDocument()
 
     // Accent/case-insensitive search
     fireEvent.change(screen.getByLabelText('Buscar usuarios'), { target: { value: 'martinez' } })
     expect(screen.getByText('elena.martinez@plexus.es')).toBeInTheDocument()
-    expect(screen.queryByText('mentor.demo@plexus.es')).not.toBeInTheDocument()
+    expect(screen.queryByText('admin.demo@plexus.es')).not.toBeInTheDocument()
     expect(screen.queryByText('carlos.lopez@plexus.es')).not.toBeInTheDocument()
     expect(screen.getByText('Mostrando 1 de 3 cuentas')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
-    expect(screen.getByText('mentor.demo@plexus.es')).toBeInTheDocument()
+    expect(screen.getByText('admin.demo@plexus.es')).toBeInTheDocument()
     expect(screen.getByText('carlos.lopez@plexus.es')).toBeInTheDocument()
 
-    // Role filter -> admin
-    fireEvent.change(screen.getByLabelText('Filtrar por rol'), { target: { value: 'admin' } })
-    expect(screen.getByText('mentor.demo@plexus.es')).toBeInTheDocument()
+    // Role filter -> mentor
+    fireEvent.change(screen.getByLabelText('Filtrar por rol'), { target: { value: 'mentor' } })
+    expect(screen.getByText('carlos.lopez@plexus.es')).toBeInTheDocument()
+    expect(screen.queryByText('admin.demo@plexus.es')).not.toBeInTheDocument()
     expect(screen.queryByText('elena.martinez@plexus.es')).not.toBeInTheDocument()
-    expect(screen.queryByText('carlos.lopez@plexus.es')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
 
     // Status filter -> inactive
     fireEvent.change(screen.getByLabelText('Filtrar por estado'), { target: { value: 'inactive' } })
     expect(screen.getByText('carlos.lopez@plexus.es')).toBeInTheDocument()
-    expect(screen.queryByText('mentor.demo@plexus.es')).not.toBeInTheDocument()
+    expect(screen.queryByText('admin.demo@plexus.es')).not.toBeInTheDocument()
     expect(screen.queryByText('elena.martinez@plexus.es')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
-
-    // Access filter -> restricted
-    fireEvent.change(screen.getByLabelText('Filtrar por acceso'), { target: { value: 'restricted' } })
-    expect(screen.getByText('elena.martinez@plexus.es')).toBeInTheDocument()
-    expect(screen.queryByText('mentor.demo@plexus.es')).not.toBeInTheDocument()
-    expect(screen.queryByText('carlos.lopez@plexus.es')).not.toBeInTheDocument()
-
     // Combine incompatible filters -> empty state
-    fireEvent.change(screen.getByLabelText('Filtrar por estado'), { target: { value: 'inactive' } })
+    fireEvent.change(screen.getByLabelText('Filtrar por rol'), { target: { value: 'admin' } })
     expect(screen.getByText('No hay usuarios que coincidan con los filtros actuales.')).toBeInTheDocument()
     expect(screen.getByText('Mostrando 0 de 3 cuentas')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
-    expect(screen.getByText('mentor.demo@plexus.es')).toBeInTheDocument()
+    expect(screen.getByText('admin.demo@plexus.es')).toBeInTheDocument()
     expect(screen.getByText('elena.martinez@plexus.es')).toBeInTheDocument()
     expect(screen.getByText('carlos.lopez@plexus.es')).toBeInTheDocument()
     expect(screen.getByText('3 cuentas')).toBeInTheDocument()
@@ -444,6 +591,8 @@ describe('admin users page', () => {
         is_active: 1,
         can_view_all_roadmaps: 0,
         roadmap_access_ids: [1],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
         created_at: '2026-05-30'
       }
     ]
@@ -463,6 +612,7 @@ describe('admin users page', () => {
 
     fireEvent.click(await screen.findByText('user@example.com'))
     expect(screen.getByText('1 asignado')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Acceso a roadmaps/i }))
 
     const searchInput = screen.getByLabelText('Buscar roadmaps para user@example.com')
     fireEvent.change(searchInput, { target: { value: 'ia' } })

@@ -1,3 +1,5 @@
+import type { UserRole } from '../auth/roles'
+
 export type AdminDashboardData = {
   generated_at: string
   active_window_days: number
@@ -53,11 +55,14 @@ export type AdminUserRecord = {
 }
 
 export type UserRoadmapAccess = { user_id: number; roadmap_id: number }
+export type MentorRoadmapAssignment = { mentor_user_id: number; roadmap_id: number }
+export type MentorStudentAssignment = { mentor_user_id: number; student_user_id: number }
 
 export type UserCoreInsert = {
   email: string
   name: string | null
-  role: 'admin' | 'user'
+  role: UserRole
+  can_view_all_roadmaps: 0 | 1
   password_hash: string
   created_at: string
   updated_at: string

@@ -1,4 +1,12 @@
-import type { AdminDashboardData, AdminUserRecord, UserCoreInsert, UserRoadmapAccess } from './types'
+import type { UserRole } from '../auth/roles'
+import type {
+  AdminDashboardData,
+  AdminUserRecord,
+  MentorRoadmapAssignment,
+  MentorStudentAssignment,
+  UserCoreInsert,
+  UserRoadmapAccess
+} from './types'
 
 /** Persistence port for user administration. `insert` throws DuplicateEmailError. */
 export interface UserAdminRepository {
@@ -10,11 +18,22 @@ export interface UserAdminRepository {
   updateActive(id: number, isActive: boolean, updatedAt: string): Promise<number>
   updatePassword(id: number, passwordHash: string, updatedAt: string): Promise<number>
   updateRoadmapAccessFlag(id: number, canViewAllRoadmaps: boolean, updatedAt: string): Promise<number>
+  updateRole(id: number, role: UserRole, canViewAllRoadmaps: boolean, updatedAt: string): Promise<number>
+  findExistingStudentIds(ids: number[]): Promise<number[]>
   /** Number of other active admins, excluding `excludeUserId`. */
   countActiveAdmins(excludeUserId: number): Promise<number>
   deleteSessions(userId: number): Promise<void>
   deleteRoadmapAccess(userId: number): Promise<void>
   insertRoadmapAccessMany(userId: number, roadmapIds: number[], createdAt: string): Promise<void>
+  findAllMentorRoadmaps(): Promise<MentorRoadmapAssignment[]>
+  findMentorRoadmapIds(mentorUserId: number): Promise<number[]>
+  deleteMentorRoadmaps(mentorUserId: number): Promise<void>
+  insertMentorRoadmapsMany(mentorUserId: number, roadmapIds: number[], createdAt: string): Promise<void>
+  findAllMentorStudents(): Promise<MentorStudentAssignment[]>
+  findMentorStudentIds(mentorUserId: number): Promise<number[]>
+  deleteMentorStudents(mentorUserId: number): Promise<void>
+  deleteMentorStudentLinksForStudent(studentUserId: number): Promise<void>
+  insertMentorStudentsMany(mentorUserId: number, studentIds: number[], createdAt: string): Promise<void>
 }
 
 export interface DashboardRepository {
