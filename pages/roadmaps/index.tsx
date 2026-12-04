@@ -510,17 +510,13 @@ export default function RoadmapsPage() {
             ) : null}
           </div>
 
-          {isAdmin ? (
+          {isAdmin && (
             <div className="panel mt-6 p-5">
               <h2 className="text-lg font-semibold text-slate-950">Crear nuevo roadmap</h2>
               <p className="mt-1 text-sm text-slate-600">Añade rutas internas rápidas para seguir ampliando la cantera.</p>
               <div className="mt-4">
                 <RoadmapForm onCreate={() => { setRetryKey(key => key + 1); setCatalogVersion(v => v + 1) }} />
               </div>
-            </div>
-          ) : (
-            <div className="panel mt-6 p-5 text-sm text-slate-600">
-              Modo lectura: entra con una cuenta admin para crear nuevos roadmaps.
             </div>
           )}
         </section>

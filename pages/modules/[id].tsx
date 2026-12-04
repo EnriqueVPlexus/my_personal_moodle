@@ -1055,11 +1055,9 @@ export default function ModulePage() {
                 <LessonForm moduleId={Number(id)} onCreate={() => load()} />
               </div>
             </div>
-          ) : user ? (
-            <p className="mt-4 text-sm text-slate-500">Tu progreso se guarda por usuario cuando marques lecciones.</p>
-          ) : (
+          ) : !user ? (
             <p className="mt-4 text-sm text-slate-500">Inicia sesión para guardar tu progreso en las lecciones.</p>
-          )}
+          ) : null}
         </section>
 
         {user ? (
