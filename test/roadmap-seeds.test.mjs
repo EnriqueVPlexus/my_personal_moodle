@@ -3,6 +3,8 @@ import fs from 'node:fs'
 
 const awsSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/awsRoadmapSeed.json', import.meta.url), 'utf8'))
 const devopsSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/devopsRoadmapSeed.json', import.meta.url), 'utf8'))
+const azureSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/azureRoadmapSeed.json', import.meta.url), 'utf8'))
+const kubernetesPlatformSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/kubernetesPlatformRoadmapSeed.json', import.meta.url), 'utf8'))
 const requiredFields = [
   'title',
   'duration',
@@ -29,6 +31,12 @@ function assertRoadmapSeed(seed, expected) {
     assert.ok(Array.isArray(module.support_videos), `${seed.title} module ${index} support videos must be a list`)
     assert.ok(Array.isArray(module.practical_activity), `${seed.title} module ${index} practical activity must be a list`)
     assert.ok(Array.isArray(module.deliverable_evidence), `${seed.title} module ${index} evidence must be a list`)
+    if (expected.quizQuestionCount) {
+      assert.equal(module.quiz.length, expected.quizQuestionCount, `${seed.title} module ${index} quiz question count`)
+      module.quiz.forEach(question => {
+        assert.ok(question.options.includes(question.answer), `${seed.title} module ${index} quiz answer must be an option`)
+      })
+    }
   })
 }
 
@@ -42,6 +50,20 @@ assertRoadmapSeed(devopsSeed, {
   title: 'Roadmap desde 0 a DevOps Junior',
   moduleCount: 12,
   evaluationWeights: ['45%', '25%', '20%', '10%']
+})
+
+assertRoadmapSeed(azureSeed, {
+  title: 'Microsoft Azure: fundamentos y servicios principales',
+  moduleCount: 12,
+  evaluationWeights: ['25%', '40%', '25%', '10%'],
+  quizQuestionCount: 2
+})
+
+assertRoadmapSeed(kubernetesPlatformSeed, {
+  title: 'Kubernetes y OpenShift para Platform Engineers',
+  moduleCount: 12,
+  evaluationWeights: ['20%', '40%', '25%', '15%'],
+  quizQuestionCount: 2
 })
 
 console.log('Roadmap seeds OK')
