@@ -5,6 +5,7 @@ const awsSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap
 const devopsSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/devopsRoadmapSeed.json', import.meta.url), 'utf8'))
 const azureSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/azureRoadmapSeed.json', import.meta.url), 'utf8'))
 const kubernetesPlatformSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/kubernetesPlatformRoadmapSeed.json', import.meta.url), 'utf8'))
+const devsecopsSupplyChainSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/devsecopsSupplyChainRoadmapSeed.json', import.meta.url), 'utf8'))
 const requiredFields = [
   'title',
   'duration',
@@ -63,6 +64,13 @@ assertRoadmapSeed(kubernetesPlatformSeed, {
   title: 'Kubernetes y OpenShift para Platform Engineers',
   moduleCount: 12,
   evaluationWeights: ['20%', '40%', '25%', '15%'],
+  quizQuestionCount: 2
+})
+
+assertRoadmapSeed(devsecopsSupplyChainSeed, {
+  title: 'DevSecOps y seguridad de la cadena de suministro',
+  moduleCount: 12,
+  evaluationWeights: ['20%', '35%', '25%', '20%'],
   quizQuestionCount: 2
 })
 
