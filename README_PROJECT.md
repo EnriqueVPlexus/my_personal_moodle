@@ -318,7 +318,7 @@ porque la imagen de producción solo incluye `migrations/`.
 - `topics`
 - `roadmap_topics`
 
-También siembra el catálogo inicial (3 roadmaps: AWS, IA para SRE/DevOps v2.0 y DevOps Junior) desde `lib/persistence/bootstrap/seeds/` (lógica en `lib/persistence/bootstrap/`), solo si la tabla `roadmaps` está vacía.
+También siembra el catálogo inicial (6 roadmaps: AWS, Azure, Kubernetes/OpenShift, SRE y observabilidad cloud, IA para SRE/DevOps v2.0 y DevOps Junior) desde `lib/persistence/bootstrap/seeds/` (lógica en `lib/persistence/bootstrap/`), solo si la tabla `roadmaps` está vacía.
 
 El arranque (`openDb()`) memoiza una única inicialización en vuelo por proceso, y `seedRoadmaps`/`seedInitialAdmin` se ejecutan en una transacción bajo un advisory lock de PostgreSQL (`pg_advisory_xact_lock`, `lib/persistence/bootstrap/bootstrapLock.ts`), comprobando «tabla vacía» después de obtener el lock. Así varias peticiones o procesos en el primer arranque no siembran el catálogo varias veces. En SQLite, `BEGIN IMMEDIATE` ya serializa las escrituras.
 
