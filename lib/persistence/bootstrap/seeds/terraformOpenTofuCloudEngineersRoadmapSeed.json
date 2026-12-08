@@ -1,0 +1,829 @@
+{
+  "title": "Terraform y OpenTofu para Cloud Engineers",
+  "description": "Itinerario de 15 módulos para diseñar, probar y operar infraestructura como código con Terraform y OpenTofu en entornos cloud. Recorre HCL, providers, estado y backends, módulos reutilizables, patrones AWS/Azure/Google Cloud, refactorización, testing, seguridad y automatización. Los laboratorios priorizan validación y planes sin coste; cualquier despliegue es opcional, acotado y sujeto a revisar permisos y presupuesto.",
+  "category": "Cloud y DevOps",
+  "topics": ["Terraform", "OpenTofu", "Infrastructure as Code", "AWS", "Microsoft Azure", "Google Cloud", "State Management", "Cloud Governance"],
+  "duration": "16 semanas",
+  "duration_weeks_min": 15,
+  "duration_weeks_max": 18,
+  "version": "v1.0.0",
+  "published_at": "2026-12-08T00:00:00.000Z",
+  "objectives": [
+    "Diseñar infraestructura declarativa con Terraform y OpenTofu, entendiendo sus puntos comunes y diferencias de distribución.",
+    "Escribir HCL mantenible usando variables, expresiones, providers, recursos y data sources.",
+    "Gestionar estado, backends, locking y colaboración con controles de acceso y recuperación.",
+    "Diseñar módulos reutilizables y aplicar cambios compatibles y revisables.",
+    "Modelar infraestructura cloud de AWS, Azure y Google Cloud con permisos y costes controlados.",
+    "Validar, probar y revisar planes, configuraciones, seguridad y cumplimiento antes de aplicar cambios.",
+    "Automatizar flujos de plan y apply con identidad de workload, aprobación y trazabilidad."
+  ],
+  "methodology": [
+    "El itinerario contiene 15 módulos, organizados en cinco bloques: fundamentos e HCL (1-4), estado y reutilización (5-7), patrones cloud (8-10), calidad, seguridad y operación (11-14) y proyecto final (15).",
+    "Se asume manejo básico de terminal, Git, redes y conceptos cloud. No es necesario haber administrado previamente un entorno de producción.",
+    "Los ejercicios de AWS, Azure y Google Cloud se pueden resolver con configuración, documentación y terraform plan. No se requiere crear recursos de pago.",
+    "Terraform y OpenTofu comparten gran parte del lenguaje y los flujos de trabajo; revisar compatibilidad, versiones, providers y lockfiles para cada proyecto.",
+    "Mantener secretos fuera del código, planes compartidos y estado en claro. Usar cuentas de laboratorio, privilegios mínimos y límites de coste si se realizan despliegues opcionales.",
+    "Las evidencias deben incluir comandos, versiones, entradas no sensibles, salida relevante y decisiones; ocultar IDs internos y credenciales."
+  ],
+  "evaluation_weights": {
+    "Quizzes por módulo": "20%",
+    "Laboratorios y prácticas": "35%",
+    "Diseños y evidencias técnicas": "25%",
+    "Proyecto final": "20%"
+  },
+  "modules": [
+    {
+      "position": 0,
+      "title": "Bloque 1 — Infraestructura como código y ecosistema Terraform/OpenTofu",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Explicar el modelo declarativo de IaC y establecer un flujo de trabajo reproducible con Terraform u OpenTofu.",
+      "contents": [
+        "Infraestructura como código, estado deseado y reconciliación",
+        "Flujo init, validate, plan y apply",
+        "Terraform CLI, OpenTofu CLI y compatibilidad de proyectos",
+        "Providers, módulos, registry y lockfile de dependencias",
+        "Versionado de CLI, providers y configuración",
+        "Planificación sin aplicar cambios ni crear recursos"
+      ],
+      "importance": "Entender el ciclo de vida de IaC y fijar herramientas y versiones evita cambios opacos y sorpresas al colaborar o ejecutar el mismo proyecto en distintos entornos.",
+      "official_resources": [
+        { "label": "Terraform: Introduction", "url": "https://developer.hashicorp.com/terraform/intro" },
+        { "label": "OpenTofu: Introduction", "url": "https://opentofu.org/docs/intro/" },
+        { "label": "Terraform: CLI commands", "url": "https://developer.hashicorp.com/terraform/cli/commands" }
+      ],
+      "support_videos": [
+        { "label": "HashiCorp YouTube", "url": "https://www.youtube.com/@HashiCorp" },
+        { "label": "OpenTofu community", "url": "https://www.youtube.com/@OpenTofu" }
+      ],
+      "practical_activity": [
+        "Instalar una versión elegida de Terraform o OpenTofu y registrar el origen y la versión.",
+        "Ejecutar init, fmt, validate y plan sobre una configuración local mínima.",
+        "Comparar el plan entre las herramientas sin aplicar ni aprovisionar recursos."
+      ],
+      "deliverable_evidence": [
+        "Repositorio mínimo con versiones fijadas y un README de ejecución reproducible.",
+        "Salida revisada de fmt, validate y plan, sin credenciales ni datos de cuenta.",
+        "Nota de compatibilidad que identifique supuestos y diferencias observadas."
+      ],
+      "evaluation": "Quiz de IaC declarativa, ciclo de comandos y responsabilidades de CLI, provider y módulos.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué describe mejor terraform plan?",
+          "options": ["Una vista previa de los cambios propuestos respecto al estado conocido", "La aplicación inmediata de todos los cambios", "La creación de un provider"],
+          "answer": "Una vista previa de los cambios propuestos respecto al estado conocido",
+          "explanation": "El plan permite revisar las operaciones previstas antes de decidir si se aplican."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué debe hacerse al elegir entre Terraform y OpenTofu para un proyecto?",
+          "options": ["Fijar la herramienta y validar versiones, providers y compatibilidad del proyecto", "Asumir que todos los plugins y estados son siempre intercambiables sin comprobar", "Evitar guardar la configuración en control de versiones"],
+          "answer": "Fijar la herramienta y validar versiones, providers y compatibilidad del proyecto",
+          "explanation": "Aunque comparten lenguaje y flujos, cada proyecto debe declarar y validar explícitamente sus herramientas y dependencias."
+        }
+      ]
+    },
+    {
+      "position": 1,
+      "title": "HCL, expresiones y estructura de configuración",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Leer y escribir configuraciones HCL claras utilizando bloques, expresiones y tipos de datos básicos.",
+      "contents": [
+        "Sintaxis HCL y bloques de configuración",
+        "Atributos, argumentos y expresiones",
+        "Tipos primitivos y colecciones",
+        "Referencias, interpolación y funciones",
+        "locals, condicionales y for expressions",
+        "Formato, organización de ficheros y convenciones"
+      ],
+      "importance": "HCL es la interfaz declarativa del proyecto. Una configuración simple y coherente mejora las revisiones y reduce errores de mantenimiento.",
+      "official_resources": [
+        { "label": "Terraform: Configuration Language", "url": "https://developer.hashicorp.com/terraform/language" },
+        { "label": "Terraform: Types and Values", "url": "https://developer.hashicorp.com/terraform/language/expressions/types" },
+        { "label": "OpenTofu: Language", "url": "https://opentofu.org/docs/language/" }
+      ],
+      "support_videos": [
+        { "label": "HashiCorp YouTube: Terraform", "url": "https://www.youtube.com/@HashiCorp" }
+      ],
+      "practical_activity": [
+        "Descomponer una configuración de ejemplo en bloques y explicar sus referencias.",
+        "Reemplazar valores repetidos por locals y colecciones bien tipadas.",
+        "Aplicar fmt y revisar la legibilidad con otra persona."
+      ],
+      "deliverable_evidence": [
+        "Configuración HCL formateada y anotada con propósito de cada bloque.",
+        "Ejemplos pequeños de tipos, expresiones, locals y referencias.",
+        "Lista de convenciones de nombres y estructura adoptadas."
+      ],
+      "evaluation": "Quiz de sintaxis HCL, bloques, tipos, expresiones y formato.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Para qué se utiliza normalmente un bloque locals?",
+          "options": ["Nombrar y reutilizar expresiones derivadas dentro de la configuración", "Guardar credenciales cifradas automáticamente", "Definir el backend remoto"],
+          "answer": "Nombrar y reutilizar expresiones derivadas dentro de la configuración",
+          "explanation": "Los locals permiten expresar valores calculados reutilizables y legibles en el módulo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué comando aplica el formato canónico de Terraform a los ficheros?",
+          "options": ["terraform fmt", "terraform import", "terraform output"],
+          "answer": "terraform fmt",
+          "explanation": "fmt formatea los ficheros de configuración con el estilo estándar."
+        }
+      ]
+    },
+    {
+      "position": 2,
+      "title": "Variables, outputs y contratos de módulos",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Definir entradas y salidas tipadas con validaciones y descripciones que hagan explícito el contrato de una configuración.",
+      "contents": [
+        "Variables de entrada y restricciones de tipo",
+        "Valores por defecto y validaciones",
+        "Variables sensibles y límites de su protección",
+        "Outputs y dependencias entre módulos",
+        "Archivos tfvars y precedencia de valores",
+        "Documentación del contrato y compatibilidad"
+      ],
+      "importance": "Contratos explícitos reducen configuraciones inválidas y hacen posible reutilizar módulos sin depender de valores ocultos o específicos de una máquina.",
+      "official_resources": [
+        { "label": "Terraform: Input Variables", "url": "https://developer.hashicorp.com/terraform/language/values/variables" },
+        { "label": "Terraform: Output Values", "url": "https://developer.hashicorp.com/terraform/language/values/outputs" },
+        { "label": "Terraform: Sensitive Data", "url": "https://developer.hashicorp.com/terraform/language/manage-sensitive-data" }
+      ],
+      "support_videos": [
+        { "label": "HashiCorp YouTube: configuration", "url": "https://www.youtube.com/@HashiCorp" }
+      ],
+      "practical_activity": [
+        "Añadir tipos, descripciones y validaciones a las entradas de una configuración de laboratorio.",
+        "Crear outputs mínimos para consumir recursos desde una capa superior.",
+        "Comprobar qué información sensible puede seguir apareciendo en estado o planes."
+      ],
+      "deliverable_evidence": [
+        "Variables y outputs documentados con restricciones y validaciones.",
+        "Casos de prueba de entradas válidas e inválidas.",
+        "Nota de tratamiento de valores sensibles y artefactos generados."
+      ],
+      "evaluation": "Quiz de variables, tfvars, outputs y significado de sensitive.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué garantiza marcar una variable como sensitive?",
+          "options": ["Que ciertas interfaces oculten su valor, pero no que desaparezca del estado", "Que el valor nunca se almacene en ningún artefacto", "Que Terraform cifre el repositorio automáticamente"],
+          "answer": "Que ciertas interfaces oculten su valor, pero no que desaparezca del estado",
+          "explanation": "Sensitive reduce exposición en algunas salidas, pero hay que proteger el estado, planes y otros canales."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué ventaja aporta una validación de variable?",
+          "options": ["Rechazar temprano entradas que no cumplen el contrato esperado", "Reemplazar el backend de estado", "Aplicar cambios sin un plan"],
+          "answer": "Rechazar temprano entradas que no cumplen el contrato esperado",
+          "explanation": "Las validaciones ayudan a detectar configuraciones inválidas antes de que produzcan operaciones."
+        }
+      ]
+    },
+    {
+      "position": 3,
+      "title": "Providers, recursos y grafo de dependencias",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Modelar recursos declarativos y comprender cómo los providers y las referencias determinan el grafo de operaciones.",
+      "contents": [
+        "Configuración y alias de providers",
+        "Resources frente a data sources",
+        "Referencias implícitas y dependencias",
+        "Meta-argumentos count, for_each y depends_on",
+        "Grafo de ejecución y orden de operaciones",
+        "Version constraints y .terraform.lock.hcl"
+      ],
+      "importance": "Comprender el grafo ayuda a prever impactos, evitar dependencias artificiales y revisar cómo se seleccionan y actualizan los componentes del provider.",
+      "official_resources": [
+        { "label": "Terraform: Providers", "url": "https://developer.hashicorp.com/terraform/language/providers" },
+        { "label": "Terraform: Resources", "url": "https://developer.hashicorp.com/terraform/language/resources" },
+        { "label": "Terraform: Dependency Lock File", "url": "https://developer.hashicorp.com/terraform/language/files/dependency-lock" },
+        { "label": "OpenTofu: Providers", "url": "https://opentofu.org/docs/language/providers/" }
+      ],
+      "support_videos": [
+        { "label": "HashiCorp YouTube: providers and resources", "url": "https://www.youtube.com/@HashiCorp" }
+      ],
+      "practical_activity": [
+        "Modelar recursos conectados mediante referencias y leer el grafo de dependencias resultante.",
+        "Usar un data source para consultar información existente sin administrarla.",
+        "Fijar un rango de provider y revisar el lockfile generado."
+      ],
+      "deliverable_evidence": [
+        "Diagrama de recursos, data sources y dependencias de la práctica.",
+        "Configuración de provider con restricciones versionadas y lockfile.",
+        "Explicación de por qué cada dependencia es implícita o explícita."
+      ],
+      "evaluation": "Quiz de providers, recursos, data sources y dependencias.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuál es la diferencia general entre un resource y un data source?",
+          "options": ["El resource administra un objeto; el data source consulta información existente", "Ambos crean siempre objetos nuevos", "El data source guarda el estado local"],
+          "answer": "El resource administra un objeto; el data source consulta información existente",
+          "explanation": "Los data sources leen información del proveedor, mientras que los resources gestionan el ciclo de vida de objetos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué aporta el archivo .terraform.lock.hcl?",
+          "options": ["Registra selecciones de providers para mantener instalaciones reproducibles", "Almacena el estado remoto", "Cifra automáticamente los valores de variables"],
+          "answer": "Registra selecciones de providers para mantener instalaciones reproducibles",
+          "explanation": "El lockfile conserva versiones seleccionadas y verificaciones asociadas a providers."
+        }
+      ]
+    },
+    {
+      "position": 4,
+      "title": "Bloque 2 — Estado, backends y colaboración",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Explicar el papel del state y diseñar prácticas seguras para su almacenamiento, control de concurrencia y recuperación.",
+      "contents": [
+        "Mapeo entre configuración y objetos administrados",
+        "State local y state remoto",
+        "Sensibilidad del contenido del state",
+        "Backends, locking y concurrencia",
+        "Copias de seguridad y recuperación controlada",
+        "Separación de state por entorno y límites de acceso"
+      ],
+      "importance": "El estado es crítico para la consistencia de las operaciones y puede contener datos sensibles; su acceso y recuperación requieren controles operativos sólidos.",
+      "official_resources": [
+        { "label": "Terraform: State", "url": "https://developer.hashicorp.com/terraform/language/state" },
+        { "label": "Terraform: Backends", "url": "https://developer.hashicorp.com/terraform/language/backend" },
+        { "label": "Terraform: State locking", "url": "https://developer.hashicorp.com/terraform/language/state/locking" },
+        { "label": "OpenTofu: State", "url": "https://opentofu.org/docs/language/state/" }
+      ],
+      "support_videos": [
+        { "label": "HashiCorp YouTube: state management", "url": "https://www.youtube.com/@HashiCorp" }
+      ],
+      "practical_activity": [
+        "Comparar un flujo local y uno remoto en un diagrama sin publicar un state real.",
+        "Definir acceso, locking y recuperación ante concurrencia o corrupción.",
+        "Identificar datos sensibles que podrían aparecer en estado y establecer controles."
+      ],
+      "deliverable_evidence": [
+        "Diseño de backend con propietarios, control de acceso, locking y recuperación.",
+        "Matriz de riesgos y controles para el contenido del state.",
+        "Procedimiento de recuperación revisado para un entorno simulado."
+      ],
+      "evaluation": "Quiz de state, backend, locking y responsabilidad de recuperación.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Por qué debe restringirse el acceso al state?",
+          "options": ["Puede contener valores sensibles y es necesario para gestionar recursos", "Es un fichero público sin relación con recursos", "Solo almacena el formato visual de la consola"],
+          "answer": "Puede contener valores sensibles y es necesario para gestionar recursos",
+          "explanation": "El state puede exponer datos y modificarlo incorrectamente puede causar operaciones no deseadas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué problema ayuda a evitar el locking del state?",
+          "options": ["Operaciones concurrentes que escriban estado de forma incompatible", "La necesidad de revisar planes", "La selección de versiones de provider"],
+          "answer": "Operaciones concurrentes que escriban estado de forma incompatible",
+          "explanation": "El locking coordina operaciones que comparten un state y evita escrituras simultáneas incompatibles."
+        }
+      ]
+    },
+    {
+      "position": 5,
+      "title": "Backends remotos y diseño por entornos",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Configurar una estrategia de estado remoto por entorno que facilite colaboración y mantenga límites de acceso y recuperación.",
+      "contents": [
+        "Configuración de backend y parámetros por entorno",
+        "Separación de estados por aplicación, equipo y ciclo de vida",
+        "Backends cloud y mecanismos de locking disponibles",
+        "Autenticación del backend y permisos mínimos",
+        "Migración de state y revisión del plan resultante",
+        "Límites de workspaces y alternativas de aislamiento"
+      ],
+      "importance": "Una estructura clara de estados evita que equipos o entornos compartan accidentalmente el mismo ciclo de vida, credenciales o blast radius.",
+      "official_resources": [
+        { "label": "Terraform: Backend Configuration", "url": "https://developer.hashicorp.com/terraform/language/backend" },
+        { "label": "Terraform: Workspaces", "url": "https://developer.hashicorp.com/terraform/language/state/workspaces" },
+        { "label": "OpenTofu: Backend configuration", "url": "https://opentofu.org/docs/language/settings/backends/configuration/" }
+      ],
+      "support_videos": [
+        { "label": "HashiCorp YouTube: Terraform workflows", "url": "https://www.youtube.com/@HashiCorp" }
+      ],
+      "practical_activity": [
+        "Diseñar estados separados para desarrollo, staging y producción, especificando accesos y dependencias.",
+        "Comparar workspaces con directorios o proyectos separados para límites de ciclo de vida distintos.",
+        "Ensayar conceptualmente una migración de backend y documentar comprobaciones previas y posteriores."
+      ],
+      "deliverable_evidence": [
+        "Diagrama de separación de state por entorno y ownership.",
+        "Tabla de roles, permisos y flujo de autenticación del backend.",
+        "Checklist de migración y verificación sin exponer state real."
+      ],
+      "evaluation": "Quiz de backends, separación de entornos, migración y límites de workspaces.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuándo suele ser insuficiente un workspace como único límite entre entornos?",
+          "options": ["Cuando los entornos requieren separación fuerte de permisos, ownership o ciclo de vida", "Cuando se usa HCL", "Cuando hay más de un recurso"],
+          "answer": "Cuando los entornos requieren separación fuerte de permisos, ownership o ciclo de vida",
+          "explanation": "Los workspaces comparten configuración y acceso al backend; no siempre proporcionan aislamiento organizativo suficiente."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué se debe revisar al migrar un state a otro backend?",
+          "options": ["Respaldo, identidad del state, locking y plan posterior a la migración", "Solo el nombre del fichero local", "Que no haya configuración versionada"],
+          "answer": "Respaldo, identidad del state, locking y plan posterior a la migración",
+          "explanation": "La migración debe preservar el mapeo de recursos y dejar una ruta verificable de recuperación."
+        }
+      ]
+    },
+    {
+      "position": 6,
+      "title": "Módulos reutilizables y diseño de interfaces",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Diseñar módulos pequeños con interfaces estables, responsabilidades claras y versiones que permitan consumo seguro.",
+      "contents": [
+        "Módulo raíz y módulos hijos",
+        "Inputs, outputs, validaciones y documentación",
+        "Composición frente a módulos monolíticos",
+        "Fuentes locales, Git y registries",
+        "Versionado semántico y compatibilidad",
+        "Ejemplos, README y generación de documentación"
+      ],
+      "importance": "Módulos con contratos claros fomentan reutilización real y cambios predecibles entre equipos y proyectos cloud.",
+      "official_resources": [
+        { "label": "Terraform: Modules", "url": "https://developer.hashicorp.com/terraform/language/modules" },
+        { "label": "Terraform: Module Sources", "url": "https://developer.hashicorp.com/terraform/language/modules/sources" },
+        { "label": "Terraform Registry: publishing modules", "url": "https://developer.hashicorp.com/terraform/registry/modules/publish" },
+        { "label": "OpenTofu: Modules", "url": "https://opentofu.org/docs/language/modules/" }
+      ],
+      "support_videos": [
+        { "label": "HashiCorp YouTube: modules", "url": "https://www.youtube.com/@HashiCorp" }
+      ],
+      "practical_activity": [
+        "Extraer una unidad de configuración repetida a un módulo local con interfaz tipada.",
+        "Añadir documentación y un ejemplo de consumo con versión explícita.",
+        "Revisar si el módulo abstrae una responsabilidad estable o solo oculta complejidad."
+      ],
+      "deliverable_evidence": [
+        "Módulo reutilizable con variables, outputs, validaciones y documentación.",
+        "Ejemplo de uso que fija una versión o referencia inmutable.",
+        "Propuesta de compatibilidad y política de publicación."
+      ],
+      "evaluation": "Quiz de composición, fuentes, contratos y versionado de módulos.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué caracteriza a un módulo reutilizable bien diseñado?",
+          "options": ["Una responsabilidad clara y una interfaz explícita y estable", "La mayor cantidad posible de parámetros sin validación", "Dependencias ocultas del entorno de la persona autora"],
+          "answer": "Una responsabilidad clara y una interfaz explícita y estable",
+          "explanation": "Los módulos deben encapsular una responsabilidad útil sin ocultar requisitos ni dependencias relevantes."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Por qué versionar una fuente de módulo remoto?",
+          "options": ["Para hacer revisables y reproducibles las actualizaciones de su implementación", "Para evitar ejecutar validate", "Para sustituir el estado remoto"],
+          "answer": "Para hacer revisables y reproducibles las actualizaciones de su implementación",
+          "explanation": "Una referencia versionada permite controlar cuándo se adopta un cambio del módulo."
+        }
+      ]
+    },
+    {
+      "position": 7,
+      "title": "Bloque 3 — Patrones de infraestructura en AWS",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Modelar recursos y controles comunes de AWS con el provider correspondiente, atendiendo a identidad, red, etiquetado y coste.",
+      "contents": [
+        "Provider AWS y autenticación por identidad",
+        "Selección de región y separación de cuentas",
+        "Recursos y data sources de red y cómputo",
+        "IAM de mínimo privilegio y referencias seguras",
+        "Tags, outputs y convenciones de naming",
+        "Estimación de coste y límites de un plan de laboratorio"
+      ],
+      "importance": "El provider permite expresar infraestructura AWS de manera revisable, pero las identidades y el alcance de recursos deben mantenerse explícitos para evitar exposición y gasto inesperado.",
+      "official_resources": [
+        { "label": "Terraform Registry: AWS Provider", "url": "https://registry.terraform.io/providers/hashicorp/aws/latest/docs" },
+        { "label": "AWS Well-Architected: Security Pillar", "url": "https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/welcome.html" },
+        { "label": "AWS: IAM best practices", "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html" }
+      ],
+      "support_videos": [
+        { "label": "AWS Events", "url": "https://www.youtube.com/@AWSEventsChannel" }
+      ],
+      "practical_activity": [
+        "Crear una configuración AWS de laboratorio y revisar el plan sin ejecutarlo.",
+        "Analizar el alcance de identidad, región, red y permisos usados por los recursos propuestos.",
+        "Documentar tags y factores de coste antes de un despliegue opcional autorizado."
+      ],
+      "deliverable_evidence": [
+        "Módulo AWS de laboratorio con provider y versiones fijadas.",
+        "Plan revisado con explicación de cambios, alcance y permisos.",
+        "Checklist de coste, tags, cuenta y región."
+      ],
+      "evaluation": "Quiz de provider AWS, identidad, alcance del plan y controles de coste.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué debe confirmarse antes de aplicar un plan AWS?",
+          "options": ["Cuenta, región, identidad, operaciones previstas y posible coste", "Solo que el fichero HCL esté formateado", "Que el state sea público para el equipo"],
+          "answer": "Cuenta, región, identidad, operaciones previstas y posible coste",
+          "explanation": "La revisión de contexto evita aplicar cambios en la cuenta o región equivocada y controla el impacto."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué principio debe guiar los permisos de la identidad de automatización AWS?",
+          "options": ["Mínimo privilegio para las acciones y recursos requeridos", "Acceso administrador permanente para todos los jobs", "Compartir credenciales personales"],
+          "answer": "Mínimo privilegio para las acciones y recursos requeridos",
+          "explanation": "La automatización debe recibir permisos acotados a su función y ciclo de vida."
+        }
+      ]
+    },
+    {
+      "position": 8,
+      "title": "Patrones de infraestructura en Microsoft Azure",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Expresar una base de recursos Azure con el provider AzureRM y revisar sus límites de suscripción, identidad, red y coste.",
+      "contents": [
+        "Provider AzureRM y autenticación recomendada",
+        "Suscripciones, resource groups y regiones",
+        "Recursos de red y servicios gestionados",
+        "Azure RBAC y alcance de identidades",
+        "Tags, naming y políticas organizativas",
+        "Coste estimado, cuotas y limpieza de laboratorios"
+      ],
+      "importance": "La jerarquía de Azure y los permisos asociados a cada scope influyen en la seguridad y gobernanza de cualquier despliegue automatizado.",
+      "official_resources": [
+        { "label": "Terraform Registry: AzureRM Provider", "url": "https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs" },
+        { "label": "Microsoft Learn: Terraform on Azure", "url": "https://learn.microsoft.com/azure/developer/terraform/" },
+        { "label": "Azure Well-Architected Framework", "url": "https://learn.microsoft.com/azure/well-architected/" }
+      ],
+      "support_videos": [
+        { "label": "Microsoft Azure", "url": "https://www.youtube.com/@MicrosoftAzure" }
+      ],
+      "practical_activity": [
+        "Modelar recursos de laboratorio en un resource group y ejecutar plan sin crear recursos.",
+        "Revisar tenant, suscripción, scope RBAC y región asumidos por la configuración.",
+        "Definir tags, ownership y pasos para limpiar recursos si se autoriza el despliegue."
+      ],
+      "deliverable_evidence": [
+        "Configuración AzureRM de ejemplo con restricciones y variables tipadas.",
+        "Plan comentado con alcance de suscripción y permisos requeridos.",
+        "Checklist de coste, cuotas, tags y limpieza."
+      ],
+      "evaluation": "Quiz de provider AzureRM, jerarquía, RBAC y controles de coste.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué ámbito conviene comprobar antes de planificar cambios en Azure?",
+          "options": ["Tenant, suscripción, resource group y región efectivos", "Solo el nombre local del fichero", "La cuenta de correo de quien escribió el módulo"],
+          "answer": "Tenant, suscripción, resource group y región efectivos",
+          "explanation": "La jerarquía y el contexto determinan dónde se evaluarán y aplicarán los recursos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué control reduce el riesgo de una identidad Azure demasiado amplia?",
+          "options": ["Asignar roles RBAC mínimos en el scope necesario", "Usar Owner en el tenant para cualquier pipeline", "Guardar un secreto compartido en el state"],
+          "answer": "Asignar roles RBAC mínimos en el scope necesario",
+          "explanation": "Los roles mínimos y el scope acotado limitan el impacto de una identidad comprometida o mal usada."
+        }
+      ]
+    },
+    {
+      "position": 9,
+      "title": "Patrones de infraestructura en Google Cloud",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Modelar recursos de Google Cloud con el provider correspondiente y explicitar proyecto, identidad, IAM y límites de coste.",
+      "contents": [
+        "Provider Google y configuración del proyecto",
+        "Autenticación y Application Default Credentials",
+        "Jerarquía de organización, folders y proyectos",
+        "IAM, APIs y recursos de red",
+        "Labels y políticas de organización",
+        "Cuotas, coste y alcance de planes"
+      ],
+      "importance": "Los límites de proyecto y la identidad de automatización definen el alcance operativo; hacerlos explícitos facilita revisiones y control de costes.",
+      "official_resources": [
+        { "label": "Terraform Registry: Google Provider", "url": "https://registry.terraform.io/providers/hashicorp/google/latest/docs" },
+        { "label": "Google Cloud: Terraform overview", "url": "https://cloud.google.com/docs/terraform" },
+        { "label": "Google Cloud IAM overview", "url": "https://cloud.google.com/iam/docs/overview" }
+      ],
+      "support_videos": [
+        { "label": "Google Cloud Tech", "url": "https://www.youtube.com/@googlecloudtech" }
+      ],
+      "practical_activity": [
+        "Escribir una configuración de laboratorio que declare explícitamente el project y la región.",
+        "Revisar la identidad y los roles requeridos por los recursos del plan.",
+        "Describir cuotas y condiciones que se comprobarían antes de un apply opcional."
+      ],
+      "deliverable_evidence": [
+        "Configuración Google provider de ejemplo con entradas y versiones fijadas.",
+        "Plan revisado con scope del proyecto, identidad y APIs requeridas.",
+        "Checklist de cuota, coste y limpieza."
+      ],
+      "evaluation": "Quiz de provider Google, jerarquía de proyectos, identidad y alcance.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué valor debe verificarse cuidadosamente en una configuración de Google Cloud?",
+          "options": ["El proyecto efectivo donde se crearían o consultarían los recursos", "El título del repositorio únicamente", "El nombre del usuario local como sustituto de IAM"],
+          "answer": "El proyecto efectivo donde se crearían o consultarían los recursos",
+          "explanation": "El proyecto determina el ámbito de recursos y puede afectar costes, cuotas y políticas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué práctica es apropiada para autenticar automatización cloud?",
+          "options": ["Usar identidad de workload o federación cuando esté disponible y acotar roles", "Subir una clave privada sin caducidad al repositorio", "Compartir credenciales personales entre equipos"],
+          "answer": "Usar identidad de workload o federación cuando esté disponible y acotar roles",
+          "explanation": "La identidad federada y los permisos mínimos reducen la gestión de secretos estáticos."
+        }
+      ]
+    },
+    {
+      "position": 10,
+      "title": "Bloque 4 — Cambios, importación y refactorización segura",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Gestionar cambios en recursos existentes mediante planes revisables, importación y refactorizaciones que preserven la identidad de los objetos.",
+      "contents": [
+        "Lifecycle y comportamiento de reemplazo",
+        "Import blocks y adopción de infraestructura existente",
+        "Moved blocks y cambios de dirección lógica",
+        "Drift, refresh y límites de reconciliación",
+        "Planes con create, update, replace y destroy",
+        "Respaldo, revisión por pares y procedimientos de rollback"
+      ],
+      "importance": "Los cambios de direcciones o la adopción de recursos existentes pueden provocar reemplazos o eliminaciones si el mapeo no se verifica cuidadosamente.",
+      "official_resources": [
+        { "label": "Terraform: Import existing resources", "url": "https://developer.hashicorp.com/terraform/language/import" },
+        { "label": "Terraform: Refactoring modules", "url": "https://developer.hashicorp.com/terraform/language/modules/develop/refactoring" },
+        { "label": "Terraform: Lifecycle meta-argument", "url": "https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle" },
+        { "label": "OpenTofu: Import", "url": "https://opentofu.org/docs/language/import/" }
+      ],
+      "support_videos": [
+        { "label": "HashiCorp YouTube: Terraform operations", "url": "https://www.youtube.com/@HashiCorp" }
+      ],
+      "practical_activity": [
+        "Revisar planes de ejemplo que contienen reemplazos y destrucciones y explicar sus causas.",
+        "Preparar una importación de laboratorio con dirección, identificador y configuración coincidentes.",
+        "Diseñar una refactorización con moved blocks y verificar que no cambia la identidad del recurso."
+      ],
+      "deliverable_evidence": [
+        "Checklist de revisión de planes con operaciones destructivas.",
+        "Ejercicio documentado de importación o refactorización en entorno de prueba.",
+        "Plan de respaldo, aprobación y recuperación para una modificación sensible."
+      ],
+      "evaluation": "Quiz de importación, drift, refactorización y lectura de operaciones del plan.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué indica normalmente una operación replace en el plan?",
+          "options": ["El objeto se destruiría y volvería a crear debido al cambio propuesto", "Solo se actualizaría un output local", "El backend está bloqueado de forma permanente"],
+          "answer": "El objeto se destruiría y volvería a crear debido al cambio propuesto",
+          "explanation": "Un reemplazo puede tener impacto y requiere entender qué atributo o cambio lo provoca."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué permite un bloque moved durante una refactorización?",
+          "options": ["Cambiar la dirección lógica de un objeto sin interpretarlo necesariamente como otro recurso", "Desactivar el state remoto", "Ignorar todas las diferencias del plan"],
+          "answer": "Cambiar la dirección lógica de un objeto sin interpretarlo necesariamente como otro recurso",
+          "explanation": "Moved blocks registran movimientos de direcciones para preservar el vínculo con objetos ya administrados."
+        }
+      ]
+    },
+    {
+      "position": 11,
+      "title": "Validación, testing y calidad de módulos",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Construir una estrategia de validación y pruebas para detectar errores de configuración y regresiones antes de aplicar cambios.",
+      "contents": [
+        "fmt, validate y validaciones de variables",
+        "Terraform test y pruebas de módulos",
+        "Mocks y pruebas sin aprovisionamiento real",
+        "Análisis estático y policy checks",
+        "Revisión de planes y snapshots de cambios",
+        "Pruebas de compatibilidad de providers y versiones"
+      ],
+      "importance": "Las pruebas adecuadas detectan errores de interfaz y regresiones sin depender de despliegues manuales costosos.",
+      "official_resources": [
+        { "label": "Terraform: Tests", "url": "https://developer.hashicorp.com/terraform/language/tests" },
+        { "label": "Terraform: Validation", "url": "https://developer.hashicorp.com/terraform/cli/commands/validate" },
+        { "label": "OpenTofu: Testing", "url": "https://opentofu.org/docs/cli/commands/test/" }
+      ],
+      "support_videos": [
+        { "label": "HashiCorp YouTube: Terraform testing", "url": "https://www.youtube.com/@HashiCorp" }
+      ],
+      "practical_activity": [
+        "Añadir validaciones de entradas y pruebas para salidas de un módulo local.",
+        "Ejecutar fmt, validate y test en una configuración de laboratorio sin crear recursos cloud.",
+        "Definir qué escenarios requieren pruebas con provider real y cómo aislarlos."
+      ],
+      "deliverable_evidence": [
+        "Suite de pruebas con casos válidos, inválidos y límites.",
+        "Salida reproducible de validación y tests sin apply.",
+        "Matriz de niveles de prueba y sus dependencias externas."
+      ],
+      "evaluation": "Quiz de validate, tests, mocks y límites de las pruebas locales.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué comprueba principalmente terraform validate?",
+          "options": ["Consistencia sintáctica y semántica básica de la configuración inicializada", "Que los recursos cloud estén disponibles en producción", "Que el coste real coincida exactamente con el plan"],
+          "answer": "Consistencia sintáctica y semántica básica de la configuración inicializada",
+          "explanation": "validate detecta problemas de configuración, pero no prueba por sí solo todos los efectos del despliegue."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué ventaja ofrecen mocks o pruebas sin aprovisionamiento real?",
+          "options": ["Permiten validar parte del comportamiento sin crear recursos y asumir costes", "Garantizan que nunca harán falta pruebas de integración", "Sustituyen el control de versiones"],
+          "answer": "Permiten validar parte del comportamiento sin crear recursos y asumir costes",
+          "explanation": "Los mocks reducen dependencias y costes, aunque no cubren todos los comportamientos del provider real."
+        }
+      ]
+    },
+    {
+      "position": 12,
+      "title": "Seguridad, secretos y políticas como código",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Integrar controles de seguridad y políticas preventivas en IaC, protegiendo credenciales, state y recursos cloud.",
+      "contents": [
+        "Secretos en configuración, state, planes y logs",
+        "Identidad federada y mínimo privilegio",
+        "Cifrado y control de acceso al backend",
+        "Escaneo de IaC y gestión de excepciones",
+        "Policy as code con OPA o Sentinel",
+        "Controles preventivos para red, identidad y datos"
+      ],
+      "importance": "IaC automatiza permisos y configuraciones a escala, por lo que un error puede propagarse ampliamente. Los controles deben detectar y prevenir riesgos antes del apply.",
+      "official_resources": [
+        { "label": "Terraform: Manage Sensitive Data", "url": "https://developer.hashicorp.com/terraform/language/manage-sensitive-data" },
+        { "label": "Open Policy Agent", "url": "https://www.openpolicyagent.org/docs/latest/" },
+        { "label": "Checkov documentation", "url": "https://www.checkov.io/1.Welcome/What%20is%20Checkov.html" },
+        { "label": "OpenTofu: state encryption", "url": "https://opentofu.org/docs/language/state/encryption/" }
+      ],
+      "support_videos": [
+        { "label": "Open Policy Agent community", "url": "https://www.youtube.com/@OpenPolicyAgent" }
+      ],
+      "practical_activity": [
+        "Escanear una configuración propia de laboratorio y priorizar hallazgos con contexto.",
+        "Crear una regla de política de ejemplo que rechace una configuración no permitida.",
+        "Trazar dónde podrían persistir secretos y proponer controles de acceso, cifrado y redacción."
+      ],
+      "deliverable_evidence": [
+        "Informe de escaneo IaC con resultados confirmados y excepciones justificadas.",
+        "Política como código con casos permitidos y denegados comprobados.",
+        "Diagrama de secretos, state, planes y controles de acceso."
+      ],
+      "evaluation": "Quiz de datos sensibles, escaneo IaC, políticas preventivas y control del state.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Por qué sensitive no es suficiente para proteger un secreto en Terraform?",
+          "options": ["Puede ocultarlo de algunas salidas, pero el valor aún puede persistir en state u otros artefactos", "Desactiva el provider", "Convierte automáticamente el state en almacenamiento cifrado"],
+          "answer": "Puede ocultarlo de algunas salidas, pero el valor aún puede persistir en state u otros artefactos",
+          "explanation": "Se requieren controles de acceso y protección de todos los artefactos que puedan contener el valor."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿En qué momento debe evaluarse una política preventiva de IaC?",
+          "options": ["Antes de aplicar cambios, como parte del plan y la revisión", "Solo después de que un recurso quede expuesto", "Únicamente al borrar el repositorio"],
+          "answer": "Antes de aplicar cambios, como parte del plan y la revisión",
+          "explanation": "La evaluación previa puede bloquear configuraciones no conformes antes de que afecten al entorno."
+        }
+      ]
+    },
+    {
+      "position": 13,
+      "title": "Bloque 5 — Automatización, CI/CD y operación de cambios",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Automatizar validación y planes de IaC separando permisos de lectura y escritura, aprobaciones y entornos.",
+      "contents": [
+        "Pipeline de fmt, validate, tests, análisis y plan",
+        "Revisión y publicación de planes como artefactos sensibles",
+        "Aprobaciones y separación de duties",
+        "Credenciales efímeras y OIDC",
+        "Apply controlado, concurrencia y locking",
+        "Drift detection y operación periódica"
+      ],
+      "importance": "La automatización reduce variabilidad, pero necesita identidades, permisos, estados y aprobaciones explícitas para evitar cambios no revisados.",
+      "official_resources": [
+        { "label": "Terraform: Automation", "url": "https://developer.hashicorp.com/terraform/tutorials/automation" },
+        { "label": "GitHub Actions: OpenID Connect", "url": "https://docs.github.com/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect" },
+        { "label": "OpenTofu: CLI commands", "url": "https://opentofu.org/docs/cli/commands/" }
+      ],
+      "support_videos": [
+        { "label": "GitHub Actions", "url": "https://www.youtube.com/@GitHub" }
+      ],
+      "practical_activity": [
+        "Diseñar un workflow que ejecute controles de solo lectura en pull requests y reserve apply para un entorno protegido.",
+        "Definir identidad federada, permisos por job, locking y aprobación requerida.",
+        "Documentar protección, retención y acceso a los ficheros de plan."
+      ],
+      "deliverable_evidence": [
+        "Pipeline de laboratorio con formato, validación, test, escaneo y plan.",
+        "Matriz de permisos y aprobaciones por etapa y entorno.",
+        "Runbook de drift, concurrencia, plan fallido y recuperación."
+      ],
+      "evaluation": "Quiz de pipeline IaC, OIDC, aprobación de apply y protección de planes.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué separación mejora la seguridad de un pipeline IaC?",
+          "options": ["Validación y plan con permisos limitados; apply con identidad y aprobación acotadas", "Dar permisos de escritura a cada pull request", "Compartir una credencial personal en todos los jobs"],
+          "answer": "Validación y plan con permisos limitados; apply con identidad y aprobación acotadas",
+          "explanation": "Separar etapas y permisos limita el impacto de cambios no confiables y de errores de automatización."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Por qué debe protegerse un plan guardado como artefacto?",
+          "options": ["Puede revelar valores sensibles y representa cambios que podrían aplicarse", "Es siempre una imagen cifrada", "No contiene información sobre recursos"],
+          "answer": "Puede revelar valores sensibles y representa cambios que podrían aplicarse",
+          "explanation": "Los planes deben tratarse con acceso, retención e integridad acordes a su contenido y uso."
+        }
+      ]
+    },
+    {
+      "position": 14,
+      "title": "Proyecto final: landing zone modular y gobernada",
+      "level": "capstone",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Entregar un diseño reproducible de IaC modular con controles de estado, seguridad, testing y promoción aplicables a un entorno cloud.",
+      "contents": [
+        "Arquitectura de módulos y contrato de entradas y salidas",
+        "Elección de Terraform u OpenTofu y declaración de compatibilidad",
+        "Estado remoto, separación por entorno y recuperación",
+        "Patrones de provider para AWS, Azure o Google Cloud",
+        "Validación, tests, escaneo y policy checks",
+        "Pipeline con plan revisable, identidad y aprobación",
+        "Costes, límites, riesgos y operación posterior"
+      ],
+      "importance": "El proyecto demuestra un ciclo de IaC completo y operable, donde el código, el estado, las identidades y la aprobación se diseñan como un solo sistema.",
+      "official_resources": [
+        { "label": "Terraform documentation", "url": "https://developer.hashicorp.com/terraform/docs" },
+        { "label": "OpenTofu documentation", "url": "https://opentofu.org/docs/" },
+        { "label": "AWS Well-Architected Framework", "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html" },
+        { "label": "Azure Well-Architected Framework", "url": "https://learn.microsoft.com/azure/well-architected/" },
+        { "label": "Google Cloud Architecture Framework", "url": "https://cloud.google.com/architecture/framework" }
+      ],
+      "support_videos": [
+        { "label": "HashiCorp YouTube", "url": "https://www.youtube.com/@HashiCorp" },
+        { "label": "OpenTofu community", "url": "https://www.youtube.com/@OpenTofu" }
+      ],
+      "practical_activity": [
+        "Elegir una nube y modelar una landing zone pequeña o una capa de infraestructura demostrativa.",
+        "Incluir módulos, variables tipadas, versiones fijadas y una estrategia de estado separada por entorno.",
+        "Añadir fmt, validate, pruebas y análisis estático al flujo automatizado.",
+        "Entregar y revisar un plan sin apply; cualquier despliegue real es opcional y debe tener autorización, presupuesto y limpieza definidos.",
+        "Presentar decisiones, riesgos, permisos, coste estimado y procedimientos de operación."
+      ],
+      "deliverable_evidence": [
+        "Repositorio de IaC con estructura, módulos, versiones y documentación.",
+        "Evidencia de pruebas y revisión de plan para una configuración de laboratorio.",
+        "Diseño de backend, identidades, políticas, aprobaciones y recuperación.",
+        "Runbook de cambios, drift, incidentes de state y limpieza de recursos."
+      ],
+      "evaluation": "Evaluación del proyecto por modularidad, reproducibilidad, seguridad del state, calidad de validación, controles de cambios y claridad operativa.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué demuestra mejor que el proyecto es operable por un equipo?",
+          "options": ["Código reproducible con pruebas, state protegido, plan revisable y runbook", "Un único apply manual sin registro", "Un módulo sin entradas documentadas ni owner"],
+          "answer": "Código reproducible con pruebas, state protegido, plan revisable y runbook",
+          "explanation": "La operación compartida exige reproducibilidad, controles, ownership y procedimientos para cambios y fallos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué debe hacerse antes de un apply real en el proyecto final?",
+          "options": ["Confirmar alcance, identidad, permisos, plan, coste, aprobación y procedimiento de limpieza", "Ejecutarlo desde cualquier cuenta para ahorrar tiempo", "Omitir la revisión si validate terminó correctamente"],
+          "answer": "Confirmar alcance, identidad, permisos, plan, coste, aprobación y procedimiento de limpieza",
+          "explanation": "La validación de sintaxis no sustituye la revisión operativa y de impacto de un despliegue."
+        }
+      ]
+    }
+  ]
+}

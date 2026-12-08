@@ -3,6 +3,7 @@ import azureRoadmapSeed from './seeds/azureRoadmapSeed.json'
 import awsRoadmapSeed from './seeds/awsRoadmapSeed.json'
 import devopsRoadmapSeed from './seeds/devopsRoadmapSeed.json'
 import kubernetesPlatformRoadmapSeed from './seeds/kubernetesPlatformRoadmapSeed.json'
+import terraformOpenTofuCloudEngineersRoadmapSeed from './seeds/terraformOpenTofuCloudEngineersRoadmapSeed.json'
 import { getSeedQuizForModule } from './seeds/quizBanks'
 import { DEFAULT_ROADMAP_VERSION, normalizePublishedAt, normalizeRoadmapVersion } from '../../domains/content/version'
 import { normalizeModuleLevel, parseDurationWeeks } from '../../domains/content/metadata'
@@ -125,12 +126,24 @@ const typedKubernetesPlatformRoadmapSeed: RoadmapSeed = {
   }))
 }
 
+const typedTerraformOpenTofuCloudEngineersRoadmapSeed: RoadmapSeed = {
+  ...terraformOpenTofuCloudEngineersRoadmapSeed,
+  modules: terraformOpenTofuCloudEngineersRoadmapSeed.modules.map(module => ({
+    ...module,
+    quiz: module.quiz.map(question => {
+      assertRoadmapQuizType(question.type)
+      return { ...question, type: question.type }
+    })
+  }))
+}
+
 const roadmapSeeds: RoadmapSeed[] = [
   awsRoadmapSeed,
   aiRoadmapSeed,
   devopsRoadmapSeed,
   typedAzureRoadmapSeed,
-  typedKubernetesPlatformRoadmapSeed
+  typedKubernetesPlatformRoadmapSeed,
+  typedTerraformOpenTofuCloudEngineersRoadmapSeed
 ]
 
 const seedMetadata: Record<string, { category: string; topics: string[] }> = {
@@ -153,6 +166,10 @@ const seedMetadata: Record<string, { category: string; topics: string[] }> = {
   'Kubernetes y OpenShift para Platform Engineers': {
     category: 'Cloud y DevOps',
     topics: ['Kubernetes', 'OpenShift', 'Platform Engineering', 'Containers', 'Networking', 'Security', 'Storage', 'Multi-tenancy']
+  },
+  'Terraform y OpenTofu para Cloud Engineers': {
+    category: 'Cloud y DevOps',
+    topics: ['Terraform', 'OpenTofu', 'Infrastructure as Code', 'AWS', 'Microsoft Azure', 'Google Cloud', 'State Management', 'Cloud Governance']
   }
 }
 
@@ -179,6 +196,11 @@ export const seedModuleLevels: Record<string, string[]> = {
   'Kubernetes y OpenShift para Platform Engineers': [
     'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
     'intermediate', 'intermediate', 'intermediate', 'advanced', 'advanced', 'capstone'
+  ],
+  'Terraform y OpenTofu para Cloud Engineers': [
+    'beginner', 'beginner', 'beginner', 'beginner', 'intermediate', 'intermediate',
+    'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate', 'advanced',
+    'advanced', 'advanced', 'capstone'
   ]
 }
 

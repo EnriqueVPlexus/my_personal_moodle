@@ -5,6 +5,7 @@ const awsSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap
 const devopsSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/devopsRoadmapSeed.json', import.meta.url), 'utf8'))
 const azureSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/azureRoadmapSeed.json', import.meta.url), 'utf8'))
 const kubernetesPlatformSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/kubernetesPlatformRoadmapSeed.json', import.meta.url), 'utf8'))
+const terraformOpenTofuCloudEngineersSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/terraformOpenTofuCloudEngineersRoadmapSeed.json', import.meta.url), 'utf8'))
 const requiredFields = [
   'title',
   'duration',
@@ -63,6 +64,13 @@ assertRoadmapSeed(kubernetesPlatformSeed, {
   title: 'Kubernetes y OpenShift para Platform Engineers',
   moduleCount: 12,
   evaluationWeights: ['20%', '40%', '25%', '15%'],
+  quizQuestionCount: 2
+})
+
+assertRoadmapSeed(terraformOpenTofuCloudEngineersSeed, {
+  title: 'Terraform y OpenTofu para Cloud Engineers',
+  moduleCount: 15,
+  evaluationWeights: ['20%', '35%', '25%', '20%'],
   quizQuestionCount: 2
 })
 
