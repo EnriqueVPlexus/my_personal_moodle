@@ -132,9 +132,19 @@ function setup(users: AdminUserRecord[], roadmaps: number[] = [1, 2, 3]) {
     async get() { return { overview: { total_users: users.length } } as unknown as AdminDashboardData }
   }
 
+  const userActivity = {
+    async list() {
+      return { generated_at: nowIso, online_window_seconds: 120, activity_window_days: 30, users: [] }
+    },
+    async getDetail() {
+      return null
+    }
+  }
+
   const service = makeAdminService({
     users: repository,
     dashboards,
+    userActivity,
     roadmaps: { findExistingIds: async ids => ids.filter(id => state.roadmaps.includes(id)) },
     // Fake unit of work with real rollback semantics over the in-memory state.
     unitOfWork: {

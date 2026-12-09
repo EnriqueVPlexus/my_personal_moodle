@@ -2,12 +2,21 @@ import { hashPassword } from '../auth/password'
 import type { UserRole } from '../auth/roles'
 import { DuplicateEmailError } from './errors'
 import type { UnitOfWork } from '../shared/unitOfWork'
-import type { DashboardOptions, DashboardRepository, RoadmapExistenceReader, UserAdminRepository } from './ports'
+import type {
+  DashboardOptions,
+  DashboardRepository,
+  RoadmapExistenceReader,
+  UserActivityDetailOptions,
+  UserActivityListOptions,
+  UserActivityRepository,
+  UserAdminRepository
+} from './ports'
 import type { AdminUserRecord } from './types'
 
 export type AdminPorts = {
   users: UserAdminRepository
   dashboards: DashboardRepository
+  userActivity: UserActivityRepository
   roadmaps: RoadmapExistenceReader
   /** Atomic multi-write operations on users (sessions, roadmap access, mentor assignments). */
   unitOfWork: UnitOfWork<{ users: UserAdminRepository }>
@@ -89,7 +98,7 @@ function groupIdsByOwner<Row>(
 }
 
 export function makeAdminService(ports: AdminPorts, now: () => Date = () => new Date()) {
-  const { users, dashboards, roadmaps, unitOfWork } = ports
+  const { users, dashboards, userActivity, roadmaps, unitOfWork } = ports
 
   async function userWithRoadmapAccess(userId: number) {
     const user = await users.findById(userId)
@@ -113,6 +122,14 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
   return {
     getDashboard(options: Omit<DashboardOptions, 'now'> = {}) {
       return dashboards.get(options)
+    },
+
+    listUserActivity(options: Omit<UserActivityListOptions, 'now'> = {}) {
+      return userActivity.list(options)
+    },
+
+    getUserActivityDetail(userId: number, options: Omit<UserActivityDetailOptions, 'now'> = {}) {
+      return userActivity.getDetail(userId, options)
     },
 
     async listUsers(filter?: { allowedUserIds?: number[]; visibleRoadmapIds?: number[] }): Promise<UserWithAccess[]> {

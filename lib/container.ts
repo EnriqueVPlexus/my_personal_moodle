@@ -10,6 +10,7 @@ import { createModuleRepository } from './domains/content/repositories/moduleRep
 import { createRoadmapRepository, findExistingRoadmapIds, findRoadmapById } from './domains/content/repositories/roadmapRepository'
 import { makeAdminService } from './domains/admin'
 import { createDashboardRepository } from './domains/admin/repositories/dashboardRepository'
+import { createUserActivityRepository } from './domains/admin/repositories/userActivityRepository'
 import { createUserAdminRepository } from './domains/admin/repositories/userRepository'
 import { makeProgressService } from './domains/progress'
 import { createEvidenceRepository } from './domains/progress/repositories/evidenceRepository'
@@ -79,6 +80,7 @@ export function createServices(db: DatabaseClient) {
   const admin = makeAdminService({
     users: createUserAdminRepository(db),
     dashboards: createDashboardRepository(db),
+    userActivity: createUserActivityRepository(db),
     roadmaps: { findExistingIds: ids => findExistingRoadmapIds(db, ids) },
     unitOfWork: {
       run: work => db.transaction(tx => work({ users: createUserAdminRepository(tx) }))

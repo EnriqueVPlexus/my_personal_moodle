@@ -224,6 +224,8 @@ comprueba que esta tabla incluye todas las rutas. El detalle completo está en
 | Método y ruta | Acceso | Qué hace |
 | --- | --- | --- |
 | `GET /api/admin/dashboard` | Admin | Panel de métricas de administración |
+| `GET /api/admin/activity` | Admin / Mentor | Resumen de sesiones de conexión y avance por usuario |
+| `GET /api/admin/users/{id}/activity` | Admin / Mentor | Detalle de sesiones, roadmaps y últimos avances de un usuario |
 | `GET /api/audit-logs` | Admin | Últimos registros de auditoría |
 | `GET /api/users` | Admin | Listar usuarios |
 | `POST /api/users` | Admin | Crear un usuario |

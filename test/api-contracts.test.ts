@@ -27,7 +27,9 @@ vi.mock('../lib/domains/audit', async importOriginal => ({
 }))
 
 const handlers: Record<string, () => Promise<{ default: (req: any, res: any) => unknown }>> = {
+  '/api/admin/activity': () => import('../pages/api/admin/activity'),
   '/api/admin/dashboard': () => import('../pages/api/admin/dashboard'),
+  '/api/admin/users/{id}/activity': () => import('../pages/api/admin/users/[id]/activity'),
   '/api/audit-logs': () => import('../pages/api/audit-logs/index'),
   '/api/auth/login': () => import('../pages/api/auth/login'),
   '/api/auth/logout': () => import('../pages/api/auth/logout'),
@@ -180,6 +182,8 @@ function arrangeServices() {
     },
     admin: {
       getDashboard: vi.fn(async () => fx.dashboard),
+      listUserActivity: vi.fn(async () => fx.userActivityList),
+      getUserActivityDetail: vi.fn(async () => fx.userActivityDetail),
       listUsers: vi.fn(async () => [fx.adminUserWithAccess]),
       createUser: vi.fn(async () => ({ status: 'created', id: 2, user: fx.adminUserWithAccess, role: 'user' })),
       updateUser: vi.fn(async () => ({
@@ -390,6 +394,15 @@ const calls: Array<[string, Call]> = [
   ['dashboard', { operationId: 'getAdminDashboard', status: 200 }],
   ['dashboard as mentor', { operationId: 'getAdminDashboard', status: 200, role: 'mentor' }],
   ['dashboard as learner', { operationId: 'getAdminDashboard', status: 403, role: 'user' }],
+  ['user activity list', { operationId: 'listUserActivity', status: 200 }],
+  ['user activity list as mentor', { operationId: 'listUserActivity', status: 200, role: 'mentor' }],
+  ['user activity list as learner', { operationId: 'listUserActivity', status: 403, role: 'user' }],
+  ['user activity detail', { operationId: 'getUserActivityDetail', status: 200, req: { query: { id: '2' } } }],
+  ['user activity detail as mentor for assigned student', { operationId: 'getUserActivityDetail', status: 200, role: 'mentor', req: { query: { id: '2' } } }],
+  ['user activity detail as mentor for unassigned student', { operationId: 'getUserActivityDetail', status: 403, role: 'mentor', req: { query: { id: '99' } } }],
+  ['user activity detail as learner', { operationId: 'getUserActivityDetail', status: 403, role: 'user', req: { query: { id: '2' } } }],
+  ['user activity detail invalid id', { operationId: 'getUserActivityDetail', status: 400, req: { query: { id: 'abc' } } }],
+  ['user activity detail missing user', { operationId: 'getUserActivityDetail', status: 404, arrange: () => { state.services.admin.getUserActivityDetail = vi.fn(async () => null) }, req: { query: { id: '999' } } }],
   ['audit logs', { operationId: 'listAuditLogs', status: 200 }],
   ['audit logs as mentor', { operationId: 'listAuditLogs', status: 403, role: 'mentor' }],
   ['audit logs filtered and paginated', { operationId: 'listAuditLogs', status: 200, req: { query: { from: '2026-05-01', to: '2026-05-31', limit: '50', offset: '0' } } }],

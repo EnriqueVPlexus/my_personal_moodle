@@ -83,3 +83,81 @@ export type AdminUser = z.infer<typeof adminUserSchema>
 export type AdminUserWithAccess = z.infer<typeof adminUserWithAccessSchema>
 export type DashboardResponse = z.infer<typeof dashboardResponseSchema>
 export type AuditLogEntryContract = z.infer<typeof auditLogEntrySchema>
+
+export const userActivitySummarySchema = z.object({
+  user_id: z.number().int(),
+  email: z.string(),
+  name: z.string().nullable(),
+  role: z.enum(['admin', 'mentor', 'user']),
+  is_active: z.boolean(),
+  is_online: z.boolean(),
+  last_connected_at: timestampSchema.nullable(),
+  last_session_duration_seconds: z.number().int().nullable(),
+  total_connected_seconds_30d: z.number().int(),
+  sessions_count_30d: z.number().int(),
+  roadmaps_in_progress_count: z.number().int(),
+  roadmaps_completed_count: z.number().int(),
+  completed_lessons_count: z.number().int(),
+  total_lessons_count: z.number().int(),
+  quiz_attempts_count: z.number().int(),
+  quiz_avg_percentage: z.number().int().nullable(),
+  evidences_submitted_count: z.number().int(),
+  last_learning_activity_at: timestampSchema.nullable()
+})
+
+export const userActivityListResponseSchema = z.object({
+  generated_at: timestampSchema,
+  online_window_seconds: z.number().int(),
+  activity_window_days: z.number().int(),
+  users: z.array(userActivitySummarySchema)
+})
+
+export const userConnectionSessionSchema = z.object({
+  id: z.number().int(),
+  started_at: timestampSchema,
+  last_seen_at: timestampSchema,
+  ended_at: timestampSchema.nullable(),
+  duration_seconds: z.number().int(),
+  is_open: z.boolean()
+})
+
+export const userRoadmapActivitySchema = z.object({
+  roadmap_id: z.number().int(),
+  roadmap_title: z.string(),
+  status: z.string(),
+  completed_lessons_count: z.number().int(),
+  total_lessons_count: z.number().int(),
+  progress_percentage: z.number().int(),
+  started_at: timestampSchema,
+  last_activity_at: timestampSchema,
+  completed_at: timestampSchema.nullable()
+})
+
+export const userRecentAdvanceSchema = z.object({
+  kind: z.enum(['lesson_completed', 'quiz_attempt', 'evidence_submitted']),
+  occurred_at: timestampSchema,
+  roadmap_id: z.number().int().nullable(),
+  roadmap_title: z.string().nullable(),
+  module_id: z.number().int().nullable(),
+  module_title: z.string().nullable(),
+  lesson_id: z.number().int().nullable(),
+  lesson_title: z.string().nullable(),
+  score: z.number().int().nullable(),
+  max_score: z.number().int().nullable(),
+  percentage: z.number().int().nullable(),
+  review_status: z.string().nullable()
+})
+
+export const userActivityDetailResponseSchema = z.object({
+  generated_at: timestampSchema,
+  online_window_seconds: z.number().int(),
+  activity_window_days: z.number().int(),
+  user: userActivitySummarySchema,
+  recent_sessions: z.array(userConnectionSessionSchema),
+  roadmaps: z.array(userRoadmapActivitySchema),
+  recent_advances: z.array(userRecentAdvanceSchema)
+})
+
+export type UserActivitySummaryContract = z.infer<typeof userActivitySummarySchema>
+export type UserActivityListResponseContract = z.infer<typeof userActivityListResponseSchema>
+export type UserActivityDetailResponseContract = z.infer<typeof userActivityDetailResponseSchema>

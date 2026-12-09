@@ -4,6 +4,8 @@ import type {
   AdminUserRecord,
   MentorRoadmapAssignment,
   MentorStudentAssignment,
+  UserActivityDetailResponse,
+  UserActivityListResponse,
   UserCoreInsert,
   UserRoadmapAccess
 } from './types'
@@ -44,6 +46,23 @@ export type DashboardOptions = {
 
 export interface DashboardRepository {
   get(options: DashboardOptions): Promise<AdminDashboardData>
+}
+
+export type UserActivityListOptions = {
+  now?: Date
+  allowedRoles?: ('mentor' | 'user')[]
+  allowedUserIds?: number[] | null
+  allowedRoadmapIds?: number[] | null
+}
+
+export type UserActivityDetailOptions = {
+  now?: Date
+  allowedRoadmapIds?: number[] | null
+}
+
+export interface UserActivityRepository {
+  list(options: UserActivityListOptions): Promise<UserActivityListResponse>
+  getDetail(userId: number, options: UserActivityDetailOptions): Promise<UserActivityDetailResponse | null>
 }
 
 /** Catalog lookup needed to validate roadmap access grants. */

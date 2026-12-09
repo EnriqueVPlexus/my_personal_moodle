@@ -35,7 +35,9 @@ import {
   adminUserSchema,
   adminUserWithAccessSchema,
   auditLogEntrySchema,
-  dashboardResponseSchema
+  dashboardResponseSchema,
+  userActivityDetailResponseSchema,
+  userActivityListResponseSchema
 } from './admin'
 import {
   heartbeatResponseSchema,
@@ -731,6 +733,30 @@ export const operations: ApiOperation[] = [
     description: 'Los administradores ven métricas globales; los mentores ven únicamente métricas de sus alumnos a cargo en sus roadmaps asignados.',
     auth: 'mentor',
     responses: { 200: json('Métricas de uso y alumnos estancados.', dashboardResponseSchema) }
+  }),
+  operation({
+    operationId: 'listUserActivity',
+    method: 'get',
+    path: '/api/admin/activity',
+    tag: 'Administración',
+    summary: 'Listado de actividad y sesiones de conexión de usuarios',
+    description: 'Los administradores ven mentores y alumnos con métricas globales; los mentores solo ven a sus alumnos a cargo con el avance acotado a sus roadmaps asignados.',
+    auth: 'mentor',
+    responses: { 200: json('Resumen de conexiones y progreso por usuario.', userActivityListResponseSchema) }
+  }),
+  operation({
+    operationId: 'getUserActivityDetail',
+    method: 'get',
+    path: '/api/admin/users/{id}/activity',
+    tag: 'Administración',
+    summary: 'Detalle de conexiones y avances de un usuario',
+    description: 'Los administradores pueden consultar cualquier usuario; los mentores solo sus alumnos a cargo con progreso y avances acotados a sus roadmaps asignados.',
+    auth: 'mentor',
+    request: { params: userIdQuerySchema },
+    responses: {
+      200: json('Sesiones recientes, avance por roadmap y últimos hitos de aprendizaje.', userActivityDetailResponseSchema),
+      404: notFound('Usuario no encontrado')
+    }
   }),
   operation({
     operationId: 'listAuditLogs',
