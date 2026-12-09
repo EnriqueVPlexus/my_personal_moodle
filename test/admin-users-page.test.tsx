@@ -202,7 +202,7 @@ describe('admin users page', () => {
     expect(screen.getAllByRole('button', { name: 'Desactivar' })).toHaveLength(1)
   })
 
-  it('shows an admin-only roadmap access message and does not render view-all toggle for students', async () => {
+  it('does not render admin roadmap-access notice or view-all toggle for students', async () => {
     mockAuth({ user: adminUser, isAdmin: true })
     const users = [
       {
@@ -240,7 +240,8 @@ describe('admin users page', () => {
     fireEvent.click(await screen.findByText('admin@example.com'))
     fireEvent.click(screen.getByText('user@example.com'))
 
-    expect(await screen.findByText('Las cuentas admin pueden ver y gestionar todos los roadmaps.')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Acceso a roadmaps/i })).toBeInTheDocument()
+    expect(screen.queryByText('Las cuentas admin pueden ver y gestionar todos los roadmaps.')).not.toBeInTheDocument()
     expect(screen.queryByText('Puede ver todos los roadmaps')).not.toBeInTheDocument()
 
     // Student roadmap access starts collapsed

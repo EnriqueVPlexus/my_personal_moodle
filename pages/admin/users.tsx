@@ -598,15 +598,6 @@ export default function AdminUsersPage() {
                               </button>
                             </div>
 
-                            {account.role === 'admin' && (
-                              <div>
-                                <p className="font-semibold text-slate-950">Acceso a roadmaps</p>
-                                <p className="mt-2 rounded-md bg-sky-50 px-3 py-2 text-sky-800">
-                                  Las cuentas admin pueden ver y gestionar todos los roadmaps.
-                                </p>
-                              </div>
-                            )}
-
                             {account.role === 'mentor' && (
                               <div className="grid gap-3">
                                 <SearchableAssignmentList
