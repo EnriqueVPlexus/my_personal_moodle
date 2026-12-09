@@ -1,0 +1,667 @@
+{
+  "title": "Microsoft Azure: fundamentos y servicios principales",
+  "description": "Itinerario introductorio para comprender los conceptos de cloud y los servicios principales de Microsoft Azure. Cada módulo puede trabajarse de forma independiente e incluye práctica, evidencia y evaluación. Las actividades de despliegue son opcionales y deben realizarse revisando previamente los precios y límites vigentes.",
+  "category": "Cloud y DevOps",
+  "topics": ["Microsoft Azure", "Cloud", "Identidad", "Redes", "Seguridad", "Gobernanza", "Observabilidad", "Bicep"],
+  "duration": "13 semanas",
+  "duration_weeks_min": 12,
+  "duration_weeks_max": 14,
+  "version": "v1.0.0",
+  "published_at": "2026-12-05T00:00:00.000Z",
+  "objectives": [
+    "Explicar los conceptos de cloud, los modelos de servicio y el modelo de responsabilidad compartida.",
+    "Reconocer la infraestructura global de Azure y organizar recursos mediante su jerarquía.",
+    "Identificar servicios de identidad, redes, cómputo, almacenamiento y bases de datos según un escenario.",
+    "Aplicar principios básicos de acceso de mínimo privilegio, seguridad y gobernanza.",
+    "Estimar, vigilar y limitar costes antes y después de desplegar recursos.",
+    "Comprender las opciones iniciales de monitorización y automatización con Azure CLI y Bicep.",
+    "Diseñar una solución pequeña en Azure y documentar sus decisiones, riesgos y evidencias."
+  ],
+  "methodology": [
+    "Los módulos son independientes: cada uno tiene objetivo, práctica, evidencia y quiz propios; el orden sugerido facilita el aprendizaje progresivo.",
+    "Usar primero documentación pública y gratuita de Microsoft Learn y Microsoft Azure.",
+    "Los videos externos son material complementario opcional; se enlazan páginas oficiales de Microsoft Learn, Microsoft Azure o canales oficiales de YouTube.",
+    "No se garantiza que una suscripción, servicio o práctica sea gratuita: revisar siempre precios, cuotas, elegibilidad y límites actuales antes de crear recursos.",
+    "Cuando se desplieguen recursos, usar una suscripción de laboratorio autorizada, establecer alertas y eliminar los recursos al terminar.",
+    "El contenido se alinea con los fundamentos de Azure y AZ-900, pero no sustituye el temario oficial del examen ni garantiza su aprobación."
+  ],
+  "evaluation_weights": {
+    "Quizzes por módulo": "25%",
+    "Prácticas y laboratorios": "40%",
+    "Entregables documentados": "25%",
+    "Proyecto final": "10%"
+  },
+  "modules": [
+    {
+      "position": 0,
+      "title": "Conceptos cloud e infraestructura global de Azure",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Explicar qué aporta la computación en la nube y reconocer cómo Azure organiza sus centros de datos, regiones y zonas de disponibilidad.",
+      "contents": [
+        "Cloud computing y modelos de despliegue: público, privado e híbrido",
+        "IaaS, PaaS y SaaS: responsabilidades y casos de uso",
+        "Responsabilidad compartida y alta disponibilidad",
+        "Regiones, pares de regiones y zonas de disponibilidad",
+        "Escalabilidad, elasticidad, resiliencia y recuperación ante fallos",
+        "Diferencia entre plano de control y plano de datos"
+      ],
+      "importance": "Estos conceptos permiten comparar servicios sin memorizar catálogos y entender qué responsabilidades conserva quien usa Azure.",
+      "official_resources": [
+        { "label": "Microsoft Learn: Describe cloud concepts (AZ-900, beginner)", "url": "https://learn.microsoft.com/en-us/training/paths/microsoft-azure-fundamentals-describe-cloud-concepts/" },
+        { "label": "Microsoft Learn: Describe Azure architecture and services", "url": "https://learn.microsoft.com/en-us/training/paths/azure-fundamentals-describe-azure-architecture-services/" },
+        { "label": "Microsoft Learn: Global Azure infrastructure", "url": "https://learn.microsoft.com/en-us/azure/reliability/availability-zones-overview" }
+      ],
+      "support_videos": [
+        { "label": "Azure Friday: episodios oficiales de Azure; seleccionar uno sobre fundamentos cloud", "url": "https://learn.microsoft.com/en-us/shows/azure-friday/" }
+      ],
+      "practical_activity": [
+        "Elegir una aplicación conocida y describir qué partes podrían ejecutarse en cloud.",
+        "Clasificar tres componentes como IaaS, PaaS o SaaS y justificar la responsabilidad del cliente y del proveedor.",
+        "Dibujar una región con zonas y explicar qué fallo mitiga cada nivel."
+      ],
+      "deliverable_evidence": [
+        "Diagrama sencillo de la aplicación con componentes y modelo de servicio.",
+        "Tabla de responsabilidades compartidas con al menos cinco tareas.",
+        "Explicación breve de una decisión de disponibilidad y sus límites."
+      ],
+      "evaluation": "Quiz de conceptos cloud, responsabilidad compartida y organización global de Azure.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué modelo deja al cliente administrar el sistema operativo de una máquina virtual?",
+          "options": ["IaaS", "PaaS", "SaaS"],
+          "answer": "IaaS",
+          "explanation": "En IaaS el proveedor administra la infraestructura física, mientras el cliente conserva más control sobre el sistema operativo y la carga de trabajo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué describe mejor una zona de disponibilidad?",
+          "options": ["Una ubicación física separada dentro de una región", "Un grupo de recursos de una suscripción", "Una regla para clasificar costes"],
+          "answer": "Una ubicación física separada dentro de una región",
+          "explanation": "Las zonas de disponibilidad son ubicaciones físicamente separadas dentro de una región y ayudan a tolerar fallos locales."
+        }
+      ]
+    },
+    {
+      "position": 1,
+      "title": "Cuenta, suscripciones y control de costes",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Distinguir cuenta, tenant y suscripción, y preparar un plan de control de costes antes de iniciar un laboratorio.",
+      "contents": [
+        "Cuenta de Azure, tenant de Microsoft Entra y suscripción",
+        "Planes de Azure y elegibilidad variable de las ofertas gratuitas",
+        "Costes por cómputo, almacenamiento, red y transferencia de datos",
+        "Calculadora de precios y estimaciones por escenario",
+        "Presupuestos, alertas, etiquetas de costes y análisis de consumo",
+        "Ciclo de vida del laboratorio: crear, comprobar y eliminar recursos"
+      ],
+      "importance": "Las ofertas gratuitas tienen condiciones y límites que pueden cambiar. El control de costes debe formar parte del diseño y no dejarse para después del despliegue.",
+      "official_resources": [
+        { "label": "Azure: opciones de cuenta y servicios gratuitos vigentes", "url": "https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account/" },
+        { "label": "Azure Pricing Calculator", "url": "https://azure.microsoft.com/en-us/pricing/calculator/" },
+        { "label": "Microsoft Learn: Overview of Cost Management", "url": "https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/overview-cost-management" },
+        { "label": "Microsoft Learn: Describe Azure management and governance", "url": "https://learn.microsoft.com/en-us/training/paths/describe-azure-management-governance/" }
+      ],
+      "support_videos": [
+        { "label": "Azure Friday: episodios oficiales; seleccionar contenido sobre costes y Azure", "url": "https://learn.microsoft.com/en-us/shows/azure-friday/" }
+      ],
+      "practical_activity": [
+        "Construir en la calculadora una estimación conceptual para una web pequeña con cómputo, almacenamiento y base de datos.",
+        "Identificar qué datos hacen falta antes de calcular: región, SKU, horas, almacenamiento y tráfico.",
+        "Crear un checklist de presupuesto, alertas, etiquetas y limpieza; no es necesario activar una suscripción ni desplegar recursos."
+      ],
+      "deliverable_evidence": [
+        "Estimación exportada o capturada con supuestos y fecha de consulta.",
+        "Checklist de controles de costes para un laboratorio.",
+        "Nota que identifique al menos tres cargos potenciales no obvios."
+      ],
+      "evaluation": "Quiz sobre suscripciones, ofertas gratuitas, presupuestos y costes asociados a recursos.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué debes hacer antes de desplegar un recurso para una práctica?",
+          "options": ["Comprobar el precio, los límites y la elegibilidad actuales", "Asumir que todo recurso del portal es gratuito", "Crear primero los recursos y revisar la factura al final"],
+          "answer": "Comprobar el precio, los límites y la elegibilidad actuales",
+          "explanation": "Las ofertas gratuitas se aplican solo a servicios y cantidades concretas, y pueden tener requisitos de elegibilidad o generar cargos al superarlos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Para qué sirve un presupuesto en Cost Management?",
+          "options": ["Definir un umbral de seguimiento y recibir alertas", "Impedir automáticamente cualquier gasto por encima del límite", "Cambiar el SKU de todos los recursos"],
+          "answer": "Definir un umbral de seguimiento y recibir alertas",
+          "explanation": "Un presupuesto permite monitorizar gasto y enviar alertas; no debe interpretarse como un límite de gasto garantizado."
+        }
+      ]
+    },
+    {
+      "position": 2,
+      "title": "Portal, recursos y jerarquía de Azure Resource Manager",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Explicar cómo se organizan y administran los recursos de Azure desde el portal y Azure Resource Manager.",
+      "contents": [
+        "Recursos, proveedores de recursos y grupos de recursos",
+        "Jerarquía: grupos de administración, suscripciones, grupos de recursos y recursos",
+        "Regiones y ubicación de los metadatos de un grupo de recursos",
+        "Etiquetas, bloqueos y ciclo de vida de los recursos",
+        "Azure Portal como interfaz de administración",
+        "Plano de control y solicitudes procesadas por Azure Resource Manager"
+      ],
+      "importance": "La jerarquía define el alcance de permisos, políticas y costes. Los grupos de recursos ayudan a administrar componentes que comparten ciclo de vida.",
+      "official_resources": [
+        { "label": "Microsoft Learn: What is Azure Resource Manager?", "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/overview" },
+        { "label": "Microsoft Learn: Describe Azure architecture and services", "url": "https://learn.microsoft.com/en-us/training/paths/azure-fundamentals-describe-azure-architecture-services/" },
+        { "label": "Microsoft Learn: Azure portal documentation", "url": "https://learn.microsoft.com/en-us/azure/azure-portal/" }
+      ],
+      "support_videos": [
+        { "label": "Microsoft Learn: video sobre conceptos de Azure Resource Manager", "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/overview" }
+      ],
+      "practical_activity": [
+        "Diseñar una jerarquía de management group, suscripción y grupos de recursos para desarrollo y producción.",
+        "Asignar etiquetas de aplicación, entorno, propietario y centro de coste en un ejemplo ficticio.",
+        "Indicar qué recursos se eliminarían juntos y cuáles deberían tener otro ciclo de vida."
+      ],
+      "deliverable_evidence": [
+        "Diagrama de jerarquía con alcances de administración y facturación.",
+        "Convención de nombres y etiquetas para dos entornos.",
+        "Justificación de qué componentes comparten grupo de recursos."
+      ],
+      "evaluation": "Quiz sobre scopes, grupos de recursos, etiquetas, ubicaciones y Azure Resource Manager.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué recurso es el contenedor habitual para administrar componentes con un ciclo de vida común?",
+          "options": ["Grupo de recursos", "Zona de disponibilidad", "Grupo de seguridad de red"],
+          "answer": "Grupo de recursos",
+          "explanation": "Un grupo de recursos agrupa recursos relacionados que se administran y eliminan como una unidad lógica."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuál es el orden correcto de scopes de Azure, de mayor a menor?",
+          "options": ["Grupo de administración, suscripción, grupo de recursos, recurso", "Suscripción, tenant, región, recurso", "Región, zona, grupo de recursos, tenant"],
+          "answer": "Grupo de administración, suscripción, grupo de recursos, recurso",
+          "explanation": "Azure RBAC y Azure Policy pueden asignarse en esos scopes y heredarse hacia los niveles inferiores."
+        }
+      ]
+    },
+    {
+      "position": 3,
+      "title": "Identidad, acceso y seguridad básica",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Diferenciar identidad y autorización, y diseñar asignaciones de acceso con privilegio mínimo.",
+      "contents": [
+        "Microsoft Entra ID como servicio de identidad",
+        "Usuarios, grupos, aplicaciones e identidades administradas",
+        "Autenticación multifactor y protección de cuentas privilegiadas",
+        "Azure RBAC: principal de seguridad, rol y scope",
+        "Roles integrados Reader, Contributor y Owner; diferencias de privilegios",
+        "Acceso al plano de control frente al acceso a datos"
+      ],
+      "importance": "Una identidad autenticada no tiene automáticamente permiso para administrar recursos. Separar identidad, rol y alcance evita conceder privilegios globales innecesarios.",
+      "official_resources": [
+        { "label": "Microsoft Learn: What is Microsoft Entra?", "url": "https://learn.microsoft.com/en-us/entra/fundamentals/what-is-entra" },
+        { "label": "Microsoft Learn: What is Azure RBAC?", "url": "https://learn.microsoft.com/en-us/azure/role-based-access-control/overview" },
+        { "label": "Microsoft Learn: security, compliance, and identity concepts", "url": "https://learn.microsoft.com/en-us/training/paths/describe-concepts-of-security-compliance-identity/" }
+      ],
+      "support_videos": [
+        { "label": "Microsoft Learn: video breve sobre Azure RBAC", "url": "https://learn.microsoft.com/en-us/azure/role-based-access-control/overview" }
+      ],
+      "practical_activity": [
+        "Para un equipo ficticio, asignar tareas a tres personas y escoger el rol integrado menos privilegiado.",
+        "Elegir el scope más pequeño posible para cada asignación.",
+        "Dibujar el flujo de acceso de un usuario y de una aplicación con identidad administrada."
+      ],
+      "deliverable_evidence": [
+        "Matriz de acceso con persona o grupo, rol, scope y justificación.",
+        "Diagrama sencillo que distinga autenticación y autorización.",
+        "Lista de controles iniciales para proteger una cuenta privilegiada."
+      ],
+      "evaluation": "Quiz sobre Microsoft Entra, autenticación, Azure RBAC y el principio de privilegio mínimo.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué tres elementos componen una asignación de Azure RBAC?",
+          "options": ["Principal, definición de rol y scope", "Tenant, región y zona", "Usuario, contraseña y grupo de recursos"],
+          "answer": "Principal, definición de rol y scope",
+          "explanation": "RBAC concede permisos a un principal mediante un rol en un alcance concreto."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué práctica sigue el principio de privilegio mínimo?",
+          "options": ["Asignar Reader en el grupo de recursos necesario", "Asignar Owner en toda la suscripción por comodidad", "Compartir una cuenta de administrador entre el equipo"],
+          "answer": "Asignar Reader en el grupo de recursos necesario",
+          "explanation": "El rol y el scope deben limitar el acceso a las acciones y recursos necesarios para la tarea."
+        }
+      ]
+    },
+    {
+      "position": 4,
+      "title": "Redes virtuales y conectividad",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Diseñar una red virtual básica y explicar cómo se filtra y conecta el tráfico en Azure.",
+      "contents": [
+        "Virtual Network, rangos CIDR y subredes",
+        "Network Security Groups y reglas de entrada y salida",
+        "Direcciones IP públicas y privadas",
+        "DNS, rutas y conectividad entre redes",
+        "Emparejamiento de redes virtuales y conectividad híbrida: VPN y ExpressRoute a nivel conceptual",
+        "Endpoints de servicio y Azure Private Link: propósito y diferencias iniciales"
+      ],
+      "importance": "La red define los límites de comunicación y exposición. Un diseño claro reduce errores de conectividad y exposición accidental de servicios.",
+      "official_resources": [
+        { "label": "Microsoft Learn: What is Azure Virtual Network?", "url": "https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-overview" },
+        { "label": "Microsoft Learn: networking services in Azure", "url": "https://learn.microsoft.com/en-us/training/paths/azure-fundamentals-describe-azure-architecture-services/" },
+        { "label": "Microsoft Learn: Azure network security groups", "url": "https://learn.microsoft.com/en-us/azure/virtual-network/network-security-groups-overview" }
+      ],
+      "support_videos": [
+        { "label": "Azure Friday: episodios oficiales; seleccionar uno sobre redes virtuales", "url": "https://learn.microsoft.com/en-us/shows/azure-friday/" }
+      ],
+      "practical_activity": [
+        "Diseñar una VNet con subred de aplicación y subred de datos usando rangos privados no solapados.",
+        "Escribir reglas NSG para permitir solo el tráfico necesario entre componentes.",
+        "Marcar qué servicios serían públicos y cuáles deberían tener acceso privado."
+      ],
+      "deliverable_evidence": [
+        "Diagrama de red con CIDR, subredes, flujos y límites de confianza.",
+        "Tabla de reglas NSG con origen, destino, puerto, dirección y motivo.",
+        "Lista de decisiones que requieren revisión antes de desplegar."
+      ],
+      "evaluation": "Quiz sobre VNet, subredes, NSG, conectividad privada y exposición de servicios.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué componente permite filtrar tráfico de red por origen, destino, puerto y protocolo?",
+          "options": ["Network Security Group", "Resource group", "Azure Policy"],
+          "answer": "Network Security Group",
+          "explanation": "Un NSG contiene reglas de entrada y salida que filtran tráfico de red asociado a subredes o interfaces compatibles."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué riesgo debe comprobarse al planificar dos redes virtuales?",
+          "options": ["Que sus rangos IP no se solapen si deben conectarse", "Que tengan el mismo nombre de suscripción", "Que cada subred esté en una región distinta"],
+          "answer": "Que sus rangos IP no se solapen si deben conectarse",
+          "explanation": "Los rangos solapados dificultan o impiden el enrutamiento entre redes conectadas."
+        }
+      ]
+    },
+    {
+      "position": 5,
+      "title": "Cómputo: máquinas virtuales, aplicaciones y serverless",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Comparar las opciones principales de cómputo de Azure y elegir una según el nivel de control y operación requerido.",
+      "contents": [
+        "Azure Virtual Machines como opción IaaS y responsabilidades de operación",
+        "Azure App Service para aplicaciones web y APIs administradas",
+        "Azure Functions para ejecuciones event-driven y serverless",
+        "Azure Container Apps y Azure Container Instances a nivel conceptual",
+        "Escalado vertical y horizontal; disponibilidad y zonas",
+        "Selección de servicio según runtime, portabilidad, operación y coste"
+      ],
+      "importance": "Elegir el modelo adecuado evita administrar máquinas cuando no es necesario y evita usar una abstracción administrada cuando se requiere control del sistema operativo.",
+      "official_resources": [
+        { "label": "Microsoft Learn: Azure compute decision tree", "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/compute-decision-tree" },
+        { "label": "Microsoft Learn: Azure Virtual Machines overview", "url": "https://learn.microsoft.com/en-us/azure/virtual-machines/overview" },
+        { "label": "Microsoft Learn: Azure App Service overview", "url": "https://learn.microsoft.com/en-us/azure/app-service/overview" },
+        { "label": "Microsoft Learn: Azure Functions overview", "url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-overview" }
+      ],
+      "support_videos": [
+        { "label": "Azure Friday: episodios oficiales; seleccionar uno sobre Azure compute", "url": "https://learn.microsoft.com/en-us/shows/azure-friday/" }
+      ],
+      "practical_activity": [
+        "Comparar VM, App Service, Functions y contenedores para tres escenarios pequeños.",
+        "Anotar quién administra el sistema operativo, runtime, escalado y disponibilidad en cada opción.",
+        "Si se dispone de una suscripción autorizada, desplegar opcionalmente una aplicación en un nivel gratuito vigente y eliminar todos los recursos al acabar."
+      ],
+      "deliverable_evidence": [
+        "Matriz de decisión con escenario, servicio elegido, alternativas descartadas y motivo.",
+        "Diagrama de responsabilidades entre Azure y el equipo.",
+        "Si se realizó el laboratorio: evidencia de despliegue y de eliminación de recursos."
+      ],
+      "evaluation": "Quiz para distinguir IaaS, PaaS, contenedores administrados y serverless.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué servicio suele encajar mejor con una API web que no necesita administrar el sistema operativo?",
+          "options": ["Azure App Service", "Azure Virtual Machines", "Azure Virtual Network"],
+          "answer": "Azure App Service",
+          "explanation": "App Service es una plataforma administrada para aplicaciones web y APIs; Azure gestiona buena parte de la infraestructura subyacente."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué característica describe Azure Functions?",
+          "options": ["Ejecución de código en respuesta a eventos o disparadores", "Administración manual obligatoria de un sistema operativo invitado", "Almacenamiento de objetos sin ejecución de código"],
+          "answer": "Ejecución de código en respuesta a eventos o disparadores",
+          "explanation": "Functions permite ejecutar código ante eventos y ofrece opciones de hosting serverless y otros planes."
+        }
+      ]
+    },
+    {
+      "position": 6,
+      "title": "Almacenamiento de objetos, archivos y discos",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Diferenciar los principales servicios de almacenamiento de Azure y elegir redundancia y acceso apropiados para un escenario.",
+      "contents": [
+        "Storage account y servicios de datos de Azure Storage",
+        "Blob Storage para objetos no estructurados y sitios estáticos",
+        "Azure Files para recursos compartidos administrados",
+        "Managed disks para máquinas virtuales",
+        "Redundancia local, zonal y geográfica a nivel conceptual",
+        "Niveles de acceso, ciclo de vida, cifrado y acceso mediante Microsoft Entra ID o SAS"
+      ],
+      "importance": "El tipo de almacenamiento afecta al patrón de acceso, la resiliencia, la seguridad y el coste. Las copias redundantes no sustituyen por sí solas a una estrategia de recuperación.",
+      "official_resources": [
+        { "label": "Microsoft Learn: Introduction to Azure Storage", "url": "https://learn.microsoft.com/en-us/azure/storage/common/storage-introduction" },
+        { "label": "Microsoft Learn: Guided project, deploy a static website with Azure Blob Storage", "url": "https://learn.microsoft.com/en-us/training/modules/guided-project-deploy-static-website-blob-storage/" },
+        { "label": "Microsoft Learn: Azure Storage redundancy", "url": "https://learn.microsoft.com/en-us/azure/storage/common/storage-redundancy" }
+      ],
+      "support_videos": [
+        { "label": "Azure Friday: episodios oficiales; seleccionar uno sobre Azure Storage", "url": "https://learn.microsoft.com/en-us/shows/azure-friday/" }
+      ],
+      "practical_activity": [
+        "Asignar Blob, Files o Managed Disks a cinco necesidades de almacenamiento.",
+        "Elegir una opción de redundancia y explicar qué fallos cubre y qué costes añade.",
+        "Diseñar el acceso seguro a un contenedor privado sin publicar credenciales ni claves."
+      ],
+      "deliverable_evidence": [
+        "Tabla de selección de almacenamiento con tipo de dato, acceso, redundancia y justificación.",
+        "Diagrama de acceso a blobs que evite el acceso público por defecto.",
+        "Checklist de retención, limpieza y revisión de costes."
+      ],
+      "evaluation": "Quiz sobre Blob, Files, discos administrados, redundancia y autorización de acceso.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué servicio está diseñado para almacenar objetos no estructurados como imágenes y documentos?",
+          "options": ["Azure Blob Storage", "Azure Virtual Network", "Azure RBAC"],
+          "answer": "Azure Blob Storage",
+          "explanation": "Blob Storage es el servicio de almacenamiento de objetos de Azure para datos no estructurados."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué práctica es preferible para controlar el acceso a datos de Storage?",
+          "options": ["Usar Microsoft Entra ID y permisos mínimos cuando sea compatible", "Hacer público el contenedor para simplificar el acceso", "Compartir una clave de cuenta en el repositorio"],
+          "answer": "Usar Microsoft Entra ID y permisos mínimos cuando sea compatible",
+          "explanation": "Microsoft recomienda autorización con Microsoft Entra ID y Azure RBAC para un control más granular y seguro."
+        }
+      ]
+    },
+    {
+      "position": 7,
+      "title": "Bases de datos: Azure SQL y Azure Cosmos DB",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Comparar una base de datos relacional administrada con una base NoSQL distribuida y seleccionar una según las necesidades de los datos.",
+      "contents": [
+        "Diferencia entre datos relacionales y modelos NoSQL",
+        "Azure SQL Database como servicio relacional PaaS",
+        "Azure Cosmos DB como base NoSQL distribuida y sus modelos de datos",
+        "Transacciones, esquema, consistencia y patrones de consulta a nivel introductorio",
+        "Copias de seguridad, disponibilidad, identidad y cifrado",
+        "Costes de cómputo, almacenamiento, rendimiento y distribución geográfica"
+      ],
+      "importance": "La base de datos debe seleccionarse a partir del modelo de datos y el patrón de uso, no solo por popularidad o por estar disponible en el portal.",
+      "official_resources": [
+        { "label": "Microsoft Learn: What is Azure SQL Database?", "url": "https://learn.microsoft.com/en-us/azure/azure-sql/database/sql-database-paas-overview" },
+        { "label": "Microsoft Learn: Azure Cosmos DB overview", "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/overview" },
+        { "label": "Microsoft Learn: Choose an Azure data service", "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/data-store-overview" }
+      ],
+      "support_videos": [
+        { "label": "Azure Cosmos DB Live TV: episodios oficiales en YouTube", "url": "https://www.youtube.com/@AzureCosmosDB/streams" },
+        { "label": "Azure Friday: episodios oficiales sobre Azure SQL y datos", "url": "https://learn.microsoft.com/en-us/shows/azure-friday/" }
+      ],
+      "practical_activity": [
+        "Modelar tres necesidades de datos y elegir entre Azure SQL Database y Azure Cosmos DB.",
+        "Documentar qué consultas, relaciones, latencia y distribución se esperan.",
+        "Preparar una lista de costes y controles de acceso para una base de datos de laboratorio sin desplegarla."
+      ],
+      "deliverable_evidence": [
+        "Matriz de selección de base de datos con supuestos y decisión.",
+        "Diagrama de aplicación y flujo de datos.",
+        "Checklist de acceso, copias de seguridad y costes que se debe revisar antes del despliegue."
+      ],
+      "evaluation": "Quiz sobre servicios relacionales y NoSQL, responsabilidad PaaS y decisiones de coste.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué opción suele ser más adecuada para datos relacionales con joins y transacciones SQL?",
+          "options": ["Azure SQL Database", "Azure Blob Storage", "Azure Virtual Network"],
+          "answer": "Azure SQL Database",
+          "explanation": "Azure SQL Database es un servicio relacional PaaS basado en SQL Server."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué consideración es importante al elegir Azure Cosmos DB?",
+          "options": ["Modelo de datos, distribución, patrón de consulta y rendimiento", "Solo el nombre del grupo de recursos", "Que cualquier modelo relacional se convierte automáticamente en una buena opción NoSQL"],
+          "answer": "Modelo de datos, distribución, patrón de consulta y rendimiento",
+          "explanation": "Cosmos DB está orientado a patrones NoSQL y escenarios que pueden beneficiarse de distribución y escalado; no reemplaza automáticamente a una base relacional."
+        }
+      ]
+    },
+    {
+      "position": 8,
+      "title": "Gobernanza, cumplimiento y protección de recursos",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Explicar cómo se organizan y protegen recursos con etiquetas, bloqueos, Azure Policy y controles básicos de seguridad.",
+      "contents": [
+        "Gobernanza como conjunto de decisiones, controles y responsabilidades",
+        "Azure Policy: definiciones, asignaciones y cumplimiento",
+        "Etiquetas y convenciones para organizar recursos y costes",
+        "Resource locks y prevención de cambios o eliminaciones accidentales",
+        "Azure Advisor y Microsoft Defender for Cloud como herramientas de recomendación y postura de seguridad",
+        "Cumplimiento y límites: una herramienta no sustituye las políticas organizativas"
+      ],
+      "importance": "La gobernanza ayuda a mantener consistencia y reducir riesgos a medida que crece el número de suscripciones y equipos.",
+      "official_resources": [
+        { "label": "Microsoft Learn: Azure governance documentation", "url": "https://learn.microsoft.com/en-us/azure/governance/" },
+        { "label": "Microsoft Learn: Describe Azure management and governance", "url": "https://learn.microsoft.com/en-us/training/paths/describe-azure-management-governance/" },
+        { "label": "Microsoft Learn: Azure Policy overview", "url": "https://learn.microsoft.com/en-us/azure/governance/policy/overview" }
+      ],
+      "support_videos": [
+        { "label": "Canal oficial de YouTube sobre Azure Governance", "url": "https://www.youtube.com/channel/UCZZ3-oMrVI5ssheMzaWC4uQ" }
+      ],
+      "practical_activity": [
+        "Crear una política ficticia que exija una etiqueta de entorno y describir su efecto.",
+        "Definir qué recursos de un laboratorio protegerías con un lock y quién podría retirarlo.",
+        "Preparar un conjunto mínimo de convenciones de nombres y etiquetas."
+      ],
+      "deliverable_evidence": [
+        "Propuesta de gobernanza con una política, su scope y su efecto esperado.",
+        "Matriz de etiquetas obligatorias y valores válidos.",
+        "Explicación de los límites de un lock y de una política en una cuenta real."
+      ],
+      "evaluation": "Quiz sobre Azure Policy, scopes, etiquetas, locks y responsabilidades de seguridad.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué permite hacer Azure Policy?",
+          "options": ["Definir y evaluar reglas de gobernanza sobre recursos", "Reemplazar Microsoft Entra ID", "Garantizar que todos los recursos sean gratuitos"],
+          "answer": "Definir y evaluar reglas de gobernanza sobre recursos",
+          "explanation": "Azure Policy permite definir reglas, asignarlas a scopes y evaluar o controlar el cumplimiento según su efecto."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Para qué sirve principalmente un resource lock?",
+          "options": ["Reducir el riesgo de modificar o eliminar accidentalmente un recurso", "Cifrar los datos de un disco", "Asignar una región a una suscripción"],
+          "answer": "Reducir el riesgo de modificar o eliminar accidentalmente un recurso",
+          "explanation": "Los locks aplican restricciones de administración, como impedir eliminación o cambios, según el tipo de bloqueo."
+        }
+      ]
+    },
+    {
+      "position": 9,
+      "title": "Monitorización, registros y alertas",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Distinguir métricas, logs y trazas y proponer una monitorización inicial con Azure Monitor.",
+      "contents": [
+        "Azure Monitor como plataforma de telemetría de Azure",
+        "Métricas, logs, trazas y eventos: diferencias y usos",
+        "Log Analytics workspace y consultas KQL a nivel de lectura inicial",
+        "Application Insights y telemetría de aplicaciones",
+        "Alertas, umbrales, grupos de acciones y Service Health",
+        "Retención, costes de ingesta y minimización de datos sensibles"
+      ],
+      "importance": "La observabilidad permite detectar fallos y entender el estado de una solución; recopilar más datos sin un propósito puede elevar costes y exponer información.",
+      "official_resources": [
+        { "label": "Microsoft Learn: Azure Monitor overview", "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/fundamentals/overview" },
+        { "label": "Microsoft Learn: Describe Azure management and governance", "url": "https://learn.microsoft.com/en-us/training/paths/describe-azure-management-governance/" },
+        { "label": "Microsoft Learn: Application Insights overview", "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/app/app-insights-overview" }
+      ],
+      "support_videos": [
+        { "label": "Azure Friday: episodios oficiales; seleccionar uno sobre Azure Monitor", "url": "https://learn.microsoft.com/en-us/shows/azure-friday/" }
+      ],
+      "practical_activity": [
+        "Diseñar señales mínimas para una web: disponibilidad, errores, latencia y consumo.",
+        "Clasificar seis ejemplos como métrica, log, traza o evento.",
+        "Proponer una alerta accionable y definir quién la recibiría y qué haría."
+      ],
+      "deliverable_evidence": [
+        "Diagrama de fuentes de telemetría y destino.",
+        "Catálogo de señales con propósito y periodo de retención propuesto.",
+        "Definición de una alerta con condición, severidad y respuesta."
+      ],
+      "evaluation": "Quiz sobre Azure Monitor, métricas, logs, Application Insights y alertas.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué se utiliza habitualmente para analizar logs y trazas almacenados en Log Analytics?",
+          "options": ["Kusto Query Language (KQL)", "Bicep", "CIDR"],
+          "answer": "Kusto Query Language (KQL)",
+          "explanation": "Log Analytics usa KQL para consultar registros y trazas recopilados en un workspace."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué debe tener una alerta útil además de una condición técnica?",
+          "options": ["Una respuesta o responsable accionable", "Un nombre de recurso aleatorio", "Todos los logs de la suscripción sin filtro"],
+          "answer": "Una respuesta o responsable accionable",
+          "explanation": "Una alerta debe ayudar a tomar una acción; las señales y destinatarios han de ser pertinentes y proporcionales."
+        }
+      ]
+    },
+    {
+      "position": 10,
+      "title": "Administración con Azure CLI y fundamentos de Bicep",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Reconocer herramientas de administración de Azure y describir cómo Bicep permite declarar infraestructura de forma repetible.",
+      "contents": [
+        "Azure Portal, Cloud Shell, Azure CLI y Azure PowerShell",
+        "Contexto de cuenta, tenant y suscripción al usar herramientas de línea de comandos",
+        "Infraestructura como código y diferencias entre enfoque imperativo y declarativo",
+        "Bicep como lenguaje declarativo para Azure Resource Manager",
+        "Parámetros, recursos, módulos y despliegues repetibles a nivel inicial",
+        "Revisión previa de cambios con what-if y control de cambios"
+      ],
+      "importance": "Las herramientas de línea de comandos y la infraestructura como código ayudan a repetir y revisar operaciones sin depender exclusivamente del portal.",
+      "official_resources": [
+        { "label": "Microsoft Learn: Azure CLI documentation", "url": "https://learn.microsoft.com/en-us/cli/azure/" },
+        { "label": "Microsoft Learn: What is Bicep?", "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/overview" },
+        { "label": "Microsoft Learn: Bicep quickstart", "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/quickstart-create-bicep-use-visual-studio-code" }
+      ],
+      "support_videos": [
+        { "label": "Microsoft Learn: video introductorio a Bicep", "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/overview" }
+      ],
+      "practical_activity": [
+        "Leer un ejemplo pequeño de Bicep y señalar parámetros, recurso, ubicación y SKU.",
+        "Escribir pseudocódigo para crear y etiquetar un grupo de recursos sin ejecutarlo.",
+        "Explicar por qué se revisa el resultado de what-if antes de aplicar cambios."
+      ],
+      "deliverable_evidence": [
+        "Archivo Bicep comentado o diagrama equivalente si no se instala la herramienta.",
+        "Checklist de validación, identidad activa, scope y revisión de cambios.",
+        "Descripción de cómo revertir o limpiar el laboratorio de forma segura."
+      ],
+      "evaluation": "Quiz sobre Azure CLI, Cloud Shell, infraestructura declarativa y propósito de Bicep.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué expresa principalmente un archivo Bicep?",
+          "options": ["El estado deseado de recursos de Azure", "Una secuencia de capturas del portal", "Una factura estimada de la suscripción"],
+          "answer": "El estado deseado de recursos de Azure",
+          "explanation": "Bicep es un lenguaje declarativo para describir recursos que Azure Resource Manager despliega."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Para qué sirve una operación what-if?",
+          "options": ["Previsualizar cambios antes de desplegar una plantilla", "Cambiar automáticamente el plan de soporte", "Crear una identidad de usuario"],
+          "answer": "Previsualizar cambios antes de desplegar una plantilla",
+          "explanation": "What-if ayuda a revisar qué cambios propone un despliegue antes de aplicarlo."
+        }
+      ]
+    },
+    {
+      "position": 11,
+      "title": "Proyecto final: diseñar una aplicación pequeña en Azure",
+      "level": "capstone",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Integrar los conceptos del itinerario en una propuesta segura, observable y consciente de costes para una aplicación web pequeña.",
+      "contents": [
+        "Requisitos, usuarios y límites de la solución",
+        "Elección de cómputo y almacenamiento con justificación",
+        "Jerarquía de recursos, identidad y permisos",
+        "Diseño de red, acceso público y protección de datos",
+        "Estimación de costes, alertas y limpieza",
+        "Monitorización, estrategia de despliegue y próximos pasos"
+      ],
+      "importance": "El proyecto reúne decisiones prácticas y hace visibles los trade-offs. El despliegue en una suscripción real es opcional: se puede entregar una arquitectura completa sin generar cargos.",
+      "official_resources": [
+        { "label": "Microsoft Learn: Apply Azure skills in guided projects", "url": "https://learn.microsoft.com/en-us/training/paths/introduction-cloud-infrastructure-apply-azure-skills-guided-projects/" },
+        { "label": "Azure Pricing Calculator", "url": "https://azure.microsoft.com/en-us/pricing/calculator/" },
+        { "label": "Microsoft Learn: Azure Monitor overview", "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/fundamentals/overview" },
+        { "label": "Microsoft Learn: What is Bicep?", "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/overview" }
+      ],
+      "support_videos": [
+        { "label": "Azure Friday: episodios oficiales para ampliar el tema elegido", "url": "https://learn.microsoft.com/en-us/shows/azure-friday/" },
+        { "label": "Microsoft Azure: biblioteca oficial de videos", "url": "https://azure.microsoft.com/en-us/resources/videos/" }
+      ],
+      "practical_activity": [
+        "Diseñar una web estática o API pequeña, elegir servicios y dibujar flujos de red e identidad.",
+        "Preparar una estimación de costes con supuestos explícitos y alternativas sin despliegue.",
+        "Definir métricas y alertas mínimas, etiquetas, permisos, controles de seguridad y pasos de limpieza.",
+        "Opcional: implementar una parte en una suscripción autorizada tras revisar la oferta vigente, establecer presupuesto y confirmar que se conoce cómo eliminar los recursos."
+      ],
+      "deliverable_evidence": [
+        "Diagrama de arquitectura con servicios, límites de confianza y flujos.",
+        "Decisiones de diseño con alternativas y motivos.",
+        "Estimación de costes y checklist de seguridad, monitorización y limpieza.",
+        "Si se desplegó: enlace o capturas sin secretos, más evidencia de que los recursos se eliminaron o quedaron protegidos según el plan."
+      ],
+      "evaluation": "Revisión del diseño, justificación de servicios, seguridad, coste, monitorización y evidencia entregada.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué evidencia demuestra mejor que el proyecto considera costes antes del despliegue?",
+          "options": ["Una estimación con supuestos, límites y estrategia de limpieza", "Una lista de servicios sin cantidades ni región", "Una captura del portal sin detalles del coste"],
+          "answer": "Una estimación con supuestos, límites y estrategia de limpieza",
+          "explanation": "La estimación debe explicar qué se modeló, bajo qué supuestos y cómo se evitarán recursos activos innecesarios."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué debe hacerse antes de publicar evidencias de un laboratorio?",
+          "options": ["Eliminar secretos y datos personales, y comprobar el estado de los recursos", "Compartir claves para que el revisor pueda entrar", "Dejar la suscripción abierta para que el proyecto siga disponible"],
+          "answer": "Eliminar secretos y datos personales, y comprobar el estado de los recursos",
+          "explanation": "La evidencia debe poder revisarse sin exponer credenciales o información sensible y sin dejar recursos facturables activos por accidente."
+        }
+      ]
+    }
+  ]
+}

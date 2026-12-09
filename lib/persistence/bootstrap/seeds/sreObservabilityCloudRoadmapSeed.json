@@ -1,0 +1,679 @@
+{
+  "title": "SRE y observabilidad para entornos cloud",
+  "description": "Itinerario progresivo para diseñar y operar servicios cloud fiables con prácticas SRE. Cubre SLIs/SLOs, presupuestos de error, métricas, logs, trazas, OpenTelemetry, alertas, gestión de incidentes, resiliencia, costes y observabilidad nativa en AWS, Azure y Google Cloud. Los laboratorios son agnósticos de proveedor y no requieren desplegar recursos de pago.",
+  "category": "Cloud y DevOps",
+  "topics": ["SRE", "Cloud", "Observabilidad", "SLO", "OpenTelemetry", "Prometheus", "Gestión de incidentes", "Fiabilidad"],
+  "duration": "16 semanas",
+  "duration_weeks_min": 14,
+  "duration_weeks_max": 18,
+  "version": "v1.0.0",
+  "published_at": "2026-12-07T00:00:00.000Z",
+  "objectives": [
+    "Aplicar principios SRE para equilibrar fiabilidad, velocidad de cambio y coste operativo.",
+    "Definir SLIs, SLOs y presupuestos de error alineados con las necesidades de usuarios y negocio.",
+    "Instrumentar y correlacionar métricas, logs y trazas con OpenTelemetry y herramientas abiertas.",
+    "Diseñar alertas accionables, runbooks y procesos de respuesta y aprendizaje ante incidentes.",
+    "Evaluar resiliencia, capacidad, recuperación ante desastres y dependencias de servicios cloud.",
+    "Comparar las capacidades de observabilidad de AWS, Azure y Google Cloud sin atarse a un proveedor.",
+    "Entregar una propuesta operable de observabilidad y fiabilidad para un servicio cloud."
+  ],
+  "methodology": [
+    "Los módulos combinan conceptos SRE, ejercicios de diseño y laboratorios locales reproducibles; el orden recomendado va de objetivos de fiabilidad a operación y proyecto final.",
+    "Se asume experiencia básica con Linux, Git, HTTP, contenedores y conceptos cloud. Kubernetes es útil, pero no es requisito para completar el itinerario.",
+    "Se priorizan recursos oficiales y herramientas abiertas. Los ejercicios de consola cloud son opcionales; revisar precios, permisos y límites antes de activar servicios.",
+    "No se requiere desplegar infraestructura de pago. Se puede trabajar con datos sintéticos, Docker local, Prometheus, Grafana y OpenTelemetry Collector.",
+    "Las evidencias deben usar datos ficticios o anonimizados; nunca incluir secretos, datos personales ni identificadores internos.",
+    "Los vídeos de Google SRE, CNCF, OpenTelemetry y los proveedores cloud son material complementario opcional."
+  ],
+  "evaluation_weights": {
+    "Quizzes por módulo": "20%",
+    "Laboratorios y prácticas": "35%",
+    "Diseños y evidencias operativas": "25%",
+    "Proyecto final": "20%"
+  },
+  "modules": [
+    {
+      "position": 0,
+      "title": "Fundamentos SRE y fiabilidad de servicios",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Explicar los principios SRE y usarlos para evaluar la fiabilidad de un servicio y el trabajo operativo de un equipo.",
+      "contents": [
+        "SRE como disciplina de ingeniería para operaciones de servicios",
+        "Fiabilidad como requisito medible y experiencia de usuario",
+        "Toil, automatización y capacidad de trabajo operacional",
+        "Responsabilidades, colaboración entre desarrollo y operaciones",
+        "Trade-offs entre disponibilidad, cambios, complejidad y coste",
+        "Principios de diseño para servicios observables y operables"
+      ],
+      "importance": "Un equipo necesita objetivos de fiabilidad y límites operativos compartidos para tomar decisiones coherentes sobre cambios, automatización e inversión.",
+      "official_resources": [
+        { "label": "Google SRE Book: Introduction", "url": "https://sre.google/sre-book/introduction/" },
+        { "label": "Google SRE Book: Eliminating Toil", "url": "https://sre.google/sre-book/eliminating-toil/" },
+        { "label": "Google SRE Workbook: Implementing SLOs", "url": "https://sre.google/workbook/implementing-slos/" }
+      ],
+      "support_videos": [
+        { "label": "Google Cloud Tech: SRE", "url": "https://www.youtube.com/@googlecloudtech" },
+        { "label": "CNCF: cloud native talks", "url": "https://www.youtube.com/@cncf" }
+      ],
+      "practical_activity": [
+        "Elegir un servicio web conocido y enumerar sus usuarios, funciones críticas y posibles modos de fallo.",
+        "Clasificar tareas operativas ficticias entre toil, ingeniería y trabajo de producto.",
+        "Dibujar el flujo de una solicitud e identificar dependencias que afectan a la fiabilidad."
+      ],
+      "deliverable_evidence": [
+        "Mapa del servicio, sus usuarios, dependencias y funciones críticas.",
+        "Inventario de tareas operativas con una propuesta priorizada para reducir toil.",
+        "Registro de supuestos y decisiones de fiabilidad."
+      ],
+      "evaluation": "Quiz de principios SRE, fiabilidad, toil y trade-offs operativos.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué describe mejor el objetivo de SRE?",
+          "options": ["Aplicar ingeniería de software a la operación de servicios fiables", "Eliminar todos los cambios de producción", "Sustituir las métricas por revisiones manuales"],
+          "answer": "Aplicar ingeniería de software a la operación de servicios fiables",
+          "explanation": "SRE aplica prácticas de ingeniería para operar servicios y gestionar explícitamente su fiabilidad."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué caracteriza principalmente al toil?",
+          "options": ["Trabajo operativo manual, repetitivo y escalable que no aporta valor duradero", "Cualquier tarea de desarrollo de producto", "Una alerta que siempre requiere una llamada"],
+          "answer": "Trabajo operativo manual, repetitivo y escalable que no aporta valor duradero",
+          "explanation": "Reducir toil libera capacidad para trabajo de ingeniería que mejora de forma duradera la operación."
+        }
+      ]
+    },
+    {
+      "position": 1,
+      "title": "SLI, SLO y presupuestos de error",
+      "level": "intermediate",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Definir indicadores y objetivos de nivel de servicio que reflejen las necesidades reales de los usuarios y permitan decisiones operativas.",
+      "contents": [
+        "SLA, SLO y SLI: diferencias y relaciones",
+        "Indicadores orientados a solicitudes, latencia, disponibilidad y calidad",
+        "Eventos buenos y eventos elegibles; ventanas y objetivos",
+        "Presupuesto de error y políticas para su consumo",
+        "Objetivos por servicio, operación y recorrido de usuario",
+        "Riesgos de promedios, objetivos sin datos y métricas de vanidad"
+      ],
+      "importance": "Los SLO traducen expectativas de usuario a señales operativas, acotan el riesgo aceptable y orientan prioridades de producto y operaciones.",
+      "official_resources": [
+        { "label": "Google SRE Book: Service Level Objectives", "url": "https://sre.google/sre-book/service-level-objectives/" },
+        { "label": "Google SRE Workbook: Implementing SLOs", "url": "https://sre.google/workbook/implementing-slos/" },
+        { "label": "Google SRE Workbook: SLO Engineering", "url": "https://sre.google/workbook/slo-engineering/" }
+      ],
+      "support_videos": [
+        { "label": "Google Cloud Tech: reliability engineering", "url": "https://www.youtube.com/@googlecloudtech" }
+      ],
+      "practical_activity": [
+        "Definir SLIs de disponibilidad y latencia para un API de ejemplo indicando población, eventos buenos y ventana.",
+        "Calcular el presupuesto de error disponible para objetivos mensuales ficticios.",
+        "Proponer una política de actuación al consumir presupuesto sin convertirla en una prohibición automática de cambios."
+      ],
+      "deliverable_evidence": [
+        "Especificación de dos SLI y sus SLO con ventana, fuente de datos y justificación de usuario.",
+        "Hoja de cálculo del presupuesto de error con escenarios de consumo.",
+        "Borrador de política de cambios basada en SLO y riesgos."
+      ],
+      "evaluation": "Quiz para distinguir SLA, SLO y SLI, evaluar indicadores y razonar sobre presupuesto de error.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuál es un ejemplo de SLI orientado al usuario para un API?",
+          "options": ["Porcentaje de solicitudes elegibles completadas correctamente dentro del umbral de latencia", "Número de servidores comprados este año", "Cantidad de líneas de configuración"],
+          "answer": "Porcentaje de solicitudes elegibles completadas correctamente dentro del umbral de latencia",
+          "explanation": "Un SLI mide un aspecto cuantificable de la experiencia del servicio para una población y periodo definidos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué representa el presupuesto de error de un SLO?",
+          "options": ["El margen de incumplimiento permitido por el objetivo durante su ventana", "El presupuesto mensual de infraestructura", "El total de errores de compilación"],
+          "answer": "El margen de incumplimiento permitido por el objetivo durante su ventana",
+          "explanation": "El presupuesto de error expresa cuánto fallo admite el objetivo; no es una partida económica."
+        }
+      ]
+    },
+    {
+      "position": 2,
+      "title": "Diseño de fiabilidad y dependencias cloud",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Analizar dependencias y modos de fallo para proponer una arquitectura cloud con límites de fallo y objetivos de recuperación explícitos.",
+      "contents": [
+        "Modelado de dependencias síncronas y asíncronas",
+        "Disponibilidad en serie, redundancia y dominios de fallo",
+        "Timeouts, retries con backoff, jitter y límites de concurrencia",
+        "Degradación controlada, colas, circuit breakers y aislamiento",
+        "RTO y RPO para servicios y datos",
+        "Diseño para fallos parciales y recuperación"
+      ],
+      "importance": "Los fallos en cadena suelen surgir en dependencias y reintentos. Hacer explícitos los límites y objetivos de recuperación reduce el impacto de incidentes.",
+      "official_resources": [
+        { "label": "Google SRE Book: Addressing Cascading Failures", "url": "https://sre.google/sre-book/addressing-cascading-failures/" },
+        { "label": "AWS Well-Architected: Reliability Pillar", "url": "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html" },
+        { "label": "Azure Well-Architected: Reliability", "url": "https://learn.microsoft.com/azure/well-architected/reliability/" },
+        { "label": "Google Cloud Architecture Framework: Reliability", "url": "https://cloud.google.com/architecture/framework/reliability" }
+      ],
+      "support_videos": [
+        { "label": "AWS Events: architecture and reliability", "url": "https://www.youtube.com/@AWSEventsChannel" }
+      ],
+      "practical_activity": [
+        "Construir un grafo de dependencias para una aplicación web ficticia e identificar fallos compartidos.",
+        "Revisar una política de reintentos y detectar cómo podría amplificar una sobrecarga.",
+        "Proponer RTO, RPO y modos degradados para una función crítica y otra secundaria."
+      ],
+      "deliverable_evidence": [
+        "Diagrama de dependencias con dominios de fallo y propietarios.",
+        "Análisis de modos de fallo y mitigaciones priorizadas.",
+        "Matriz RTO/RPO con supuestos y dependencias de recuperación."
+      ],
+      "evaluation": "Quiz de fallos en cascada, reintentos, dominios de fallo y objetivos de recuperación.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Por qué retries sin límites pueden empeorar una interrupción?",
+          "options": ["Aumentan la carga sobre una dependencia ya degradada y pueden propagar el fallo", "Siempre reducen la latencia observada", "Eliminan la necesidad de timeouts"],
+          "answer": "Aumentan la carga sobre una dependencia ya degradada y pueden propagar el fallo",
+          "explanation": "Los reintentos deben acotarse y combinarse con timeouts y estrategias de backoff para evitar amplificación."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué expresa RTO?",
+          "options": ["El tiempo objetivo para recuperar un servicio tras una interrupción", "La cantidad máxima de errores en una ventana SLO", "El tiempo entre dos despliegues"],
+          "answer": "El tiempo objetivo para recuperar un servicio tras una interrupción",
+          "explanation": "RTO es el objetivo de tiempo de recuperación; RPO expresa el punto de recuperación de datos."
+        }
+      ]
+    },
+    {
+      "position": 3,
+      "title": "Métricas, señales y Prometheus",
+      "level": "intermediate",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Seleccionar métricas útiles y construir consultas que ayuden a entender el comportamiento y la salud de un servicio.",
+      "contents": [
+        "Métricas, logs y trazas: usos complementarios",
+        "Cuatro señales doradas: latencia, tráfico, errores y saturación",
+        "Contadores, gauges, histogramas y distribución de latencias",
+        "Etiquetas, cardinalidad y coste de series temporales",
+        "Prometheus exposition, scrape, targets y reglas",
+        "PromQL básico para tasas, cuantiles y agregaciones"
+      ],
+      "importance": "Las métricas permiten detectar tendencias y medir objetivos; una instrumentación sin diseño puede generar ruido, cardinalidad y costes sin mejorar el diagnóstico.",
+      "official_resources": [
+        { "label": "Google SRE Book: Monitoring Distributed Systems", "url": "https://sre.google/sre-book/monitoring-distributed-systems/" },
+        { "label": "Prometheus: Overview", "url": "https://prometheus.io/docs/introduction/overview/" },
+        { "label": "Prometheus: Metric types", "url": "https://prometheus.io/docs/concepts/metric_types/" },
+        { "label": "Prometheus: Querying basics", "url": "https://prometheus.io/docs/prometheus/latest/querying/basics/" }
+      ],
+      "support_videos": [
+        { "label": "Prometheus: talks and community", "url": "https://www.youtube.com/@PrometheusIo" }
+      ],
+      "practical_activity": [
+        "Usar métricas sintéticas de peticiones para calcular tráfico, tasa de errores y latencia.",
+        "Escribir consultas PromQL de tasa y agregación para un servicio de ejemplo.",
+        "Revisar etiquetas candidatas y estimar el riesgo de cardinalidad alta."
+      ],
+      "deliverable_evidence": [
+        "Catálogo de métricas de servicio con unidad, tipo, etiquetas y propósito.",
+        "Consultas PromQL comentadas para las cuatro señales doradas.",
+        "Decisiones documentadas para limitar cardinalidad y retención."
+      ],
+      "evaluation": "Quiz de tipos de métricas, señales doradas, cardinalidad y conceptos básicos de PromQL.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué riesgo introduce una etiqueta con valores únicos por solicitud, como request_id?",
+          "options": ["Una explosión de cardinalidad y consumo de recursos", "La pérdida automática de todos los histogramas", "La imposibilidad de recolectar logs"],
+          "answer": "Una explosión de cardinalidad y consumo de recursos",
+          "explanation": "Cada combinación de etiquetas crea series temporales; identificadores de alta variabilidad deben evitarse como labels."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué señal dorada ayuda a detectar recursos cercanos a su capacidad?",
+          "options": ["Saturación", "Tráfico", "Disponibilidad contractual"],
+          "answer": "Saturación",
+          "explanation": "La saturación indica cuán cerca está un recurso de su límite de capacidad."
+        }
+      ]
+    },
+    {
+      "position": 4,
+      "title": "Logging estructurado y análisis de eventos",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Diseñar logs estructurados que aporten contexto de diagnóstico y permitan controlar privacidad, volumen y retención.",
+      "contents": [
+        "Eventos estructurados y campos consistentes",
+        "Niveles de severidad y logging con propósito",
+        "Correlación con trace_id, span_id y atributos de servicio",
+        "Enriquecimiento y centralización de logs",
+        "Redacción de secretos y datos sensibles",
+        "Retención, muestreo, volumen y coste de almacenamiento"
+      ],
+      "importance": "Los logs explican eventos concretos, pero su valor depende del contexto y de controles que eviten filtrar datos o elevar innecesariamente el coste.",
+      "official_resources": [
+        { "label": "OpenTelemetry: Logs", "url": "https://opentelemetry.io/docs/concepts/signals/logs/" },
+        { "label": "OpenTelemetry: Logs data model", "url": "https://opentelemetry.io/docs/specs/otel/logs/data-model/" },
+        { "label": "OWASP Logging Cheat Sheet", "url": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html" },
+        { "label": "Google Cloud: Logging overview", "url": "https://cloud.google.com/logging/docs/overview" }
+      ],
+      "support_videos": [
+        { "label": "OpenTelemetry: community talks", "url": "https://www.youtube.com/@opentelemetry" }
+      ],
+      "practical_activity": [
+        "Transformar ejemplos de logs no estructurados a eventos JSON con campos coherentes.",
+        "Diseñar una consulta de diagnóstico para correlacionar errores por servicio y versión.",
+        "Revisar una muestra sintética para eliminar tokens, datos personales y campos innecesarios."
+      ],
+      "deliverable_evidence": [
+        "Esquema de logging con campos obligatorios y convenciones de nombres.",
+        "Consultas de ejemplo para investigar una degradación.",
+        "Checklist de privacidad, redacción y retención."
+      ],
+      "evaluation": "Quiz de logs estructurados, correlación, privacidad y políticas de retención.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué campo facilita correlacionar un log con una traza distribuida?",
+          "options": ["trace_id", "hostname aleatorio", "tamaño del fichero"],
+          "answer": "trace_id",
+          "explanation": "El trace_id permite vincular eventos de log con la traza correspondiente cuando la instrumentación lo propaga."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué práctica es adecuada para evitar exponer secretos en logs?",
+          "options": ["Redactarlos antes de exportar y evitar registrarlos innecesariamente", "Guardar el token completo para mejorar el diagnóstico", "Conservar indefinidamente todos los eventos"],
+          "answer": "Redactarlos antes de exportar y evitar registrarlos innecesariamente",
+          "explanation": "Los logs deben limitarse a datos necesarios y excluir o redactar credenciales e información sensible."
+        }
+      ]
+    },
+    {
+      "position": 5,
+      "title": "Trazas distribuidas y OpenTelemetry",
+      "level": "intermediate",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Instrumentar y seguir una solicitud entre componentes usando conceptos y convenciones de OpenTelemetry.",
+      "contents": [
+        "Trace, span, parent-child y contexto distribuido",
+        "Propagación de contexto entre servicios",
+        "OpenTelemetry API, SDK, semantic conventions y exporters",
+        "OpenTelemetry Collector: receivers, processors y exporters",
+        "Muestreo head-based y tail-based",
+        "Atributos, privacidad y coste de trazas"
+      ],
+      "importance": "Las trazas muestran el recorrido y la latencia por dependencia, acortando el diagnóstico de fallos que cruzan varios servicios.",
+      "official_resources": [
+        { "label": "OpenTelemetry: Traces", "url": "https://opentelemetry.io/docs/concepts/signals/traces/" },
+        { "label": "OpenTelemetry: Collector", "url": "https://opentelemetry.io/docs/collector/" },
+        { "label": "OpenTelemetry: Propagators", "url": "https://opentelemetry.io/docs/concepts/context-propagation/" },
+        { "label": "OpenTelemetry: Sampling", "url": "https://opentelemetry.io/docs/concepts/sampling/" }
+      ],
+      "support_videos": [
+        { "label": "OpenTelemetry: community talks", "url": "https://www.youtube.com/@opentelemetry" },
+        { "label": "CNCF: observability talks", "url": "https://www.youtube.com/@cncf" }
+      ],
+      "practical_activity": [
+        "Instrumentar o describir una solicitud que atraviesa frontend, API y base de datos.",
+        "Configurar un pipeline conceptual del Collector con recepción, filtrado y exportación.",
+        "Comparar muestreo fijo con una política que preserve trazas de error en datos ficticios."
+      ],
+      "deliverable_evidence": [
+        "Diagrama de traza con spans, atributos y límites de servicio.",
+        "Configuración de Collector revisada para un entorno de laboratorio local.",
+        "Decisión de muestreo y controles de datos documentados."
+      ],
+      "evaluation": "Quiz de trazas, spans, propagación de contexto, Collector y muestreo.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué representa un span en una traza distribuida?",
+          "options": ["Una operación o unidad de trabajo dentro de una traza", "Una serie temporal de CPU", "Una política de retención de logs"],
+          "answer": "Una operación o unidad de trabajo dentro de una traza",
+          "explanation": "Una traza agrupa spans relacionados que representan el recorrido de una solicitud."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuál es una función del OpenTelemetry Collector?",
+          "options": ["Recibir, procesar y exportar telemetría", "Sustituir el código de negocio de la aplicación", "Definir el presupuesto de error del servicio"],
+          "answer": "Recibir, procesar y exportar telemetría",
+          "explanation": "El Collector desacopla la instrumentación de aplicaciones de los destinos de telemetría."
+        }
+      ]
+    },
+    {
+      "position": 6,
+      "title": "Dashboards y correlación de señales",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Crear vistas operativas que ayuden a detectar problemas y navegar entre métricas, logs y trazas.",
+      "contents": [
+        "Dashboards por audiencia: servicio, plataforma y dirección",
+        "Paneles centrados en SLO y señales de servicio",
+        "Variables, filtros y anotaciones de cambios",
+        "Navegación desde métrica a traza y log",
+        "Contexto de despliegues y versiones",
+        "Diseño legible, límites de información y alertas visuales"
+      ],
+      "importance": "Un dashboard eficaz responde preguntas operativas y orienta la investigación; no es una colección de gráficos sin contexto ni acción.",
+      "official_resources": [
+        { "label": "Grafana documentation: dashboards", "url": "https://grafana.com/docs/grafana/latest/dashboards/" },
+        { "label": "Grafana documentation: explore", "url": "https://grafana.com/docs/grafana/latest/explore/" },
+        { "label": "Google SRE Workbook: Alerting on SLOs", "url": "https://sre.google/workbook/alerting-on-slos/" }
+      ],
+      "support_videos": [
+        { "label": "Grafana: webinars and tutorials", "url": "https://www.youtube.com/@Grafana" }
+      ],
+      "practical_activity": [
+        "Diseñar un dashboard de servicio con tráfico, errores, latencia, saturación y consumo de SLO.",
+        "Proponer enlaces entre una consulta de métrica, una traza y logs asociados.",
+        "Revisar el dashboard con un escenario de incidente y anotar qué preguntas quedan sin respuesta."
+      ],
+      "deliverable_evidence": [
+        "Dashboard reproducible o mockup anotado con público y preguntas que responde.",
+        "Mapa de navegación de señales con identificadores de correlación.",
+        "Lista de paneles eliminados o simplificados y su justificación."
+      ],
+      "evaluation": "Quiz de diseño de dashboards, correlación de señales y contexto operativo.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué debería priorizar un dashboard de servicio para guardia?",
+          "options": ["Señales de salud y objetivos de usuario con contexto para investigar", "Todos los campos disponibles sin jerarquía", "Solo métricas de infraestructura sin relación con el servicio"],
+          "answer": "Señales de salud y objetivos de usuario con contexto para investigar",
+          "explanation": "Las vistas operativas deben responder preguntas relevantes y proporcionar caminos de diagnóstico."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Para qué sirven las anotaciones de despliegue en un dashboard?",
+          "options": ["Relacionar cambios con variaciones observadas en las señales", "Aumentar automáticamente la disponibilidad", "Reemplazar el historial de versiones"],
+          "answer": "Relacionar cambios con variaciones observadas en las señales",
+          "explanation": "El contexto temporal de cambios ayuda a investigar correlaciones durante una degradación."
+        }
+      ]
+    },
+    {
+      "position": 7,
+      "title": "Alertas accionables y gestión de incidentes",
+      "level": "advanced",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Diseñar alertas ligadas al impacto y conducir una respuesta a incidentes coordinada, segura y centrada en restaurar el servicio.",
+      "contents": [
+        "Alertas basadas en síntomas, SLI y consumo de presupuesto",
+        "Ventanas, burn rate, severidad y rutas de notificación",
+        "Ruido, duplicados, flapping y alert fatigue",
+        "Roles de incidente, comunicación y escalado",
+        "Triage, mitigación, restauración y verificación",
+        "Actualizaciones de estado y comunicación con usuarios"
+      ],
+      "importance": "La alerta es una interrupción de trabajo y debe tener un significado y una acción clara; la respuesta coordinada reduce el tiempo de impacto.",
+      "official_resources": [
+        { "label": "Google SRE Workbook: Alerting on SLOs", "url": "https://sre.google/workbook/alerting-on-slos/" },
+        { "label": "Google SRE Book: Being On-Call", "url": "https://sre.google/sre-book/being-on-call/" },
+        { "label": "Google SRE Book: Managing Incidents", "url": "https://sre.google/sre-book/managing-incidents/" },
+        { "label": "PagerDuty Incident Response Documentation", "url": "https://response.pagerduty.com/" }
+      ],
+      "support_videos": [
+        { "label": "Google Cloud Tech: incident response and SRE", "url": "https://www.youtube.com/@googlecloudtech" }
+      ],
+      "practical_activity": [
+        "Especificar una alerta de SLO con condición, ventana, severidad, destinatario y primera acción.",
+        "Simular un incidente con roles, línea temporal, comunicación y registro de decisiones.",
+        "Revisar un conjunto de alertas ficticias y priorizar cuáles eliminar, agrupar o mejorar."
+      ],
+      "deliverable_evidence": [
+        "Reglas de alertado de ejemplo con justificación de impacto y umbrales.",
+        "Timeline de incidente simulado con mensajes de estado y acciones de mitigación.",
+        "Plan de reducción de alertas ruidosas con criterios de éxito."
+      ],
+      "evaluation": "Quiz de alertas SLO, señales accionables y responsabilidades durante incidentes.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué característica debe tener una alerta de guardia?",
+          "options": ["Indicar impacto accionable y orientar una respuesta", "Dispararse ante cada variación normal de una métrica", "Requerir acceso a un dashboard no documentado"],
+          "answer": "Indicar impacto accionable y orientar una respuesta",
+          "explanation": "Las alertas deben señalar un problema relevante y proporcionar una acción clara para quien responde."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Durante la respuesta inicial a un incidente, ¿qué se prioriza?",
+          "options": ["Coordinarse y reducir el impacto antes de buscar culpables", "Atribuir responsabilidad individual", "Esperar a tener una causa raíz definitiva antes de mitigar"],
+          "answer": "Coordinarse y reducir el impacto antes de buscar culpables",
+          "explanation": "La respuesta efectiva organiza roles y comunicación, y prioriza restaurar el servicio mientras se investiga."
+        }
+      ]
+    },
+    {
+      "position": 8,
+      "title": "Operación cloud y servicios nativos de observabilidad",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Mapear necesidades de observabilidad a capacidades nativas de AWS, Azure y Google Cloud considerando integración, límites y coste.",
+      "contents": [
+        "AWS CloudWatch: métricas, logs, alarmas y dashboards",
+        "Azure Monitor: métricas, logs, alertas y Application Insights",
+        "Google Cloud Observability: Monitoring, Logging y Trace",
+        "Identidad, permisos, agentes y telemetría de servicios gestionados",
+        "Retención, ingestión, consultas y control de costes",
+        "Criterios para combinar servicios nativos y estándares abiertos"
+      ],
+      "importance": "Las plataformas cloud ofrecen integraciones operativas útiles, pero cambian sus capacidades, permisos y precios; una comparación explícita evita dependencias accidentales.",
+      "official_resources": [
+        { "label": "AWS CloudWatch documentation", "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html" },
+        { "label": "Azure Monitor overview", "url": "https://learn.microsoft.com/azure/azure-monitor/overview" },
+        { "label": "Google Cloud Observability overview", "url": "https://cloud.google.com/products/observability" },
+        { "label": "OpenTelemetry: vendor-neutral observability", "url": "https://opentelemetry.io/docs/what-is-opentelemetry/" }
+      ],
+      "support_videos": [
+        { "label": "AWS Events: CloudWatch", "url": "https://www.youtube.com/@AWSEventsChannel" },
+        { "label": "Microsoft Azure: Monitor", "url": "https://www.youtube.com/@MicrosoftAzure" },
+        { "label": "Google Cloud Tech: Cloud Operations", "url": "https://www.youtube.com/@googlecloudtech" }
+      ],
+      "practical_activity": [
+        "Crear una matriz de capacidades para métricas, logs, trazas, alertas, IAM, retención y exportación en los tres proveedores.",
+        "Relacionar un SLI común con las señales y consultas disponibles en cada plataforma.",
+        "Estimar los factores que afectan el coste de telemetría sin activar servicios cloud."
+      ],
+      "deliverable_evidence": [
+        "Matriz comparativa AWS, Azure y Google Cloud con enlaces oficiales.",
+        "Diseño de instrumentación portable con puntos de integración nativos.",
+        "Checklist de coste, permisos, retención y riesgo de lock-in."
+      ],
+      "evaluation": "Quiz de capacidades cloud, integración de señales y consideraciones de portabilidad.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué enfoque favorece la portabilidad de la instrumentación entre backends?",
+          "options": ["Usar APIs y convenciones abiertas como OpenTelemetry donde sean adecuadas", "Integrar toda la lógica de negocio con un único agente propietario", "Desactivar el contexto de servicio"],
+          "answer": "Usar APIs y convenciones abiertas como OpenTelemetry donde sean adecuadas",
+          "explanation": "Los estándares abiertos reducen el acoplamiento de instrumentación, aunque cada backend puede conservar integraciones específicas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Antes de habilitar una nueva fuente de logs en cloud, ¿qué conviene validar?",
+          "options": ["Volumen, retención, permisos y coste esperado", "Solo el color del dashboard", "Que se exporten todos los datos sin filtros"],
+          "answer": "Volumen, retención, permisos y coste esperado",
+          "explanation": "La ingestión y conservación de telemetría puede generar costes y riesgos de acceso si no se dimensiona."
+        }
+      ]
+    },
+    {
+      "position": 9,
+      "title": "Resiliencia, capacidad y recuperación",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Planificar capacidad y probar mecanismos de resiliencia y recuperación con hipótesis y límites de impacto definidos.",
+      "contents": [
+        "Señales de saturación, capacidad y previsión de demanda",
+        "Autoescalado, cuotas cloud y límites por servicio",
+        "Pruebas de carga, estrés, soak y criterios de parada",
+        "Backups, restauración, replicación y recuperación ante desastres",
+        "Pruebas controladas de fallo y game days",
+        "Riesgo, blast radius y autorización de experimentos"
+      ],
+      "importance": "La resiliencia no se demuestra con diagramas solamente: debe probarse con escenarios controlados, observabilidad y planes de recuperación verificables.",
+      "official_resources": [
+        { "label": "Google SRE Book: Handling Overload", "url": "https://sre.google/sre-book/handling-overload/" },
+        { "label": "AWS Well-Architected: Reliability Pillar", "url": "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html" },
+        { "label": "Azure Well-Architected: Reliability testing", "url": "https://learn.microsoft.com/azure/well-architected/reliability/" },
+        { "label": "Google Cloud: Reliability architecture", "url": "https://cloud.google.com/architecture/framework/reliability" }
+      ],
+      "support_videos": [
+        { "label": "Google Cloud Tech: reliability", "url": "https://www.youtube.com/@googlecloudtech" }
+      ],
+      "practical_activity": [
+        "Definir un plan de prueba de carga con límites, población sintética, señales y criterios de aborto.",
+        "Realizar un tabletop de pérdida de una zona o dependencia usando un escenario ficticio.",
+        "Verificar un procedimiento de restauración con datos de laboratorio y registrar el RTO medido."
+      ],
+      "deliverable_evidence": [
+        "Plan seguro de prueba de resiliencia con alcance, autorización y rollback.",
+        "Matriz de escenarios, impacto esperado, señales y procedimiento de recuperación.",
+        "Registro de resultados y acciones de mejora."
+      ],
+      "evaluation": "Quiz de capacidad, recuperación, pruebas de resiliencia y límites de experimentación.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué elemento hace más segura una prueba de resiliencia?",
+          "options": ["Alcance autorizado, impacto acotado, señales y criterio de parada", "Ejecutarla directamente en producción sin comunicación", "Aumentar carga hasta que un componente falle sin monitoreo"],
+          "answer": "Alcance autorizado, impacto acotado, señales y criterio de parada",
+          "explanation": "Las pruebas requieren controles explícitos, observabilidad y una forma segura de detenerlas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Por qué se deben probar las restauraciones de backups?",
+          "options": ["Porque la existencia del backup no demuestra que sea recuperable dentro del objetivo", "Porque los backups sustituyen a los SLO", "Porque las restauraciones eliminan la necesidad de permisos"],
+          "answer": "Porque la existencia del backup no demuestra que sea recuperable dentro del objetivo",
+          "explanation": "La restauración verifica integridad, procedimiento, tiempos y dependencias de recuperación."
+        }
+      ]
+    },
+    {
+      "position": 10,
+      "title": "Runbooks, postmortems y mejora continua",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Convertir incidentes y pruebas operativas en cambios verificables mediante runbooks útiles, postmortems sin culpa y acciones priorizadas.",
+      "contents": [
+        "Runbooks con disparador, diagnóstico, mitigación, verificación y escalado",
+        "Postmortems blameless y reconstrucción basada en evidencia",
+        "Línea temporal, contribuyentes y condiciones sistémicas",
+        "Acciones correctivas con responsable, prioridad y criterio de cierre",
+        "Revisión de tendencias de incidentes y fallos repetidos",
+        "Prácticas de guardia sostenibles y aprendizaje organizativo"
+      ],
+      "importance": "Documentar y revisar incidentes hace que el aprendizaje se convierta en mejoras del sistema y reduce la dependencia del conocimiento tribal.",
+      "official_resources": [
+        { "label": "Google SRE Book: Postmortem Culture", "url": "https://sre.google/sre-book/postmortem-culture/" },
+        { "label": "Google SRE Workbook: Postmortem Culture", "url": "https://sre.google/workbook/postmortem-culture/" },
+        { "label": "Google SRE Book: Effective Troubleshooting", "url": "https://sre.google/sre-book/effective-troubleshooting/" }
+      ],
+      "support_videos": [
+        { "label": "Google Cloud Tech: SRE culture", "url": "https://www.youtube.com/@googlecloudtech" }
+      ],
+      "practical_activity": [
+        "Redactar un runbook para investigar una alerta de latencia desde impacto hasta verificación.",
+        "Escribir un postmortem blameless a partir de una línea temporal de incidente ficticia.",
+        "Priorizar acciones por reducción de riesgo, esfuerzo, propietario y criterio verificable."
+      ],
+      "deliverable_evidence": [
+        "Runbook revisado por otra persona con pasos seguros y comprobables.",
+        "Postmortem con impacto, timeline, factores contribuyentes y acciones.",
+        "Registro de mejora con responsables y criterios de cierre."
+      ],
+      "evaluation": "Quiz de runbooks, cultura postmortem y seguimiento de acciones de mejora.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué busca una cultura postmortem blameless?",
+          "options": ["Entender condiciones y factores sistémicos para mejorar el sistema", "Evitar registrar los incidentes", "Asignar cada fallo a una persona"],
+          "answer": "Entender condiciones y factores sistémicos para mejorar el sistema",
+          "explanation": "El análisis se centra en evidencia, contexto y cambios que reduzcan la probabilidad o el impacto de repetición."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué hace que una acción de postmortem sea verificable?",
+          "options": ["Tiene propietario, resultado esperado y criterio de cierre observable", "Solo indica que el equipo debe tener más cuidado", "No tiene fecha ni evidencia asociada"],
+          "answer": "Tiene propietario, resultado esperado y criterio de cierre observable",
+          "explanation": "Las acciones deben ser concretas y tener una forma de comprobar si redujeron el riesgo identificado."
+        }
+      ]
+    },
+    {
+      "position": 11,
+      "title": "Proyecto final: plataforma de fiabilidad cloud",
+      "level": "capstone",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Entregar un diseño reproducible de observabilidad SRE para un servicio cloud, desde SLO y señales hasta respuesta, costes y mejora.",
+      "contents": [
+        "Definición de usuarios, arquitectura, dependencias y límites de fallo",
+        "SLI, SLO, presupuesto de error y política de cambios",
+        "Instrumentación de métricas, logs y trazas con convenciones abiertas",
+        "Dashboards, alertas y correlación de señales",
+        "Runbook, incidente simulado y postmortem",
+        "Coste, privacidad, retención, permisos y portabilidad",
+        "Plan de validación, operación y evolución"
+      ],
+      "importance": "El proyecto integra decisiones técnicas y operativas en una propuesta que puede revisarse, comunicarse y evolucionar con el equipo responsable del servicio.",
+      "official_resources": [
+        { "label": "Google SRE Book", "url": "https://sre.google/sre-book/table-of-contents/" },
+        { "label": "OpenTelemetry documentation", "url": "https://opentelemetry.io/docs/" },
+        { "label": "Prometheus documentation", "url": "https://prometheus.io/docs/" },
+        { "label": "AWS Well-Architected Framework", "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html" },
+        { "label": "Azure Well-Architected Framework", "url": "https://learn.microsoft.com/azure/well-architected/" },
+        { "label": "Google Cloud Architecture Framework", "url": "https://cloud.google.com/architecture/framework" }
+      ],
+      "support_videos": [
+        { "label": "OpenTelemetry: community talks", "url": "https://www.youtube.com/@opentelemetry" },
+        { "label": "CNCF: cloud native talks", "url": "https://www.youtube.com/@cncf" }
+      ],
+      "practical_activity": [
+        "Seleccionar un servicio ficticio o de laboratorio y documentar su arquitectura y objetivos de fiabilidad.",
+        "Implementar o diseñar una ruta local de telemetría con métricas, logs, trazas y dashboard.",
+        "Simular una degradación, activar el proceso operativo y recoger evidencia de recuperación.",
+        "Comparar opciones cloud nativas y abiertas; incluir riesgos, permisos, coste y retención.",
+        "Presentar el resultado con una demostración y una lista priorizada de mejoras."
+      ],
+      "deliverable_evidence": [
+        "Repositorio o paquete de diseño con diagramas, SLO, instrumentación y configuración reproducible.",
+        "Dashboard, reglas de alerta, runbook, timeline y postmortem de una prueba simulada.",
+        "Matriz de comparación cloud con estimación de factores de coste y controles de datos.",
+        "Presentación ejecutiva con decisiones, límites, riesgos y siguientes pasos."
+      ],
+      "evaluation": "Evaluación del proyecto por trazabilidad de SLO, calidad de instrumentación, utilidad de respuesta, seguridad de datos, coste y reproducibilidad.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué evidencia demuestra mejor que el proyecto está preparado para operar?",
+          "options": ["Una prueba reproducible que conecta SLO, señales, alerta, runbook y verificación de recuperación", "Una captura de un dashboard sin datos ni contexto", "Una lista de productos cloud sin decisiones de diseño"],
+          "answer": "Una prueba reproducible que conecta SLO, señales, alerta, runbook y verificación de recuperación",
+          "explanation": "La evidencia operativa debe demostrar una cadena coherente desde el objetivo de usuario hasta la respuesta y la recuperación."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué debe documentar la comparación entre soluciones de observabilidad?",
+          "options": ["Capacidades, integración, coste, permisos, retención y portabilidad", "Solo el nombre comercial de cada producto", "Únicamente el número de paneles disponibles"],
+          "answer": "Capacidades, integración, coste, permisos, retención y portabilidad",
+          "explanation": "La selección operativa considera adecuación funcional y también límites, gobierno de datos y costes."
+        }
+      ]
+    }
+  ]
+}

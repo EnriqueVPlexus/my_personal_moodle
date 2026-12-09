@@ -3,6 +3,11 @@ import fs from 'node:fs'
 
 const awsSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/awsRoadmapSeed.json', import.meta.url), 'utf8'))
 const devopsSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/devopsRoadmapSeed.json', import.meta.url), 'utf8'))
+const azureSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/azureRoadmapSeed.json', import.meta.url), 'utf8'))
+const kubernetesPlatformSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/kubernetesPlatformRoadmapSeed.json', import.meta.url), 'utf8'))
+const devsecopsSupplyChainSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/devsecopsSupplyChainRoadmapSeed.json', import.meta.url), 'utf8'))
+const sreObservabilityCloudSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/sreObservabilityCloudRoadmapSeed.json', import.meta.url), 'utf8'))
+const terraformOpenTofuCloudEngineersSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/terraformOpenTofuCloudEngineersRoadmapSeed.json', import.meta.url), 'utf8'))
 const requiredFields = [
   'title',
   'duration',
@@ -29,6 +34,12 @@ function assertRoadmapSeed(seed, expected) {
     assert.ok(Array.isArray(module.support_videos), `${seed.title} module ${index} support videos must be a list`)
     assert.ok(Array.isArray(module.practical_activity), `${seed.title} module ${index} practical activity must be a list`)
     assert.ok(Array.isArray(module.deliverable_evidence), `${seed.title} module ${index} evidence must be a list`)
+    if (expected.quizQuestionCount) {
+      assert.equal(module.quiz.length, expected.quizQuestionCount, `${seed.title} module ${index} quiz question count`)
+      module.quiz.forEach(question => {
+        assert.ok(question.options.includes(question.answer), `${seed.title} module ${index} quiz answer must be an option`)
+      })
+    }
   })
 }
 
@@ -42,6 +53,41 @@ assertRoadmapSeed(devopsSeed, {
   title: 'Roadmap desde 0 a DevOps Junior',
   moduleCount: 12,
   evaluationWeights: ['45%', '25%', '20%', '10%']
+})
+
+assertRoadmapSeed(azureSeed, {
+  title: 'Microsoft Azure: fundamentos y servicios principales',
+  moduleCount: 12,
+  evaluationWeights: ['25%', '40%', '25%', '10%'],
+  quizQuestionCount: 2
+})
+
+assertRoadmapSeed(kubernetesPlatformSeed, {
+  title: 'Kubernetes y OpenShift para Platform Engineers',
+  moduleCount: 12,
+  evaluationWeights: ['20%', '40%', '25%', '15%'],
+  quizQuestionCount: 2
+})
+
+assertRoadmapSeed(devsecopsSupplyChainSeed, {
+  title: 'DevSecOps y seguridad de la cadena de suministro',
+  moduleCount: 12,
+  evaluationWeights: ['20%', '35%', '25%', '20%'],
+  quizQuestionCount: 2
+})
+
+assertRoadmapSeed(sreObservabilityCloudSeed, {
+  title: 'SRE y observabilidad para entornos cloud',
+  moduleCount: 12,
+  evaluationWeights: ['20%', '35%', '25%', '20%'],
+  quizQuestionCount: 2
+})
+
+assertRoadmapSeed(terraformOpenTofuCloudEngineersSeed, {
+  title: 'Terraform y OpenTofu para Cloud Engineers',
+  moduleCount: 15,
+  evaluationWeights: ['20%', '35%', '25%', '20%'],
+  quizQuestionCount: 2
 })
 
 console.log('Roadmap seeds OK')

@@ -70,10 +70,10 @@ describeIfPostgres('concurrent catalog seeding (real postgres, throwaway databas
     const modules = await first.get('SELECT COUNT(*) AS count FROM modules')
     const admins = await first.get('SELECT COUNT(*) AS count FROM users WHERE email = ?', ['race-admin@example.com'])
 
-    expect(Number(roadmaps.count)).toBe(3)
+    expect(Number(roadmaps.count)).toBe(8)
     expect(duplicateTitles).toEqual([])
     expect(duplicateModules).toEqual([])
-    expect(Number(modules.count)).toBe(35)
+    expect(Number(modules.count)).toBe(98)
     expect(Number(admins.count)).toBe(1)
   })
 })

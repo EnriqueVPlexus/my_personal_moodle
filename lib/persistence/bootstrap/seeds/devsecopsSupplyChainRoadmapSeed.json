@@ -1,0 +1,670 @@
+{
+  "title": "DevSecOps y seguridad de la cadena de suministro",
+  "description": "Itinerario práctico para integrar seguridad en el ciclo de vida de software y proteger la cadena de suministro desde el código hasta el despliegue cloud. Cubre modelado de amenazas, dependencias, secretos, SBOM, builds, procedencia, firma de artefactos, CI/CD, contenedores, IaC y políticas de despliegue. Los laboratorios usan repositorios y artefactos de ejemplo, sin pruebas contra sistemas de terceros.",
+  "category": "Cloud y DevOps",
+  "topics": ["DevSecOps", "Seguridad de la cadena de suministro", "SBOM", "SLSA", "Sigstore", "Seguridad cloud", "CI/CD", "Infrastructure as Code"],
+  "duration": "14 semanas",
+  "duration_weeks_min": 14,
+  "duration_weeks_max": 16,
+  "version": "v1.0.0",
+  "published_at": "2026-12-07T00:00:00.000Z",
+  "objectives": [
+    "Integrar controles de seguridad proporcionales al riesgo en cada etapa del ciclo de vida del software.",
+    "Modelar amenazas y convertir requisitos de seguridad en controles verificables.",
+    "Gestionar vulnerabilidades, dependencias, secretos y componentes de software con trazabilidad.",
+    "Generar y validar SBOM, procedencia de builds y firmas de artefactos.",
+    "Endurecer pipelines CI/CD, identidades, runners, imágenes de contenedor e infraestructura como código.",
+    "Aplicar políticas preventivas y controles de despliegue en entornos cloud y Kubernetes.",
+    "Diseñar una cadena de entrega segura con evidencias reproducibles y plan de respuesta."
+  ],
+  "methodology": [
+    "Los módulos son independientes y progresivos; el recorrido recomendado conecta análisis de riesgo con controles automatizados y evidencias de entrega.",
+    "Se asume experiencia básica con Git, CI/CD, contenedores y conceptos cloud. No se requiere experiencia previa en pentesting.",
+    "Las actividades se limitan a repositorios propios o de laboratorio y a herramientas defensivas; no se ejecutan pruebas contra sistemas de terceros.",
+    "Se priorizan estándares abiertos y documentación oficial. Las funciones comerciales o específicas de proveedores se comparan como alternativas, no como requisitos.",
+    "Los ejercicios pueden completarse localmente con proyectos de ejemplo. No se requiere desplegar recursos cloud de pago.",
+    "No incluir credenciales, datos personales ni información interna en evidencias. Usar permisos mínimos y rotar cualquier secreto de laboratorio."
+  ],
+  "evaluation_weights": {
+    "Quizzes por módulo": "20%",
+    "Laboratorios y prácticas": "35%",
+    "Diseños y evidencias de seguridad": "25%",
+    "Proyecto final": "20%"
+  },
+  "modules": [
+    {
+      "position": 0,
+      "title": "Fundamentos DevSecOps y ciclo de vida seguro",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Situar controles de seguridad en el ciclo de vida de desarrollo y establecer responsabilidades y criterios de riesgo compartidos.",
+      "contents": [
+        "DevSecOps, shift-left y seguridad continua",
+        "Ciclo de vida de desarrollo de software seguro (SSDLC)",
+        "Responsabilidades de desarrollo, seguridad y operaciones",
+        "Controles preventivos, detectivos y correctivos",
+        "Riesgo, impacto, probabilidad y excepciones",
+        "NIST SSDF y vocabulario común de seguridad"
+      ],
+      "importance": "La seguridad eficaz se diseña como parte del flujo de entrega y no como una revisión tardía que bloquea sin contexto ni criterios de priorización.",
+      "official_resources": [
+        { "label": "NIST Secure Software Development Framework (SSDF)", "url": "https://csrc.nist.gov/Projects/ssdf" },
+        { "label": "OWASP SAMM", "url": "https://owaspsamm.org/" },
+        { "label": "CISA Secure by Design", "url": "https://www.cisa.gov/securebydesign" }
+      ],
+      "support_videos": [
+        { "label": "OWASP Foundation", "url": "https://www.youtube.com/@OWASPGLOBAL" },
+        { "label": "OpenSSF", "url": "https://www.youtube.com/@openssf" }
+      ],
+      "practical_activity": [
+        "Dibujar el flujo desde un cambio de código hasta producción e identificar puntos de control y responsables.",
+        "Clasificar riesgos de una aplicación de ejemplo por impacto y probabilidad.",
+        "Proponer un conjunto mínimo de controles que entregue feedback temprano sin publicar artefactos no verificados."
+      ],
+      "deliverable_evidence": [
+        "Mapa del ciclo de entrega con controles preventivos, detectivos y propietarios.",
+        "Matriz de riesgos priorizada con supuestos y criterios de aceptación.",
+        "Propuesta breve de adopción DevSecOps para un equipo de producto."
+      ],
+      "evaluation": "Quiz de SSDLC, principios DevSecOps y responsabilidades de seguridad.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué busca integrar DevSecOps en el ciclo de entrega?",
+          "options": ["Controles de seguridad continuos con feedback útil para los equipos", "Una aprobación manual única al final de cada año", "La eliminación de las pruebas automatizadas"],
+          "answer": "Controles de seguridad continuos con feedback útil para los equipos",
+          "explanation": "DevSecOps integra prácticas y responsabilidades de seguridad en el flujo habitual de desarrollo y operación."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué aporta el NIST SSDF?",
+          "options": ["Prácticas para desarrollar software de forma segura a lo largo de su ciclo de vida", "Un formato para almacenar contraseñas de usuarios", "Un servicio cloud de despliegue"],
+          "answer": "Prácticas para desarrollar software de forma segura a lo largo de su ciclo de vida",
+          "explanation": "El SSDF organiza prácticas de desarrollo seguro que pueden adaptarse al contexto de una organización."
+        }
+      ]
+    },
+    {
+      "position": 1,
+      "title": "Modelado de amenazas y requisitos de seguridad",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Identificar activos, límites de confianza y amenazas relevantes para derivar requisitos de seguridad comprobables.",
+      "contents": [
+        "Activos, actores, superficies de ataque y límites de confianza",
+        "Diagramas de flujo de datos y componentes",
+        "STRIDE como ayuda para explorar categorías de amenazas",
+        "Requisitos de seguridad y criterios de aceptación",
+        "Priorización basada en impacto y contexto",
+        "Revisión continua del modelo ante cambios de arquitectura"
+      ],
+      "importance": "El modelado temprano permite elegir controles adecuados a las amenazas reales y evita añadir herramientas sin entender qué riesgo deben reducir.",
+      "official_resources": [
+        { "label": "OWASP Threat Modeling Cheat Sheet", "url": "https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html" },
+        { "label": "OWASP Application Security Verification Standard", "url": "https://owasp.org/www-project-application-security-verification-standard/" },
+        { "label": "Microsoft Threat Modeling Tool", "url": "https://learn.microsoft.com/azure/security/develop/threat-modeling-tool" }
+      ],
+      "support_videos": [
+        { "label": "OWASP Foundation: application security", "url": "https://www.youtube.com/@OWASPGLOBAL" }
+      ],
+      "practical_activity": [
+        "Crear un diagrama de flujo de datos para una aplicación web ficticia y marcar sus límites de confianza.",
+        "Enumerar amenazas y requisitos para autenticación, almacenamiento y despliegue.",
+        "Convertir tres riesgos priorizados en criterios de aceptación verificables."
+      ],
+      "deliverable_evidence": [
+        "Diagrama de arquitectura y flujo de datos con activos y límites identificados.",
+        "Registro de amenazas priorizadas con controles y responsables.",
+        "Requisitos de seguridad expresados como criterios comprobables."
+      ],
+      "evaluation": "Quiz de activos, límites de confianza, amenazas y requisitos verificables.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué representa un límite de confianza en un modelo de amenazas?",
+          "options": ["Una frontera donde cambian los supuestos de confianza o control", "Una métrica de rendimiento del servicio", "La fecha en que expira una dependencia"],
+          "answer": "Una frontera donde cambian los supuestos de confianza o control",
+          "explanation": "Los límites ayudan a identificar dónde deben validarse datos, identidades y permisos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuál es un requisito de seguridad más verificable?",
+          "options": ["Los endpoints administrativos requieren autorización explícita y pruebas asociadas", "La aplicación debe ser muy segura", "El equipo debe revisar la seguridad cuando tenga tiempo"],
+          "answer": "Los endpoints administrativos requieren autorización explícita y pruebas asociadas",
+          "explanation": "Un requisito verificable indica una condición observable que puede comprobarse con pruebas o revisión."
+        }
+      ]
+    },
+    {
+      "position": 2,
+      "title": "Seguridad de aplicaciones y análisis de código",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Establecer prácticas de codificación segura y usar análisis estático con una gestión explícita de hallazgos y excepciones.",
+      "contents": [
+        "OWASP Top 10 como referencia de riesgos de aplicaciones web",
+        "Validación de entradas, autorización y manejo seguro de errores",
+        "SAST y análisis de calidad de código",
+        "Reglas, alcance y límites de herramientas automáticas",
+        "Triage de hallazgos: severidad, explotabilidad e impacto",
+        "Correcciones, excepciones temporales y prevención de regresiones"
+      ],
+      "importance": "El análisis automatizado encuentra patrones útiles, pero requiere revisión de contexto y un proceso de corrección que no normalice vulnerabilidades conocidas.",
+      "official_resources": [
+        { "label": "OWASP Top 10", "url": "https://owasp.org/www-project-top-ten/" },
+        { "label": "OWASP Code Review Guide", "url": "https://owasp.org/www-project-code-review-guide/" },
+        { "label": "NIST SSDF: Prepare the Organization", "url": "https://csrc.nist.gov/Projects/ssdf" }
+      ],
+      "support_videos": [
+        { "label": "OWASP Foundation: secure coding", "url": "https://www.youtube.com/@OWASPGLOBAL" }
+      ],
+      "practical_activity": [
+        "Ejecutar análisis estático en un repositorio de demostración propio y clasificar resultados relevantes.",
+        "Revisar código de ejemplo para autorización, validación y manejo de errores.",
+        "Definir criterios para bloquear, advertir o aceptar temporalmente un hallazgo."
+      ],
+      "deliverable_evidence": [
+        "Informe de análisis con hallazgos confirmados, falsos positivos y justificación.",
+        "Pull request de laboratorio con una corrección segura y una prueba de regresión.",
+        "Política de excepciones con responsable, vencimiento y compensaciones."
+      ],
+      "evaluation": "Quiz de SAST, riesgos OWASP y tratamiento responsable de hallazgos.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué debe hacerse antes de tratar un resultado de SAST como vulnerabilidad confirmada?",
+          "options": ["Validar el contexto y la ruta de datos afectada", "Ignorar todo resultado que no tenga severidad crítica", "Publicar el informe con secretos incluidos"],
+          "answer": "Validar el contexto y la ruta de datos afectada",
+          "explanation": "El análisis estático requiere triage para comprender aplicabilidad, impacto y posibles falsos positivos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué hace sostenible una excepción temporal de seguridad?",
+          "options": ["Tiene justificación, propietario, mitigación y fecha de revisión", "No se registra para evitar burocracia", "Se convierte en permanente al cerrar el ticket"],
+          "answer": "Tiene justificación, propietario, mitigación y fecha de revisión",
+          "explanation": "El seguimiento explícito evita que una excepción de riesgo quede olvidada y sin control."
+        }
+      ]
+    },
+    {
+      "position": 3,
+      "title": "Gestión de dependencias y vulnerabilidades",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Inventariar dependencias directas y transitivas y priorizar su actualización según riesgo, uso y disponibilidad de mitigaciones.",
+      "contents": [
+        "Dependencias directas, transitivas y gestores de paquetes",
+        "Lockfiles y builds reproducibles",
+        "SCA y advisories de vulnerabilidades",
+        "Priorización según severidad, exposición y alcance real",
+        "Actualizaciones automatizadas y revisión de cambios",
+        "Riesgos de typosquatting, confusión de dependencias y mantenedores comprometidos"
+      ],
+      "importance": "El software depende de componentes externos que también requieren inventario, revisión y respuesta proporcional a la exposición del producto.",
+      "official_resources": [
+        { "label": "GitHub: About Dependabot alerts", "url": "https://docs.github.com/code-security/dependabot/dependabot-alerts/about-dependabot-alerts" },
+        { "label": "OpenSSF Scorecard", "url": "https://scorecard.dev/" },
+        { "label": "OWASP Dependency-Check", "url": "https://owasp.org/www-project-dependency-check/" }
+      ],
+      "support_videos": [
+        { "label": "OpenSSF: securing open source", "url": "https://www.youtube.com/@openssf" }
+      ],
+      "practical_activity": [
+        "Generar un inventario de dependencias de un proyecto de laboratorio y localizar sus lockfiles.",
+        "Revisar alertas ficticias y priorizarlas considerando exposición, alcance y mitigación.",
+        "Configurar actualizaciones controladas con revisión de cambios y pruebas automatizadas."
+      ],
+      "deliverable_evidence": [
+        "Inventario de dependencias con versión, origen y responsable.",
+        "Matriz de triage para alertas con prioridad y acción propuesta.",
+        "Política de actualización y respuesta a vulnerabilidades de componentes."
+      ],
+      "evaluation": "Quiz de SCA, lockfiles, dependencias transitivas y priorización de vulnerabilidades.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Por qué debe revisarse también el árbol transitivo de dependencias?",
+          "options": ["Una dependencia indirecta puede introducir código y vulnerabilidades en el producto", "Las dependencias transitivas no se incluyen en el artefacto", "Solo las dependencias directas afectan al runtime"],
+          "answer": "Una dependencia indirecta puede introducir código y vulnerabilidades en el producto",
+          "explanation": "Los componentes transitivos forman parte de la cadena de software aunque no se declaren directamente."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué factor complementa la severidad al priorizar una alerta de dependencia?",
+          "options": ["Exposición y uso efectivo del componente en el producto", "El número de estrellas del repositorio únicamente", "La fecha de creación del equipo"],
+          "answer": "Exposición y uso efectivo del componente en el producto",
+          "explanation": "La priorización considera contexto, alcance, exposición y mitigaciones además de la severidad publicada."
+        }
+      ]
+    },
+    {
+      "position": 4,
+      "title": "Secretos, identidades y permisos mínimos",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Reducir el riesgo de filtración de credenciales mediante gestión centralizada, permisos mínimos y credenciales efímeras.",
+      "contents": [
+        "Secretos de aplicación, tokens, certificados y claves",
+        "Detección de secretos en repositorios y artefactos",
+        "Almacenes de secretos y rotación",
+        "Identidad de workload y federación OIDC",
+        "Permisos mínimos para repositorios, jobs y entornos",
+        "Respuesta a una credencial expuesta"
+      ],
+      "importance": "Las credenciales estáticas con permisos amplios convierten una filtración en un incidente de alto impacto; la federación y la rotación reducen duración y alcance del riesgo.",
+      "official_resources": [
+        { "label": "GitHub: Secret scanning", "url": "https://docs.github.com/code-security/secret-scanning/about-secret-scanning" },
+        { "label": "GitHub Actions: OpenID Connect", "url": "https://docs.github.com/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect" },
+        { "label": "OWASP Secrets Management Cheat Sheet", "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html" }
+      ],
+      "support_videos": [
+        { "label": "GitHub: security", "url": "https://www.youtube.com/@GitHub" }
+      ],
+      "practical_activity": [
+        "Revisar un pipeline ficticio y sustituir credenciales embebidas por referencias a un almacén seguro.",
+        "Diseñar una relación de confianza OIDC con audiencia, sujeto y permisos acotados.",
+        "Simular el procedimiento administrativo para revocar y rotar un secreto de laboratorio."
+      ],
+      "deliverable_evidence": [
+        "Diagrama de identidad y flujo de credenciales del pipeline.",
+        "Matriz de permisos por job con justificación del mínimo privilegio.",
+        "Runbook de respuesta a una credencial expuesta, sin incluir secretos reales."
+      ],
+      "evaluation": "Quiz de gestión de secretos, OIDC, permisos mínimos y respuesta a exposición.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué ventaja ofrece OIDC frente a guardar una clave cloud de larga duración en CI?",
+          "options": ["Permite solicitar credenciales temporales mediante federación de identidad", "Elimina la necesidad de restringir permisos", "Hace públicos los logs del pipeline"],
+          "answer": "Permite solicitar credenciales temporales mediante federación de identidad",
+          "explanation": "La federación puede evitar credenciales estáticas y emitir credenciales temporales sujetas a condiciones de confianza."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué respuesta inicial es apropiada si se confirma que un secreto fue expuesto?",
+          "options": ["Revocarlo o rotarlo, evaluar uso y preservar evidencia siguiendo el procedimiento", "Borrar el commit y asumir que el secreto dejó de existir", "Añadir el secreto a un archivo privado del mismo repositorio"],
+          "answer": "Revocarlo o rotarlo, evaluar uso y preservar evidencia siguiendo el procedimiento",
+          "explanation": "Eliminar una copia visible no invalida el secreto; se debe revocar y revisar posibles usos."
+        }
+      ]
+    },
+    {
+      "position": 5,
+      "title": "SBOM e inventario de componentes",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Generar y consumir un SBOM para describir componentes de software y apoyar análisis, trazabilidad y respuesta a vulnerabilidades.",
+      "contents": [
+        "SBOM: alcance, momento de generación y consumidores",
+        "Formatos SPDX y CycloneDX",
+        "Componentes, versiones, relaciones y licencias",
+        "SBOM fuente frente a SBOM del artefacto construido",
+        "Validación, almacenamiento y actualización del inventario",
+        "Límites de cobertura y datos sensibles en metadatos"
+      ],
+      "importance": "Un inventario legible de componentes permite identificar rápidamente productos afectados cuando se publica un aviso de seguridad y mejora la trazabilidad de entregas.",
+      "official_resources": [
+        { "label": "SPDX specifications", "url": "https://spdx.dev/specifications/" },
+        { "label": "CycloneDX specifications", "url": "https://cyclonedx.org/specification/overview/" },
+        { "label": "CISA: SBOM", "url": "https://www.cisa.gov/sbom" }
+      ],
+      "support_videos": [
+        { "label": "OpenSSF: SBOM and supply chain security", "url": "https://www.youtube.com/@openssf" }
+      ],
+      "practical_activity": [
+        "Generar un SBOM para un proyecto y artefacto local usando una herramienta de análisis de composición.",
+        "Validar el formato y comparar qué componentes aparecen en el inventario fuente y en el paquete final.",
+        "Definir cómo buscar productos afectados por un componente y una versión concretos."
+      ],
+      "deliverable_evidence": [
+        "SBOM de laboratorio en SPDX o CycloneDX con su contexto de generación.",
+        "Informe de cobertura y limitaciones detectadas.",
+        "Procedimiento de consulta del inventario ante un aviso de vulnerabilidad."
+      ],
+      "evaluation": "Quiz de formatos SBOM, componentes, alcance y uso del inventario.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuál es el propósito principal de un SBOM?",
+          "options": ["Describir componentes de software incluidos en un producto", "Demostrar por sí solo que un producto no tiene vulnerabilidades", "Reemplazar las pruebas de integración"],
+          "answer": "Describir componentes de software incluidos en un producto",
+          "explanation": "El SBOM aporta transparencia sobre componentes, pero no garantiza ausencia de vulnerabilidades."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué conviene registrar junto a un SBOM para facilitar su interpretación?",
+          "options": ["El artefacto, versión y contexto del proceso que lo generó", "La contraseña del registry", "Una afirmación de que todos los componentes son seguros"],
+          "answer": "El artefacto, versión y contexto del proceso que lo generó",
+          "explanation": "El contexto vincula el inventario a una entrega concreta y ayuda a evaluar su cobertura."
+        }
+      ]
+    },
+    {
+      "position": 6,
+      "title": "Builds seguros, reproducibles y con procedencia",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Aplicar controles para que los builds sean trazables y su procedencia pueda verificarse antes de aceptar un artefacto.",
+      "contents": [
+        "Build reproducible y separación entre fuente, builder y artefacto",
+        "Procedencia de build (provenance) y metadatos verificables",
+        "SLSA: niveles, requisitos y modelo de amenazas",
+        "Aislamiento de builders, dependencias fijadas y revisión de scripts",
+        "Almacenamiento inmutable de artefactos",
+        "Verificación de identidad, repositorio, revisión y workflow"
+      ],
+      "importance": "La procedencia verificable ayuda a responder quién construyó un artefacto, desde qué fuente y mediante qué proceso, reduciendo la aceptación de builds no confiables.",
+      "official_resources": [
+        { "label": "SLSA specification", "url": "https://slsa.dev/spec/v1.1/" },
+        { "label": "SLSA: provenance", "url": "https://slsa.dev/provenance/" },
+        { "label": "GitHub: artifact attestations", "url": "https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations" }
+      ],
+      "support_videos": [
+        { "label": "OpenSSF: software supply chain security", "url": "https://www.youtube.com/@openssf" }
+      ],
+      "practical_activity": [
+        "Trazar fuente, workflow, identidad de builder y artefacto para una compilación local.",
+        "Inspeccionar una atestación de ejemplo e identificar campos necesarios para una política de aceptación.",
+        "Proponer controles que mejoren aislamiento y reproducibilidad en un pipeline de laboratorio."
+      ],
+      "deliverable_evidence": [
+        "Diagrama de la cadena de build con límites de confianza.",
+        "Ejemplo de procedencia validada contra repositorio, revisión y workflow esperado.",
+        "Plan priorizado de mejoras alineado con los requisitos SLSA aplicables."
+      ],
+      "evaluation": "Quiz de procedencia, builder, reproducibilidad y verificación de artefactos.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué evidencia aporta la procedencia de un build?",
+          "options": ["Relación verificable entre artefacto, fuente y proceso de construcción", "Garantía de que el código no contiene errores", "Una copia de todos los secretos usados en CI"],
+          "answer": "Relación verificable entre artefacto, fuente y proceso de construcción",
+          "explanation": "La procedencia describe cómo se produjo un artefacto y permite validar sus orígenes y builder."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué debe validar un consumidor antes de aceptar una atestación?",
+          "options": ["Identidad del builder, fuente y parámetros contra una política de confianza", "Solo que el fichero tenga extensión JSON", "Que el artefacto sea el más reciente sin importar su origen"],
+          "answer": "Identidad del builder, fuente y parámetros contra una política de confianza",
+          "explanation": "La validez depende de que la evidencia corresponda a un origen y proceso autorizados."
+        }
+      ]
+    },
+    {
+      "position": 7,
+      "title": "Firma y verificación de artefactos con Sigstore",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Firmar y verificar artefactos de software vinculando su identidad a una política explícita de confianza.",
+      "contents": [
+        "Integridad, autenticidad y cadena de confianza",
+        "Firmas de imágenes y artefactos",
+        "Sigstore, Cosign, Fulcio y Rekor",
+        "Identidades de workload y certificados de corta duración",
+        "Verificación antes de promoción o despliegue",
+        "Rotación, revocación y almacenamiento de evidencias"
+      ],
+      "importance": "Una firma ayuda a comprobar origen e integridad, pero solo es útil si el consumidor verifica identidad y aplica una política de confianza.",
+      "official_resources": [
+        { "label": "Sigstore documentation", "url": "https://docs.sigstore.dev/" },
+        { "label": "Cosign documentation", "url": "https://docs.sigstore.dev/cosign/" },
+        { "label": "Sigstore: keyless signing", "url": "https://docs.sigstore.dev/cosign/signing/overview/" }
+      ],
+      "support_videos": [
+        { "label": "OpenSSF: Sigstore", "url": "https://www.youtube.com/@openssf" }
+      ],
+      "practical_activity": [
+        "Firmar un artefacto no sensible de laboratorio con una identidad de prueba y verificar la firma.",
+        "Definir qué identidad, workflow y repositorio se aceptarían en un entorno de despliegue.",
+        "Demostrar cómo una verificación falla cuando el artefacto o la identidad no coincide con la política."
+      ],
+      "deliverable_evidence": [
+        "Procedimiento reproducible de firma y verificación en entorno local.",
+        "Política de confianza de ejemplo con identidades y origen autorizados.",
+        "Registro de resultados válidos e inválidos, sin incluir claves privadas."
+      ],
+      "evaluation": "Quiz de firma, integridad, identidad y verificación de artefactos.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué comprueba una firma digital validada correctamente?",
+          "options": ["Integridad del artefacto y correspondencia con una identidad firmante confiable", "Que el software sea funcional y esté libre de defectos", "Que el artefacto no necesite análisis de componentes"],
+          "answer": "Integridad del artefacto y correspondencia con una identidad firmante confiable",
+          "explanation": "La firma valida integridad y origen según una identidad y política; no certifica por sí sola la calidad del software."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Por qué no basta con comprobar que un artefacto tiene una firma?",
+          "options": ["También hay que verificar quién firmó y si esa identidad está autorizada", "Las firmas solo funcionan en código fuente", "Toda firma se considera confiable automáticamente"],
+          "answer": "También hay que verificar quién firmó y si esa identidad está autorizada",
+          "explanation": "La confianza depende de validar la identidad y los atributos del firmante contra una política."
+        }
+      ]
+    },
+    {
+      "position": 8,
+      "title": "Hardening de pipelines CI/CD",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Reducir la superficie de ataque de los pipelines mediante permisos mínimos, dependencias confiables y separación de entornos.",
+      "contents": [
+        "Amenazas sobre workflows, runners, plugins y artefactos",
+        "Permisos mínimos para jobs y tokens",
+        "Fijación de acciones y dependencias a referencias verificables",
+        "Aislamiento y ciclo de vida de runners",
+        "Separación entre pull requests, ramas protegidas y despliegues",
+        "Protecciones de entorno, aprobaciones y registros de auditoría"
+      ],
+      "importance": "Los pipelines pueden acceder a código, secretos y permisos de despliegue; su endurecimiento limita el impacto de cambios no confiables y dependencias comprometidas.",
+      "official_resources": [
+        { "label": "GitHub: security hardening for GitHub Actions", "url": "https://docs.github.com/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions" },
+        { "label": "OWASP CI/CD Security Cheat Sheet", "url": "https://cheatsheetseries.owasp.org/cheatsheets/CI_CD_Security_Cheat_Sheet.html" },
+        { "label": "OpenSSF Scorecard: dangerous workflow permissions", "url": "https://github.com/ossf/scorecard/blob/main/docs/checks.md" }
+      ],
+      "support_videos": [
+        { "label": "GitHub: Actions and security", "url": "https://www.youtube.com/@GitHub" }
+      ],
+      "practical_activity": [
+        "Revisar un workflow de ejemplo y reducir permisos por job al conjunto mínimo necesario.",
+        "Identificar triggers y contextos no confiables que no deben recibir secretos ni permisos de escritura.",
+        "Diseñar una separación de aprobación entre validación de cambios y despliegue."
+      ],
+      "deliverable_evidence": [
+        "Workflow de laboratorio endurecido y validado con análisis estático.",
+        "Matriz de permisos, triggers, secretos y entornos por job.",
+        "Checklist de revisión de cambios para workflows y runners."
+      ],
+      "evaluation": "Quiz de permisos de CI, runners, dependencias de workflow y aislamiento de despliegues.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué principio debe aplicarse a los permisos de un job de CI?",
+          "options": ["Conceder solo los permisos requeridos por ese job", "Usar permisos administrativos para evitar errores", "Compartir el mismo token de larga duración con todos los repositorios"],
+          "answer": "Conceder solo los permisos requeridos por ese job",
+          "explanation": "El mínimo privilegio limita el impacto si un job o una dependencia se comporta de forma inesperada."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Por qué deben tratarse con cuidado los workflows activados por cambios no confiables?",
+          "options": ["Podrían ejecutar código que acceda a secretos o permisos privilegiados", "No pueden ejecutar pruebas", "Siempre se ejecutan en una red aislada automáticamente"],
+          "answer": "Podrían ejecutar código que acceda a secretos o permisos privilegiados",
+          "explanation": "Los workflows deben separar validación no confiable de tareas que reciben secretos o credenciales de despliegue."
+        }
+      ]
+    },
+    {
+      "position": 9,
+      "title": "Seguridad de imágenes y registros de contenedores",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Construir imágenes de contenedor con componentes controlados y aplicar políticas de análisis, firma y promoción entre registros.",
+      "contents": [
+        "Imágenes base, versiones fijadas y actualización",
+        "Build multi-stage y reducción de componentes innecesarios",
+        "Usuarios no privilegiados y configuración segura",
+        "Análisis de vulnerabilidades y gestión de excepciones",
+        "Registros, permisos, retención y promoción de imágenes",
+        "Firma, SBOM y verificación antes del despliegue"
+      ],
+      "importance": "Las imágenes son artefactos reutilizables que transportan código y dependencias; establecer una cadena de promoción reduce variaciones y despliegues no autorizados.",
+      "official_resources": [
+        { "label": "Docker: build best practices", "url": "https://docs.docker.com/build/building/best-practices/" },
+        { "label": "Docker: build secrets", "url": "https://docs.docker.com/build/building/secrets/" },
+        { "label": "Kubernetes: container images", "url": "https://kubernetes.io/docs/concepts/containers/images/" },
+        { "label": "Trivy documentation", "url": "https://trivy.dev/latest/docs/" }
+      ],
+      "support_videos": [
+        { "label": "Docker", "url": "https://www.youtube.com/@DockerIo" }
+      ],
+      "practical_activity": [
+        "Revisar un Dockerfile de laboratorio para reducir superficie, evitar secretos y fijar entradas relevantes.",
+        "Analizar una imagen propia o de demostración y priorizar hallazgos con contexto de uso.",
+        "Diseñar promoción de una imagen por entornos con digest, firma y controles de acceso."
+      ],
+      "deliverable_evidence": [
+        "Dockerfile revisado con explicación de cambios de seguridad.",
+        "Informe de imagen con SBOM, resultados de análisis y excepciones justificadas.",
+        "Flujo de promoción que conserva identidad y digest del artefacto."
+      ],
+      "evaluation": "Quiz de imágenes, secretos de build, registros y promoción segura.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Por qué es preferible desplegar una imagen identificada por digest en una promoción controlada?",
+          "options": ["El digest identifica de forma inmutable el contenido concreto del artefacto", "El digest garantiza que no existan vulnerabilidades", "El digest cifra automáticamente todos los archivos"],
+          "answer": "El digest identifica de forma inmutable el contenido concreto del artefacto",
+          "explanation": "La referencia por digest evita ambigüedad cuando una etiqueta mutable cambia de contenido."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cómo deben pasarse secretos necesarios durante un build?",
+          "options": ["Mediante mecanismos dedicados de secretos, evitando persistirlos en capas", "Como argumentos permanentes del Dockerfile", "Copiándolos al repositorio antes de compilar"],
+          "answer": "Mediante mecanismos dedicados de secretos, evitando persistirlos en capas",
+          "explanation": "Los mecanismos específicos reducen el riesgo de que credenciales queden almacenadas en capas o metadatos."
+        }
+      ]
+    },
+    {
+      "position": 10,
+      "title": "Seguridad de IaC y políticas cloud",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Detectar configuraciones de infraestructura de riesgo y aplicar políticas preventivas antes de aprovisionar recursos cloud.",
+      "contents": [
+        "Revisión segura de cambios de infraestructura como código",
+        "Análisis estático de IaC y detección de configuraciones inseguras",
+        "Políticas como código y reglas de cumplimiento",
+        "Identidades, permisos, redes y almacenamiento cloud",
+        "Gestión de estado y protección de datos sensibles",
+        "Drift, excepciones y validación continua"
+      ],
+      "importance": "Los errores de configuración pueden exponer datos o ampliar privilegios; validar IaC en el flujo de cambios permite prevenirlos antes de crear recursos.",
+      "official_resources": [
+        { "label": "Checkov documentation", "url": "https://www.checkov.io/1.Welcome/What%20is%20Checkov.html" },
+        { "label": "Open Policy Agent documentation", "url": "https://www.openpolicyagent.org/docs/latest/" },
+        { "label": "AWS Well-Architected: Security Pillar", "url": "https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/welcome.html" },
+        { "label": "Azure security best practices", "url": "https://learn.microsoft.com/azure/security/fundamentals/best-practices-and-patterns" }
+      ],
+      "support_videos": [
+        { "label": "Open Policy Agent community", "url": "https://www.youtube.com/@OpenPolicyAgent" }
+      ],
+      "practical_activity": [
+        "Analizar configuraciones IaC de laboratorio y clasificar hallazgos por riesgo y exposición.",
+        "Escribir una política sencilla que rechace una configuración no permitida en un entorno de prueba.",
+        "Proponer controles para permisos, cifrado, exposición de red y gestión del estado."
+      ],
+      "deliverable_evidence": [
+        "Informe de análisis IaC con hallazgos priorizados y remediaciones.",
+        "Política como código con casos permitidos y denegados probados.",
+        "Checklist de revisión cloud previo a la aprobación del cambio."
+      ],
+      "evaluation": "Quiz de análisis IaC, políticas como código y controles cloud preventivos.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿En qué momento aporta más valor el análisis de IaC?",
+          "options": ["Antes de aprovisionar, dentro de la revisión del cambio", "Solo después de que una exposición sea detectada públicamente", "Únicamente durante el cierre anual"],
+          "answer": "Antes de aprovisionar, dentro de la revisión del cambio",
+          "explanation": "La validación temprana permite corregir configuraciones antes de que creen recursos expuestos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué distingue una política como código?",
+          "options": ["Reglas versionadas y ejecutables que evalúan configuraciones o decisiones", "Una lista informal sin pruebas ni control de cambios", "Un secreto almacenado en el repositorio"],
+          "answer": "Reglas versionadas y ejecutables que evalúan configuraciones o decisiones",
+          "explanation": "Las políticas como código permiten revisión, pruebas y aplicación consistente de reglas."
+        }
+      ]
+    },
+    {
+      "position": 11,
+      "title": "Proyecto final: pipeline de entrega verificable",
+      "level": "capstone",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Diseñar e implementar en un entorno de laboratorio una cadena de entrega con controles preventivos, SBOM, procedencia y verificación de artefactos.",
+      "contents": [
+        "Modelo de amenazas y requisitos de seguridad del pipeline",
+        "Análisis de código y dependencias con triage de hallazgos",
+        "Gestión de secretos e identidad de workload",
+        "Build reproducible y SBOM asociado al artefacto",
+        "Procedencia y firma verificables",
+        "Análisis y promoción controlada de imagen o paquete",
+        "Políticas, evidencias, respuesta y mantenimiento del flujo"
+      ],
+      "importance": "El proyecto integra controles de código, build y despliegue y demuestra que la seguridad puede formar parte del flujo habitual sin perder trazabilidad.",
+      "official_resources": [
+        { "label": "NIST SSDF", "url": "https://csrc.nist.gov/Projects/ssdf" },
+        { "label": "SLSA specification", "url": "https://slsa.dev/spec/v1.1/" },
+        { "label": "Sigstore documentation", "url": "https://docs.sigstore.dev/" },
+        { "label": "OpenSSF Scorecard", "url": "https://scorecard.dev/" },
+        { "label": "OWASP CI/CD Security Cheat Sheet", "url": "https://cheatsheetseries.owasp.org/cheatsheets/CI_CD_Security_Cheat_Sheet.html" }
+      ],
+      "support_videos": [
+        { "label": "OpenSSF: supply chain security", "url": "https://www.youtube.com/@openssf" },
+        { "label": "GitHub: application security", "url": "https://www.youtube.com/@GitHub" }
+      ],
+      "practical_activity": [
+        "Usar un repositorio de laboratorio propio y describir activos, amenazas y criterios de aceptación.",
+        "Ejecutar análisis de código y dependencias con resultados y gestión de hallazgos documentados.",
+        "Generar un SBOM y evidencia de procedencia para un artefacto de prueba.",
+        "Firmar y verificar el artefacto antes de promoverlo a un entorno local de demostración.",
+        "Presentar controles, limitaciones, costes, responsables y plan de mejora."
+      ],
+      "deliverable_evidence": [
+        "Repositorio de demostración con pipeline reproducible y permisos mínimos.",
+        "SBOM, procedencia y firma vinculados al artefacto, con validación documentada.",
+        "Matriz de amenazas, controles, excepciones y evidencia de pruebas.",
+        "Guía de operación y respuesta ante una vulnerabilidad o credencial expuesta."
+      ],
+      "evaluation": "Evaluación del proyecto por reducción de riesgo, verificación de artefactos, mínimo privilegio, claridad de evidencias y reproducibilidad.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué conjunto de evidencias permite verificar mejor el origen de una entrega?",
+          "options": ["SBOM, procedencia y firma validados contra una política de confianza", "Una captura del pipeline en verde", "Una etiqueta de versión sin vínculo a un artefacto"],
+          "answer": "SBOM, procedencia y firma validados contra una política de confianza",
+          "explanation": "Cada evidencia responde preguntas distintas sobre componentes, proceso de build e integridad/origen."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué debe ocurrir si la verificación de procedencia o firma falla?",
+          "options": ["Detener la promoción, registrar el resultado e investigar según el procedimiento", "Ignorar el fallo si el build terminó correctamente", "Desactivar el control para todas las versiones futuras"],
+          "answer": "Detener la promoción, registrar el resultado e investigar según el procedimiento",
+          "explanation": "Una verificación fallida indica que no se ha demostrado el cumplimiento de la política de confianza."
+        }
+      ]
+    }
+  ]
+}

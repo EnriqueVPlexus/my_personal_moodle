@@ -47,33 +47,59 @@ del producto poco a poco.
   con `roadmap_access_ids` y reglas de version compartidas (contrato 3.2.0).
 - [x] Errores 500 en JSON para toda la API con `withApiErrors` (contrato 3.3.0).
 
-## Siguiente hoja de ruta tecnica
+## Backlog activo
 
-La base funcional principal ya esta implementada. Los siguientes pasos se
-centran en convertir la aplicacion en una plataforma web multiusuario con
-PostgreSQL central, conservando compatibilidad con SQLite para desarrollo y
-tests.
+El trabajo pendiente se separa en dos carriles independientes. Las
+funcionalidades no dependen de tener alojamiento y pueden priorizarse por
+valor de producto. El despliegue queda **sin fecha comprometida** y no bloquea
+el trabajo funcional.
 
-1. [x] Capa de acceso SQL estructurada.
-2. [x] Validacion de entradas y contratos con `zod`.
-3. [x] Separacion de dominios: autenticacion, contenido, progreso,
-   administracion y persistencia.
-4. [x] Migraciones formales de PostgreSQL.
-5. [x] Tests de integracion contra PostgreSQL real.
-6. [x] Gestion de conexiones y transacciones.
-7. [x] Contratos API estables y documentados.
-8. [ ] Observabilidad, backups y recuperacion (pausado hasta decidir hosting).
-9. Versionado completo de roadmaps.
-10. PWA con manifest y service worker.
-11. [x] PostgreSQL local persistente con Docker para desarrollo.
-12. [x] Validar la migracion de datos desde SQLite a PostgreSQL.
+### Funcionalidades pendientes
 
-Cada punto debe mantener compatibilidad con SQLite salvo que el propio
-objetivo requiera PostgreSQL. La migracion `feature/migration_2_postgresql`
-ya esta integrada en `main`; los detalles pendientes de esa integracion se
-mantienen en los bloques tecnicos de abajo.
+Prioridad acordada (2026-10-18), sin compromiso de calendario:
 
-Integracion (2026-10-17): los puntos 1 a 7 y las correcciones derivadas estan
+1. **Versionado de roadmaps**: siguiente iniciativa funcional; snapshots, migración/retención de progreso,
+   changelog e historial/diferencias visibles.
+2. **Ficha individual de estudiante y exportación de métricas**: detalle de
+   actividad y exportación global/individual.
+3. **Guía de Google Skills badges**: catálogo, relación con módulos y registro
+   de logros.
+4. **PWA**: instalación, caché/actualización y lectura offline segura.
+5. **Ideas por definir**: asignación de roadmaps, recordatorios, certificados
+   y apuntes personales. Antes de implementar cada una hay que cerrar las
+   decisiones de alcance que todavía figuren abiertas en su bloque.
+
+El detalle y los criterios de cada iniciativa están en las secciones
+funcionales de este backlog. Las preguntas de producto aún abiertas se
+recogerán antes de iniciar su implementación.
+
+### Despliegue y operación (sin fecha)
+
+El build de producción y la persistencia PostgreSQL están preparados a nivel
+de aplicación, pero no hay aún proveedor ni recursos de Azure/AWS. La
+configuración de hosting, credenciales de producción, traspaso de datos,
+despliegue automatizado, observabilidad, health checks y recuperación se
+mantienen agrupados en [Preparación para despliegue](#preparacion-para-despliegue).
+Esta línea no tiene fecha y no bloquea las funcionalidades anteriores.
+
+## Hoja de ruta técnica completada
+
+- [x] Capa de acceso SQL estructurada.
+- [x] Validación de entradas y contratos con `zod`.
+- [x] Separación de dominios: autenticación, contenido, progreso,
+  administración y persistencia.
+- [x] Migraciones formales de PostgreSQL.
+- [x] Tests de integración contra PostgreSQL real.
+- [x] Gestión de conexiones y transacciones.
+- [x] Contratos API estables y documentados.
+- [x] PostgreSQL local persistente con Docker para desarrollo.
+- [x] Validación y migración de datos desde SQLite a PostgreSQL.
+
+Se mantiene compatibilidad con SQLite para tests y datos legacy. La migración
+`feature/migration_2_postgresql` ya está integrada en `main`; los detalles se
+conservan en los bloques técnicos de abajo.
+
+Integración (2026-10-17): los puntos 1 a 7 y las correcciones derivadas están
 fusionados en `main` mediante la cadena de PRs #3 a #12 (sobre
 `chore/audit-fix-force`) y el PR #14 (`chore/audit-fix-force` -> `main`).
 Contrato API vigente: 3.5.0 (ver `API_CONTRACTS.md`). Siguiente punto de la
@@ -781,30 +807,6 @@ Hecho cuando:
   (tests unitarios del normalizador y de integracion con PostgreSQL efimero).
 - [x] `openapi.json` regenerado y changelog 2.0.0 en `API_CONTRACTS.md`.
 
-### [ ] Observabilidad, backups y recuperacion
-
-Estado: pendiente, pausado deliberadamente (2026-09-28). Hoy en Supabase
-plan Free (sin backups automaticos ni PITR incluidos por la plataforma).
-Decision del usuario: no construir aqui un script de backup propio para
-Supabase Free porque el proyecto se alojara en el futuro en infraestructura
-propia (AWS o Azure), y el enfoque de backups/restauracion sera distinto
-alli. Retomar este punto cuando se decida esa migracion de hosting, no
-antes.
-
-Tareas:
-
-- Registrar errores de servidor, latencias y operaciones administrativas.
-- Configurar backups de PostgreSQL y comprobar una restauracion.
-- Documentar secretos, rotacion de credenciales y respuesta ante incidente.
-- Anadir health check sin exponer datos sensibles.
-
-Rama sugerida: `chore/observability-backups`.
-
-Hecho cuando:
-
-- Existe un procedimiento probado de backup y restauracion.
-- Los errores criticos se pueden diagnosticar sin acceder a contrasenas.
-
 ### [ ] Versionado completo de roadmaps
 
 Estado: en curso. La fase 1 de metadatos ya esta hecha; quedan snapshots,
@@ -820,14 +822,19 @@ Hecho cuando:
 
 ### [ ] PWA con manifest y service worker
 
-Estado: pendiente.
+Estado: pendiente; incluye el modo de lectura offline que antes estaba
+registrado como iniciativa duplicada.
 
 Tareas:
 
-- Crear manifest, iconos y metadatos instalables.
-- Definir cache de contenido publico y estrategia de actualizacion.
-- Mostrar estado offline sin permitir escrituras ambiguas.
-- Probar instalacion en movil y escritorio.
+- [ ] Crear manifest, iconos y metadatos instalables.
+- [ ] Definir la estrategia de caché y actualización del contenido autorizado
+  que estará disponible sin conexión.
+- [ ] Mostrar estado offline sin permitir escrituras ambiguas.
+- [ ] Probar instalacion en movil y escritorio.
+- [ ] Permitir lectura offline de contenido autorizado para usuarios
+  autenticados, con caducidad explícita; no cachear credenciales ni datos
+  administrativos y no permitir escrituras offline.
 
 Rama sugerida: `feature/pwa`.
 
@@ -1435,7 +1442,14 @@ Tareas:
 ### [ ] Versionado de roadmaps: detalle funcional
 
 Estado: en curso. La fase 1 ya está implementada; el historial de versiones
-y la migración de progreso requieren una estrategia de snapshots pendiente.
+y la migración de progreso requieren implementación. Decisiones acordadas
+(2026-10-18): cada publicación crea un snapshot completo e inmutable; los
+alumnos permanecen en la versión que cursan y eligen cuándo actualizar; la
+publicación requiere una acción explícita del admin, que introduce una versión
+semántica superior y un changelog; las versiones anteriores son visibles para
+cualquier usuario con acceso al roadmap. Al actualizar, se conserva el progreso
+de lecciones cuya identidad estable siga presente; las nuevas empiezan
+pendientes.
 
 Valor: permite evolucionar contenido sin perder el historico de progreso ni romper el aprendizaje de alumnos existentes.
 
@@ -1452,21 +1466,43 @@ Tareas:
 
 #### [ ] Fase 2. Estrategia de migracion de progreso
 
-Estado: pendiente.
+Estado: pendiente de implementación; política de producto acordada.
 
 Tareas:
 
-- Definir que ocurre con el progreso de un usuario cuando un modulo anade lecciones en una nueva version.
-- Permitir al usuario mantener su version en curso o actualizar a la ultima version con un aviso claro de cambios (`changelog`).
+- [x] Mantener al alumno en su versión hasta que elija actualizar.
+- [x] Ofrecer actualización voluntaria a la última versión con un resumen de
+  cambios (`changelog`).
+- [x] Conservar el progreso completado por identidad estable de lección si esa
+  lección sigue presente en la nueva versión; las lecciones nuevas empiezan
+  pendientes.
+- [ ] Aplicar la actualización sin borrar el historial de progreso de la versión
+  anterior.
+- [ ] Añadir pruebas para actualización, contenido añadido/modificado/eliminado y
+  conservación del progreso.
 
 #### [ ] Fase 3. Historial y diferencias visibles en UI
 
-Estado: pendiente.
+Estado: pendiente de implementación; visibilidad acordada para usuarios con
+acceso al roadmap.
 
 Tareas:
 
-- Selector de version en el detalle del roadmap.
-- Indicador visual si el usuario esta cursando una version anterior a la vigente.
+- [ ] Añadir una acción explícita de publicación en administración que solicite
+  número semántico superior y changelog.
+- [ ] Validar que la versión nueva sea semánticamente superior a la versión
+  vigente.
+- [ ] Crear snapshots completos e inmutables al publicar.
+- [ ] Capturar el contenido asociado (módulos, lecciones y evaluaciones) sin
+  cambiar lo que ya cursan los alumnos.
+- [ ] Mantener identidades estables de módulos/lecciones entre snapshots para
+  mapear el progreso compatible.
+- [ ] Añadir selector de versión al detalle del roadmap y mostrar las versiones
+  anteriores a cualquier usuario que tenga acceso al roadmap.
+- [ ] Indicar claramente cuando el alumno cursa una versión anterior y ofrecer la
+  actualización voluntaria con changelog.
+- [ ] Añadir validación de publicación e historial de versiones en la API y la UI
+  admin, con pruebas de permisos y regresión.
 
 ### [x] Dashboard admin
 
@@ -1504,8 +1540,10 @@ Valor: permite a los mentores/admins hacer un seguimiento individualizado de un 
 
 Tareas:
 
-- Crear vista de detalle por usuario en el panel admin: roadmaps activos, porcentaje global, evidencias entregadas e historial de quizzes.
-- Anadir boton de exportacion de metricas generales y por usuario en CSV/JSON.
+- [ ] Crear vista de detalle por usuario en el panel admin: roadmaps activos,
+  porcentaje global, evidencias entregadas e historial de quizzes.
+- [ ] Añadir botón de exportación de métricas generales y por usuario en
+  CSV/JSON.
 
 Avance (fase demo, contrato 3.5.0): como cada alumno ejecuta su propia instancia
 Docker (ver "Preparacion para despliegue"), el mentor no ve sus datos. Se anadio
@@ -1525,7 +1563,7 @@ Tareas:
 
 - Crear vista dedicada `/skills-badges` con listado de insignias oficiales de Google Cloud Skills Boost vinculadas a DevOps e IA.
 - Mapear cada badge con sus modulos correspondientes dentro del roadmap `Roadmap IA para SRE/DevOps - Versión 2.0`.
-- Permitir a los usuarios marcar badges como completadas o adjuntar el enlace a su perfil publico de Credly / Google Cloud Skills Boost.
+- Permitir a los usuarios marcar badges como completadas o adjuntar el enlace a su perfil publico de Credly / Google Cloud Skills Boost (autodeclarado; no se exige verificación externa).
 - Incluir acceso directo desde la cabecera y desde el detalle del roadmap `Roadmap IA para SRE/DevOps - Versión 2.0`.
 
 ### [x] Correccion de contenido critico y enlaces rotos de los roadmaps
@@ -1596,47 +1634,129 @@ Hecho tras esta correccion:
 - [ ] Revisar el realismo de las duraciones por modulo.
 - [ ] Temas que faltan en los roadmaps.
 
-## Ideas a revisar mas adelante
+## Funcionalidades por definir
 
 ### [ ] Asignacion de roadmaps a usuarios
 
-Estado: idea.
+Estado: idea; decisión del usuario (2026-10-18): mantener fuera de las
+prioridades activas por ahora.
 
 Valor: permitiria uso mas cercano a formacion interna o mentoring donde un tutor asigna itinerarios especificos a cada integrante del equipo.
 
+Antes de estimar o implementar:
+
+- [ ] Definir quién puede asignar roadmaps y a qué usuarios.
+- [ ] Decidir si las asignaciones tienen fecha límite, estado o instrucciones.
+- [ ] Definir qué ocurre con el progreso y el acceso al retirar una asignación.
+
+### [x] Feedback y revision de evidencias por el admin (Mentoria)
+
+Estado: completado en Evidencias y Portfolio; se quita como pendiente
+duplicado.
+
 ### [ ] Notificaciones o recordatorios
 
-Estado: idea.
+Estado: idea; alcance inicial acordado (2026-10-18): aviso dentro de la
+aplicación, una sola vez tras 14 días sin actividad y descartable; no enviar
+correo.
 
 Valor: enviar alertas por email o avisos in-app tras N dias de inactividad para fomentar la continuidad.
 
+- [x] Elegir canal inicial: avisos dentro de la aplicación; sin correo.
+- [x] Mostrar un único aviso descartable cuando el usuario acumule 14 días
+  sin actividad.
+- [ ] Implementar la persistencia y visualización del aviso descartable.
+- [x] Definir la desactivación mediante una preferencia personal del usuario.
+- [ ] Implementar el ajuste personal para activar o desactivar los avisos
+  in-app y persistir su elección.
+- [ ] Definir el valor predeterminado de la preferencia.
+- [ ] Probar el umbral de 14 días, el descarte, la desactivación y que el aviso
+  no se repita.
+
 ### [ ] Certificado y Badge digital de finalizacion
 
-Estado: idea.
+Estado: idea; alcance inicial acordado (2026-10-18): PDF descargable con
+página pública de verificación, mostrando datos mínimos y nombre público solo
+si el alumno opta por mostrarlo.
 
 Valor: generar un diploma en PDF o insignia SVG verificable con un identificador unico al completar el 100% de un roadmap y sus evaluaciones.
 
+- [x] Definir que cada roadmap especifique sus propios requisitos de
+  certificación.
+- [ ] Concretar y probar los requisitos de finalización configurados para cada
+  roadmap, incluidas las evaluaciones que correspondan.
+- [x] Elegir PDF descargable y página pública de verificación.
+- [x] Limitar la verificación pública a datos mínimos; mostrar el nombre solo
+  con consentimiento opt-in.
+- [ ] Implementar emisión, descarga y verificación pública con identificador
+  no predecible.
+- [x] Definir que la página pública muestre el estado revocado y el motivo.
+- [ ] Implementar revocación administrativa, registrar el motivo y mostrarlo
+  en la página pública de verificación.
+- [ ] Implementar el consentimiento opt-in para publicar el nombre y añadir
+  pruebas de privacidad.
+
 ### [ ] Apuntes y notas personales Markdown por leccion
 
-Estado: idea.
+Estado: idea; alcance inicial acordado (2026-10-18): notas privadas para el
+alumno, en Markdown sencillo exportable como archivo `.md`.
 
 Valor: permitir que el alumno guarde un cuaderno de notas privado en Markdown asociado a cada leccion para consulta posterior.
 
-### [ ] Modo Lectura Offline / PWA ligera
+- [x] Definir visibilidad inicial: notas privadas, no compartidas con mentores.
+- [x] Usar edición Markdown sencilla, sin editor enriquecido.
+- [x] Conservar las notas mientras exista la cuenta y permitir exportarlas
+  antes de eliminarla; borrar sus notas al eliminar la cuenta.
+- [ ] Implementar almacenamiento privado, edición y descarga Markdown por
+  lección.
+- [ ] Permitir exportar las notas antes de eliminar la cuenta.
+- [ ] Aplicar controles de acceso y probar aislamiento entre usuarios.
 
-Estado: pospuesto. Se implementara dentro de `PWA con manifest y service worker`
-cuando la capa de persistencia, contratos y actualizaciones este estabilizada.
+## Decisiones funcionales acordadas y definiciones pendientes
 
-Valor: cachear contenidos y lecciones mediante un Service Worker para poder consultar los roadmaps sin conexion a internet.
+Decisiones registradas el 2026-10-18:
 
-## Ultimo paso: preparacion para despliegue
+- **Prioridad:** versionado de roadmaps es la siguiente iniciativa funcional.
+- **Versionado:** snapshot completo e inmutable por publicación explícita del
+  admin, que introduce un número semántico superior y un changelog. El alumno
+  permanece en su versión y actualiza voluntariamente; al hacerlo, conserva
+  progreso de las lecciones cuya identidad estable siga presente. Las
+  versiones anteriores son visibles a cualquier usuario con acceso.
+- **Google Skills badges:** logro autodeclarado por el alumno, con enlace
+  opcional; no se exige verificación externa.
+- **Asignaciones:** permanecen como idea, fuera de las prioridades activas.
+- **Recordatorios:** si se priorizan, empezar con un único aviso in-app,
+  descartable, tras 14 días sin actividad; sin correo. El usuario podrá
+  activar o desactivar los avisos mediante una preferencia personal; queda por
+  definir su valor predeterminado.
+- **Certificados:** si se priorizan, PDF descargable y verificación pública
+  con datos mínimos; el nombre solo se muestra con consentimiento opt-in.
+  Cada roadmap especificará sus requisitos; la página pública mostrará el
+  motivo cuando un certificado haya sido revocado.
+- **Apuntes:** si se priorizan, serán privados, en Markdown sencillo y
+  exportables como `.md`; se conservarán mientras exista la cuenta y se
+  eliminarán con ella.
+- **PWA/offline:** permitir lectura de contenido autorizado tras iniciar
+  sesión, con caducidad explícita; sin escrituras offline ni caché de
+  credenciales o datos administrativos.
+
+Las definiciones pendientes (valor predeterminado de los recordatorios,
+requisitos concretos por roadmap y caducidad del contenido offline) permanecen
+como subtareas abiertas en la iniciativa correspondiente. No bloquean las
+funcionalidades priorizadas.
+
+## Preparación para despliegue
 
 ### [ ] Preparacion para despliegue
 
-Estado: en curso. La aplicacion ya puede usar PostgreSQL local en Docker o
-PostgreSQL de Supabase, y conserva SQLite como alternativa; faltan despliegue
-reproducible, secretos, backups y pruebas de recuperacion. El hosting concreto aun no esta decidido (posible
-alojamiento interno de la empresa o uno externo de bajo coste).
+Estado: preparado a nivel de aplicación, pendiente a nivel de despliegue y
+operación. Sin fecha comprometida; no bloquea las funcionalidades. El build
+de producción pasa, la aplicación selecciona PostgreSQL mediante
+`DATABASE_URL` y el esquema tiene migraciones formales.
+El entorno local usa PostgreSQL Docker como base real y los datos SQLite se
+migraron a ella. Todavía no se ha desplegado en Azure/AWS ni se ha migrado la
+base local a un PostgreSQL alojado. Para cerrar el despliegue falta elegir el
+servicio y configurarlo; no es solo subir el código cuando haya una cuenta.
 
 Valor: permite publicar la app con bajo coste y mantener mejoras via GitHub.
 
@@ -1722,13 +1842,23 @@ compose desde `main` (por eso `main` solo se mueve en releases), generan
 nunca regeneran un `.env.docker` existente (re-ejecutar = actualizar). Guia
 tecnica en `README_PROJECT.md`, seccion "Docker (distribucion demo)". El hosting definitivo sigue pendiente.
 
-Alcance restante:
+Alcance restante antes de considerar listo el despliegue:
 
-- Decidir hosting definitivo y adaptar esta lista a sus particularidades
-  (variables de entorno, procesos persistentes vs serverless, etc.).
-- Endurecer credenciales y configuracion de produccion.
-- Documentar deploy automatizado con GitHub (hecho para la imagen Docker: ver flujo de release en `README_PROJECT.md`).
-- Configurar health checks, backups y recuperacion.
+- [ ] Elegir el servicio concreto de Azure o AWS (hosting Node persistente o
+  serverless) y PostgreSQL gestionado compatible; documentar la arquitectura.
+- [ ] Configurar secretos de produccion, dominios, TLS, `ALLOWED_ORIGIN`,
+  `AUTH_SETUP_TOKEN` y credenciales iniciales sin valores por defecto.
+- [ ] Definir y probar el traspaso de datos desde la PostgreSQL local
+  (`app_dev`) al PostgreSQL alojado; la herramienta actual solo importa desde
+  SQLite y no realiza ese volcado PostgreSQL-a-PostgreSQL.
+- [ ] Documentar y automatizar build, migraciones formales y despliegue con
+  GitHub, con validaciones previas y posibilidad de rollback.
+- [ ] Añadir health check que no exponga datos sensibles.
+- [ ] Registrar errores de servidor, latencias y operaciones administrativas
+  de forma diagnosticable sin exponer contraseñas.
+- [ ] Configurar backups de PostgreSQL y comprobar una restauración en el
+  proveedor seleccionado.
+- [ ] Documentar rotación de secretos y respuesta ante incidentes.
 
 Hecho cuando:
 

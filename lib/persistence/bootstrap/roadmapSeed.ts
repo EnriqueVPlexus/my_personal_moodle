@@ -1,6 +1,11 @@
 import aiRoadmapSeed from './seeds/aiRoadmapSeed.json'
+import azureRoadmapSeed from './seeds/azureRoadmapSeed.json'
 import awsRoadmapSeed from './seeds/awsRoadmapSeed.json'
 import devopsRoadmapSeed from './seeds/devopsRoadmapSeed.json'
+import kubernetesPlatformRoadmapSeed from './seeds/kubernetesPlatformRoadmapSeed.json'
+import devsecopsSupplyChainRoadmapSeed from './seeds/devsecopsSupplyChainRoadmapSeed.json'
+import sreObservabilityCloudRoadmapSeed from './seeds/sreObservabilityCloudRoadmapSeed.json'
+import terraformOpenTofuCloudEngineersRoadmapSeed from './seeds/terraformOpenTofuCloudEngineersRoadmapSeed.json'
 import { getSeedQuizForModule } from './seeds/quizBanks'
 import { DEFAULT_ROADMAP_VERSION, normalizePublishedAt, normalizeRoadmapVersion } from '../../domains/content/version'
 import { normalizeModuleLevel, parseDurationWeeks } from '../../domains/content/metadata'
@@ -93,7 +98,79 @@ export type RoadmapSeed = {
   }>
 }
 
-const roadmapSeeds: RoadmapSeed[] = [awsRoadmapSeed, aiRoadmapSeed, devopsRoadmapSeed]
+type RoadmapQuizType = NonNullable<NonNullable<RoadmapSeed['modules'][number]['quiz']>[number]['type']>
+
+function assertRoadmapQuizType(value: string): asserts value is RoadmapQuizType {
+  if (value !== 'multiple_choice' && value !== 'true_false' && value !== 'code_snippet') {
+    throw new Error(`Unsupported roadmap quiz type: ${value}`)
+  }
+}
+
+const typedAzureRoadmapSeed: RoadmapSeed = {
+  ...azureRoadmapSeed,
+  modules: azureRoadmapSeed.modules.map(module => ({
+    ...module,
+    quiz: module.quiz.map(question => {
+      assertRoadmapQuizType(question.type)
+      return { ...question, type: question.type }
+    })
+  }))
+}
+
+const typedKubernetesPlatformRoadmapSeed: RoadmapSeed = {
+  ...kubernetesPlatformRoadmapSeed,
+  modules: kubernetesPlatformRoadmapSeed.modules.map(module => ({
+    ...module,
+    quiz: module.quiz.map(question => {
+      assertRoadmapQuizType(question.type)
+      return { ...question, type: question.type }
+    })
+  }))
+}
+
+const typedDevsecopsSupplyChainRoadmapSeed: RoadmapSeed = {
+  ...devsecopsSupplyChainRoadmapSeed,
+  modules: devsecopsSupplyChainRoadmapSeed.modules.map(module => ({
+    ...module,
+    quiz: module.quiz.map(question => {
+      assertRoadmapQuizType(question.type)
+      return { ...question, type: question.type }
+    })
+  }))
+}
+
+const typedSreObservabilityCloudRoadmapSeed: RoadmapSeed = {
+  ...sreObservabilityCloudRoadmapSeed,
+  modules: sreObservabilityCloudRoadmapSeed.modules.map(module => ({
+    ...module,
+    quiz: module.quiz.map(question => {
+      assertRoadmapQuizType(question.type)
+      return { ...question, type: question.type }
+    })
+  }))
+}
+
+const typedTerraformOpenTofuCloudEngineersRoadmapSeed: RoadmapSeed = {
+  ...terraformOpenTofuCloudEngineersRoadmapSeed,
+  modules: terraformOpenTofuCloudEngineersRoadmapSeed.modules.map(module => ({
+    ...module,
+    quiz: module.quiz.map(question => {
+      assertRoadmapQuizType(question.type)
+      return { ...question, type: question.type }
+    })
+  }))
+}
+
+const roadmapSeeds: RoadmapSeed[] = [
+  awsRoadmapSeed,
+  aiRoadmapSeed,
+  devopsRoadmapSeed,
+  typedAzureRoadmapSeed,
+  typedKubernetesPlatformRoadmapSeed,
+  typedDevsecopsSupplyChainRoadmapSeed,
+  typedSreObservabilityCloudRoadmapSeed,
+  typedTerraformOpenTofuCloudEngineersRoadmapSeed
+]
 
 const seedMetadata: Record<string, { category: string; topics: string[] }> = {
   'Roadmap AWS para cantera junior DevOps': {
@@ -107,6 +184,26 @@ const seedMetadata: Record<string, { category: string; topics: string[] }> = {
   'Roadmap desde 0 a DevOps Junior': {
     category: 'Cloud y DevOps',
     topics: ['Linux', 'Git', 'Cloud', 'Docker', 'Terraform', 'Ansible', 'Kubernetes', 'CI/CD']
+  },
+  'Microsoft Azure: fundamentos y servicios principales': {
+    category: 'Cloud y DevOps',
+    topics: ['Microsoft Azure', 'Cloud', 'Identidad', 'Redes', 'Seguridad', 'Gobernanza', 'Observabilidad', 'Bicep']
+  },
+  'Kubernetes y OpenShift para Platform Engineers': {
+    category: 'Cloud y DevOps',
+    topics: ['Kubernetes', 'OpenShift', 'Platform Engineering', 'Containers', 'Networking', 'Security', 'Storage', 'Multi-tenancy']
+  },
+  'DevSecOps y seguridad de la cadena de suministro': {
+    category: 'Cloud y DevOps',
+    topics: ['DevSecOps', 'Seguridad de la cadena de suministro', 'SBOM', 'SLSA', 'Sigstore', 'Seguridad cloud', 'CI/CD', 'Infrastructure as Code']
+  },
+  'SRE y observabilidad para entornos cloud': {
+    category: 'Cloud y DevOps',
+    topics: ['SRE', 'Cloud', 'Observabilidad', 'SLO', 'OpenTelemetry', 'Prometheus', 'Gestión de incidentes', 'Fiabilidad']
+  },
+  'Terraform y OpenTofu para Cloud Engineers': {
+    category: 'Cloud y DevOps',
+    topics: ['Terraform', 'OpenTofu', 'Infrastructure as Code', 'AWS', 'Microsoft Azure', 'Google Cloud', 'State Management', 'Cloud Governance']
   }
 }
 
@@ -125,6 +222,27 @@ export const seedModuleLevels: Record<string, string[]> = {
     'beginner', 'beginner', 'beginner', 'beginner',
     'intermediate', 'intermediate', 'intermediate', 'intermediate',
     'intermediate', 'intermediate', 'advanced', 'advanced'
+  ],
+  'Microsoft Azure: fundamentos y servicios principales': [
+    'beginner', 'beginner', 'beginner', 'beginner', 'beginner', 'beginner',
+    'beginner', 'beginner', 'beginner', 'beginner', 'beginner', 'capstone'
+  ],
+  'Kubernetes y OpenShift para Platform Engineers': [
+    'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
+    'intermediate', 'intermediate', 'intermediate', 'advanced', 'advanced', 'capstone'
+  ],
+  'DevSecOps y seguridad de la cadena de suministro': [
+    'beginner', 'beginner', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
+    'advanced', 'advanced', 'advanced', 'advanced', 'advanced', 'capstone'
+  ],
+  'SRE y observabilidad para entornos cloud': [
+    'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
+    'intermediate', 'advanced', 'advanced', 'advanced', 'advanced', 'capstone'
+  ],
+  'Terraform y OpenTofu para Cloud Engineers': [
+    'beginner', 'beginner', 'beginner', 'beginner', 'intermediate', 'intermediate',
+    'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate', 'advanced',
+    'advanced', 'advanced', 'capstone'
   ]
 }
 

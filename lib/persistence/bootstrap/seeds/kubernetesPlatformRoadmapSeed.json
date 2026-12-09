@@ -1,0 +1,679 @@
+{
+  "title": "Kubernetes y OpenShift para Platform Engineers",
+  "description": "Ruta intermedia para pasar de desplegar workloads básicos a operar una plataforma Kubernetes multi-equipo. Profundiza en capacidad, scheduling, disponibilidad, networking, storage, seguridad, multi-tenancy, Operators y operaciones de OpenShift. No repite la introducción a Pods, Deployments, Services, Helm, GitOps ni Prometheus/Grafana del roadmap DevOps.",
+  "category": "Cloud y DevOps",
+  "topics": ["Kubernetes", "OpenShift", "Platform Engineering", "Containers", "Networking", "Security", "Storage", "Multi-tenancy"],
+  "duration": "13 semanas",
+  "duration_weeks_min": 12,
+  "duration_weeks_max": 14,
+  "version": "v1.0.0",
+  "published_at": "2026-12-05T00:00:00.000Z",
+  "objectives": [
+    "Explicar la arquitectura operativa de un clúster Kubernetes y sus componentes administrados.",
+    "Planificar capacidad y scheduling con requests, limits, quotas, prioridades y restricciones de placement.",
+    "Diseñar workloads con disponibilidad, probes, rollout controlado y manejo de interrupciones.",
+    "Configurar networking, políticas de tráfico, almacenamiento persistente y operación de workloads stateful.",
+    "Aplicar mínimo privilegio y límites de aislamiento para equipos y workloads.",
+    "Administrar conceptos propios de OpenShift, incluidos Projects, Routes, Operators, SCC y ciclo de vida del clúster.",
+    "Diseñar una plataforma interna con caminos de autoservicio, límites claros, documentación y operaciones repetibles."
+  ],
+  "methodology": [
+    "Los módulos son independientes y cada uno contiene objetivo, recursos, actividad, evidencia y quiz; el orden sugerido construye de operación del clúster a diseño de plataforma.",
+    "Se asume que el alumno ya conoce Pods, Deployments, Services, kubectl básico, Helm/GitOps y una introducción a Prometheus/Grafana.",
+    "Usar documentación pública oficial de Kubernetes y Red Hat. OpenShift se describe con documentación versión 4.22 cuando corresponde; confirmar la versión instalada antes de ejecutar procedimientos.",
+    "Los laboratorios se pueden realizar con un clúster local o uno de formación ya disponible. No se presupone una cuenta cloud ni una suscripción de pago.",
+    "No exponer credenciales, secretos, direcciones internas ni datos de otros equipos en evidencias.",
+    "Los videos de Kubernetes Community, CNCF y Red Hat son complementarios y opcionales."
+  ],
+  "evaluation_weights": {
+    "Quizzes por módulo": "20%",
+    "Laboratorios y prácticas": "40%",
+    "Diseños y evidencias operativas": "25%",
+    "Proyecto final": "15%"
+  },
+  "modules": [
+    {
+      "position": 0,
+      "title": "Arquitectura y ciclo de vida de un clúster",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Relacionar los componentes del control plane y los worker nodes con las responsabilidades del operador de una plataforma Kubernetes.",
+      "contents": [
+        "API server, etcd, scheduler, controller manager y kubelet",
+        "Control plane frente a data plane y reconciliación declarativa",
+        "Cluster, node, namespace, API resources y extensiones",
+        "Diferencias entre Kubernetes upstream y una distribución administrada",
+        "Planificación de clúster: topología, entornos, límites y responsabilidades operativas",
+        "Inventario y documentación del estado deseado frente al observado"
+      ],
+      "importance": "Un Platform Engineer necesita entender qué componente observar y quién lo opera antes de diseñar autoservicio, actualizaciones o recuperación.",
+      "official_resources": [
+        { "label": "Kubernetes: Cluster Architecture", "url": "https://kubernetes.io/docs/concepts/architecture/" },
+        { "label": "Kubernetes: Cluster Administration", "url": "https://kubernetes.io/docs/concepts/cluster-administration/" },
+        { "label": "Red Hat OpenShift 4.22: Control plane", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/architecture/control-plane" },
+        { "label": "Red Hat OpenShift: Understanding development", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/architecture/understanding-development" }
+      ],
+      "support_videos": [
+        { "label": "Kubernetes Community: videos oficiales", "url": "https://www.youtube.com/@KubernetesCommunity" },
+        { "label": "CNCF: charlas cloud-native", "url": "https://www.youtube.com/@cncf" }
+      ],
+      "practical_activity": [
+        "Dibujar una arquitectura de clúster y etiquetar qué componentes pertenecen al control plane y cuáles a los nodos.",
+        "Comparar las responsabilidades del equipo de plataforma en un clúster gestionado y en OpenShift.",
+        "Crear un inventario de señales y dependencias que se revisarían antes de una intervención."
+      ],
+      "deliverable_evidence": [
+        "Diagrama de componentes y límites de responsabilidad.",
+        "Tabla de componentes, fallo observable, propietario operativo y primera comprobación.",
+        "Registro breve de supuestos de la topología propuesta."
+      ],
+      "evaluation": "Quiz de arquitectura, control plane, reconciliación y responsabilidades de operación.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué componente de Kubernetes decide en qué nodo ejecutar un Pod pendiente?",
+          "options": ["kube-scheduler", "kubelet", "kube-proxy"],
+          "answer": "kube-scheduler",
+          "explanation": "El scheduler evalúa los requisitos del Pod y selecciona un nodo que pueda alojarlo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué significa que Kubernetes opere de forma declarativa?",
+          "options": ["Los controladores reconcilian el estado observado con el estado deseado", "Cada cambio requiere editar directamente etcd", "Los Pods mantienen su estado sin controladores"],
+          "answer": "Los controladores reconcilian el estado observado con el estado deseado",
+          "explanation": "Los controladores observan recursos y realizan acciones para acercar el estado actual al estado descrito por el usuario."
+        }
+      ]
+    },
+    {
+      "position": 1,
+      "title": "Capacidad, requests, limits y scheduling avanzado",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Diagnosticar problemas de scheduling y proponer reservas de recursos, placement y cuotas acordes al perfil de los workloads.",
+      "contents": [
+        "CPU y memoria: requests, limits, QoS y efectos de overcommit",
+        "Capacity y allocatable por nodo; consumo de componentes del sistema",
+        "Taints, tolerations, node affinity y pod affinity/anti-affinity",
+        "Topology spread constraints y distribución entre dominios de fallo",
+        "PriorityClass, preemption y PodDisruptionBudget",
+        "Cluster autoscaling como concepto y límites de capacidad"
+      ],
+      "importance": "La capacidad mal estimada causa Pods pendientes, presión sobre nodos, degradación y costes evitables. La ubicación de workloads también afecta disponibilidad y aislamiento.",
+      "official_resources": [
+        { "label": "Kubernetes: Resource Management for Pods and Containers", "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/" },
+        { "label": "Kubernetes: Scheduling, Preemption and Eviction", "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/" },
+        { "label": "Kubernetes: Assign Pods to Nodes", "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/" },
+        { "label": "Kubernetes: Pod Topology Spread Constraints", "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/" }
+      ],
+      "support_videos": [
+        { "label": "Kubernetes Community: charlas de scheduling y recursos", "url": "https://www.youtube.com/@KubernetesCommunity" }
+      ],
+      "practical_activity": [
+        "Analizar manifests de dos equipos y estimar requests y limits usando datos de carga ficticios.",
+        "Resolver un Pod Pending mediante eventos, requests, taints y capacidad disponible.",
+        "Diseñar reglas de placement para separar una carga crítica de workloads de baja confianza."
+      ],
+      "deliverable_evidence": [
+        "Informe de diagnóstico Pending con evidencia de eventos y causa probable.",
+        "Manifiestos revisados con recursos y reglas de placement justificadas.",
+        "Tabla de capacidad por equipo y supuestos de crecimiento."
+      ],
+      "evaluation": "Quiz de scheduling, QoS, requests/limits, taints y distribución de réplicas.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué utiliza principalmente el scheduler para comprobar si un Pod cabe en un nodo?",
+          "options": ["Los requests declarados y los recursos allocatable", "Los límites máximos de todas las namespaces", "El consumo promedio de CPU del último mes"],
+          "answer": "Los requests declarados y los recursos allocatable",
+          "explanation": "El scheduler compara los requests de los Pods con la capacidad allocatable disponible del nodo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Para qué se usa topology spread constraint?",
+          "options": ["Distribuir Pods entre dominios topológicos definidos", "Permitir que un Pod use cualquier Secret", "Reemplazar las solicitudes de recursos"],
+          "answer": "Distribuir Pods entre dominios topológicos definidos",
+          "explanation": "Estas reglas ayudan a distribuir réplicas entre zonas, nodos u otros dominios etiquetados."
+        }
+      ]
+    },
+    {
+      "position": 2,
+      "title": "Disponibilidad y operación de workloads",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Diseñar despliegues que toleren fallos comunes y permitan cambios y mantenimiento controlados.",
+      "contents": [
+        "Readiness, liveness y startup probes: propósitos y configuración",
+        "Rolling updates, historial de revisiones, rollback y estrategia de rollout",
+        "PodDisruptionBudget y drenado voluntario de nodos",
+        "Horizontal Pod Autoscaler y métricas necesarias a nivel conceptual",
+        "StatefulSet, DaemonSet y Jobs: cuándo encajan en operación",
+        "Diseño de runbooks y pruebas de recuperación de un workload"
+      ],
+      "importance": "Un Deployment que arranca no es necesariamente resiliente. Probes, réplicas y presupuesto de interrupciones deben corresponder al comportamiento real de la aplicación.",
+      "official_resources": [
+        { "label": "Kubernetes: Configure Liveness, Readiness and Startup Probes", "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/" },
+        { "label": "Kubernetes: Deployments", "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/" },
+        { "label": "Kubernetes: Pod Disruptions", "url": "https://kubernetes.io/docs/concepts/workloads/pods/disruptions/" },
+        { "label": "Kubernetes: Horizontal Pod Autoscaling", "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/" }
+      ],
+      "support_videos": [
+        { "label": "Kubernetes Community: talks on workload reliability", "url": "https://www.youtube.com/@KubernetesCommunity" }
+      ],
+      "practical_activity": [
+        "Revisar un Deployment de ejemplo y escoger probes con endpoints y tiempos adecuados.",
+        "Simular un rollout que falla y documentar cómo detectarlo y volver a una revisión anterior.",
+        "Calcular un PodDisruptionBudget para un servicio hipotético de tres réplicas."
+      ],
+      "deliverable_evidence": [
+        "Manifest revisado con probes y estrategia de actualización explicadas.",
+        "Runbook de rollout, verificación, rollback y comunicación de incidente.",
+        "Cálculo documentado del presupuesto de interrupciones y sus supuestos."
+      ],
+      "evaluation": "Quiz sobre probes, rollout, HPA y disrupciones voluntarias.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué ocurre normalmente cuando falla la readiness probe de un contenedor?",
+          "options": ["El Pod deja de recibir tráfico del Service mientras no esté listo", "El nodo se reinicia automáticamente", "Se elimina el Deployment"],
+          "answer": "El Pod deja de recibir tráfico del Service mientras no esté listo",
+          "explanation": "La readiness probe determina si el contenedor está listo para recibir tráfico; no equivale a una liveness probe."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuál es el propósito de un PodDisruptionBudget?",
+          "options": ["Limitar interrupciones voluntarias simultáneas de Pods seleccionados", "Garantizar que no haya ningún fallo involuntario", "Asignar CPU a cada nodo"],
+          "answer": "Limitar interrupciones voluntarias simultáneas de Pods seleccionados",
+          "explanation": "Un PDB protege disponibilidad durante operaciones voluntarias como el drenado de nodos, pero no evita toda clase de fallo."
+        }
+      ]
+    },
+    {
+      "position": 3,
+      "title": "Networking de clúster y políticas de tráfico",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Diagnosticar conectividad entre Pods, Services y entrada al clúster, y definir límites de tráfico adecuados.",
+      "contents": [
+        "CNI y responsabilidades de la capa de red del clúster",
+        "DNS de Services, EndpointSlices y resolución de nombres",
+        "Ingress y Gateway API: conceptos y controladores",
+        "NetworkPolicy ingress/egress, selectors y requisitos del plugin de red",
+        "Troubleshooting por capas: DNS, Service, endpoints, rutas y políticas",
+        "Diferencias de exposición en Kubernetes upstream y OpenShift Routes"
+      ],
+      "importance": "Los fallos de networking suelen cruzar varias capas. El equipo de plataforma debe saber delimitar el problema sin abrir reglas amplias por defecto.",
+      "official_resources": [
+        { "label": "Kubernetes: Network Policies", "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/" },
+        { "label": "Kubernetes: Ingress", "url": "https://kubernetes.io/docs/concepts/services-networking/ingress/" },
+        { "label": "Kubernetes: Gateway API", "url": "https://kubernetes.io/docs/concepts/services-networking/gateway/" },
+        { "label": "Kubernetes: DNS for Services and Pods", "url": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/" }
+      ],
+      "support_videos": [
+        { "label": "Kubernetes Community: networking talks", "url": "https://www.youtube.com/@KubernetesCommunity" },
+        { "label": "Red Hat: OpenShift networking videos", "url": "https://www.youtube.com/@RedHat" }
+      ],
+      "practical_activity": [
+        "Diagnosticar una app de ejemplo con un Service sin endpoints usando kubectl get, describe y logs.",
+        "Escribir políticas de red para un flujo frontend -> API -> base de datos con denegación por defecto.",
+        "Comparar un Ingress/Gateway con una Route de OpenShift en una tabla de exposición."
+      ],
+      "deliverable_evidence": [
+        "Diagrama de flujos y puntos de entrada.",
+        "NetworkPolicies y evidencia de pruebas permitidas y denegadas en un clúster compatible.",
+        "Checklist de diagnóstico DNS, Service, endpoints, controlador y policy."
+      ],
+      "evaluation": "Quiz sobre CNI, Service discovery, Ingress/Gateway, Routes y NetworkPolicy.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué requisito debe cumplirse para que NetworkPolicy filtre realmente tráfico?",
+          "options": ["El plugin de red del clúster debe implementar NetworkPolicy", "El Pod debe usar hostNetwork", "Cada Service debe ser tipo LoadBalancer"],
+          "answer": "El plugin de red del clúster debe implementar NetworkPolicy",
+          "explanation": "Crear el objeto NetworkPolicy por sí solo no tiene efecto si el plugin de red no aplica esas políticas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué comprobarías primero si un Service no enruta a Pods?",
+          "options": ["Selector del Service y sus EndpointSlices", "El nombre del nodo de control", "La imagen usada por el CLI oc"],
+          "answer": "Selector del Service y sus EndpointSlices",
+          "explanation": "El selector y los endpoints permiten confirmar si el Service descubre Pods listos que coincidan."
+        }
+      ]
+    },
+    {
+      "position": 4,
+      "title": "Storage, StatefulSets y protección de datos",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Diseñar almacenamiento persistente para workloads stateful y establecer procedimientos básicos de protección y recuperación.",
+      "contents": [
+        "PersistentVolume, PersistentVolumeClaim y StorageClass",
+        "Provisionamiento estático y dinámico con CSI",
+        "Modos de acceso, reclaim policy, topology y expansión",
+        "StatefulSets e identidad estable de réplicas",
+        "Snapshots y límites del respaldo de volúmenes frente a backup de aplicación",
+        "Diagnóstico de PVC Pending, attach/mount errors y espacio agotado"
+      ],
+      "importance": "El almacenamiento stateful requiere coordinar el ciclo de vida de aplicaciones y volúmenes; una PVC no equivale por sí sola a una política de backup verificable.",
+      "official_resources": [
+        { "label": "Kubernetes: Storage", "url": "https://kubernetes.io/docs/concepts/storage/" },
+        { "label": "Kubernetes: Persistent Volumes", "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/" },
+        { "label": "Kubernetes: StatefulSets", "url": "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/" },
+        { "label": "OpenShift 4.22: persistent storage overview", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/storage/understanding-persistent-storage" }
+      ],
+      "support_videos": [
+        { "label": "Kubernetes Community: storage talks", "url": "https://www.youtube.com/@KubernetesCommunity" },
+        { "label": "Red Hat: OpenShift storage videos", "url": "https://www.youtube.com/@RedHat" }
+      ],
+      "practical_activity": [
+        "Crear una PVC de laboratorio y observar cómo la StorageClass aprovisiona o no el volumen.",
+        "Analizar un StatefulSet y explicar cómo se asocia identidad y almacenamiento a cada réplica.",
+        "Documentar qué datos deben respaldarse y probarse desde la aplicación, no solo desde el volumen."
+      ],
+      "deliverable_evidence": [
+        "Manifiestos de StorageClass de referencia, PVC y StatefulSet de laboratorio.",
+        "Informe de un PVC Pending con evento, causa y resolución propuesta.",
+        "Plan de backup/restore con RPO/RTO hipotéticos y pasos de prueba."
+      ],
+      "evaluation": "Quiz sobre PV/PVC, StorageClass, StatefulSet y recuperación de datos.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué recurso solicita almacenamiento para un workload?",
+          "options": ["PersistentVolumeClaim", "NetworkPolicy", "Ingress"],
+          "answer": "PersistentVolumeClaim",
+          "explanation": "Una PVC expresa una solicitud de almacenamiento que puede vincularse a un PV o aprovisionarse dinámicamente."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Por qué un snapshot de volumen no siempre sustituye al backup de la aplicación?",
+          "options": ["Puede no capturar consistencia lógica o dependencias de la aplicación", "Los snapshots solo funcionan con Deployments", "Una PVC siempre almacena una copia remota"],
+          "answer": "Puede no capturar consistencia lógica o dependencias de la aplicación",
+          "explanation": "La estrategia de protección debe considerar consistencia, dependencias, retención y pruebas de restauración de la aplicación."
+        }
+      ]
+    },
+    {
+      "position": 5,
+      "title": "Identidad, RBAC y seguridad de Pods",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Diseñar permisos de clúster y controles de ejecución que reduzcan privilegios y riesgo de escalada.",
+      "contents": [
+        "Authentication y authorization: alcance de RBAC y service accounts",
+        "Role/RoleBinding frente a ClusterRole/ClusterRoleBinding",
+        "Least privilege, wildcards, acceso a Secrets y permisos de crear workloads",
+        "Pod Security Standards y Pod Security Admission",
+        "Security Context Constraints en OpenShift: propósito y asignación",
+        "Secret management, tokens, auditabilidad y revisión periódica de bindings"
+      ],
+      "importance": "Permitir crear workloads puede conceder acceso indirecto a Secrets o identidades del namespace. Los controles deben limitar el blast radius sin romper operaciones legítimas.",
+      "official_resources": [
+        { "label": "Kubernetes: RBAC good practices", "url": "https://kubernetes.io/docs/concepts/security/rbac-good-practices/" },
+        { "label": "Kubernetes: Pod Security Standards", "url": "https://kubernetes.io/docs/concepts/security/pod-security-standards/" },
+        { "label": "Kubernetes: Good practices for Secrets", "url": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/" },
+        { "label": "OpenShift 4.22: managing Security Context Constraints", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/authentication_and_authorization/managing-pod-security-policies" }
+      ],
+      "support_videos": [
+        { "label": "Kubernetes Community: security and RBAC talks", "url": "https://www.youtube.com/@KubernetesCommunity" },
+        { "label": "Red Hat: OpenShift security videos", "url": "https://www.youtube.com/@RedHat" }
+      ],
+      "practical_activity": [
+        "Auditar un RoleBinding ficticio y reducir su scope y verbs al mínimo requerido.",
+        "Revisar un Pod manifest frente al estándar Restricted y documentar ajustes necesarios.",
+        "En OpenShift, consultar SCC asignada sin modificar SCC por defecto; proponer un control requerido para un workload."
+      ],
+      "deliverable_evidence": [
+        "Tabla before/after de RBAC con identidad, recursos, verbs y scope.",
+        "Checklist de seguridad del Pod y justificación de excepciones.",
+        "Nota que explique cómo SCC difiere de una RoleBinding y por qué no se deben editar SCC por defecto."
+      ],
+      "evaluation": "Quiz de RBAC, privilegio mínimo, Pod Security y SCC.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué práctica reduce mejor el alcance de permisos para un equipo de aplicación?",
+          "options": ["Usar RoleBinding en su namespace cuando sea suficiente", "Asignar cluster-admin a todos los desarrolladores", "Usar wildcards para anticipar cualquier recurso futuro"],
+          "answer": "Usar RoleBinding en su namespace cuando sea suficiente",
+          "explanation": "Los permisos namespaced acotan el alcance y son preferibles cuando el trabajo no requiere acciones a nivel de clúster."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuál es la recomendación de Red Hat sobre SCC por defecto?",
+          "options": ["No modificarlas; crear y asignar una SCC propia si hace falta", "Añadir permisos directamente a la SCC restricted", "Eliminar todas las SCC antes de desplegar workloads"],
+          "answer": "No modificarlas; crear y asignar una SCC propia si hace falta",
+          "explanation": "Modificar SCC predeterminadas puede causar problemas con componentes de plataforma o durante upgrades; se recomiendan SCC propias cuando sea necesario."
+        }
+      ]
+    },
+    {
+      "position": 6,
+      "title": "Multi-tenancy, Projects y guardrails de plataforma",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Diseñar límites operativos para varios equipos que compartan clúster, sin asumir que un namespace aislado es una frontera fuerte contra cualquier amenaza.",
+      "contents": [
+        "Namespaces Kubernetes y Projects de OpenShift",
+        "Modelo de aislamiento por identidad, red, recursos y políticas",
+        "ResourceQuota, LimitRange y límites de objetos",
+        "Default-deny NetworkPolicy y excepciones explícitas por flujo",
+        "Roles de autoservicio, ownership y recuperación de recursos",
+        "Límites de multi-tenancy de clúster compartido y cuándo separar clústeres"
+      ],
+      "importance": "Las plataformas internas permiten compartir capacidad, pero requieren guardrails coherentes. El namespace no es una frontera universal de seguridad ni sustituye una evaluación de confianza.",
+      "official_resources": [
+        { "label": "Kubernetes: Multi-tenancy", "url": "https://kubernetes.io/docs/concepts/security/multi-tenancy/" },
+        { "label": "Kubernetes: Resource Quotas", "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/" },
+        { "label": "OpenShift 4.22: compute resource quotas", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/scalability_and_performance/compute-resource-quotas" },
+        { "label": "OpenShift 4.22: authorization and projects", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/authentication_and_authorization/understanding-authorization" }
+      ],
+      "support_videos": [
+        { "label": "Red Hat: OpenShift platform engineering and cluster administration videos", "url": "https://www.youtube.com/@RedHat" }
+      ],
+      "practical_activity": [
+        "Diseñar dos Projects para equipos diferentes con permisos, quotas y labels separados.",
+        "Escribir una matriz de flujos de red que justifique reglas default-deny y excepciones.",
+        "Evaluar si un workload regulado o no confiable debe compartir clúster y documentar los criterios."
+      ],
+      "deliverable_evidence": [
+        "Blueprint de namespace/Project con roles, quotas, policies y ownership.",
+        "Matriz de aislamiento y análisis de amenazas resumido.",
+        "Checklist de onboarding/offboarding de un equipo."
+      ],
+      "evaluation": "Quiz de scopes, quotas, NetworkPolicy y límites de multi-tenancy.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué limita ResourceQuota en un namespace o Project?",
+          "options": ["Consumo agregado de recursos u objetos según la cuota", "El número de regiones de un clúster", "Los permisos de todos los usuarios del sistema operativo"],
+          "answer": "Consumo agregado de recursos u objetos según la cuota",
+          "explanation": "ResourceQuota limita el consumo agregado o la cantidad de ciertos objetos dentro del scope definido."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué afirmación sobre multi-tenancy es más segura?",
+          "options": ["Namespaces ayudan a organizar y limitar, pero no son una frontera fuerte para cualquier nivel de confianza", "Namespaces aíslan completamente cualquier workload hostil", "Una quota reemplaza RBAC y NetworkPolicy"],
+          "answer": "Namespaces ayudan a organizar y limitar, pero no son una frontera fuerte para cualquier nivel de confianza",
+          "explanation": "La separación por namespaces es útil, pero hay que combinar controles y evaluar cuándo conviene aislamiento de clúster."
+        }
+      ]
+    },
+    {
+      "position": 7,
+      "title": "OpenShift: arquitectura, Operators y extensibilidad",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Explicar cómo Operators amplían y administran servicios de OpenShift, y cómo observar su estado sin manipular componentes gestionados directamente.",
+      "contents": [
+        "Arquitectura de OpenShift y Cluster Operators",
+        "Operator pattern: custom resources, controladores y reconciliación",
+        "Operator Lifecycle Manager y lifecycle channels a nivel conceptual",
+        "Instalación, actualización y salud de Operators desde la plataforma",
+        "Diferencias entre un componente de Kubernetes upstream y un servicio integrado de OpenShift",
+        "Matriz de compatibilidad y responsabilidad del operador de plataforma"
+      ],
+      "importance": "OpenShift administra gran parte de la plataforma mediante Operators. Entender su reconciliación y estado evita aplicar cambios manuales que el controlador revierta o que bloqueen el soporte.",
+      "official_resources": [
+        { "label": "Red Hat OpenShift 4.22: architecture and control plane", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/architecture/control-plane" },
+        { "label": "Red Hat OpenShift 4.22: understanding Operators", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/operators/understanding-operators" },
+        { "label": "Red Hat OpenShift 4.22: Operator Lifecycle Manager", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/operators/understanding-olm/olm-understanding-olm" }
+      ],
+      "support_videos": [
+        { "label": "Red Hat: Operators and OpenShift platform videos", "url": "https://www.youtube.com/@RedHat" },
+        { "label": "CNCF: Kubernetes operator pattern talks", "url": "https://www.youtube.com/@cncf" }
+      ],
+      "practical_activity": [
+        "Consultar en un clúster de formación el estado de ClusterOperators y describir una condición degradada ficticia.",
+        "Seguir el estado de un Operator y distinguir spec, status y eventos relevantes.",
+        "Diseñar una ficha de revisión de compatibilidad antes de instalar o actualizar un Operator."
+      ],
+      "deliverable_evidence": [
+        "Diagrama de reconciliación Operator -> custom resource -> operand.",
+        "Runbook de primer diagnóstico para un Operator degradado.",
+        "Checklist de versión, canal, dependencias, permisos y recuperación."
+      ],
+      "evaluation": "Quiz sobre Operators, OLM, reconciliación y operación gestionada de OpenShift.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué hace principalmente un Operator?",
+          "options": ["Usa controladores para automatizar el ciclo de vida de una aplicación o servicio", "Reemplaza el API server de Kubernetes", "Deshabilita todos los recursos declarativos"],
+          "answer": "Usa controladores para automatizar el ciclo de vida de una aplicación o servicio",
+          "explanation": "Un Operator codifica conocimiento operativo en controladores y recursos declarativos que reconcilian el estado deseado."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué conviene hacer antes de actualizar un Operator en OpenShift?",
+          "options": ["Verificar compatibilidad, canal, dependencias y estado soportado", "Editar directamente los Pods operand gestionados", "Eliminar la suscripción para que el clúster se actualice solo"],
+          "answer": "Verificar compatibilidad, canal, dependencias y estado soportado",
+          "explanation": "Los Operators y sus operands tienen ciclos de vida y compatibilidades que deben revisarse antes de una actualización."
+        }
+      ]
+    },
+    {
+      "position": 8,
+      "title": "OpenShift: Projects, Routes y publicación de aplicaciones",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Operar el modelo de Projects de OpenShift y exponer aplicaciones mediante Routes con controles de TLS y ownership claros.",
+      "contents": [
+        "Projects como experiencia y recursos de administración namespaced",
+        "oc CLI, login, contextos y comandos de inspección de solo lectura",
+        "Routes, hostnames, edge/passthrough/reencrypt TLS a nivel conceptual",
+        "Ingress Controller y relación entre Route, Service y Pods",
+        "Labels, annotations, ownership y límites de exposición",
+        "Diferencias operativas entre Ingress upstream y OpenShift Route"
+      ],
+      "importance": "La experiencia de autoservicio de OpenShift depende de que equipos publiquen aplicaciones sin necesitar permisos de administrador de clúster.",
+      "official_resources": [
+        { "label": "Red Hat OpenShift 4.22: ingress and load balancing", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html-single/ingress_and_load_balancing/index" },
+        { "label": "Red Hat OpenShift: Routes and ingress controllers", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/networking_operators/configuring-ingress" },
+        { "label": "Red Hat OpenShift: projects and namespaces", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/authentication_and_authorization/understanding-authorization" }
+      ],
+      "support_videos": [
+        { "label": "Red Hat: OpenShift Routes and application exposure videos", "url": "https://www.youtube.com/@RedHat" }
+      ],
+      "practical_activity": [
+        "Dibujar el flujo Route -> Ingress Controller -> Service -> Pods.",
+        "Elegir un modo TLS para tres escenarios y describir dónde termina TLS.",
+        "Crear un checklist de validación de hostname, certificado, Service endpoints y permisos sin publicar una app externa."
+      ],
+      "deliverable_evidence": [
+        "Diagrama de tráfico y puntos de terminación TLS.",
+        "Route manifest de laboratorio o diseño equivalente sin credenciales.",
+        "Runbook para diagnosticar una Route no disponible."
+      ],
+      "evaluation": "Quiz sobre Projects, Routes, Ingress Controllers y terminación TLS.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué recurso OpenShift proporciona una ruta HTTP/HTTPS hacia un Service?",
+          "options": ["Route", "PersistentVolume", "SecurityContextConstraints"],
+          "answer": "Route",
+          "explanation": "Una Route expone un Service mediante un hostname gestionado por el Ingress Controller de OpenShift."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué debe revisarse primero cuando una Route resuelve pero la aplicación no responde?",
+          "options": ["Estado de Route, Service y endpoints de Pods listos", "Versión del kernel del equipo cliente únicamente", "La cuota total de todos los namespaces"],
+          "answer": "Estado de Route, Service y endpoints de Pods listos",
+          "explanation": "La Route depende de un Service con endpoints disponibles y de un Ingress Controller operativo."
+        }
+      ]
+    },
+    {
+      "position": 9,
+      "title": "Operación diaria, upgrades y troubleshooting de OpenShift",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Preparar cambios de día 2 con validación de salud, drenado controlado, seguimiento de Operators y criterios de parada.",
+      "contents": [
+        "ClusterOperators y ClusterVersion como fuentes de estado de plataforma",
+        "Planificación y prerequisitos de upgrades de OpenShift",
+        "MachineConfigPool, disponibilidad de nodos y mantenimiento gradual",
+        "Cordoning, draining, PodDisruptionBudget y capacidad durante mantenimiento",
+        "Eventos, logs, condiciones, must-gather y soporte escalado",
+        "Change plan, ventanas, criterios de abortar y comunicación de impacto"
+      ],
+      "importance": "Los cambios de clúster afectan workloads de varios equipos. Las operaciones deben ser observables, secuenciadas y reversibles cuando el producto lo permite.",
+      "official_resources": [
+        { "label": "Red Hat OpenShift 4.22: updating clusters", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/updating_clusters/index" },
+        { "label": "Red Hat OpenShift 4.22: validating an installation and cluster state", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/validation_and_troubleshooting/validating-an-installation" },
+        { "label": "Kubernetes: Safely Drain a Node", "url": "https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/" },
+        { "label": "Kubernetes: Upgrade a Cluster", "url": "https://kubernetes.io/docs/tasks/administer-cluster/cluster-upgrade/" }
+      ],
+      "support_videos": [
+        { "label": "Red Hat: OpenShift cluster operations and upgrades", "url": "https://www.youtube.com/@RedHat" }
+      ],
+      "practical_activity": [
+        "Escribir un change plan para actualizar un clúster de laboratorio e identificar preflight checks.",
+        "Simular mantenimiento de un nodo con capacidad disponible y un PodDisruptionBudget.",
+        "Analizar salida ficticia de ClusterOperators y ordenar los siguientes pasos de diagnóstico."
+      ],
+      "deliverable_evidence": [
+        "Change plan con prerequisitos, responsables, criterios de abortar y comunicaciones.",
+        "Runbook de node drain que detalle impacto esperado en workloads.",
+        "Matriz síntoma, evidencia, componente responsable y ruta de escalado."
+      ],
+      "evaluation": "Quiz sobre fuentes de estado OpenShift, upgrades, drenado y actualización segura.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué recursos ayudan a inspeccionar la versión y salud de actualización de OpenShift?",
+          "options": ["ClusterVersion y ClusterOperators", "Solo los Services de la aplicación", "ConfigMaps de cada namespace por orden alfabético"],
+          "answer": "ClusterVersion y ClusterOperators",
+          "explanation": "ClusterVersion presenta información de versión y actualización; ClusterOperators muestran estado de operadores de la plataforma."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué debe comprobarse antes de drenar un nodo?",
+          "options": ["Capacidad restante, réplicas y PodDisruptionBudgets", "Que todos los Pods usen la misma imagen", "Que el clúster no tenga namespaces"],
+          "answer": "Capacidad restante, réplicas y PodDisruptionBudgets",
+          "explanation": "El drenado puede desalojar Pods; capacidad y políticas de interrupción determinan si los workloads pueden recuperarse sin impacto excesivo."
+        }
+      ]
+    },
+    {
+      "position": 10,
+      "title": "Platform Engineering: autoservicio y caminos de oro",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Convertir necesidades repetidas de equipos en interfaces y caminos de autoservicio con guardrails, ownership y feedback.",
+      "contents": [
+        "Diferencia entre administrar clústeres y ofrecer una plataforma a equipos de producto",
+        "Developer personas, jornadas, fricción y necesidades internas",
+        "Golden paths, plantillas mantenidas, documentación y contratos de soporte",
+        "Autoservicio basado en Projects, quotas, roles, Operators y pipelines existentes",
+        "GitOps como mecanismo de reconciliación integrado, no como sustituto del diseño de plataforma",
+        "Medir adopción, tiempo de onboarding, fallos y satisfacción de equipos"
+      ],
+      "importance": "Una plataforma interna exitosa reduce carga cognitiva y toil sin ocultar responsabilidades ni crear una capa de autoservicio que nadie mantenga.",
+      "official_resources": [
+        { "label": "CNCF Platforms White Paper", "url": "https://tag-app-delivery.cncf.io/whitepapers/platforms/" },
+        { "label": "DORA: Platform Engineering capability", "url": "https://dora.dev/capabilities/platform-engineering/" },
+        { "label": "OpenShift: understanding development", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/architecture/understanding-development" }
+      ],
+      "support_videos": [
+        { "label": "CNCF: Platform Engineering Day talks", "url": "https://www.youtube.com/@cncf" },
+        { "label": "Red Hat: OpenShift developer experience videos", "url": "https://www.youtube.com/@RedHat" }
+      ],
+      "practical_activity": [
+        "Elegir una tarea repetida de onboarding y diseñar el camino de autoservicio desde la petición hasta una app observable.",
+        "Definir qué controles son automáticos y cuáles requieren intervención de plataforma.",
+        "Proponer dos métricas de experiencia y un mecanismo de feedback sin recopilar datos personales innecesarios."
+      ],
+      "deliverable_evidence": [
+        "Diagrama de journey del desarrollador y puntos de fricción.",
+        "Propuesta de golden path con interfaz, contrato, owners y guardrails.",
+        "Plan de mantenimiento y dos métricas para evaluar adopción y calidad."
+      ],
+      "evaluation": "Revisión del diseño de autoservicio, guardrails, ownership y métricas de experiencia.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué caracteriza a un golden path bien diseñado?",
+          "options": ["Una ruta soportada y repetible que conserva opciones de escape justificadas", "Una política que obliga a todos los equipos a usar la misma aplicación", "Una consola que oculta quién opera los servicios"],
+          "answer": "Una ruta soportada y repetible que conserva opciones de escape justificadas",
+          "explanation": "Un golden path reduce fricción mediante defaults mantenidos sin pretender resolver todos los casos ni ocultar trade-offs."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué indicador ayuda a evaluar onboarding de una plataforma interna?",
+          "options": ["Tiempo y errores desde la solicitud hasta el primer despliegue útil", "Cantidad de CRDs instaladas sin contexto", "Número de comandos ocultos al usuario"],
+          "answer": "Tiempo y errores desde la solicitud hasta el primer despliegue útil",
+          "explanation": "Medir el resultado de la jornada del desarrollador permite detectar fricción y comprobar si la plataforma aporta valor."
+        }
+      ]
+    },
+    {
+      "position": 11,
+      "title": "Proyecto final: plataforma multi-equipo en Kubernetes y OpenShift",
+      "level": "capstone",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Diseñar una plataforma para dos equipos de producto que publique servicios con guardrails, operación clara y procedimientos de cambio.",
+      "contents": [
+        "Requisitos de dos tenants con distintas necesidades de confianza",
+        "Namespaces/Projects, RBAC, quotas, NetworkPolicies y ownership",
+        "Placement, requests/limits, disponibilidad y storage",
+        "Ruta de publicación en Kubernetes y mapeo de diferencias OpenShift",
+        "Operación de Operators, observabilidad básica y ciclo de upgrade",
+        "Autoservicio, documentación, runbooks y métricas de adopción"
+      ],
+      "importance": "El capstone combina decisiones de arquitectura y operación. Se puede entregar enteramente como diseño sin disponer de un clúster o una suscripción.",
+      "official_resources": [
+        { "label": "Kubernetes: Multi-tenancy", "url": "https://kubernetes.io/docs/concepts/security/multi-tenancy/" },
+        { "label": "Kubernetes: Cluster Administration", "url": "https://kubernetes.io/docs/concepts/cluster-administration/" },
+        { "label": "Red Hat OpenShift: architecture and platform operations", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/architecture/index" },
+        { "label": "CNCF Platforms White Paper", "url": "https://tag-app-delivery.cncf.io/whitepapers/platforms/" }
+      ],
+      "support_videos": [
+        { "label": "CNCF: cloud-native platform architecture talks", "url": "https://www.youtube.com/@cncf" },
+        { "label": "Red Hat: OpenShift architecture talks", "url": "https://www.youtube.com/@RedHat" }
+      ],
+      "practical_activity": [
+        "Diseñar una plataforma compartida para dos equipos con diferente clasificación de confianza.",
+        "Definir onboarding, recursos, políticas de red, roles, quota y ruta de despliegue por equipo.",
+        "Escribir procedimientos de diagnóstico, mantenimiento y upgrade con criterios de abortar.",
+        "Opcional: validar una parte en un clúster local o de formación ya disponible; no usar producción ni secretos reales."
+      ],
+      "deliverable_evidence": [
+        "Repositorio con diagramas y manifests de referencia revisables.",
+        "Blueprint por tenant con permisos, límites, red, storage y ownership.",
+        "Runbook de operación, actualización y recuperación.",
+        "Tabla de diferencias operativas entre upstream Kubernetes y OpenShift.",
+        "Propuesta de golden path y métricas de adopción."
+      ],
+      "evaluation": "Revisión de aislamiento, capacidad, operación, experiencia de desarrollador, evidencia y trade-offs del diseño.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué evidencia demuestra mejor que el diseño considera operación y no solo despliegue?",
+          "options": ["Runbooks, responsables, señales y criterios de mantenimiento", "Una captura del Dashboard sin decisiones documentadas", "Una lista de imágenes de contenedor"],
+          "answer": "Runbooks, responsables, señales y criterios de mantenimiento",
+          "explanation": "Una plataforma operable define quién responde, qué se observa y cómo se realizan cambios de forma controlada."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué conviene hacer al presentar un diseño válido para upstream Kubernetes y OpenShift?",
+          "options": ["Documentar las diferencias de recursos y operación en vez de asumir equivalencia total", "Usar exclusivamente campos de OpenShift en todos los clústeres", "Ocultar qué componentes administra cada distribución"],
+          "answer": "Documentar las diferencias de recursos y operación en vez de asumir equivalencia total",
+          "explanation": "OpenShift añade APIs y servicios de plataforma; explicitar diferencias evita manifests no portables y supuestos operativos incorrectos."
+        }
+      ]
+    }
+  ]
+}
