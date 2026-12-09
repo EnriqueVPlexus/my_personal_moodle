@@ -265,6 +265,7 @@ describe('SQLite database bootstrap', () => {
     const sreObservabilityCloudRoadmapCount = await secondDb.get(
       'SELECT COUNT(*) AS count FROM roadmaps WHERE title = ?',
       ['SRE y observabilidad para entornos cloud']
+    )
     const terraformOpenTofuCloudEngineersRoadmapCount = await secondDb.get(
       'SELECT COUNT(*) AS count FROM roadmaps WHERE title = ?',
       ['Terraform y OpenTofu para Cloud Engineers']
@@ -317,7 +318,7 @@ describe('SQLite database bootstrap', () => {
       'idx_user_module_evidences_updated_at'
     ]))
     expect(moduleIndexes.map((index: any) => index.name)).toContain('idx_modules_roadmap_id')
-    expect(roadmapTopicCount.count).toBe(44)
+    expect(roadmapTopicCount.count).toBe(60)
     expect(duplicateTopics).toEqual([])
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('ADMIN_PASSWORD ignored'))
 
