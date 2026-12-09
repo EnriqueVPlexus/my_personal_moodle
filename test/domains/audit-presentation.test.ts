@@ -266,4 +266,57 @@ describe('audit presentation', () => {
     expect(decHeading).toContain('2026')
     expect(formatAuditDayHeading('unknown')).toBe('Fecha desconocida')
   })
+
+  it('presents mentor creation, role changes and mentor assignments in Spanish', () => {
+    const createdMentor = getAuditEventPresentation(
+      makeLog({
+        action: 'user.create',
+        details: JSON.stringify({ email: 'mentor@plexus.es', role: 'mentor' })
+      })
+    )
+    expect(createdMentor.summary).toBe('Se dio de alta a mentor@plexus.es con rol Mentor.')
+    expect(createdMentor.targetSummary).toBe('mentor@plexus.es · Mentor')
+
+    const roleUpdated = getAuditEventPresentation(
+      makeLog({
+        action: 'user.update_role',
+        details: JSON.stringify({
+          email: 'mentor@plexus.es',
+          previous_role: 'user',
+          role: 'mentor'
+        })
+      })
+    )
+    expect(roleUpdated.title).toBe('Rol actualizado')
+    expect(roleUpdated.tone).toBe('info')
+    expect(roleUpdated.summary).toBe('Se cambió el rol de mentor@plexus.es de Alumno a Mentor y se cerraron sus sesiones.')
+    expect(roleUpdated.targetSummary).toBe('mentor@plexus.es · Alumno → Mentor')
+    expect(roleUpdated.fields).toEqual([
+      { label: 'Correo', value: 'mentor@plexus.es' },
+      { label: 'Rol', value: 'Mentor' },
+      { label: 'Rol anterior', value: 'Alumno' }
+    ])
+
+    const roadmapsAssigned = getAuditEventPresentation(
+      makeLog({
+        action: 'mentor.update_roadmaps',
+        details: JSON.stringify({ email: 'mentor@plexus.es', roadmap_ids: [1, 3] })
+      })
+    )
+    expect(roadmapsAssigned.title).toBe('Roadmaps de mentor actualizados')
+    expect(roadmapsAssigned.summary).toBe('Se asignaron 2 roadmaps al mentor mentor@plexus.es.')
+    expect(roadmapsAssigned.targetSummary).toBe('mentor@plexus.es · 2 roadmaps')
+    expect(roadmapsAssigned.fields).toContainEqual({ label: 'Roadmaps asignados', value: '#1, #3' })
+
+    const studentsCleared = getAuditEventPresentation(
+      makeLog({
+        action: 'mentor.update_students',
+        details: JSON.stringify({ email: 'mentor@plexus.es', student_ids: [] })
+      })
+    )
+    expect(studentsCleared.title).toBe('Alumnos de mentor actualizados')
+    expect(studentsCleared.summary).toBe('Se retiraron los alumnos asignados al mentor mentor@plexus.es.')
+    expect(studentsCleared.targetSummary).toBe('mentor@plexus.es · Sin alumnos')
+    expect(studentsCleared.fields).toContainEqual({ label: 'Alumnos asignados', value: 'Ninguno' })
+  })
 })

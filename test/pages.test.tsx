@@ -1416,10 +1416,34 @@ describe('Next pages', () => {
 
     cleanup()
     vi.resetModules()
+    mockAuth({ user: { id: 10, email: 'mentor@example.com', role: 'mentor' }, isMentor: true })
+    vi.spyOn(global, 'fetch').mockResolvedValue(jsonResponse({
+      generated_at: '2026-07-23T12:00:00.000Z',
+      active_window_days: 30,
+      paused_after_days: 14,
+      overview: {
+        total_users: 2,
+        active_users: 1,
+        started_roadmaps: 2,
+        completed_roadmaps: 1,
+        submitted_evidences: 1,
+        stalled_users: 0
+      },
+      popular_roadmaps: [],
+      completed_modules: [],
+      stalled_learners: []
+    }))
+    const MentorDashboardPage = (await import('../pages/admin/index')).default
+    render(<MentorDashboardPage />)
+    expect(await screen.findByText('Mis alumnos')).toBeInTheDocument()
+    expect(screen.getByText('Mentor')).toBeInTheDocument()
+
+    cleanup()
+    vi.resetModules()
     mockAuth()
     const UnauthorizedDashboardPage = (await import('../pages/admin/index')).default
     render(<UnauthorizedDashboardPage />)
-    expect(screen.getByText('Necesitas una cuenta admin para consultar el dashboard.')).toBeInTheDocument()
+    expect(screen.getByText('Necesitas una cuenta de mentor o administrador para consultar el dashboard.')).toBeInTheDocument()
   })
 
   it('handles dashboard loading, API errors and empty metrics', async () => {

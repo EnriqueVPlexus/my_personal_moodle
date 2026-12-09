@@ -14,7 +14,8 @@ function formatDate(value: string) {
 }
 
 export default function AdminDashboardPage() {
-  const { isAdmin, loading } = useAuth()
+  const { isAdmin, isMentor, loading } = useAuth()
+  const canViewDashboard = isAdmin || isMentor
   const [dashboard, setDashboard] = useState<DashboardResponse | null>(null)
   const [loadingData, setLoadingData] = useState(true)
   const [error, setError] = useState('')
@@ -38,8 +39,8 @@ export default function AdminDashboardPage() {
   }, [])
 
   useEffect(() => {
-    if (isAdmin) load()
-  }, [isAdmin, load])
+    if (canViewDashboard) load()
+  }, [canViewDashboard, load])
 
   const maxRoadmapLearners = useMemo(() => (
     Math.max(1, ...(dashboard?.popular_roadmaps.map(row => row.learners_count) || []))
@@ -49,13 +50,13 @@ export default function AdminDashboardPage() {
     return <Layout><main className="container py-8 text-sm text-slate-600">Comprobando permisos...</main></Layout>
   }
 
-  if (!isAdmin) {
+  if (!canViewDashboard) {
     return (
       <Layout>
         <main className="container py-8">
           <section className="rounded-lg border border-red-200 bg-red-50 p-6 text-red-800">
             <h1 className="text-xl font-bold">No autorizado</h1>
-            <p className="mt-2 text-sm">Necesitas una cuenta admin para consultar el dashboard.</p>
+            <p className="mt-2 text-sm">Necesitas una cuenta de mentor o administrador para consultar el dashboard.</p>
             <Link href="/login" className="mt-4 inline-flex rounded-md bg-red-700 px-3 py-2 text-sm font-semibold text-white">
               Entrar
             </Link>
@@ -67,15 +68,19 @@ export default function AdminDashboardPage() {
 
   return (
     <Layout>
-      <Head><title>{`Dashboard admin | ${branding.productName}`}</title></Head>
+      <Head><title>{`Dashboard ${isAdmin ? 'admin' : 'mentor'} | ${branding.productName}`}</title></Head>
       <main>
         <section className="app-band">
           <div className="container flex flex-col gap-4 py-8 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sky-700">Admin</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sky-700">
+                {isAdmin ? 'Admin' : 'Mentor'}
+              </p>
               <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Dashboard</h1>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-                Actividad formativa, adopción de roadmaps, finalización de módulos y señales de abandono.
+                {isAdmin
+                  ? 'Actividad formativa, adopción de roadmaps, finalización de módulos y señales de abandono.'
+                  : 'Actividad formativa, adopción, finalización de módulos y señales de abandono de tus alumnos en tus roadmaps asignados.'}
               </p>
             </div>
             {dashboard && (
@@ -102,7 +107,7 @@ export default function AdminDashboardPage() {
                 <h2 id="overview-title" className="text-xl font-semibold text-slate-950">Resumen</h2>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
                   {[
-                    ['Usuarios', dashboard.overview.total_users, 'cuentas activas'],
+                    [isAdmin ? 'Usuarios' : 'Mis alumnos', dashboard.overview.total_users, isAdmin ? 'cuentas activas' : 'alumnos activos'],
                     ['Activos', dashboard.overview.active_users, `últimos ${dashboard.active_window_days} días`],
                     ['Roadmaps iniciados', dashboard.overview.started_roadmaps, 'participaciones'],
                     ['Roadmaps terminados', dashboard.overview.completed_roadmaps, 'participaciones'],

@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { withApiErrors } from '../../../lib/http/errors'
 import { createServices } from '../../../lib/container'
-import { requireAdmin } from '../../../lib/http/auth'
+import { getMentorScope, requireMentorOrAdmin } from '../../../lib/http/auth'
 import { openDb } from '../../../lib/persistence'
 import { methodNotAllowed } from '../../../lib/http/methods'
 
@@ -12,9 +12,19 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     return methodNotAllowed(res, 'GET')
   }
 
-  if (!(await requireAdmin(req, res, db))) return
+  const actor = await requireMentorOrAdmin(req, res, db)
+  if (!actor) return
 
-  return res.status(200).json(await createServices(db).admin.getDashboard())
+  const adminService = createServices(db).admin
+  if (actor.role === 'mentor') {
+    const scope = await getMentorScope(actor.id, db)
+    return res.status(200).json(await adminService.getDashboard({
+      allowedUserIds: scope.studentIds,
+      allowedRoadmapIds: scope.roadmapIds
+    }))
+  }
+
+  return res.status(200).json(await adminService.getDashboard())
 }
 
 export default withApiErrors(handler)

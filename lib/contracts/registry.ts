@@ -716,8 +716,9 @@ export const operations: ApiOperation[] = [
     method: 'get',
     path: '/api/admin/dashboard',
     tag: 'Administración',
-    summary: 'Panel de métricas de administración',
-    auth: 'admin',
+    summary: 'Panel de métricas de administración y mentoría',
+    description: 'Los administradores ven métricas globales; los mentores ven únicamente métricas de sus alumnos a cargo en sus roadmaps asignados.',
+    auth: 'mentor',
     responses: { 200: json('Métricas de uso y alumnos estancados.', dashboardResponseSchema) }
   }),
   operation({

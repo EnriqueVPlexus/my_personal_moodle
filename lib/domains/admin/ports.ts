@@ -36,8 +36,14 @@ export interface UserAdminRepository {
   insertMentorStudentsMany(mentorUserId: number, studentIds: number[], createdAt: string): Promise<void>
 }
 
+export type DashboardOptions = {
+  now?: Date
+  allowedUserIds?: number[] | null
+  allowedRoadmapIds?: number[] | null
+}
+
 export interface DashboardRepository {
-  get(options: { now?: Date }): Promise<AdminDashboardData>
+  get(options: DashboardOptions): Promise<AdminDashboardData>
 }
 
 /** Catalog lookup needed to validate roadmap access grants. */

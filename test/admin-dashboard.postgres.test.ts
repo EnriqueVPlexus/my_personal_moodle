@@ -135,4 +135,46 @@ describe('getAdminDashboard (postgres backend)', () => {
 
     expect(pool.connect).toHaveBeenCalled()
   })
+
+  it('filters Postgres aggregate queries when mentor scopes are given and skips queries for empty students', async () => {
+    const seenSql: string[] = []
+    const { pool } = createFakePool(async sql => {
+      seenSql.push(sql)
+      if (/select\s+\(select count\(\*\) from users/i.test(sql)) {
+        return { command: 'SELECT', rowCount: 1, rows: [overviewRow] }
+      }
+      if (/from roadmaps/i.test(sql) && /learner_progress/i.test(sql)) {
+        return { command: 'SELECT', rowCount: 1, rows: [popularRoadmapRow] }
+      }
+      if (/with module_progress as/i.test(sql)) {
+        return { command: 'SELECT', rowCount: 1, rows: [completedModuleRow] }
+      }
+      if (/inactivity_days/i.test(sql)) {
+        return { command: 'SELECT', rowCount: 1, rows: [stalledLearnerRow] }
+      }
+      throw new Error(`Unexpected query: ${sql}`)
+    })
+
+    await getAdminDashboard(fakeDb(pool), {
+      now: new Date('2026-07-23T12:00:00.000Z'),
+      allowedUserIds: [2, 3],
+      allowedRoadmapIds: [10]
+    })
+
+    expect(seenSql).toHaveLength(4)
+    expect(seenSql[0]).toMatch(/urp\.user_id IN \(/i)
+    expect(seenSql[0]).toMatch(/urp\.roadmap_id IN \(/i)
+    expect(seenSql[0]).toMatch(/ev\.user_id IN \(/i)
+    expect(seenSql[0]).toMatch(/ev_mod\.roadmap_id IN \(/i)
+
+    const emptyPool = createFakePool(async () => {
+      throw new Error('should not query')
+    })
+    const emptyResult = await getAdminDashboard(fakeDb(emptyPool.pool), {
+      allowedUserIds: [],
+      allowedRoadmapIds: [10]
+    })
+    expect(emptyResult.overview.total_users).toBe(0)
+    expect(emptyPool.pool.connect).not.toHaveBeenCalled()
+  })
 })

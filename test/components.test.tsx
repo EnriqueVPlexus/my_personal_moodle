@@ -362,4 +362,29 @@ describe('auth provider and header', () => {
     expect(screen.getByText('can2:true')).toBeInTheDocument()
     expect(screen.getByText('can9:false')).toBeInTheDocument()
   })
+
+  it('shows mentor dropdown navigation without admin-only routes', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      json: vi.fn().mockResolvedValue({
+        user: { id: 9, email: 'mentor@example.com', name: 'Mentor', role: 'mentor', managed_roadmap_ids: [1] }
+      })
+    } as any)
+
+    render(
+      <AuthProvider>
+        <Header />
+      </AuthProvider>
+    )
+
+    const mentorToggle = await screen.findByRole('button', { name: 'Mentor ▼' })
+    expect(screen.queryByRole('button', { name: 'Admin ▼' })).not.toBeInTheDocument()
+
+    fireEvent.click(mentorToggle)
+    expect(screen.getByText('Dashboard')).toBeInTheDocument()
+    expect(screen.getByText('Mis alumnos')).toBeInTheDocument()
+    expect(screen.getByText('Evidencias')).toBeInTheDocument()
+    expect(screen.queryByText('Importar JSON')).not.toBeInTheDocument()
+    expect(screen.queryByText('Auditoría')).not.toBeInTheDocument()
+  })
 })

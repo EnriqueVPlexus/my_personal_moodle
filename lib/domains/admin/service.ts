@@ -2,7 +2,7 @@ import { hashPassword } from '../auth/password'
 import type { UserRole } from '../auth/roles'
 import { DuplicateEmailError } from './errors'
 import type { UnitOfWork } from '../shared/unitOfWork'
-import type { DashboardRepository, RoadmapExistenceReader, UserAdminRepository } from './ports'
+import type { DashboardOptions, DashboardRepository, RoadmapExistenceReader, UserAdminRepository } from './ports'
 import type { AdminUserRecord } from './types'
 
 export type AdminPorts = {
@@ -111,8 +111,8 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
   }
 
   return {
-    getDashboard() {
-      return dashboards.get({})
+    getDashboard(options: Omit<DashboardOptions, 'now'> = {}) {
+      return dashboards.get(options)
     },
 
     async listUsers(filter?: { allowedUserIds?: number[]; visibleRoadmapIds?: number[] }): Promise<UserWithAccess[]> {

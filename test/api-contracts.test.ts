@@ -384,8 +384,10 @@ const calls: Array<[string, Call]> = [
 
   // Administration
   ['dashboard', { operationId: 'getAdminDashboard', status: 200 }],
+  ['dashboard as mentor', { operationId: 'getAdminDashboard', status: 200, role: 'mentor' }],
   ['dashboard as learner', { operationId: 'getAdminDashboard', status: 403, role: 'user' }],
   ['audit logs', { operationId: 'listAuditLogs', status: 200 }],
+  ['audit logs as mentor', { operationId: 'listAuditLogs', status: 403, role: 'mentor' }],
   ['audit logs filtered and paginated', { operationId: 'listAuditLogs', status: 200, req: { query: { from: '2026-05-01', to: '2026-05-31', limit: '50', offset: '0' } } }],
   ['audit logs invalid query', { operationId: 'listAuditLogs', status: 400, req: { query: { from: '2026-06-10', to: '2026-06-01' } } }],
   ['list users', { operationId: 'listUsers', status: 200 }],
@@ -449,7 +451,10 @@ describe('API handler responses match the contract registry', () => {
     expect(res.body).toEqual({ error: 'Credenciales no válidas.' })
 
     const forbidden = await run({ operationId: 'getAdminDashboard', status: 403, role: 'user' })
-    expect(forbidden.body).toEqual({ error: 'Necesitas permisos de administrador.' })
+    expect(forbidden.body).toEqual({ error: 'Necesitas permisos de mentor o administrador.' })
+
+    const adminOnly = await run({ operationId: 'listAuditLogs', status: 403, role: 'mentor' })
+    expect(adminOnly.body).toEqual({ error: 'Necesitas permisos de administrador.' })
   })
 
   it('serves the portfolio as an attachment with a Markdown content type', async () => {

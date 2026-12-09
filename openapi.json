@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Cantera Hub API",
-    "version": "3.12.0",
+    "version": "3.13.0",
     "description": "Contrato de la API HTTP de Cantera Hub. Generado desde `lib/contracts` (`npm run contracts:generate`); no editar a mano. Describe el comportamiento actual: los mensajes de error son texto en español salvo los de autenticación, origen y límite de intentos, que están en inglés. Reglas de versionado y compatibilidad: `API_CONTRACTS.md`."
   },
   "servers": [
@@ -4795,8 +4795,8 @@
         "tags": [
           "Administración"
         ],
-        "summary": "Panel de métricas de administración",
-        "description": "Requiere sesión de administrador.",
+        "summary": "Panel de métricas de administración y mentoría",
+        "description": "Los administradores ven métricas globales; los mentores ven únicamente métricas de sus alumnos a cargo en sus roadmaps asignados.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "responses": {
           "200": {
             "description": "Métricas de uso y alumnos estancados.",
@@ -4819,7 +4819,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador.",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4862,7 +4862,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       }
     },
     "/api/audit-logs": {
