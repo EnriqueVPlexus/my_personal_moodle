@@ -7,6 +7,7 @@ const azureSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstr
 const kubernetesPlatformSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/kubernetesPlatformRoadmapSeed.json', import.meta.url), 'utf8'))
 const devsecopsSupplyChainSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/devsecopsSupplyChainRoadmapSeed.json', import.meta.url), 'utf8'))
 const sreObservabilityCloudSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/sreObservabilityCloudRoadmapSeed.json', import.meta.url), 'utf8'))
+const terraformOpenTofuCloudEngineersSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/terraformOpenTofuCloudEngineersRoadmapSeed.json', import.meta.url), 'utf8'))
 const requiredFields = [
   'title',
   'duration',
@@ -78,6 +79,13 @@ assertRoadmapSeed(devsecopsSupplyChainSeed, {
 assertRoadmapSeed(sreObservabilityCloudSeed, {
   title: 'SRE y observabilidad para entornos cloud',
   moduleCount: 12,
+  evaluationWeights: ['20%', '35%', '25%', '20%'],
+  quizQuestionCount: 2
+})
+
+assertRoadmapSeed(terraformOpenTofuCloudEngineersSeed, {
+  title: 'Terraform y OpenTofu para Cloud Engineers',
+  moduleCount: 15,
   evaluationWeights: ['20%', '35%', '25%', '20%'],
   quizQuestionCount: 2
 })
