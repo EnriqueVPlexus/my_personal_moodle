@@ -3,6 +3,7 @@ import azureRoadmapSeed from './seeds/azureRoadmapSeed.json'
 import awsRoadmapSeed from './seeds/awsRoadmapSeed.json'
 import devopsRoadmapSeed from './seeds/devopsRoadmapSeed.json'
 import kubernetesPlatformRoadmapSeed from './seeds/kubernetesPlatformRoadmapSeed.json'
+import devsecopsSupplyChainRoadmapSeed from './seeds/devsecopsSupplyChainRoadmapSeed.json'
 import { getSeedQuizForModule } from './seeds/quizBanks'
 import { DEFAULT_ROADMAP_VERSION, normalizePublishedAt, normalizeRoadmapVersion } from '../../domains/content/version'
 import { normalizeModuleLevel, parseDurationWeeks } from '../../domains/content/metadata'
@@ -125,12 +126,24 @@ const typedKubernetesPlatformRoadmapSeed: RoadmapSeed = {
   }))
 }
 
+const typedDevsecopsSupplyChainRoadmapSeed: RoadmapSeed = {
+  ...devsecopsSupplyChainRoadmapSeed,
+  modules: devsecopsSupplyChainRoadmapSeed.modules.map(module => ({
+    ...module,
+    quiz: module.quiz.map(question => {
+      assertRoadmapQuizType(question.type)
+      return { ...question, type: question.type }
+    })
+  }))
+}
+
 const roadmapSeeds: RoadmapSeed[] = [
   awsRoadmapSeed,
   aiRoadmapSeed,
   devopsRoadmapSeed,
   typedAzureRoadmapSeed,
-  typedKubernetesPlatformRoadmapSeed
+  typedKubernetesPlatformRoadmapSeed,
+  typedDevsecopsSupplyChainRoadmapSeed
 ]
 
 const seedMetadata: Record<string, { category: string; topics: string[] }> = {
@@ -153,6 +166,10 @@ const seedMetadata: Record<string, { category: string; topics: string[] }> = {
   'Kubernetes y OpenShift para Platform Engineers': {
     category: 'Cloud y DevOps',
     topics: ['Kubernetes', 'OpenShift', 'Platform Engineering', 'Containers', 'Networking', 'Security', 'Storage', 'Multi-tenancy']
+  },
+  'DevSecOps y seguridad de la cadena de suministro': {
+    category: 'Cloud y DevOps',
+    topics: ['DevSecOps', 'Seguridad de la cadena de suministro', 'SBOM', 'SLSA', 'Sigstore', 'Seguridad cloud', 'CI/CD', 'Infrastructure as Code']
   }
 }
 
@@ -179,6 +196,10 @@ export const seedModuleLevels: Record<string, string[]> = {
   'Kubernetes y OpenShift para Platform Engineers': [
     'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
     'intermediate', 'intermediate', 'intermediate', 'advanced', 'advanced', 'capstone'
+  ],
+  'DevSecOps y seguridad de la cadena de suministro': [
+    'beginner', 'beginner', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
+    'advanced', 'advanced', 'advanced', 'advanced', 'advanced', 'capstone'
   ]
 }
 
