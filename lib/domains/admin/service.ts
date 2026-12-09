@@ -115,7 +115,11 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
       return dashboards.get({})
     },
 
-    async listUsers(): Promise<UserWithAccess[]> {
+    async listUsers(filter?: { allowedUserIds?: number[]; visibleRoadmapIds?: number[] }): Promise<UserWithAccess[]> {
+      if (Array.isArray(filter?.allowedUserIds) && filter.allowedUserIds.length === 0) {
+        return []
+      }
+
       const [allUsers, accessRows, mentorRoadmapRows, mentorStudentRows] = await Promise.all([
         users.findAll(),
         users.findAllRoadmapAccess(),
@@ -123,15 +127,24 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
         users.findAllMentorStudents()
       ])
 
+      const allowedUserSet = filter?.allowedUserIds ? new Set(filter.allowedUserIds) : null
+      const visibleRoadmapSet = filter?.visibleRoadmapIds ? new Set(filter.visibleRoadmapIds) : null
+
+      const filteredUsers = allowedUserSet
+        ? allUsers.filter(user => user.role === 'user' && allowedUserSet.has(Number(user.id)))
+        : allUsers
+
       const accessByUser = groupIdsByOwner(accessRows, row => row.user_id, row => row.roadmap_id)
       const managedRoadmapsByMentor = groupIdsByOwner(mentorRoadmapRows, row => row.mentor_user_id, row => row.roadmap_id)
       const managedStudentsByMentor = groupIdsByOwner(mentorStudentRows, row => row.mentor_user_id, row => row.student_user_id)
 
-      return allUsers.map(user => {
+      return filteredUsers.map(user => {
         const id = Number(user.id)
+        const rawAccess = accessByUser[id] || []
+        const scopedAccess = visibleRoadmapSet ? rawAccess.filter(rid => visibleRoadmapSet.has(rid)) : rawAccess
         return withRoadmapAccess(
           user,
-          accessByUser[id] || [],
+          scopedAccess,
           managedRoadmapsByMentor[id] || [],
           managedStudentsByMentor[id] || []
         )
@@ -168,7 +181,12 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
      * protection, role transitions, mentor assignments, explicit student roadmap
      * access) live here, independent of how the request arrived.
      */
-    async updateUser(actor: AdminActor, userId: number, command: UserCommand): Promise<UpdateUserOutcome> {
+    async updateUser(
+      actor: AdminActor,
+      userId: number,
+      command: UserCommand,
+      options?: { mentorRoadmapIds?: number[] }
+    ): Promise<UpdateUserOutcome> {
       const target = await users.findById(userId)
       if (!target) return { status: 'not_found' }
 
@@ -332,6 +350,37 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
       }
 
       const timestamp = now().toISOString()
+      if (options?.mentorRoadmapIds !== undefined) {
+        const allowedSet = new Set(options.mentorRoadmapIds)
+        const nextRoadmapIds = await unitOfWork.run(async ({ users: tx }) => {
+          const currentIds = await tx.findRoadmapAccessIds(userId)
+          const preservedIds = currentIds.filter(id => !allowedSet.has(id))
+          const mergedIds = Array.from(new Set([...preservedIds, ...roadmapIds]))
+          await tx.updateRoadmapAccessFlag(userId, false, timestamp)
+          await tx.deleteRoadmapAccess(userId)
+          await tx.insertRoadmapAccessMany(userId, mergedIds, timestamp)
+          return mergedIds
+        })
+
+        const updatedUser = await userWithRoadmapAccess(userId)
+        const scopedUser = updatedUser
+          ? { ...updatedUser, roadmap_access_ids: updatedUser.roadmap_access_ids.filter(id => allowedSet.has(id)) }
+          : null
+
+        return {
+          status: 'ok',
+          user: scopedUser,
+          audit: {
+            action: 'user.update_roadmap_access',
+            details: {
+              email: target.email,
+              can_view_all_roadmaps: false,
+              roadmap_ids: nextRoadmapIds
+            }
+          }
+        }
+      }
+
       await unitOfWork.run(async ({ users: tx }) => {
         await tx.updateRoadmapAccessFlag(userId, false, timestamp)
         await tx.deleteRoadmapAccess(userId)

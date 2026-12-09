@@ -123,7 +123,9 @@ describe('users API handlers', () => {
     await mockBase(db)
     vi.doMock('../lib/http/auth', () => ({
       isValidRole: (role: unknown) => role === 'admin' || role === 'mentor' || role === 'user',
-      requireAdmin: vi.fn().mockResolvedValue(admin)
+      requireAdmin: vi.fn().mockResolvedValue(admin),
+      requireMentorOrAdmin: vi.fn().mockResolvedValue(admin),
+      getMentorScope: vi.fn().mockResolvedValue({ roadmapIds: [], studentIds: [] })
     }))
     vi.doMock('../lib/domains/auth/password', () => ({
       normalizeEmail: (email: string) => email.toLowerCase(),
@@ -167,7 +169,11 @@ describe('users API handlers', () => {
       all: vi.fn().mockResolvedValue([])
     }
     await mockBase(db)
-    vi.doMock('../lib/http/auth', () => ({ requireAdmin: vi.fn().mockResolvedValue(admin) }))
+    vi.doMock('../lib/http/auth', () => ({
+      requireAdmin: vi.fn().mockResolvedValue(admin),
+      requireMentorOrAdmin: vi.fn().mockResolvedValue(admin),
+      getMentorScope: vi.fn().mockResolvedValue({ roadmapIds: [], studentIds: [] })
+    }))
     vi.doMock('../lib/domains/auth/password', () => ({
       validatePassword: vi.fn().mockReturnValue(null),
       hashPassword: vi.fn().mockResolvedValue('hash')
@@ -200,7 +206,11 @@ describe('users API handlers', () => {
       run: vi.fn()
     }
     await mockBase(db)
-    vi.doMock('../lib/http/auth', () => ({ requireAdmin: vi.fn().mockResolvedValue(admin) }))
+    vi.doMock('../lib/http/auth', () => ({
+      requireAdmin: vi.fn().mockResolvedValue(admin),
+      requireMentorOrAdmin: vi.fn().mockResolvedValue(admin),
+      getMentorScope: vi.fn().mockResolvedValue({ roadmapIds: [], studentIds: [] })
+    }))
     const handler = (await import('../pages/api/users/[id]')).default
 
     const res = createResponse()
@@ -261,7 +271,11 @@ describe('users API handlers', () => {
       run: vi.fn().mockResolvedValue({ changes: 1 })
     }
     await mockBase(db)
-    vi.doMock('../lib/http/auth', () => ({ requireAdmin: vi.fn().mockResolvedValue(admin) }))
+    vi.doMock('../lib/http/auth', () => ({
+      requireAdmin: vi.fn().mockResolvedValue(admin),
+      requireMentorOrAdmin: vi.fn().mockResolvedValue(admin),
+      getMentorScope: vi.fn().mockResolvedValue({ roadmapIds: [], studentIds: [] })
+    }))
     const handler = (await import('../pages/api/users/[id]')).default
 
     const roleRes = createResponse()
@@ -300,12 +314,131 @@ describe('users API handlers', () => {
       run: vi.fn()
     }
     await mockBase(db)
-    vi.doMock('../lib/http/auth', () => ({ requireAdmin: vi.fn().mockResolvedValue(admin) }))
+    vi.doMock('../lib/http/auth', () => ({
+      requireAdmin: vi.fn().mockResolvedValue(admin),
+      requireMentorOrAdmin: vi.fn().mockResolvedValue(admin),
+      getMentorScope: vi.fn().mockResolvedValue({ roadmapIds: [], studentIds: [] })
+    }))
     const handler = (await import('../pages/api/users/[id]')).default
 
     const res = createResponse()
     await handler(createRequest({ method: 'PATCH', query: { id: '2' }, body: { action: 'set_active', is_active: false } }), res)
     expect(res.statusCode).toBe(400)
     expect(res.body.error).toContain('último administrador activo')
+  })
+
+  it('scopes GET /api/users to assigned students and blocks POST /api/users for mentors', async () => {
+    const mentor = { id: 10, email: 'mentor@example.com', role: 'mentor' as const, managed_roadmap_ids: [1] }
+    const db = {
+      all: vi.fn()
+        .mockResolvedValueOnce([
+          { id: 1, email: 'admin@example.com', role: 'admin', is_active: 1, can_view_all_roadmaps: 1 },
+          { id: 2, email: 'ana@example.com', role: 'user', is_active: 1, can_view_all_roadmaps: 0 },
+          { id: 3, email: 'other@example.com', role: 'user', is_active: 1, can_view_all_roadmaps: 0 }
+        ])
+        .mockResolvedValueOnce([
+          { user_id: 2, roadmap_id: 1 },
+          { user_id: 2, roadmap_id: 99 },
+          { user_id: 3, roadmap_id: 1 }
+        ])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([]),
+      run: vi.fn(),
+      get: vi.fn()
+    }
+    await mockBase(db)
+    vi.doMock('../lib/http/auth', () => ({
+      isValidRole: (role: unknown) => role === 'admin' || role === 'mentor' || role === 'user',
+      requireAdmin: vi.fn((_req: any, res: any) => {
+        res.status(403).json({ error: 'Necesitas permisos de administrador.' })
+        return null
+      }),
+      requireMentorOrAdmin: vi.fn().mockResolvedValue(mentor),
+      getMentorScope: vi.fn().mockResolvedValue({ roadmapIds: [1], studentIds: [2] })
+    }))
+    const handler = (await import('../pages/api/users/index')).default
+
+    const getRes = createResponse()
+    await handler(createRequest({ method: 'GET' }), getRes)
+    expect(getRes.statusCode).toBe(200)
+    expect(getRes.body).toEqual([
+      expect.objectContaining({
+        id: 2,
+        email: 'ana@example.com',
+        roadmap_access_ids: [1]
+      })
+    ])
+
+    const postRes = createResponse()
+    await handler(createRequest({
+      method: 'POST',
+      body: { email: 'blocked@example.com', password: 'valid-password-123' }
+    }), postRes)
+    expect(postRes.statusCode).toBe(403)
+  })
+
+  it('allows mentors to update student enrollments within scope while preserving external enrollments and blocking forbidden actions', async () => {
+    const mentor = { id: 10, email: 'mentor@example.com', role: 'mentor' as const, managed_roadmap_ids: [1] }
+    const db = {
+      get: vi.fn()
+        .mockResolvedValueOnce({ id: 2, email: 'ana@example.com', role: 'user', is_active: 1 }) // findById target
+        .mockResolvedValueOnce({ id: 2, email: 'ana@example.com', role: 'user', is_active: 1, can_view_all_roadmaps: 0 }), // userWithRoadmapAccess
+      all: vi.fn()
+        .mockResolvedValueOnce([{ id: 1 }]) // roadmaps.findExistingIds
+        .mockResolvedValueOnce([{ roadmap_id: 99 }]) // tx.findRoadmapAccessIds (existing outside mentor scope)
+        .mockResolvedValueOnce([{ roadmap_id: 99 }, { roadmap_id: 1 }]), // userWithRoadmapAccess findRoadmapAccessIds
+      run: vi.fn().mockResolvedValue({ changes: 1 })
+    }
+    await mockBase(db)
+    vi.doMock('../lib/http/auth', () => ({
+      requireAdmin: vi.fn(),
+      requireMentorOrAdmin: vi.fn().mockResolvedValue(mentor),
+      getMentorScope: vi.fn().mockResolvedValue({ roadmapIds: [1], studentIds: [2] })
+    }))
+    const handler = (await import('../pages/api/users/[id]')).default
+
+    const okRes = createResponse()
+    await handler(createRequest({
+      method: 'PATCH',
+      query: { id: '2' },
+      body: { action: 'set_roadmap_access', can_view_all_roadmaps: false, roadmap_ids: [1] }
+    }), okRes)
+    expect(okRes.statusCode).toBe(200)
+    expect(okRes.body.roadmap_access_ids).toEqual([1])
+    expect(db.run).toHaveBeenCalledWith(
+      'INSERT OR IGNORE INTO user_roadmap_access (user_id, roadmap_id, created_at) VALUES (?, ?, ?)',
+      [2, 99, expect.any(String)]
+    )
+    expect(db.run).toHaveBeenCalledWith(
+      'INSERT OR IGNORE INTO user_roadmap_access (user_id, roadmap_id, created_at) VALUES (?, ?, ?)',
+      [2, 1, expect.any(String)]
+    )
+
+    const forbiddenAction = createResponse()
+    await handler(createRequest({
+      method: 'PATCH',
+      query: { id: '2' },
+      body: { action: 'set_active', is_active: false }
+    }), forbiddenAction)
+    expect(forbiddenAction.statusCode).toBe(403)
+    expect(forbiddenAction.body.error).toBe('Solo los administradores pueden realizar esta operación.')
+
+    const unassignedStudent = createResponse()
+    await handler(createRequest({
+      method: 'PATCH',
+      query: { id: '99' },
+      body: { action: 'set_roadmap_access', roadmap_ids: [1] }
+    }), unassignedStudent)
+    expect(unassignedStudent.statusCode).toBe(403)
+    expect(unassignedStudent.body.error).toBe('No tienes permisos para gestionar a este alumno.')
+
+    const unassignedRoadmap = createResponse()
+    await handler(createRequest({
+      method: 'PATCH',
+      query: { id: '2' },
+      body: { action: 'set_roadmap_access', roadmap_ids: [88] }
+    }), unassignedRoadmap)
+    expect(unassignedRoadmap.statusCode).toBe(403)
+    expect(unassignedRoadmap.body.error).toBe('Solo puedes matricular o desmatricular alumnos en tus roadmaps asignados.')
   })
 })

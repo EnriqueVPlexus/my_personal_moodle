@@ -1193,7 +1193,7 @@ describe('Next pages', () => {
     mockAuth()
     const UnauthorizedUsersPage = (await import('../pages/admin/users')).default
     render(<UnauthorizedUsersPage />)
-    expect(screen.getByText('Necesitas una cuenta admin para gestionar usuarios.')).toBeInTheDocument()
+    expect(screen.getByText('Necesitas una cuenta de mentor o administrador para gestionar usuarios.')).toBeInTheDocument()
 
     cleanup()
     vi.resetModules()

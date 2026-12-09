@@ -747,7 +747,8 @@ export const operations: ApiOperation[] = [
     path: '/api/users',
     tag: 'Administración',
     summary: 'Listar usuarios',
-    auth: 'admin',
+    description: 'Los administradores ven todas las cuentas; los mentores solo ven a sus alumnos a cargo con las matrículas acotadas a sus roadmaps asignados.',
+    auth: 'mentor',
     responses: { 200: json('Usuarios con su acceso a roadmaps y asignaciones de mentor.', adminUserListResponseSchema) }
   }),
   operation({
@@ -773,9 +774,10 @@ export const operations: ApiOperation[] = [
     summary: 'Actualizar estado, rol, contraseña, acceso a roadmaps o asignaciones de mentor',
     description:
       'El campo `action` elige la operación: `set_active`, `reset_password`, `set_role`, `set_roadmap_access`, `set_mentor_roadmaps` o `set_mentor_students`. ' +
+      'Los mentores solo pueden usar `set_roadmap_access` sobre sus alumnos a cargo y dentro de sus roadmaps asignados (preservando las matrículas en otros roadmaps). ' +
       'Desactivar, cambiar el rol o cambiar la contraseña cierra las sesiones del usuario. Cambiar el rol limpia además las asignaciones del rol anterior. ' +
       'La respuesta es siempre el mismo usuario con sus campos de acceso y asignaciones (`can_view_all_roadmaps`, `roadmap_access_ids`, `managed_roadmap_ids`, `managed_student_ids`), sea cual sea la acción.',
-    auth: 'admin',
+    auth: 'mentor',
     request: { params: userIdQuerySchema, body: updateUserBodySchema },
     responses: {
       200: json('Usuario actualizado.', adminUserWithAccessSchema),

@@ -138,7 +138,8 @@ function SearchableAssignmentList({
 }
 
 export default function AdminUsersPage() {
-  const { user, isAdmin, loading } = useAuth()
+  const { user, isAdmin, isMentor, managedRoadmapIds, loading } = useAuth()
+  const canManageUsers = isAdmin || isMentor
   const [users, setUsers] = useState<UserRow[]>([])
   const [roadmaps, setRoadmaps] = useState<RoadmapRow[]>([])
   const [email, setEmail] = useState('')
@@ -190,9 +191,13 @@ export default function AdminUsersPage() {
       }))
   ), [users])
 
+  const visibleRoadmaps = useMemo(() => (
+    isAdmin ? roadmaps : roadmaps.filter(roadmap => managedRoadmapIds.includes(roadmap.id))
+  ), [isAdmin, roadmaps, managedRoadmapIds])
+
   const roadmapItems = useMemo<AssignmentItem[]>(() => (
-    roadmaps.map(roadmap => ({ id: roadmap.id, label: roadmap.title }))
-  ), [roadmaps])
+    visibleRoadmaps.map(roadmap => ({ id: roadmap.id, label: roadmap.title }))
+  ), [visibleRoadmaps])
 
   function clearFilters() {
     setSearchQuery('')
@@ -215,11 +220,11 @@ export default function AdminUsersPage() {
   }
 
   useEffect(() => {
-    if (isAdmin) {
+    if (canManageUsers) {
       loadUsers()
       loadRoadmaps()
     }
-  }, [isAdmin])
+  }, [canManageUsers])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -352,13 +357,13 @@ export default function AdminUsersPage() {
     )
   }
 
-  if (!isAdmin) {
+  if (!canManageUsers) {
     return (
       <Layout>
         <main className="container py-8">
           <section className="rounded-lg border border-red-200 bg-red-50 p-6 text-red-800">
             <h1 className="text-xl font-bold">No autorizado</h1>
-            <p className="mt-2 text-sm">Necesitas una cuenta admin para gestionar usuarios.</p>
+            <p className="mt-2 text-sm">Necesitas una cuenta de mentor o administrador para gestionar usuarios.</p>
             <Link href="/login" className="mt-4 inline-flex rounded-md bg-red-700 px-3 py-2 text-sm font-semibold text-white">Entrar</Link>
           </section>
         </main>
@@ -369,35 +374,43 @@ export default function AdminUsersPage() {
   return (
     <Layout>
       <Head>
-        <title>{`Usuarios | ${branding.productName}`}</title>
+        <title>{`${isAdmin ? 'Usuarios' : 'Mis alumnos'} | ${branding.productName}`}</title>
       </Head>
 
       <main>
         <section className="app-band">
           <div className="container flex flex-col gap-4 py-8 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sky-700">Admin</p>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Usuarios</h1>
+              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sky-700">
+                {isAdmin ? 'Admin' : 'Mentor'}
+              </p>
+              <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
+                {isAdmin ? 'Usuarios' : 'Mis alumnos'}
+              </h1>
               <p className="mt-2 text-sm leading-6 text-slate-600">
-                Crea cuentas de alumnos, mentores o administradores y gestiona sus asignaciones y contraseñas.
+                {isAdmin
+                  ? 'Crea cuentas de alumnos, mentores o administradores y gestiona sus asignaciones y contraseñas.'
+                  : 'Gestiona la matrícula de tus alumnos a cargo en tus roadmaps asignados.'}
               </p>
             </div>
-            <button
-              type="button"
-              aria-expanded={showCreateForm}
-              onClick={() => {
-                setShowCreateForm(current => !current)
-                setError('')
-              }}
-              className={showCreateForm ? 'secondary-action self-start md:self-auto' : 'primary-action self-start md:self-auto'}
-            >
-              {showCreateForm ? 'Cancelar' : 'Crear usuario'}
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                aria-expanded={showCreateForm}
+                onClick={() => {
+                  setShowCreateForm(current => !current)
+                  setError('')
+                }}
+                className={showCreateForm ? 'secondary-action self-start md:self-auto' : 'primary-action self-start md:self-auto'}
+              >
+                {showCreateForm ? 'Cancelar' : 'Crear usuario'}
+              </button>
+            )}
           </div>
         </section>
 
         <section className="container grid gap-6 py-8">
-          {showCreateForm && (
+          {isAdmin && showCreateForm && (
             <form onSubmit={handleSubmit} className="panel p-5">
               <h2 className="text-lg font-semibold text-slate-950">Crear usuario</h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -447,7 +460,9 @@ export default function AdminUsersPage() {
 
           <div className="panel p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold text-slate-950">Cuentas existentes</h2>
+              <h2 className="text-lg font-semibold text-slate-950">
+                {isAdmin ? 'Cuentas existentes' : 'Alumnos a cargo'}
+              </h2>
               <span className="text-sm font-medium text-slate-600">
                 {hasActiveFilters
                   ? `Mostrando ${filteredUsers.length} de ${users.length} ${users.length === 1 ? 'cuenta' : 'cuentas'}`
@@ -475,18 +490,20 @@ export default function AdminUsersPage() {
                   </button>
                 )}
               </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <select
-                  aria-label="Filtrar por rol"
-                  value={roleFilter}
-                  onChange={e => setRoleFilter(e.target.value as 'all' | UserRole)}
-                  className="form-field bg-white"
-                >
-                  <option value="all">Todos los roles</option>
-                  <option value="admin">Admins</option>
-                  <option value="mentor">Mentores</option>
-                  <option value="user">Alumnos</option>
-                </select>
+              <div className={isAdmin ? 'grid gap-2 sm:grid-cols-2' : 'grid gap-2'}>
+                {isAdmin && (
+                  <select
+                    aria-label="Filtrar por rol"
+                    value={roleFilter}
+                    onChange={e => setRoleFilter(e.target.value as 'all' | UserRole)}
+                    className="form-field bg-white"
+                  >
+                    <option value="all">Todos los roles</option>
+                    <option value="admin">Admins</option>
+                    <option value="mentor">Mentores</option>
+                    <option value="user">Alumnos</option>
+                  </select>
+                )}
                 <select
                   aria-label="Filtrar por estado"
                   value={statusFilter}
@@ -502,7 +519,11 @@ export default function AdminUsersPage() {
 
             {actionError && <p className="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-700">{actionError}</p>}
             <div className="mt-4 grid gap-3">
-              {users.length > 0 && filteredUsers.length === 0 ? (
+              {isMentor && users.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-500">
+                  Todavía no tienes alumnos asignados.
+                </p>
+              ) : users.length > 0 && filteredUsers.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-500">
                   No hay usuarios que coincidan con los filtros actuales.
                 </p>
@@ -539,83 +560,87 @@ export default function AdminUsersPage() {
 
                     {isExpanded && (
                       <div className="grid gap-4 border-t border-slate-200 px-4 pb-4 pt-4 text-sm">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <span className="font-semibold text-slate-950">Rol de la cuenta</span>
-                            <p className="text-xs text-slate-500">
-                              Cambiar el rol cierra las sesiones activas y limpia las asignaciones del rol anterior.
-                            </p>
-                          </div>
-                          <select
-                            aria-label={`Rol de ${account.email}`}
-                            value={account.role || 'user'}
-                            disabled={isOwnAccount || Boolean(roleSaving[account.id])}
-                            onChange={e => void handleSetRole(account, e.target.value as UserRole)}
-                            className="form-field bg-white py-1.5 sm:w-44"
-                          >
-                            <option value="user">Alumno</option>
-                            <option value="mentor">Mentor</option>
-                            <option value="admin">Admin</option>
-                          </select>
-                        </div>
+                        {isAdmin && (
+                          <>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div>
+                                <span className="font-semibold text-slate-950">Rol de la cuenta</span>
+                                <p className="text-xs text-slate-500">
+                                  Cambiar el rol cierra las sesiones activas y limpia las asignaciones del rol anterior.
+                                </p>
+                              </div>
+                              <select
+                                aria-label={`Rol de ${account.email}`}
+                                value={account.role || 'user'}
+                                disabled={isOwnAccount || Boolean(roleSaving[account.id])}
+                                onChange={e => void handleSetRole(account, e.target.value as UserRole)}
+                                className="form-field bg-white py-1.5 sm:w-44"
+                              >
+                                <option value="user">Alumno</option>
+                                <option value="mentor">Mentor</option>
+                                <option value="admin">Admin</option>
+                              </select>
+                            </div>
 
-                        {roleSaving[account.id] && (
-                          <p className="text-xs font-medium text-slate-500">Actualizando rol...</p>
-                        )}
+                            {roleSaving[account.id] && (
+                              <p className="text-xs font-medium text-slate-500">Actualizando rol...</p>
+                            )}
 
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-semibold text-slate-950">Estado de la cuenta</span>
-                          <button
-                            type="button"
-                            onClick={() => handleSetActive(account, !account.is_active)}
-                            disabled={isOwnAccount && Boolean(account.is_active)}
-                            className="secondary-action px-2 py-1"
-                          >
-                            {account.is_active ? 'Desactivar' : 'Reactivar'}
-                          </button>
-                        </div>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-semibold text-slate-950">Estado de la cuenta</span>
+                              <button
+                                type="button"
+                                onClick={() => handleSetActive(account, !account.is_active)}
+                                disabled={isOwnAccount && Boolean(account.is_active)}
+                                className="secondary-action px-2 py-1"
+                              >
+                                {account.is_active ? 'Desactivar' : 'Reactivar'}
+                              </button>
+                            </div>
 
-                        {account.role === 'admin' && (
-                          <div>
-                            <p className="font-semibold text-slate-950">Acceso a roadmaps</p>
-                            <p className="mt-2 rounded-md bg-sky-50 px-3 py-2 text-sky-800">
-                              Las cuentas admin pueden ver y gestionar todos los roadmaps.
-                            </p>
-                          </div>
-                        )}
+                            {account.role === 'admin' && (
+                              <div>
+                                <p className="font-semibold text-slate-950">Acceso a roadmaps</p>
+                                <p className="mt-2 rounded-md bg-sky-50 px-3 py-2 text-sky-800">
+                                  Las cuentas admin pueden ver y gestionar todos los roadmaps.
+                                </p>
+                              </div>
+                            )}
 
-                        {account.role === 'mentor' && (
-                          <div className="grid gap-3">
-                            <SearchableAssignmentList
-                              title="Roadmaps gestionados"
-                              items={roadmapItems}
-                              selectedIds={account.managed_roadmap_ids || []}
-                              query={mentorRoadmapSearch[account.id] || ''}
-                              onQueryChange={value => setMentorRoadmapSearch(current => ({ ...current, [account.id]: value }))}
-                              onToggle={(roadmapId, enabled) => handleMentorRoadmapToggle(account, roadmapId, enabled)}
-                              disabled={isSavingAssignments}
-                              searchAriaLabel={`Buscar roadmaps gestionados para ${account.email}`}
-                              searchPlaceholder="Buscar roadmap..."
-                              emptyListMessage="No hay roadmaps disponibles."
-                              emptySearchMessage="No hay roadmaps que coincidan con la búsqueda."
-                            />
+                            {account.role === 'mentor' && (
+                              <div className="grid gap-3">
+                                <SearchableAssignmentList
+                                  title="Roadmaps gestionados"
+                                  items={roadmapItems}
+                                  selectedIds={account.managed_roadmap_ids || []}
+                                  query={mentorRoadmapSearch[account.id] || ''}
+                                  onQueryChange={value => setMentorRoadmapSearch(current => ({ ...current, [account.id]: value }))}
+                                  onToggle={(roadmapId, enabled) => handleMentorRoadmapToggle(account, roadmapId, enabled)}
+                                  disabled={isSavingAssignments}
+                                  searchAriaLabel={`Buscar roadmaps gestionados para ${account.email}`}
+                                  searchPlaceholder="Buscar roadmap..."
+                                  emptyListMessage="No hay roadmaps disponibles."
+                                  emptySearchMessage="No hay roadmaps que coincidan con la búsqueda."
+                                />
 
-                            <SearchableAssignmentList
-                              title="Alumnos a cargo"
-                              items={studentItems}
-                              selectedIds={account.managed_student_ids || []}
-                              query={mentorStudentSearch[account.id] || ''}
-                              onQueryChange={value => setMentorStudentSearch(current => ({ ...current, [account.id]: value }))}
-                              onToggle={(studentId, enabled) => handleMentorStudentToggle(account, studentId, enabled)}
-                              disabled={isSavingAssignments}
-                              searchAriaLabel={`Buscar alumnos para ${account.email}`}
-                              searchPlaceholder="Buscar alumno..."
-                              emptyListMessage="No hay cuentas de alumnos disponibles."
-                              emptySearchMessage="No hay alumnos que coincidan con la búsqueda."
-                            />
+                                <SearchableAssignmentList
+                                  title="Alumnos a cargo"
+                                  items={studentItems}
+                                  selectedIds={account.managed_student_ids || []}
+                                  query={mentorStudentSearch[account.id] || ''}
+                                  onQueryChange={value => setMentorStudentSearch(current => ({ ...current, [account.id]: value }))}
+                                  onToggle={(studentId, enabled) => handleMentorStudentToggle(account, studentId, enabled)}
+                                  disabled={isSavingAssignments}
+                                  searchAriaLabel={`Buscar alumnos para ${account.email}`}
+                                  searchPlaceholder="Buscar alumno..."
+                                  emptyListMessage="No hay cuentas de alumnos disponibles."
+                                  emptySearchMessage="No hay alumnos que coincidan con la búsqueda."
+                                />
 
-                            {isSavingAssignments && <p className="text-xs font-medium text-slate-500">Guardando asignaciones...</p>}
-                          </div>
+                                {isSavingAssignments && <p className="text-xs font-medium text-slate-500">Guardando asignaciones...</p>}
+                              </div>
+                            )}
+                          </>
                         )}
 
                         {account.role !== 'admin' && account.role !== 'mentor' && (
@@ -630,57 +655,59 @@ export default function AdminUsersPage() {
                               disabled={isSavingAssignments}
                               searchAriaLabel={`Buscar roadmaps para ${account.email}`}
                               searchPlaceholder="Buscar roadmap..."
-                              emptyListMessage="No hay roadmaps disponibles."
+                              emptyListMessage={isAdmin ? 'No hay roadmaps disponibles.' : 'No tienes roadmaps asignados para matricular alumnos.'}
                               emptySearchMessage="No hay roadmaps que coincidan con la búsqueda."
                             />
                             {isSavingAssignments && <p className="text-xs font-medium text-slate-500">Guardando acceso...</p>}
                           </div>
                         )}
 
-                        <div className="border-t border-slate-200 pt-4">
-                          <form
-                            onSubmit={e => {
-                              e.preventDefault()
-                              void handleResetPassword(account)
-                            }}
-                            className="flex flex-col gap-2 sm:flex-row"
-                          >
-                            <input
-                              type="password"
-                              value={resetPasswords[account.id] || ''}
-                              onChange={e => {
-                                setResetPasswords(current => ({ ...current, [account.id]: e.target.value }))
-                                if (resetFeedback[account.id]) {
-                                  setResetFeedback(current => ({ ...current, [account.id]: undefined }))
-                                }
+                        {isAdmin && (
+                          <div className="border-t border-slate-200 pt-4">
+                            <form
+                              onSubmit={e => {
+                                e.preventDefault()
+                                void handleResetPassword(account)
                               }}
-                              placeholder="Nueva contraseña"
-                              minLength={12}
-                              autoComplete="new-password"
-                              className="form-field min-w-0 flex-1"
-                              required
-                            />
-                            <button
-                              type="submit"
-                              className="primary-action px-3"
+                              className="flex flex-col gap-2 sm:flex-row"
                             >
-                              Resetear
-                            </button>
-                          </form>
-                          <p className="mt-1.5 text-xs text-slate-500">Mínimo 12 caracteres.</p>
-                          {resetFeedback[account.id] && (
-                            <p
-                              role={resetFeedback[account.id]?.type === 'error' ? 'alert' : 'status'}
-                              className={`mt-2 rounded-md p-2.5 text-xs font-medium ${
-                                resetFeedback[account.id]?.type === 'error'
-                                  ? 'bg-red-50 text-red-700'
-                                  : 'bg-emerald-50 text-emerald-700'
-                              }`}
-                            >
-                              {resetFeedback[account.id]?.message}
-                            </p>
-                          )}
-                        </div>
+                              <input
+                                type="password"
+                                value={resetPasswords[account.id] || ''}
+                                onChange={e => {
+                                  setResetPasswords(current => ({ ...current, [account.id]: e.target.value }))
+                                  if (resetFeedback[account.id]) {
+                                    setResetFeedback(current => ({ ...current, [account.id]: undefined }))
+                                  }
+                                }}
+                                placeholder="Nueva contraseña"
+                                minLength={12}
+                                autoComplete="new-password"
+                                className="form-field min-w-0 flex-1"
+                                required
+                              />
+                              <button
+                                type="submit"
+                                className="primary-action px-3"
+                              >
+                                Resetear
+                              </button>
+                            </form>
+                            <p className="mt-1.5 text-xs text-slate-500">Mínimo 12 caracteres.</p>
+                            {resetFeedback[account.id] && (
+                              <p
+                                role={resetFeedback[account.id]?.type === 'error' ? 'alert' : 'status'}
+                                className={`mt-2 rounded-md p-2.5 text-xs font-medium ${
+                                  resetFeedback[account.id]?.type === 'error'
+                                    ? 'bg-red-50 text-red-700'
+                                    : 'bg-emerald-50 text-emerald-700'
+                                }`}
+                              >
+                                {resetFeedback[account.id]?.message}
+                              </p>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

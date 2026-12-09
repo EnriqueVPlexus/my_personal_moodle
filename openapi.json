@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Cantera Hub API",
-    "version": "3.11.0",
+    "version": "3.12.0",
     "description": "Contrato de la API HTTP de Cantera Hub. Generado desde `lib/contracts` (`npm run contracts:generate`); no editar a mano. Describe el comportamiento actual: los mensajes de error son texto en español salvo los de autenticación, origen y límite de intentos, que están en inglés. Reglas de versionado y compatibilidad: `API_CONTRACTS.md`."
   },
   "servers": [
@@ -5011,7 +5011,7 @@
           "Administración"
         ],
         "summary": "Listar usuarios",
-        "description": "Requiere sesión de administrador.",
+        "description": "Los administradores ven todas las cuentas; los mentores solo ven a sus alumnos a cargo con las matrículas acotadas a sus roadmaps asignados.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "responses": {
           "200": {
             "description": "Usuarios con su acceso a roadmaps y asignaciones de mentor.",
@@ -5037,7 +5037,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador.",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5080,7 +5080,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       },
       "post": {
         "operationId": "createUser",
@@ -5228,7 +5228,7 @@
           "Administración"
         ],
         "summary": "Actualizar estado, rol, contraseña, acceso a roadmaps o asignaciones de mentor",
-        "description": "El campo `action` elige la operación: `set_active`, `reset_password`, `set_role`, `set_roadmap_access`, `set_mentor_roadmaps` o `set_mentor_students`. Desactivar, cambiar el rol o cambiar la contraseña cierra las sesiones del usuario. Cambiar el rol limpia además las asignaciones del rol anterior. La respuesta es siempre el mismo usuario con sus campos de acceso y asignaciones (`can_view_all_roadmaps`, `roadmap_access_ids`, `managed_roadmap_ids`, `managed_student_ids`), sea cual sea la acción.\n\nRequiere sesión de administrador.",
+        "description": "El campo `action` elige la operación: `set_active`, `reset_password`, `set_role`, `set_roadmap_access`, `set_mentor_roadmaps` o `set_mentor_students`. Los mentores solo pueden usar `set_roadmap_access` sobre sus alumnos a cargo y dentro de sus roadmaps asignados (preservando las matrículas en otros roadmaps). Desactivar, cambiar el rol o cambiar la contraseña cierra las sesiones del usuario. Cambiar el rol limpia además las asignaciones del rol anterior. La respuesta es siempre el mismo usuario con sus campos de acceso y asignaciones (`can_view_all_roadmaps`, `roadmap_access_ids`, `managed_roadmap_ids`, `managed_student_ids`), sea cual sea la acción.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "parameters": [
           {
             "name": "id",
@@ -5405,7 +5405,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5458,7 +5458,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       }
     },
     "/api/openapi.json": {

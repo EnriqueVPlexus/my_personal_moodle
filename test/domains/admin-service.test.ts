@@ -435,4 +435,63 @@ describe('admin use cases: users and passwords', () => {
     const { service } = setup([user(1, 'admin')])
     expect(await service.getDashboard()).toMatchObject({ overview: { total_users: 1 } })
   })
+
+  it('scopes listUsers to assigned students and visible roadmaps for mentors', async () => {
+    const { service, state } = setup([
+      user(1, 'admin'),
+      user(2, 'mentor'),
+      user(3, 'user'),
+      user(4, 'user')
+    ])
+    state.access.push(
+      { user_id: 3, roadmap_id: 1 },
+      { user_id: 3, roadmap_id: 2 },
+      { user_id: 4, roadmap_id: 1 }
+    )
+
+    expect(await service.listUsers({ allowedUserIds: [], visibleRoadmapIds: [1] })).toEqual([])
+
+    const scoped = await service.listUsers({ allowedUserIds: [2, 3], visibleRoadmapIds: [1] })
+    expect(scoped).toHaveLength(1)
+    expect(scoped[0]).toMatchObject({
+      id: 3,
+      role: 'user',
+      roadmap_access_ids: [1]
+    })
+  })
+
+  it('merges mentor roadmap enrollment updates while preserving enrollments outside mentor scope', async () => {
+    const { service, state } = setup([
+      user(1, 'admin'),
+      user(2, 'mentor'),
+      user(3, 'user')
+    ], [1, 2, 3])
+    state.access.push(
+      { user_id: 3, roadmap_id: 1 },
+      { user_id: 3, roadmap_id: 3 } // outside mentor's managed roadmaps [1, 2]
+    )
+
+    const outcome = await service.updateUser(
+      { id: 2 },
+      3,
+      { action: 'set_roadmap_access', roadmap_ids: [2] },
+      { mentorRoadmapIds: [1, 2] }
+    )
+
+    expect(outcome).toMatchObject({
+      status: 'ok',
+      user: {
+        id: 3,
+        roadmap_access_ids: [2]
+      },
+      audit: {
+        action: 'user.update_roadmap_access',
+        details: { email: 'user3@example.com', can_view_all_roadmaps: false, roadmap_ids: [3, 2] }
+      }
+    })
+    expect(state.access).toEqual([
+      { user_id: 3, roadmap_id: 3 },
+      { user_id: 3, roadmap_id: 2 }
+    ])
+  })
 })

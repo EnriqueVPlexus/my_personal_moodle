@@ -6,6 +6,8 @@ type AuthState = {
   user: any
   loading: boolean
   isAdmin: boolean
+  isMentor?: boolean
+  managedRoadmapIds?: number[]
   refresh: ReturnType<typeof vi.fn>
   logout: ReturnType<typeof vi.fn>
 }
@@ -23,6 +25,8 @@ function mockAuth(overrides: Partial<AuthState> = {}) {
     user: null,
     loading: false,
     isAdmin: false,
+    isMentor: false,
+    managedRoadmapIds: [],
     refresh: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn().mockResolvedValue(undefined),
     ...overrides
@@ -51,6 +55,7 @@ function setRouter(pathname: string, query: Record<string, unknown> = {}) {
 }
 
 const adminUser = { id: 1, email: 'admin@example.com', role: 'admin' as const }
+const mentorUser = { id: 10, email: 'mentor@example.com', role: 'mentor' as const, managed_roadmap_ids: [1] }
 
 describe('admin users page', () => {
   beforeEach(() => {
@@ -636,5 +641,61 @@ describe('admin users page', () => {
     expect(screen.getByLabelText('Roadmap AWS para cantera junior DevOps')).toBeInTheDocument()
     expect(screen.getByLabelText('Roadmap IA para SRE/DevOps')).toBeInTheDocument()
     expect(screen.getByLabelText('Roadmap desde 0 a DevOps Junior')).toBeInTheDocument()
+  })
+
+  it('lets mentors enroll their assigned students only in managed roadmaps without admin controls', async () => {
+    mockAuth({ user: mentorUser, isMentor: true, managedRoadmapIds: [1] })
+    const users = [
+      {
+        id: 2,
+        email: 'ana@example.com',
+        name: 'Ana García',
+        role: 'user',
+        is_active: 1,
+        can_view_all_roadmaps: 0,
+        roadmap_access_ids: [],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
+        created_at: '2026-05-30'
+      }
+    ]
+    const roadmaps = [
+      { id: 1, title: 'Roadmap AWS' },
+      { id: 2, title: 'Roadmap IA' }
+    ]
+    const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init: any) => {
+      if (init?.method === 'PATCH') return jsonResponse({ ...users[0], roadmap_access_ids: [1] })
+      if (url === '/api/roadmaps') return jsonResponse(roadmaps)
+      return jsonResponse(users)
+    })
+
+    const AdminUsersPage = (await import('../pages/admin/users')).default
+    render(<AdminUsersPage />)
+
+    expect(await screen.findByText('ana@example.com')).toBeInTheDocument()
+    expect(screen.getByText('Mentor')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Mis alumnos' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Alumnos a cargo' })).toBeInTheDocument()
+
+    // Admin-only UI must stay hidden for mentors
+    expect(screen.queryByRole('button', { name: 'Crear usuario' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Filtrar por rol')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('ana@example.com'))
+    expect(screen.queryByLabelText('Rol de ana@example.com')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Desactivar' })).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('Nueva contraseña')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Acceso a roadmaps/i }))
+    expect(screen.getByLabelText('Roadmap AWS')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Roadmap IA')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByLabelText('Roadmap AWS'))
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith('/api/users/2', expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'set_roadmap_access', can_view_all_roadmaps: false, roadmap_ids: [1] })
+      }))
+    })
   })
 })
