@@ -699,4 +699,84 @@ describe('admin users page', () => {
       }))
     })
   })
+
+  it('lets mentors filter assigned students by managed roadmap, unassigned state, and clear filters', async () => {
+    mockAuth({ user: mentorUser, isMentor: true, managedRoadmapIds: [1, 2] })
+    const users = [
+      {
+        id: 2,
+        email: 'ana@example.com',
+        name: 'Ana García',
+        role: 'user',
+        is_active: 1,
+        can_view_all_roadmaps: 0,
+        roadmap_access_ids: [1],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
+        created_at: '2026-05-30'
+      },
+      {
+        id: 3,
+        email: 'luis@example.com',
+        name: 'Luis Pérez',
+        role: 'user',
+        is_active: 1,
+        can_view_all_roadmaps: 0,
+        roadmap_access_ids: [2],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
+        created_at: '2026-05-30'
+      },
+      {
+        id: 4,
+        email: 'elena@example.com',
+        name: 'Elena Ruiz',
+        role: 'user',
+        is_active: 1,
+        can_view_all_roadmaps: 0,
+        roadmap_access_ids: [],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
+        created_at: '2026-05-30'
+      }
+    ]
+    const roadmaps = [
+      { id: 1, title: 'Roadmap AWS' },
+      { id: 2, title: 'Roadmap DevOps' },
+      { id: 3, title: 'Roadmap Privado Admin' }
+    ]
+    vi.spyOn(global, 'fetch').mockImplementation(async (url: any) => {
+      if (url === '/api/roadmaps') return jsonResponse(roadmaps)
+      return jsonResponse(users)
+    })
+
+    const AdminUsersPage = (await import('../pages/admin/users')).default
+    render(<AdminUsersPage />)
+
+    expect(await screen.findByText('ana@example.com')).toBeInTheDocument()
+    const roadmapSelect = screen.getByLabelText('Filtrar por roadmap')
+    expect(screen.getByRole('option', { name: 'Roadmap AWS' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Roadmap DevOps' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Roadmap Privado Admin' })).not.toBeInTheDocument()
+
+    // Filter by Roadmap AWS -> only Ana
+    fireEvent.change(roadmapSelect, { target: { value: '1' } })
+    expect(screen.getByText('ana@example.com')).toBeInTheDocument()
+    expect(screen.queryByText('luis@example.com')).not.toBeInTheDocument()
+    expect(screen.queryByText('elena@example.com')).not.toBeInTheDocument()
+    expect(screen.getByText('Mostrando 1 de 3 cuentas')).toBeInTheDocument()
+
+    // Filter by "Sin roadmaps asignados" -> only Elena
+    fireEvent.change(roadmapSelect, { target: { value: 'none' } })
+    expect(screen.getByText('elena@example.com')).toBeInTheDocument()
+    expect(screen.queryByText('ana@example.com')).not.toBeInTheDocument()
+    expect(screen.queryByText('luis@example.com')).not.toBeInTheDocument()
+
+    // Clear filters restores all 3
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+    expect(screen.getByText('ana@example.com')).toBeInTheDocument()
+    expect(screen.getByText('luis@example.com')).toBeInTheDocument()
+    expect(screen.getByText('elena@example.com')).toBeInTheDocument()
+    expect(screen.getByText('3 cuentas')).toBeInTheDocument()
+  })
 })

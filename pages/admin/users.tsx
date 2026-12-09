@@ -160,10 +160,11 @@ export default function AdminUsersPage() {
   const [roleSaving, setRoleSaving] = useState<Record<number, boolean>>({})
   const [searchQuery, setSearchQuery] = useState('')
   const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all')
+  const [roadmapFilter, setRoadmapFilter] = useState<string>('all')
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
 
   const hasActiveFilters = Boolean(
-    searchQuery.trim() || roleFilter !== 'all' || statusFilter !== 'all'
+    searchQuery.trim() || roleFilter !== 'all' || roadmapFilter !== 'all' || statusFilter !== 'all'
   )
 
   const filteredUsers = useMemo(() => {
@@ -175,11 +176,16 @@ export default function AdminUsersPage() {
         if (!matchesEmail && !matchesName) return false
       }
       if (roleFilter !== 'all' && account.role !== roleFilter) return false
+      if (roadmapFilter === 'none') {
+        if ((account.roadmap_access_ids || []).length > 0) return false
+      } else if (roadmapFilter !== 'all') {
+        if (!(account.roadmap_access_ids || []).includes(Number(roadmapFilter))) return false
+      }
       if (statusFilter === 'active' && !account.is_active) return false
       if (statusFilter === 'inactive' && Boolean(account.is_active)) return false
       return true
     })
-  }, [users, searchQuery, roleFilter, statusFilter])
+  }, [users, searchQuery, roleFilter, roadmapFilter, statusFilter])
 
   const studentItems = useMemo<AssignmentItem[]>(() => (
     users
@@ -202,6 +208,7 @@ export default function AdminUsersPage() {
   function clearFilters() {
     setSearchQuery('')
     setRoleFilter('all')
+    setRoadmapFilter('all')
     setStatusFilter('all')
   }
 
@@ -490,7 +497,7 @@ export default function AdminUsersPage() {
                   </button>
                 )}
               </div>
-              <div className={isAdmin ? 'grid gap-2 sm:grid-cols-2' : 'grid gap-2'}>
+              <div className="grid gap-2 sm:grid-cols-2">
                 {isAdmin && (
                   <select
                     aria-label="Filtrar por rol"
@@ -502,6 +509,20 @@ export default function AdminUsersPage() {
                     <option value="admin">Admins</option>
                     <option value="mentor">Mentores</option>
                     <option value="user">Alumnos</option>
+                  </select>
+                )}
+                {isMentor && (
+                  <select
+                    aria-label="Filtrar por roadmap"
+                    value={roadmapFilter}
+                    onChange={e => setRoadmapFilter(e.target.value)}
+                    className="form-field bg-white"
+                  >
+                    <option value="all">Todos los roadmaps</option>
+                    <option value="none">Sin roadmaps asignados</option>
+                    {visibleRoadmaps.map(roadmap => (
+                      <option key={roadmap.id} value={String(roadmap.id)}>{roadmap.title}</option>
+                    ))}
                   </select>
                 )}
                 <select
