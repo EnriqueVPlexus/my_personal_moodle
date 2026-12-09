@@ -295,10 +295,6 @@ export default function RoadmapsPage() {
   }
 
   const activeMetadata = metadataQueryString ? (filteredMetadata ?? baseMetadata) : baseMetadata
-  const visibleLevelKeys = useMemo(
-    () => new Set((baseMetadata?.levels ?? []).filter(item => item.roadmap_count > 0).map(item => item.key)),
-    [baseMetadata]
-  )
   const activeFilterCount = filters.categories.length + filters.topics.length +
     filters.levels.length + filters.durations.length + effectiveProgressStatuses.length
   const showProgressStatusFilter = isAuthenticated && Boolean(baseMetadata?.progress_statuses?.some(item => item.roadmap_count > 0))
@@ -423,7 +419,7 @@ export default function RoadmapsPage() {
               </label>
             </div>
 
-            <div className={`mt-4 grid gap-4 md:grid-cols-2 ${showProgressStatusFilter ? 'xl:grid-cols-5' : 'xl:grid-cols-4'}`}>
+            <div className={`mt-4 grid gap-4 md:grid-cols-2 ${showProgressStatusFilter ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}`}>
               <FilterGroup
                 title="Categoría"
                 options={activeMetadata?.categories ?? []}
@@ -435,12 +431,6 @@ export default function RoadmapsPage() {
                 options={activeMetadata?.topics ?? []}
                 selected={filters.topics}
                 onToggle={value => toggleFilter('topics', value)}
-              />
-              <FilterGroup
-                title="Nivel"
-                options={(activeMetadata?.levels ?? []).filter(item => visibleLevelKeys.has(item.key)).map(item => ({ ...item, label: levelLabel(item.key) }))}
-                selected={filters.levels}
-                onToggle={value => toggleFilter('levels', value)}
               />
               <FilterGroup
                 title="Duración"

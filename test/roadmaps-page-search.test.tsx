@@ -213,6 +213,7 @@ describe('roadmap catalog search experience', () => {
     expect(await screen.findByText('AWS práctico')).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /Cloud y DevOps/ })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: /AWS/ })).toBeChecked()
+    expect(screen.queryByRole('group', { name: 'Nivel' })).not.toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Orden' })).toHaveValue('title')
 
     fireEvent.click(screen.getByRole('button', { name: 'Quitar filtro Cloud y DevOps' }))
