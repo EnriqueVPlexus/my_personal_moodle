@@ -15,6 +15,8 @@ type AuthContextValue = {
   logout: () => Promise<void>
 }
 
+export const HEARTBEAT_INTERVAL_MS = 60_000
+
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -40,6 +42,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     refresh()
   }, [refresh])
+
+  useEffect(() => {
+    if (!user?.id) return
+
+    const sendHeartbeat = () => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
+      void fetch('/api/auth/heartbeat', { method: 'POST' }).catch(() => undefined)
+    }
+
+    let wasHidden = typeof document !== 'undefined' && document.visibilityState !== 'visible'
+    const intervalId = window.setInterval(sendHeartbeat, HEARTBEAT_INTERVAL_MS)
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        wasHidden = true
+        return
+      }
+      if (wasHidden && document.visibilityState === 'visible') {
+        wasHidden = false
+        sendHeartbeat()
+      }
+    }
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibilityChange)
+    }
+
+    return () => {
+      window.clearInterval(intervalId)
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibilityChange)
+      }
+    }
+  }, [user?.id])
 
   const value = useMemo(() => ({
     user,

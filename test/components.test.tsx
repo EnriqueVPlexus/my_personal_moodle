@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { AuthProvider, useAuth } from '../components/AuthProvider'
+import { AuthProvider, HEARTBEAT_INTERVAL_MS, useAuth } from '../components/AuthProvider'
 import Header from '../components/Header'
 import Layout from '../components/Layout'
 import LessonCard from '../components/LessonCard'
@@ -386,5 +386,45 @@ describe('auth provider and header', () => {
     expect(screen.getByText('Evidencias')).toBeInTheDocument()
     expect(screen.queryByText('Importar JSON')).not.toBeInTheDocument()
     expect(screen.queryByText('Auditoría')).not.toBeInTheDocument()
+  })
+
+  it('sends lightweight heartbeat only when authenticated and tab is visible', async () => {
+    vi.useFakeTimers()
+    const visibilityGetter = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(async (url: any) => {
+      if (url === '/api/auth/me') {
+        return { ok: true, json: vi.fn().mockResolvedValue({ user: { id: 2, email: 'ana@example.com', role: 'user' } }) } as any
+      }
+      return { ok: true, json: vi.fn().mockResolvedValue({ ok: true }) } as any
+    })
+
+    try {
+      const { unmount } = render(
+        <AuthProvider>
+          <span>logged-in</span>
+        </AuthProvider>
+      )
+
+      await vi.advanceTimersByTimeAsync(0)
+      expect(fetchMock).toHaveBeenCalledWith('/api/auth/me')
+      expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/heartbeat', expect.anything())
+
+      await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS)
+      expect(fetchMock).toHaveBeenCalledWith('/api/auth/heartbeat', { method: 'POST' })
+
+      // While hidden, periodic ticks must skip heartbeat; returning to visible triggers immediately
+      visibilityGetter.mockReturnValue('hidden')
+      fireEvent(document, new Event('visibilitychange'))
+      await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS)
+      expect(fetchMock.mock.calls.filter(([url]) => url === '/api/auth/heartbeat')).toHaveLength(1)
+
+      visibilityGetter.mockReturnValue('visible')
+      fireEvent(document, new Event('visibilitychange'))
+      expect(fetchMock.mock.calls.filter(([url]) => url === '/api/auth/heartbeat')).toHaveLength(2)
+
+      unmount()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

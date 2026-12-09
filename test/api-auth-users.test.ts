@@ -102,6 +102,46 @@ describe('auth API handlers', () => {
     expect(setupRes.statusCode).toBe(201)
     expect(setupRes.body.user.role).toBe('admin')
   })
+
+  it('records active connection heartbeat on POST /api/auth/heartbeat and validates method/session', async () => {
+    const db = {
+      get: vi.fn().mockResolvedValue(undefined),
+      run: vi.fn().mockResolvedValue({ lastID: 1, changes: 1 })
+    }
+    await mockBase(db)
+    const requireUser = vi.fn((_req: any, res: any) => {
+      if (requireUser.mock.calls.length === 2) {
+        res.status(401).json({ error: 'Debes iniciar sesión.' })
+        return null
+      }
+      return { id: 2, email: 'ana@example.com', role: 'user' as const }
+    })
+    vi.doMock('../lib/http/auth', async () => ({
+      ...(await vi.importActual('../lib/http/auth') as any),
+      requireSameOrigin: vi.fn().mockReturnValue(true),
+      requireUser
+    }))
+
+    const handler = (await import('../pages/api/auth/heartbeat')).default
+
+    const methodRes = createResponse()
+    await handler(createRequest({ method: 'GET' }), methodRes)
+    expect(methodRes.statusCode).toBe(405)
+    expect(methodRes.headers.Allow).toBe('POST')
+
+    const okRes = createResponse()
+    await handler(createRequest({ method: 'POST' }), okRes)
+    expect(okRes.statusCode).toBe(200)
+    expect(okRes.body).toEqual({ ok: true })
+    expect(db.run).toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO user_connection_sessions'),
+      [2, expect.any(String), expect.any(String), 0]
+    )
+
+    const unauthRes = createResponse()
+    await handler(createRequest({ method: 'POST' }), unauthRes)
+    expect(unauthRes.statusCode).toBe(401)
+  })
 })
 
 describe('users API handlers', () => {

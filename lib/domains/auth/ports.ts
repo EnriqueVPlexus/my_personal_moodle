@@ -13,9 +13,27 @@ export type RateLimitRow = { attempt_count: number; reset_at: string }
 export interface SessionRepository {
   deleteExpired(nowIso: string): Promise<void>
   insert(session: { userId: number; tokenHash: string; expiresAt: string; nowIso: string }): Promise<void>
+  findUserIdByTokenHash(tokenHash: string): Promise<number | undefined | null>
   deleteByTokenHash(tokenHash: string): Promise<void>
   findActiveUser(tokenHash: string, nowIso: string): Promise<SessionUserRow | undefined | null>
   touch(tokenHash: string, nowIso: string): Promise<void>
+}
+
+export type ConnectionSessionRow = {
+  id: number
+  user_id: number
+  started_at: string
+  last_seen_at: string
+  ended_at: string | null
+  duration_seconds: number
+}
+
+/** Activity visit tracking independent from the 7-day auth cookie. */
+export interface ConnectionSessionRepository {
+  findLatestOpen(userId: number): Promise<ConnectionSessionRow | undefined | null>
+  insert(input: { userId: number; startedAt: string; lastSeenAt: string; durationSeconds: number }): Promise<number>
+  updateHeartbeat(id: number, input: { lastSeenAt: string; durationSeconds: number }): Promise<void>
+  close(id: number, input: { lastSeenAt: string; endedAt: string; durationSeconds: number }): Promise<void>
 }
 
 /** Account lookups needed for login, read scopes and first-run setup. */

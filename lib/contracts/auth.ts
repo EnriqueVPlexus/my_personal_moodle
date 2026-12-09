@@ -27,6 +27,8 @@ export const loginResponseSchema = z.object({
 
 export const logoutResponseSchema = z.object({ ok: z.literal(true) })
 
+export const heartbeatResponseSchema = z.object({ ok: z.literal(true) })
+
 export const setupStatusResponseSchema = z.object({
   needsSetup: z.boolean(),
   requiresToken: z.boolean().meta({ description: 'Hay un `AUTH_SETUP_TOKEN` configurado.' }),
@@ -54,5 +56,6 @@ export type AuthUserContract = z.infer<typeof authUserSchema>
 export type MeResponse = z.infer<typeof meResponseSchema>
 export type LoginResponse = z.infer<typeof loginResponseSchema>
 export type LogoutResponse = z.infer<typeof logoutResponseSchema>
+export type HeartbeatResponse = z.infer<typeof heartbeatResponseSchema>
 export type SetupStatusResponse = z.infer<typeof setupStatusResponseSchema>
 export type SetupResponse = z.infer<typeof setupResponseSchema>

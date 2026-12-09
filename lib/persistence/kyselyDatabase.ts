@@ -89,6 +89,15 @@ export interface SessionsTable {
   last_seen_at: Date | string
 }
 
+export interface UserConnectionSessionsTable {
+  id: Generated<number>
+  user_id: number
+  started_at: Date | string
+  last_seen_at: Date | string
+  ended_at: Date | string | null
+  duration_seconds: OptionalOnInsert<number>
+}
+
 export interface UserRoadmapAccessTable {
   user_id: number
   roadmap_id: number
@@ -183,6 +192,7 @@ export interface Database {
   audit_logs: AuditLogsTable
   users: UsersTable
   sessions: SessionsTable
+  user_connection_sessions: UserConnectionSessionsTable
   user_roadmap_access: UserRoadmapAccessTable
   mentor_roadmaps: MentorRoadmapsTable
   mentor_students: MentorStudentsTable

@@ -79,6 +79,16 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_token_hash ON sessions(token_hash);
 CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
+CREATE TABLE IF NOT EXISTS user_connection_sessions (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  started_at TIMESTAMPTZ NOT NULL,
+  last_seen_at TIMESTAMPTZ NOT NULL,
+  ended_at TIMESTAMPTZ,
+  duration_seconds INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_user_connection_sessions_user_started ON user_connection_sessions(user_id, started_at);
+CREATE INDEX IF NOT EXISTS idx_user_connection_sessions_user_ended ON user_connection_sessions(user_id, ended_at);
 CREATE TABLE IF NOT EXISTS user_roadmap_access (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   roadmap_id INTEGER NOT NULL REFERENCES roadmaps(id) ON DELETE CASCADE,

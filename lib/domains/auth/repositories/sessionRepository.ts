@@ -18,6 +18,15 @@ export function createSessionRepository(db: DatabaseClient): SessionRepository {
       await db.run('DELETE FROM sessions WHERE token_hash = ?', [tokenHash])
     },
 
+    async findUserIdByTokenHash(tokenHash) {
+      const row = await db.get<{ user_id?: number | string } | undefined>(
+        'SELECT user_id FROM sessions WHERE token_hash = ?',
+        [tokenHash]
+      )
+      const id = Number(row?.user_id)
+      return Number.isInteger(id) && id > 0 ? id : undefined
+    },
+
     findActiveUser(tokenHash, nowIso) {
       return db.get<SessionUserRow | undefined>(
         `SELECT users.id, users.email, users.name, users.role

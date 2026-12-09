@@ -38,6 +38,7 @@ import {
   dashboardResponseSchema
 } from './admin'
 import {
+  heartbeatResponseSchema,
   loginResponseSchema,
   logoutResponseSchema,
   meResponseSchema,
@@ -269,6 +270,16 @@ export const operations: ApiOperation[] = [
     description: 'Siempre responde 200: `user` es `null` si no hay sesión válida.',
     auth: 'public',
     responses: { 200: json('Usuario actual o `null`.', meResponseSchema) }
+  }),
+  operation({
+    operationId: 'recordHeartbeat',
+    method: 'post',
+    path: '/api/auth/heartbeat',
+    tag: 'Autenticación',
+    summary: 'Registrar pulso de actividad de conexión',
+    description: 'Actualiza la sesión de actividad abierta del usuario autenticado (ventana de 15 minutos) o abre una nueva visita.',
+    auth: 'user',
+    responses: { 200: json('Actividad de conexión registrada.', heartbeatResponseSchema) }
   }),
 
   // --- Catálogo y contenido --------------------------------------------------

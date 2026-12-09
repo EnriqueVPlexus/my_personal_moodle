@@ -172,6 +172,7 @@ comprueba que esta tabla incluye todas las rutas. El detalle completo está en
 | `POST /api/auth/login` | Pública | Iniciar sesión |
 | `POST /api/auth/logout` | Pública | Cerrar sesión |
 | `GET /api/auth/me` | Pública | Usuario de la sesión actual |
+| `POST /api/auth/heartbeat` | Sesión | Registrar pulso de actividad de conexión |
 
 #### Catálogo
 

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { makeAuthService } from '../../lib/domains/auth/service'
+import { CONNECTION_INACTIVITY_GAP_SECONDS, makeAuthService } from '../../lib/domains/auth/service'
 import { canUserManageRoadmap, hashToken, isSetupTokenValid, scopeAllowsRoadmap } from '../../lib/domains/auth/policy'
 import { hashPassword } from '../../lib/domains/auth/password'
 import type {
   AccountRepository,
+  ConnectionSessionRepository,
+  ConnectionSessionRow,
   LoginUserRow,
   RateLimitRepository,
   RateLimitRow,
@@ -13,6 +15,7 @@ import type {
 
 type FakeState = {
   sessions: Array<{ userId: number; tokenHash: string; expiresAt: string; lastSeen: string }>
+  connectionSessions: ConnectionSessionRow[]
   users: Array<LoginUserRow & { is_active: number; can_view_all_roadmaps: number }>
   access: Array<{ user_id: number; roadmap_id: number }>
   mentorRoadmaps: Array<{ mentor_user_id: number; roadmap_id: number }>
@@ -23,6 +26,7 @@ type FakeState = {
 function createFakes(now: () => Date) {
   const state: FakeState = {
     sessions: [],
+    connectionSessions: [],
     users: [],
     access: [],
     mentorRoadmaps: [],
@@ -37,6 +41,9 @@ function createFakes(now: () => Date) {
     async insert({ userId, tokenHash, expiresAt, nowIso }) {
       state.sessions.push({ userId, tokenHash, expiresAt, lastSeen: nowIso })
     },
+    async findUserIdByTokenHash(tokenHash) {
+      return state.sessions.find(session => session.tokenHash === tokenHash)?.userId
+    },
     async deleteByTokenHash(tokenHash) {
       state.sessions = state.sessions.filter(session => session.tokenHash !== tokenHash)
     },
@@ -48,6 +55,41 @@ function createFakes(now: () => Date) {
     async touch(tokenHash, nowIso) {
       const session = state.sessions.find(item => item.tokenHash === tokenHash)
       if (session) session.lastSeen = nowIso
+    }
+  }
+
+  const connectionSessions: ConnectionSessionRepository = {
+    async findLatestOpen(userId) {
+      return [...state.connectionSessions]
+        .reverse()
+        .find(row => row.user_id === userId && row.ended_at === null)
+    },
+    async insert({ userId, startedAt, lastSeenAt, durationSeconds }) {
+      const id = state.connectionSessions.length + 1
+      state.connectionSessions.push({
+        id,
+        user_id: userId,
+        started_at: startedAt,
+        last_seen_at: lastSeenAt,
+        ended_at: null,
+        duration_seconds: durationSeconds
+      })
+      return id
+    },
+    async updateHeartbeat(id, { lastSeenAt, durationSeconds }) {
+      const target = state.connectionSessions.find(row => row.id === id)
+      if (target) {
+        target.last_seen_at = lastSeenAt
+        target.duration_seconds = durationSeconds
+      }
+    },
+    async close(id, { lastSeenAt, endedAt, durationSeconds }) {
+      const target = state.connectionSessions.find(row => row.id === id)
+      if (target) {
+        target.last_seen_at = lastSeenAt
+        target.ended_at = endedAt
+        target.duration_seconds = durationSeconds
+      }
     }
   }
 
@@ -106,7 +148,7 @@ function createFakes(now: () => Date) {
     }
   }
 
-  return { state, ports: { sessions, accounts, rateLimits }, now }
+  return { state, ports: { sessions, connectionSessions, accounts, rateLimits }, now }
 }
 
 function setup(options: { readAuthRequired?: boolean } = {}) {
@@ -334,5 +376,56 @@ describe('auth service: rate limiting', () => {
     await service.clearAttempts('setup:ip')
 
     expect((await service.registerAttempt('setup:ip', policy)).allowed).toBe(true)
+  })
+})
+
+describe('auth service: connection sessions and heartbeat', () => {
+  it('opens a visit on startSession, extends within 15 min, splits after inactivity and closes on endSession', async () => {
+    const { service, state, advance } = setup()
+    addUser(state, { id: 7, role: 'user' })
+
+    const { token } = await service.startSession(7)
+    expect(state.connectionSessions).toHaveLength(1)
+    expect(state.connectionSessions[0]).toMatchObject({
+      user_id: 7,
+      started_at: '2026-01-01T00:00:00.000Z',
+      last_seen_at: '2026-01-01T00:00:00.000Z',
+      ended_at: null,
+      duration_seconds: 0
+    })
+
+    // Within 15 min gap -> extends current visit
+    advance(5 * 60 * 1000)
+    await service.recordHeartbeat(7)
+    expect(state.connectionSessions).toHaveLength(1)
+    expect(state.connectionSessions[0]).toMatchObject({
+      last_seen_at: '2026-01-01T00:05:00.000Z',
+      ended_at: null,
+      duration_seconds: 300
+    })
+
+    // Exceeding 15 min inactivity -> closes previous at lastSeen (300s) and opens a new one
+    advance((CONNECTION_INACTIVITY_GAP_SECONDS + 120) * 1000)
+    await service.recordHeartbeat(7)
+    expect(state.connectionSessions).toHaveLength(2)
+    expect(state.connectionSessions[0]).toMatchObject({
+      last_seen_at: '2026-01-01T00:05:00.000Z',
+      ended_at: '2026-01-01T00:05:00.000Z',
+      duration_seconds: 300
+    })
+    expect(state.connectionSessions[1]).toMatchObject({
+      started_at: '2026-01-01T00:22:00.000Z',
+      ended_at: null,
+      duration_seconds: 0
+    })
+
+    // Active logout within gap closes the second visit with elapsed duration
+    advance(4 * 60 * 1000)
+    await service.endSession(token)
+    expect(state.connectionSessions[1]).toMatchObject({
+      last_seen_at: '2026-01-01T00:26:00.000Z',
+      ended_at: '2026-01-01T00:26:00.000Z',
+      duration_seconds: 240
+    })
   })
 })

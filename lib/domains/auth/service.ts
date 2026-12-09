@@ -1,7 +1,12 @@
 import { randomBytes } from 'crypto'
 import { hashPassword, normalizeEmail, verifyPassword } from './password'
 import { hashToken, isValidRole } from './policy'
-import type { AccountRepository, RateLimitRepository, SessionRepository } from './ports'
+import type {
+  AccountRepository,
+  ConnectionSessionRepository,
+  RateLimitRepository,
+  SessionRepository
+} from './ports'
 import type {
   AuthResult,
   AuthRole,
@@ -14,11 +19,23 @@ import type {
 } from './types'
 
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7
+export const CONNECTION_INACTIVITY_GAP_SECONDS = 15 * 60
 
 export type AuthServicePorts = {
   sessions: SessionRepository
+  connectionSessions: ConnectionSessionRepository
   accounts: AccountRepository
   rateLimits: RateLimitRepository
+}
+
+function parseMs(value: string | Date | null | undefined): number | null {
+  if (!value) return null
+  const ms = value instanceof Date ? value.getTime() : Date.parse(value)
+  return Number.isFinite(ms) ? ms : null
+}
+
+function computeDurationSeconds(startedMs: number, endMs: number, existingDuration: number | null | undefined) {
+  return Math.max(Number(existingDuration || 0), Math.max(0, Math.round((endMs - startedMs) / 1000)))
 }
 
 export type AuthServiceConfig = {
@@ -30,8 +47,74 @@ export type AuthServiceConfig = {
 export type AuthService = ReturnType<typeof makeAuthService>
 
 export function makeAuthService(ports: AuthServicePorts, config: AuthServiceConfig) {
-  const { sessions, accounts, rateLimits } = ports
+  const { sessions, connectionSessions, accounts, rateLimits } = ports
   const now = config.now ?? (() => new Date())
+
+  async function recordHeartbeat(userId: number): Promise<void> {
+    const current = now()
+    const nowIso = current.toISOString()
+    const nowMs = current.getTime()
+    const open = await connectionSessions.findLatestOpen(userId)
+
+    if (open) {
+      const startedMs = parseMs(open.started_at)
+      const lastSeenMs = parseMs(open.last_seen_at)
+      if (startedMs !== null && lastSeenMs !== null) {
+        const gapSeconds = Math.max(0, Math.round((nowMs - lastSeenMs) / 1000))
+        if (gapSeconds <= CONNECTION_INACTIVITY_GAP_SECONDS) {
+          await connectionSessions.updateHeartbeat(open.id, {
+            lastSeenAt: nowIso,
+            durationSeconds: computeDurationSeconds(startedMs, nowMs, open.duration_seconds)
+          })
+          return
+        }
+
+        const lastSeenIso = new Date(lastSeenMs).toISOString()
+        await connectionSessions.close(open.id, {
+          lastSeenAt: lastSeenIso,
+          endedAt: lastSeenIso,
+          durationSeconds: computeDurationSeconds(startedMs, lastSeenMs, open.duration_seconds)
+        })
+      }
+    }
+
+    await connectionSessions.insert({
+      userId,
+      startedAt: nowIso,
+      lastSeenAt: nowIso,
+      durationSeconds: 0
+    })
+  }
+
+  async function closeOpenConnection(userId: number): Promise<void> {
+    const open = await connectionSessions.findLatestOpen(userId)
+    if (!open) return
+
+    const startedMs = parseMs(open.started_at)
+    const lastSeenMs = parseMs(open.last_seen_at)
+    if (startedMs === null || lastSeenMs === null) return
+
+    const current = now()
+    const nowIso = current.toISOString()
+    const nowMs = current.getTime()
+    const gapSeconds = Math.max(0, Math.round((nowMs - lastSeenMs) / 1000))
+
+    if (gapSeconds <= CONNECTION_INACTIVITY_GAP_SECONDS) {
+      await connectionSessions.close(open.id, {
+        lastSeenAt: nowIso,
+        endedAt: nowIso,
+        durationSeconds: computeDurationSeconds(startedMs, nowMs, open.duration_seconds)
+      })
+      return
+    }
+
+    const lastSeenIso = new Date(lastSeenMs).toISOString()
+    await connectionSessions.close(open.id, {
+      lastSeenAt: lastSeenIso,
+      endedAt: lastSeenIso,
+      durationSeconds: computeDurationSeconds(startedMs, lastSeenMs, open.duration_seconds)
+    })
+  }
 
   async function authenticate(token: string | undefined): Promise<AuthUser | null> {
     if (!token) return null
@@ -55,6 +138,8 @@ export function makeAuthService(ports: AuthServicePorts, config: AuthServiceConf
 
   return {
     authenticate,
+    recordHeartbeat,
+    closeOpenConnection,
 
     async startSession(userId: number) {
       const token = randomBytes(32).toString('base64url')
@@ -68,12 +153,19 @@ export function makeAuthService(ports: AuthServicePorts, config: AuthServiceConf
         expiresAt,
         nowIso: current.toISOString()
       })
+      await recordHeartbeat(userId)
 
       return { token, maxAgeSeconds: SESSION_MAX_AGE_SECONDS }
     },
 
     async endSession(token: string | undefined) {
-      if (token) await sessions.deleteByTokenHash(hashToken(token))
+      if (!token) return
+      const tokenHash = hashToken(token)
+      const userId = await sessions.findUserIdByTokenHash(tokenHash)
+      await sessions.deleteByTokenHash(tokenHash)
+      if (userId) {
+        await closeOpenConnection(userId)
+      }
     },
 
     /** Authenticates and checks the role; does not know about HTTP. */

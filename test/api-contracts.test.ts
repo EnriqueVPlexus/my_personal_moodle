@@ -32,6 +32,7 @@ const handlers: Record<string, () => Promise<{ default: (req: any, res: any) => 
   '/api/auth/login': () => import('../pages/api/auth/login'),
   '/api/auth/logout': () => import('../pages/api/auth/logout'),
   '/api/auth/me': () => import('../pages/api/auth/me'),
+  '/api/auth/heartbeat': () => import('../pages/api/auth/heartbeat'),
   '/api/auth/setup-status': () => import('../pages/api/auth/setup-status'),
   '/api/auth/setup': () => import('../pages/api/auth/setup'),
   '/api/evidences': () => import('../pages/api/evidences/index'),
@@ -89,6 +90,7 @@ function arrangeSession(
     createFirstAdmin: vi.fn(async () => ({ status: 'created', userId: 1 })),
     startSession: vi.fn(async () => ({ token: 'new-token', maxAgeSeconds: 60 })),
     endSession: vi.fn(async () => undefined),
+    recordHeartbeat: vi.fn(async () => undefined),
     registerAttempt: vi.fn(async () => ({ allowed: true })),
     clearAttempts: vi.fn(async () => undefined)
   }
@@ -277,6 +279,8 @@ const calls: Array<[string, Call]> = [
   ['logout', { operationId: 'logout', status: 200, role: 'user' }],
   ['me with a session', { operationId: 'getCurrentUser', status: 200, role: 'user' }],
   ['me without a session', { operationId: 'getCurrentUser', status: 200, role: null }],
+  ['heartbeat', { operationId: 'recordHeartbeat', status: 200, role: 'user' }],
+  ['heartbeat without session', { operationId: 'recordHeartbeat', status: 401, role: null }],
 
   // Catalog
   ['list roadmaps', { operationId: 'listRoadmaps', status: 200, role: null }],
