@@ -4,6 +4,7 @@ import awsRoadmapSeed from './seeds/awsRoadmapSeed.json'
 import devopsRoadmapSeed from './seeds/devopsRoadmapSeed.json'
 import kubernetesPlatformRoadmapSeed from './seeds/kubernetesPlatformRoadmapSeed.json'
 import devsecopsSupplyChainRoadmapSeed from './seeds/devsecopsSupplyChainRoadmapSeed.json'
+import sreObservabilityCloudRoadmapSeed from './seeds/sreObservabilityCloudRoadmapSeed.json'
 import { getSeedQuizForModule } from './seeds/quizBanks'
 import { DEFAULT_ROADMAP_VERSION, normalizePublishedAt, normalizeRoadmapVersion } from '../../domains/content/version'
 import { normalizeModuleLevel, parseDurationWeeks } from '../../domains/content/metadata'
@@ -137,13 +138,25 @@ const typedDevsecopsSupplyChainRoadmapSeed: RoadmapSeed = {
   }))
 }
 
+const typedSreObservabilityCloudRoadmapSeed: RoadmapSeed = {
+  ...sreObservabilityCloudRoadmapSeed,
+  modules: sreObservabilityCloudRoadmapSeed.modules.map(module => ({
+    ...module,
+    quiz: module.quiz.map(question => {
+      assertRoadmapQuizType(question.type)
+      return { ...question, type: question.type }
+    })
+  }))
+}
+
 const roadmapSeeds: RoadmapSeed[] = [
   awsRoadmapSeed,
   aiRoadmapSeed,
   devopsRoadmapSeed,
   typedAzureRoadmapSeed,
   typedKubernetesPlatformRoadmapSeed,
-  typedDevsecopsSupplyChainRoadmapSeed
+  typedDevsecopsSupplyChainRoadmapSeed,
+  typedSreObservabilityCloudRoadmapSeed
 ]
 
 const seedMetadata: Record<string, { category: string; topics: string[] }> = {
@@ -170,6 +183,10 @@ const seedMetadata: Record<string, { category: string; topics: string[] }> = {
   'DevSecOps y seguridad de la cadena de suministro': {
     category: 'Cloud y DevOps',
     topics: ['DevSecOps', 'Seguridad de la cadena de suministro', 'SBOM', 'SLSA', 'Sigstore', 'Seguridad cloud', 'CI/CD', 'Infrastructure as Code']
+  },
+  'SRE y observabilidad para entornos cloud': {
+    category: 'Cloud y DevOps',
+    topics: ['SRE', 'Cloud', 'Observabilidad', 'SLO', 'OpenTelemetry', 'Prometheus', 'Gestión de incidentes', 'Fiabilidad']
   }
 }
 
@@ -200,6 +217,10 @@ export const seedModuleLevels: Record<string, string[]> = {
   'DevSecOps y seguridad de la cadena de suministro': [
     'beginner', 'beginner', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
     'advanced', 'advanced', 'advanced', 'advanced', 'advanced', 'capstone'
+  ],
+  'SRE y observabilidad para entornos cloud': [
+    'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
+    'intermediate', 'advanced', 'advanced', 'advanced', 'advanced', 'capstone'
   ]
 }
 
