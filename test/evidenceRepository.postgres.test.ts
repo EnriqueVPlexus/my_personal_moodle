@@ -141,5 +141,24 @@ describe('evidenceRepository (postgres backend)', () => {
       const rows = await listEvidences(fakeDb(pool), {})
       expect(rows).toEqual([])
     })
+
+    it('applies allowedUserIds and allowedRoadmapIds IN filters and short-circuits on empty lists', async () => {
+      const { listEvidences } = await import('../lib/domains/progress/repositories/evidenceRepository')
+      const { pool, client } = createFakePool(async sql => {
+        expect(sql).toContain('"e"."user_id" in')
+        expect(sql).toContain('"m"."roadmap_id" in')
+        return { command: 'SELECT', rowCount: 0, rows: [] }
+      })
+
+      await listEvidences(fakeDb(pool), {
+        allowedUserIds: [2, 3],
+        allowedRoadmapIds: [4]
+      })
+      expect(client.query).toHaveBeenCalledTimes(1)
+
+      expect(await listEvidences(fakeDb(pool), { allowedUserIds: [], allowedRoadmapIds: [4] })).toEqual([])
+      expect(await listEvidences(fakeDb(pool), { allowedUserIds: [2], allowedRoadmapIds: [] })).toEqual([])
+      expect(client.query).toHaveBeenCalledTimes(1)
+    })
   })
 })

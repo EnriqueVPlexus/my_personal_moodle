@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRequest, createResponse, withFakeTransaction } from './helpers/api'
 
 const admin = { id: 1, email: 'admin@example.com', role: 'admin' as const }
+const mentor = { id: 10, email: 'mentor@example.com', role: 'mentor' as const, managed_roadmap_ids: [7] }
 const user = { id: 2, email: 'user@example.com', role: 'user' as const }
 
-function denyAdmin(res: any) {
-  res.status(403).json({ error: 'Necesitas permisos de administrador.' })
+function denyMentorOrAdmin(res: any) {
+  res.status(403).json({ error: 'Necesitas permisos de mentor o administrador.' })
   return null
 }
 
@@ -14,15 +15,21 @@ function denyUser(res: any) {
   return null
 }
 
-async function mockIndexApi(db: any, options: { admin?: any } = {}) {
+async function mockIndexApi(
+  db: any,
+  options: { admin?: any; actor?: any; mentorScope?: { roadmapIds: number[]; studentIds: number[] } } = {}
+) {
   vi.resetModules()
   vi.doMock('../lib/persistence', () => ({ openDb: vi.fn().mockResolvedValue(db) }))
+  const getMentorScope = vi.fn().mockResolvedValue(options.mentorScope ?? { roadmapIds: [7], studentIds: [5] })
   vi.doMock('../lib/http/auth', () => ({
-    requireAdmin: vi.fn((_req: any, res: any) => {
-      if (options.admin === null) return denyAdmin(res)
-      return options.admin ?? admin
-    })
+    requireMentorOrAdmin: vi.fn((_req: any, res: any) => {
+      if (options.admin === null || options.actor === null) return denyMentorOrAdmin(res)
+      return options.actor ?? options.admin ?? admin
+    }),
+    getMentorScope
   }))
+  return { getMentorScope }
 }
 
 async function mockModuleIdApi(
@@ -51,16 +58,22 @@ async function mockModuleIdApi(
   }))
 }
 
-async function mockReviewApi(db: any, options: { admin?: any } = {}) {
+async function mockReviewApi(
+  db: any,
+  options: { admin?: any; actor?: any; mentorScope?: { roadmapIds: number[]; studentIds: number[] } } = {}
+) {
   vi.resetModules()
   vi.doMock('../lib/persistence', () => ({ openDb: vi.fn().mockResolvedValue(db) }))
+  const getMentorScope = vi.fn().mockResolvedValue(options.mentorScope ?? { roadmapIds: [7], studentIds: [5] })
   vi.doMock('../lib/http/auth', () => ({
-    requireAdmin: vi.fn((_req: any, res: any) => {
-      if (options.admin === null) return denyAdmin(res)
-      return options.admin ?? admin
-    })
+    requireMentorOrAdmin: vi.fn((_req: any, res: any) => {
+      if (options.admin === null || options.actor === null) return denyMentorOrAdmin(res)
+      return options.actor ?? options.admin ?? admin
+    }),
+    getMentorScope
   }))
   vi.doMock('../lib/http/audit', () => ({ writeAuditLog: vi.fn().mockResolvedValue(undefined) }))
+  return { getMentorScope }
 }
 
 describe('GET/POST /api/evidences', () => {
@@ -140,7 +153,7 @@ describe('GET/POST /api/evidences', () => {
 
   it('ignores invalid status values and returns unfiltered results when no filters are given', async () => {
     const db = { all: vi.fn().mockResolvedValue([]) }
-    await mockIndexApi(db)
+    const { getMentorScope } = await mockIndexApi(db)
     const handler = (await import('../pages/api/evidences/index')).default
 
     const res = createResponse()
@@ -150,6 +163,43 @@ describe('GET/POST /api/evidences', () => {
     const [sql, params] = db.all.mock.calls[0]
     expect(sql).not.toContain('WHERE')
     expect(params).toEqual([])
+    expect(getMentorScope).not.toHaveBeenCalled()
+  })
+
+  it('scopes GET /api/evidences for mentors to assigned students and roadmaps intersection', async () => {
+    const db = { all: vi.fn().mockResolvedValue([{ id: 12 }]) }
+    const { getMentorScope } = await mockIndexApi(db, {
+      actor: mentor,
+      mentorScope: { studentIds: [5, 8], roadmapIds: [7] }
+    })
+    const handler = (await import('../pages/api/evidences/index')).default
+
+    const res = createResponse()
+    await handler(createRequest({ method: 'GET', query: { status: 'pendiente' } }), res)
+
+    expect(res.statusCode).toBe(200)
+    expect(res.body).toEqual([{ id: 12 }])
+    expect(getMentorScope).toHaveBeenCalledWith(mentor.id, db)
+    const [sql, params] = db.all.mock.calls[0]
+    expect(sql).toContain('e.user_id IN (?, ?)')
+    expect(sql).toContain('m.roadmap_id IN (?)')
+    expect(params).toEqual(['pendiente', 5, 8, 7])
+  })
+
+  it('returns [] immediately when a mentor has no assigned students or roadmaps', async () => {
+    const db = { all: vi.fn() }
+    await mockIndexApi(db, {
+      actor: mentor,
+      mentorScope: { studentIds: [], roadmapIds: [7] }
+    })
+    const handler = (await import('../pages/api/evidences/index')).default
+
+    const res = createResponse()
+    await handler(createRequest({ method: 'GET' }), res)
+
+    expect(res.statusCode).toBe(200)
+    expect(res.body).toEqual([])
+    expect(db.all).not.toHaveBeenCalled()
   })
 })
 
@@ -548,6 +598,90 @@ describe('PUT /api/evidences/[id]/review', () => {
 
     expect(res.statusCode).toBe(404)
     expect(res.body).toEqual({ error: 'Evidencia no encontrada' })
+  })
+
+  it('allows mentors to review evidences belonging to an assigned student and roadmap', async () => {
+    const updatedRow = {
+      id: 5,
+      user_id: 2,
+      module_id: 9,
+      review_status: 'aprobado',
+      admin_comment: 'Muy bien',
+      reviewed_by_user_id: mentor.id
+    }
+    const db = {
+      get: vi.fn()
+        .mockResolvedValueOnce({ id: 5, user_id: 2, module_id: 9, review_status: 'pendiente' }) // ownership getById
+        .mockResolvedValueOnce({ id: 9, roadmap_id: 7 }) // ownership findModule
+        .mockResolvedValueOnce({ id: 5, user_id: 2, module_id: 9, review_status: 'pendiente' }) // reviewEvidence previous
+        .mockResolvedValueOnce(updatedRow), // review return getById
+      run: vi.fn().mockResolvedValue({ changes: 1 })
+    }
+    await mockReviewApi(db, {
+      actor: mentor,
+      mentorScope: { studentIds: [2], roadmapIds: [7] }
+    })
+    const handler = (await import('../pages/api/evidences/[id]/review')).default
+
+    const res = createResponse()
+    await handler(createRequest({
+      method: 'PUT',
+      query: { id: '5' },
+      body: { review_status: 'aprobado', admin_comment: 'Muy bien' }
+    }), res)
+
+    expect(res.statusCode).toBe(200)
+    expect(res.body).toEqual(updatedRow)
+  })
+
+  it('forbids mentors from reviewing an evidence when the student is not assigned to them', async () => {
+    const db = {
+      get: vi.fn()
+        .mockResolvedValueOnce({ id: 5, user_id: 99, module_id: 9, review_status: 'pendiente' })
+        .mockResolvedValueOnce({ id: 9, roadmap_id: 7 }),
+      run: vi.fn()
+    }
+    await mockReviewApi(db, {
+      actor: mentor,
+      mentorScope: { studentIds: [2], roadmapIds: [7] }
+    })
+    const handler = (await import('../pages/api/evidences/[id]/review')).default
+
+    const res = createResponse()
+    await handler(createRequest({
+      method: 'PUT',
+      query: { id: '5' },
+      body: { review_status: 'aprobado' }
+    }), res)
+
+    expect(res.statusCode).toBe(403)
+    expect(res.body).toEqual({ error: 'No tienes permisos para revisar esta evidencia.' })
+    expect(db.run).not.toHaveBeenCalled()
+  })
+
+  it('forbids mentors from reviewing an evidence when the roadmap is not assigned to them', async () => {
+    const db = {
+      get: vi.fn()
+        .mockResolvedValueOnce({ id: 5, user_id: 2, module_id: 9, review_status: 'pendiente' })
+        .mockResolvedValueOnce({ id: 9, roadmap_id: 88 }),
+      run: vi.fn()
+    }
+    await mockReviewApi(db, {
+      actor: mentor,
+      mentorScope: { studentIds: [2], roadmapIds: [7] }
+    })
+    const handler = (await import('../pages/api/evidences/[id]/review')).default
+
+    const res = createResponse()
+    await handler(createRequest({
+      method: 'PUT',
+      query: { id: '5' },
+      body: { review_status: 'aprobado' }
+    }), res)
+
+    expect(res.statusCode).toBe(403)
+    expect(res.body).toEqual({ error: 'No tienes permisos para revisar esta evidencia.' })
+    expect(db.run).not.toHaveBeenCalled()
   })
 
   it('returns 500 with a generic message when reviewing the evidence throws', async () => {

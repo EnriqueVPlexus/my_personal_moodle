@@ -1347,7 +1347,7 @@ describe('Next pages', () => {
     mockAuth()
     const UnauthorizedEvidencesPage = (await import('../pages/admin/evidences')).default
     render(<UnauthorizedEvidencesPage />)
-    expect(screen.getByText('Necesitas una cuenta admin para consultar evidencias.')).toBeInTheDocument()
+    expect(screen.getByText('Necesitas una cuenta de mentor o administrador para consultar evidencias.')).toBeInTheDocument()
   })
 
   it('renders the admin dashboard with activity and stalled learners', async () => {

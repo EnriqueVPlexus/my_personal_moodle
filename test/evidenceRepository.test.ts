@@ -126,4 +126,35 @@ describe('evidenceRepository (sqlite backend)', () => {
       expect(emptyFilter.find(row => row.user_id === userId)).toBeUndefined()
     })
   })
+
+  it('scopes listed evidences by allowedUserIds and allowedRoadmapIds intersection', async () => {
+    await withTempDb('moodle-evidence-scope-', async db => {
+      const { saveModuleEvidence, listEvidences } = await import('../lib/domains/progress/repositories/evidenceRepository')
+      const studentA = 800011
+      const studentB = 800012
+      const secondRoadmapId = 960091
+      const secondModuleId = 960092
+
+      await seedRoadmapAndUser(db, studentA)
+      await seedRoadmapAndUser(db, studentB)
+      await db.exec(`
+        INSERT INTO roadmaps (id, title) VALUES (${secondRoadmapId}, 'Roadmap Secundario');
+        INSERT INTO modules (id, roadmap_id, title) VALUES (${secondModuleId}, ${secondRoadmapId}, 'Modulo Secundario');
+      `)
+
+      await saveModuleEvidence(db, studentA, MODULE_ID, { evidenceType: 'note', url: null, note: 'A-1' })
+      await saveModuleEvidence(db, studentA, secondModuleId, { evidenceType: 'note', url: null, note: 'A-2' })
+      await saveModuleEvidence(db, studentB, MODULE_ID, { evidenceType: 'note', url: null, note: 'B-1' })
+
+      const scoped = await listEvidences(db, {
+        allowedUserIds: [studentA],
+        allowedRoadmapIds: [ROADMAP_ID]
+      })
+      expect(scoped).toHaveLength(1)
+      expect(scoped[0]).toMatchObject({ user_id: studentA, roadmap_id: ROADMAP_ID, note: 'A-1' })
+
+      expect(await listEvidences(db, { allowedUserIds: [], allowedRoadmapIds: [ROADMAP_ID] })).toEqual([])
+      expect(await listEvidences(db, { allowedUserIds: [studentA], allowedRoadmapIds: [] })).toEqual([])
+    })
+  })
 })

@@ -198,6 +198,14 @@ export async function getRoadmapReadScope(
   return unwrapOrRespond(await auth.resolveReadScope(sessionToken(req)), res)
 }
 
+export async function getMentorScope(
+  mentorUserId: number,
+  db?: DatabaseClient
+): Promise<MentorScope> {
+  const auth = createAuthService(db || await openDb())
+  return auth.getMentorScope(mentorUserId)
+}
+
 export function validateSetupToken(candidate: string | undefined) {
   assertNoPlaceholderSecrets()
   return isSetupTokenValid(candidate, process.env.AUTH_SETUP_TOKEN, process.env.NODE_ENV === 'production')

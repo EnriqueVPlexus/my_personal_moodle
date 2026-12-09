@@ -187,7 +187,8 @@ function statusBadge(status?: EvidenceRow['review_status']) {
 }
 
 export default function AdminEvidencesPage() {
-  const { isAdmin, loading } = useAuth()
+  const { isAdmin, isMentor, loading } = useAuth()
+  const canReviewEvidences = isAdmin || isMentor
   const [evidences, setEvidences] = useState<EvidenceRow[]>([])
   const [activeStatusFilter, setActiveStatusFilter] = useState<string>('all')
   const [userFilter, setUserFilter] = useState('all')
@@ -227,8 +228,8 @@ export default function AdminEvidencesPage() {
   }, [activeStatusFilter])
 
   useEffect(() => {
-    if (isAdmin) load(activeStatusFilter)
-  }, [isAdmin, activeStatusFilter, load])
+    if (canReviewEvidences) load(activeStatusFilter)
+  }, [canReviewEvidences, activeStatusFilter, load])
 
   const userOptions = useMemo(() => {
     const usersByEmail = new Map<string, string>()
@@ -301,13 +302,13 @@ export default function AdminEvidencesPage() {
     return <Layout><main className="container py-8 text-sm text-slate-600">Comprobando permisos...</main></Layout>
   }
 
-  if (!isAdmin) {
+  if (!canReviewEvidences) {
     return (
       <Layout>
         <main className="container py-8">
           <section className="rounded-lg border border-red-200 bg-red-50 p-6 text-red-800">
             <h1 className="text-xl font-bold">No autorizado</h1>
-            <p className="mt-2 text-sm">Necesitas una cuenta admin para consultar evidencias.</p>
+            <p className="mt-2 text-sm">Necesitas una cuenta de mentor o administrador para consultar evidencias.</p>
           </section>
         </main>
       </Layout>
@@ -320,10 +321,14 @@ export default function AdminEvidencesPage() {
       <main>
         <section className="app-band">
           <div className="container py-8">
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sky-700">Admin</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sky-700">
+              {isAdmin ? 'Admin' : 'Mentor'}
+            </p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Evidencias entregadas</h1>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              Consulta, evalúa y responde retroalimentación a las entregas de los alumnos.
+              {isAdmin
+                ? 'Consulta, evalúa y responde retroalimentación a las entregas de los alumnos.'
+                : 'Consulta, evalúa y responde retroalimentación a las entregas de tus alumnos en tus roadmaps asignados.'}
             </p>
           </div>
         </section>

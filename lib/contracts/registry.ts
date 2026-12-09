@@ -665,8 +665,9 @@ export const operations: ApiOperation[] = [
     method: 'get',
     path: '/api/evidences',
     tag: 'Evidencias',
-    summary: 'Listar evidencias de todos los alumnos (revisión)',
-    auth: 'admin',
+    summary: 'Listar evidencias de alumnos (revisión)',
+    description: 'Los administradores ven todas las evidencias; los mentores solo ven las de sus alumnos asignados en sus roadmaps asignados.',
+    auth: 'mentor',
     request: { query: evidenceListQuerySchema },
     responses: { 200: json('Evidencias, de la más reciente a la más antigua.', z.array(evidenceListItemSchema)) }
   }),
@@ -676,8 +677,8 @@ export const operations: ApiOperation[] = [
     path: '/api/evidences/{id}/review',
     tag: 'Evidencias',
     summary: 'Revisar una evidencia',
-    description: 'Registra `evidence.review` en la auditoría.',
-    auth: 'admin',
+    description: 'Registra `evidence.review` en la auditoría. Los mentores solo pueden revisar evidencias de sus alumnos y roadmaps asignados.',
+    auth: 'mentor',
     request: { params: evidenceReviewQuerySchema, body: reviewEvidenceBodySchema },
     responses: {
       200: json('Evidencia revisada.', moduleEvidenceSchema),
