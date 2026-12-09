@@ -6,14 +6,35 @@ type Props = {
   moduleCount?: number
   category?: string | null
   topics?: string[]
+  isManagedByMentor?: boolean
 }
 
-export default function RoadmapCard({ title, description, moduleCount, category, topics = [] }: Props) {
+export default function RoadmapCard({
+  title,
+  description,
+  moduleCount,
+  category,
+  topics = [],
+  isManagedByMentor = false
+}: Props) {
   return (
-    <article className="h-full rounded-lg border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md">
+    <article
+      className={`h-full rounded-lg border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
+        isManagedByMentor
+          ? 'border-indigo-200 hover:border-indigo-400'
+          : 'border-slate-200 hover:border-sky-300'
+      }`}
+    >
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700">Ruta formativa</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700">Ruta formativa</p>
+            {isManagedByMentor && (
+              <span className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-800">
+                Mentor
+              </span>
+            )}
+          </div>
           <h3 className="mt-2 text-lg font-semibold leading-snug text-slate-950">{title}</h3>
         </div>
         {typeof moduleCount === 'number' && (
