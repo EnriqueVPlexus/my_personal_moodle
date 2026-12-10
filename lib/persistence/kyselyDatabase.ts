@@ -89,9 +89,30 @@ export interface SessionsTable {
   last_seen_at: Date | string
 }
 
+export interface UserConnectionSessionsTable {
+  id: Generated<number>
+  user_id: number
+  started_at: Date | string
+  last_seen_at: Date | string
+  ended_at: Date | string | null
+  duration_seconds: OptionalOnInsert<number>
+}
+
 export interface UserRoadmapAccessTable {
   user_id: number
   roadmap_id: number
+  created_at: OptionalOnInsert<Date | string>
+}
+
+export interface MentorRoadmapsTable {
+  mentor_user_id: number
+  roadmap_id: number
+  created_at: OptionalOnInsert<Date | string>
+}
+
+export interface MentorStudentsTable {
+  mentor_user_id: number
+  student_user_id: number
   created_at: OptionalOnInsert<Date | string>
 }
 
@@ -171,7 +192,10 @@ export interface Database {
   audit_logs: AuditLogsTable
   users: UsersTable
   sessions: SessionsTable
+  user_connection_sessions: UserConnectionSessionsTable
   user_roadmap_access: UserRoadmapAccessTable
+  mentor_roadmaps: MentorRoadmapsTable
+  mentor_students: MentorStudentsTable
   user_lesson_progress: UserLessonProgressTable
   user_roadmap_progress: UserRoadmapProgressTable
   user_quiz_attempts: UserQuizAttemptsTable

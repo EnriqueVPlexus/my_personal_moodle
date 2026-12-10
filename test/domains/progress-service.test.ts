@@ -568,6 +568,31 @@ describe('evidence flows', () => {
     })
     expect(await service.reviewEvidence(5, 1, { reviewStatus: 'aprobado' })).toBeNull()
   })
+
+  it('short-circuits listEvidences for empty mentor scopes and resolves evidence ownership', async () => {
+    const list = vi.fn().mockResolvedValue([])
+    const getById = vi.fn()
+      .mockResolvedValueOnce({ id: 5, user_id: 2, module_id: 7 })
+      .mockResolvedValueOnce(null)
+    const findModule = vi.fn().mockResolvedValue({ id: 7, roadmap_id: 4 })
+    const service = setup({
+      evidences: { list, getById },
+      content: { findModule }
+    })
+
+    expect(await service.listEvidences({ allowedUserIds: [], allowedRoadmapIds: [4] })).toEqual([])
+    expect(await service.listEvidences({ allowedUserIds: [2], allowedRoadmapIds: [] })).toEqual([])
+    expect(list).not.toHaveBeenCalled()
+
+    await service.listEvidences({ allowedUserIds: [2], allowedRoadmapIds: [4] })
+    expect(list).toHaveBeenCalledTimes(1)
+
+    expect(await service.findEvidenceOwnership(5)).toEqual({
+      evidence: { id: 5, user_id: 2, module_id: 7 },
+      roadmapId: 4
+    })
+    expect(await service.findEvidenceOwnership(999)).toBeNull()
+  })
 })
 
 describe('portfolio', () => {

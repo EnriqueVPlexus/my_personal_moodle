@@ -8,6 +8,13 @@ import { emptyCatalogMetadata } from '../../lib/domains/content'
  */
 
 export const admin = { id: 1, email: 'admin@example.com', name: 'Admin', role: 'admin' as const }
+export const mentor = {
+  id: 3,
+  email: 'mentor@example.com',
+  name: 'Mentor',
+  role: 'mentor' as const,
+  managed_roadmap_ids: [1]
+}
 export const learner = { id: 2, email: 'ana@example.com', name: 'Ana', role: 'user' as const }
 
 export const roadmapRecord = {
@@ -236,12 +243,17 @@ export const adminUser = {
   name: 'Ana',
   role: 'user',
   is_active: 1,
-  can_view_all_roadmaps: 1,
+  can_view_all_roadmaps: 0,
   created_at: '2026-01-01T00:00:00.000Z',
   updated_at: '2026-01-01T00:00:00.000Z'
 }
 
-export const adminUserWithAccess = { ...adminUser, roadmap_access_ids: [1] }
+export const adminUserWithAccess = {
+  ...adminUser,
+  roadmap_access_ids: [1],
+  managed_roadmap_ids: [],
+  managed_student_ids: []
+}
 
 export const dashboard = {
   generated_at: '2026-02-02T10:00:00.000Z',
@@ -293,5 +305,73 @@ export const quizResultsExport = {
     max_score: 4,
     percentage: 50,
     submitted_at: '2026-10-20T10:00:00.000Z'
+  }]
+}
+
+export const userActivitySummary = {
+  user_id: 2,
+  email: 'ana@example.com',
+  name: 'Ana',
+  role: 'user' as const,
+  is_active: true,
+  is_online: true,
+  last_connected_at: '2026-10-26T07:59:00.000Z',
+  last_session_duration_seconds: 900,
+  total_connected_seconds_30d: 3600,
+  sessions_count_30d: 3,
+  roadmaps_in_progress_count: 1,
+  roadmaps_completed_count: 0,
+  completed_lessons_count: 2,
+  total_lessons_count: 5,
+  quiz_attempts_count: 1,
+  quiz_avg_percentage: 50,
+  evidences_submitted_count: 1,
+  last_learning_activity_at: '2026-10-25T16:00:00.000Z'
+}
+
+export const userActivityList = {
+  generated_at: '2026-10-26T08:00:00.000Z',
+  online_window_seconds: 120,
+  activity_window_days: 30,
+  users: [userActivitySummary]
+}
+
+export const userActivityDetail = {
+  generated_at: '2026-10-26T08:00:00.000Z',
+  online_window_seconds: 120,
+  activity_window_days: 30,
+  user: userActivitySummary,
+  recent_sessions: [{
+    id: 10,
+    started_at: '2026-10-26T07:44:00.000Z',
+    last_seen_at: '2026-10-26T07:59:00.000Z',
+    ended_at: null,
+    duration_seconds: 900,
+    is_open: true
+  }],
+  roadmaps: [{
+    roadmap_id: 1,
+    roadmap_title: 'AWS',
+    status: 'in_progress',
+    completed_lessons_count: 2,
+    total_lessons_count: 5,
+    progress_percentage: 40,
+    started_at: '2026-10-01T10:00:00.000Z',
+    last_activity_at: '2026-10-25T16:00:00.000Z',
+    completed_at: null
+  }],
+  recent_advances: [{
+    kind: 'lesson_completed' as const,
+    occurred_at: '2026-10-25T16:00:00.000Z',
+    roadmap_id: 1,
+    roadmap_title: 'AWS',
+    module_id: 4,
+    module_title: 'Redes',
+    lesson_id: 7,
+    lesson_title: 'Subnets',
+    score: null,
+    max_score: null,
+    percentage: null,
+    review_status: null
   }]
 }

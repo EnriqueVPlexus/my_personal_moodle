@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { withApiErrors } from '../../../lib/http/errors'
 import { createServices } from '../../../lib/container'
-import { requireAdmin } from '../../../lib/http/auth'
+import { getMentorScope, requireMentorOrAdmin } from '../../../lib/http/auth'
 import { openDb } from '../../../lib/persistence'
 import { evidenceListQuerySchema } from '../../../lib/validation/evidences'
 import { parseOrRespond } from '../../../lib/validation/http'
@@ -14,16 +14,21 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     return methodNotAllowed(res, 'GET')
   }
 
-  if (!(await requireAdmin(req, res, db))) return
+  const actor = await requireMentorOrAdmin(req, res, db)
+  if (!actor) return
 
   const query = parseOrRespond(evidenceListQuerySchema, req.query, res)
   if (!query) return
+
+  const mentorScope = actor.role === 'mentor' ? await getMentorScope(actor.id, db) : null
 
   const evidences = await createServices(db).progress.listEvidences({
     userId: query.user_id ?? null,
     moduleId: query.module_id ?? null,
     roadmapId: query.roadmap_id ?? null,
-    status: query.status ?? null
+    status: query.status ?? null,
+    allowedUserIds: mentorScope ? mentorScope.studentIds : null,
+    allowedRoadmapIds: mentorScope ? mentorScope.roadmapIds : null
   })
 
   return res.status(200).json(evidences)

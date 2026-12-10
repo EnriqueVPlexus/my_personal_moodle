@@ -1,14 +1,17 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import {
+  canUserManageRoadmap,
   createAuthService,
   isReadAuthRequired,
   isSetupTokenValid,
+  isStaffRole,
   isValidRole,
   scopeAllowsRoadmap,
   type AuthFailure,
   type AuthResult,
   type AuthRole,
   type AuthUser,
+  type MentorScope,
   type RoadmapReadScope
 } from '../domains/auth'
 import type { DatabaseClient } from '../persistence'
@@ -16,8 +19,8 @@ import { openDb } from '../persistence'
 import { getHeaderValue } from './headers'
 import { assertNoPlaceholderSecrets } from '../domains/auth/secrets'
 
-export type { AuthRole, AuthUser, RoadmapReadScope }
-export { isReadAuthRequired, isValidRole, scopeAllowsRoadmap }
+export type { AuthRole, AuthUser, MentorScope, RoadmapReadScope }
+export { canUserManageRoadmap, isReadAuthRequired, isStaffRole, isValidRole, scopeAllowsRoadmap }
 
 /**
  * HTTP adapter for the auth domain: reads the session cookie and Origin
@@ -60,15 +63,15 @@ const FAILURE_RESPONSES: Record<AuthFailure, { status: number; error: string }> 
   forbidden: { status: 403, error: 'Necesitas permisos de administrador.' }
 }
 
-function respondFailure(res: NextApiResponse, reason: AuthFailure) {
+function respondFailure(res: NextApiResponse, reason: AuthFailure, forbiddenMessage?: string) {
   const { status, error } = FAILURE_RESPONSES[reason]
-  res.status(status).json({ error })
+  res.status(status).json({ error: reason === 'forbidden' && forbiddenMessage ? forbiddenMessage : error })
 }
 
 /** Unwraps a domain result or writes the matching 401/403 and returns null. */
-function unwrapOrRespond<T>(result: AuthResult<T>, res: NextApiResponse): T | null {
+function unwrapOrRespond<T>(result: AuthResult<T>, res: NextApiResponse, forbiddenMessage?: string): T | null {
   if (result.ok) return result.value
-  respondFailure(res, result.reason)
+  respondFailure(res, result.reason, forbiddenMessage)
   return null
 }
 
@@ -136,7 +139,13 @@ export function requireSameOrigin(req: NextApiRequest, res: NextApiResponse) {
   return false
 }
 
-async function requireRole(req: NextApiRequest, res: NextApiResponse, role: AuthRole, db?: DatabaseClient) {
+async function requireRole(
+  req: NextApiRequest,
+  res: NextApiResponse,
+  role: AuthRole,
+  db?: DatabaseClient,
+  forbiddenMessage?: string
+) {
   if (!requireSameOrigin(req, res)) return null
 
   const token = sessionToken(req)
@@ -146,11 +155,21 @@ async function requireRole(req: NextApiRequest, res: NextApiResponse, role: Auth
   }
 
   const auth = createAuthService(db || await openDb())
-  return unwrapOrRespond(await auth.authorize(token, role), res)
+  return unwrapOrRespond(await auth.authorize(token, role), res, forbiddenMessage)
 }
 
 export function requireAdmin(req: NextApiRequest, res: NextApiResponse, db?: DatabaseClient) {
   return requireRole(req, res, 'admin', db)
+}
+
+export function requireMentorOrAdmin(req: NextApiRequest, res: NextApiResponse, db?: DatabaseClient) {
+  return requireRole(req, res, 'mentor', db, 'Necesitas permisos de mentor o administrador.')
+}
+
+export function requireRoadmapManager(actor: AuthUser, roadmapId: number, res: NextApiResponse): boolean {
+  if (canUserManageRoadmap(actor, roadmapId)) return true
+  res.status(403).json({ error: 'No tienes permisos para gestionar este roadmap.' })
+  return false
 }
 
 export function requireUser(req: NextApiRequest, res: NextApiResponse, db?: DatabaseClient) {
@@ -177,6 +196,14 @@ export async function getRoadmapReadScope(
 ): Promise<RoadmapReadScope | null> {
   const auth = createAuthService(db || await openDb())
   return unwrapOrRespond(await auth.resolveReadScope(sessionToken(req)), res)
+}
+
+export async function getMentorScope(
+  mentorUserId: number,
+  db?: DatabaseClient
+): Promise<MentorScope> {
+  const auth = createAuthService(db || await openDb())
+  return auth.getMentorScope(mentorUserId)
 }
 
 export function validateSetupToken(candidate: string | undefined) {

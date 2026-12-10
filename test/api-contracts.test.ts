@@ -27,11 +27,14 @@ vi.mock('../lib/domains/audit', async importOriginal => ({
 }))
 
 const handlers: Record<string, () => Promise<{ default: (req: any, res: any) => unknown }>> = {
+  '/api/admin/activity': () => import('../pages/api/admin/activity'),
   '/api/admin/dashboard': () => import('../pages/api/admin/dashboard'),
+  '/api/admin/users/{id}/activity': () => import('../pages/api/admin/users/[id]/activity'),
   '/api/audit-logs': () => import('../pages/api/audit-logs/index'),
   '/api/auth/login': () => import('../pages/api/auth/login'),
   '/api/auth/logout': () => import('../pages/api/auth/logout'),
   '/api/auth/me': () => import('../pages/api/auth/me'),
+  '/api/auth/heartbeat': () => import('../pages/api/auth/heartbeat'),
   '/api/auth/setup-status': () => import('../pages/api/auth/setup-status'),
   '/api/auth/setup': () => import('../pages/api/auth/setup'),
   '/api/evidences': () => import('../pages/api/evidences/index'),
@@ -57,29 +60,39 @@ const handlers: Record<string, () => Promise<{ default: (req: any, res: any) => 
   '/api/users/{id}': () => import('../pages/api/users/[id]')
 }
 
-type Role = 'admin' | 'user' | null
+type Role = 'admin' | 'mentor' | 'user' | null
 const COOKIE = { cookie: 'moodle_session=test-token' }
 
-function arrangeSession(role: Role, options: { readRequired?: boolean; restrictedScope?: boolean } = {}) {
-  const user = role === 'admin' ? fx.admin : fx.learner
+function arrangeSession(
+  role: Role,
+  options: { readRequired?: boolean; restrictedScope?: boolean; managedRoadmapIds?: number[] } = {}
+) {
+  const user = role === 'admin'
+    ? fx.admin
+    : role === 'mentor'
+      ? { ...fx.mentor, managed_roadmap_ids: options.managedRoadmapIds ?? fx.mentor.managed_roadmap_ids }
+      : fx.learner
   const scope = options.restrictedScope
     ? { user, allRoadmaps: false, roadmapIds: [] as number[] }
     : { user: role ? user : null, allRoadmaps: true, roadmapIds: [] as number[] }
 
   state.auth = {
     authenticate: vi.fn(async () => (role ? user : null)),
-    authorize: vi.fn(async (_token: string, required: 'admin' | 'user') => {
+    authorize: vi.fn(async (_token: string, required: 'admin' | 'mentor' | 'user') => {
       if (!role) return { ok: false, reason: 'unauthenticated' }
       if (required === 'admin' && role !== 'admin') return { ok: false, reason: 'forbidden' }
+      if (required === 'mentor' && role !== 'admin' && role !== 'mentor') return { ok: false, reason: 'forbidden' }
       return { ok: true, value: user }
     }),
     authorizeRead: vi.fn(async () => (options.readRequired && !role ? { ok: false, reason: 'unauthenticated' } : { ok: true, value: null })),
     resolveReadScope: vi.fn(async () => (options.readRequired && !role ? { ok: false, reason: 'unauthenticated' } : { ok: true, value: scope })),
+    getMentorScope: vi.fn(async () => ({ roadmapIds: [1], studentIds: [2] })),
     login: vi.fn(async () => ({ ok: true, user: { id: 2, email: 'ana@example.com', name: 'Ana', role: 'user' } })),
     needsSetup: vi.fn(async () => true),
     createFirstAdmin: vi.fn(async () => ({ status: 'created', userId: 1 })),
     startSession: vi.fn(async () => ({ token: 'new-token', maxAgeSeconds: 60 })),
     endSession: vi.fn(async () => undefined),
+    recordHeartbeat: vi.fn(async () => undefined),
     registerAttempt: vi.fn(async () => ({ allowed: true })),
     clearAttempts: vi.fn(async () => undefined)
   }
@@ -97,6 +110,8 @@ function arrangeServices() {
       deleteRoadmap: vi.fn(async () => ({ deleted: true, title: 'AWS' })),
       listModules: vi.fn(async () => [fx.moduleRecord]),
       createModule: vi.fn(async () => ({ id: 3, module: fx.moduleRecord })),
+      findModuleRoadmapId: vi.fn(async () => 1),
+      findLessonRoadmapId: vi.fn(async () => 1),
       updateModule: vi.fn(async () => ({ module: fx.moduleRecord })),
       deleteModule: vi.fn(async () => fx.moduleRecord),
       listLessons: vi.fn(async () => [fx.lessonRecord]),
@@ -151,6 +166,7 @@ function arrangeServices() {
         eligibility: fx.eligibility
       })),
       listEvidences: vi.fn(async () => [fx.evidenceListItem]),
+      findEvidenceOwnership: vi.fn(async () => ({ evidence: fx.evidence, roadmapId: 1 })),
       getModuleEvidence: vi.fn(async () => ({ evidence: fx.evidence })),
       saveModuleEvidence: vi.fn(async () => ({ evidence: fx.evidence })),
       deleteModuleEvidence: vi.fn(async () => true),
@@ -166,6 +182,8 @@ function arrangeServices() {
     },
     admin: {
       getDashboard: vi.fn(async () => fx.dashboard),
+      listUserActivity: vi.fn(async () => fx.userActivityList),
+      getUserActivityDetail: vi.fn(async () => fx.userActivityDetail),
       listUsers: vi.fn(async () => [fx.adminUserWithAccess]),
       createUser: vi.fn(async () => ({ status: 'created', id: 2, user: fx.adminUserWithAccess, role: 'user' })),
       updateUser: vi.fn(async () => ({
@@ -216,7 +234,7 @@ type Call = {
   /** Overrides applied after `arrangeSession`/`arrangeServices`. */
   arrange?: () => void
   role?: Role
-  session?: { readRequired?: boolean; restrictedScope?: boolean }
+  session?: { readRequired?: boolean; restrictedScope?: boolean; managedRoadmapIds?: number[] }
   req?: Record<string, unknown>
 }
 
@@ -265,6 +283,8 @@ const calls: Array<[string, Call]> = [
   ['logout', { operationId: 'logout', status: 200, role: 'user' }],
   ['me with a session', { operationId: 'getCurrentUser', status: 200, role: 'user' }],
   ['me without a session', { operationId: 'getCurrentUser', status: 200, role: null }],
+  ['heartbeat', { operationId: 'recordHeartbeat', status: 200, role: 'user' }],
+  ['heartbeat without session', { operationId: 'recordHeartbeat', status: 401, role: null }],
 
   // Catalog
   ['list roadmaps', { operationId: 'listRoadmaps', status: 200, role: null }],
@@ -274,6 +294,7 @@ const calls: Array<[string, Call]> = [
   ['create roadmap invalid body', { operationId: 'createRoadmap', status: 400, req: { body: {} } }],
   ['create roadmap without session', { operationId: 'createRoadmap', status: 401, role: null, req: { body: { title: 'AWS' } } }],
   ['create roadmap as learner', { operationId: 'createRoadmap', status: 403, role: 'user', req: { body: { title: 'AWS' } } }],
+  ['create roadmap as mentor', { operationId: 'createRoadmap', status: 403, role: 'mentor', req: { body: { title: 'AWS' } } }],
   ['create roadmap fails', { operationId: 'createRoadmap', status: 500, arrange: () => { state.services.content.createRoadmap = vi.fn(async () => null) }, req: { body: { title: 'AWS' } } }],
   ['catalog metadata', { operationId: 'getCatalogMetadata', status: 200, role: null }],
   ['catalog metadata with an invalid filter', { operationId: 'getCatalogMetadata', status: 400, role: null, req: { query: { q: { nested: 'x' } } } }],
@@ -288,8 +309,11 @@ const calls: Array<[string, Call]> = [
   ['roadmap detail invalid id', { operationId: 'getRoadmap', status: 400, role: null, req: { query: { id: 'abc' } } }],
   ['roadmap detail missing', { operationId: 'getRoadmap', status: 404, role: null, arrange: () => { state.services.progress.getRoadmapDetail = vi.fn(async () => null) } }],
   ['update roadmap', { operationId: 'updateRoadmap', status: 200, req: { body: { title: 'AWS' } } }],
+  ['update roadmap as assigned mentor', { operationId: 'updateRoadmap', status: 200, role: 'mentor', req: { body: { title: 'AWS' } } }],
+  ['update roadmap as unassigned mentor', { operationId: 'updateRoadmap', status: 403, role: 'mentor', session: { managedRoadmapIds: [2] }, req: { body: { title: 'AWS' } } }],
   ['update roadmap missing', { operationId: 'updateRoadmap', status: 404, arrange: () => { state.services.content.updateRoadmap = vi.fn(async () => null) }, req: { body: { title: 'AWS' } } }],
   ['delete roadmap', { operationId: 'deleteRoadmap', status: 204 }],
+  ['delete roadmap as mentor', { operationId: 'deleteRoadmap', status: 403, role: 'mentor' }],
   ['delete missing roadmap', { operationId: 'deleteRoadmap', status: 200, arrange: () => { state.services.content.deleteRoadmap = vi.fn(async () => ({ deleted: false, title: null })) } }],
   ['export roadmap', { operationId: 'exportRoadmap', status: 200 }],
   ['export roadmap without session', { operationId: 'exportRoadmap', status: 401, role: null }],
@@ -297,6 +321,7 @@ const calls: Array<[string, Call]> = [
   ['export roadmap missing', { operationId: 'exportRoadmap', status: 404, arrange: () => { state.services.content.exportRoadmap = vi.fn(async () => null) } }],
   ['list modules', { operationId: 'listModules', status: 200, role: null, req: { query: { roadmap_id: '1' } } }],
   ['create module', { operationId: 'createModule', status: 201, req: { body: { title: 'Redes', roadmap_id: 1 } } }],
+  ['create module as assigned mentor', { operationId: 'createModule', status: 201, role: 'mentor', req: { body: { title: 'Redes', roadmap_id: 1 } } }],
   ['module detail', { operationId: 'getModule', status: 200, role: 'user' }],
   ['module detail missing', { operationId: 'getModule', status: 404, role: null, arrange: () => { state.services.progress.getModuleDetail = vi.fn(async () => null) } }],
   ['update module', { operationId: 'updateModule', status: 200, req: { body: { title: 'Redes' } } }],
@@ -306,6 +331,7 @@ const calls: Array<[string, Call]> = [
   ['list lessons', { operationId: 'listLessons', status: 200, role: null, req: { query: { module_id: '3' } } }],
   ['list lessons without module_id', { operationId: 'listLessons', status: 400, role: null }],
   ['create lesson', { operationId: 'createLesson', status: 201, req: { body: { title: 'Subnets', module_id: 3 } } }],
+  ['create lesson as mentor when module is missing', { operationId: 'createLesson', status: 404, role: 'mentor', arrange: () => { state.services.content.findModuleRoadmapId = vi.fn(async () => null) }, req: { body: { title: 'Subnets', module_id: 3 } } }],
   ['lesson detail', { operationId: 'getLesson', status: 200, role: null }],
   ['lesson detail missing', { operationId: 'getLesson', status: 404, role: null, arrange: () => { state.services.content.getLesson = vi.fn(async () => null) } }],
   ['update lesson', { operationId: 'updateLesson', status: 200, req: { body: { title: 'Subnets', completed: true } } }],
@@ -347,7 +373,12 @@ const calls: Array<[string, Call]> = [
   ['delete evidence not found', { operationId: 'deleteModuleEvidence', status: 404, role: 'user', arrange: () => { state.services.progress.deleteModuleEvidence = vi.fn(async () => false) } }],
   ['delete evidence already approved', { operationId: 'deleteModuleEvidence', status: 409, role: 'user', arrange: () => { state.services.progress.deleteModuleEvidence = vi.fn(async () => 'approved') } }],
   ['list evidences', { operationId: 'listEvidences', status: 200, req: { query: { status: 'pendiente' } } }],
+  ['list evidences as mentor', { operationId: 'listEvidences', status: 200, role: 'mentor' }],
+  ['list evidences as learner', { operationId: 'listEvidences', status: 403, role: 'user' }],
   ['review evidence', { operationId: 'reviewEvidence', status: 200, req: { body: { review_status: 'aprobado', admin_comment: 'Bien' } } }],
+  ['review evidence as mentor', { operationId: 'reviewEvidence', status: 200, role: 'mentor', req: { body: { review_status: 'aprobado', admin_comment: 'Bien' } } }],
+  ['review evidence as mentor outside scope', { operationId: 'reviewEvidence', status: 403, role: 'mentor', arrange: () => { state.auth.getMentorScope = vi.fn(async () => ({ roadmapIds: [99], studentIds: [2] })) }, req: { body: { review_status: 'aprobado' } } }],
+  ['review evidence as learner', { operationId: 'reviewEvidence', status: 403, role: 'user', req: { body: { review_status: 'aprobado' } } }],
   ['review evidence invalid body', { operationId: 'reviewEvidence', status: 400, req: { body: { review_status: 'otro' } } }],
   ['review evidence missing', { operationId: 'reviewEvidence', status: 404, arrange: () => { state.services.progress.reviewEvidence = vi.fn(async () => null) }, req: { body: { review_status: 'aprobado' } } }],
   ['review evidence fails', { operationId: 'reviewEvidence', status: 500, arrange: () => { vi.spyOn(console, 'error').mockImplementation(() => undefined); state.services.progress.reviewEvidence = vi.fn(async () => { throw new Error('boom') }) }, req: { body: { review_status: 'aprobado' } } }],
@@ -361,20 +392,42 @@ const calls: Array<[string, Call]> = [
 
   // Administration
   ['dashboard', { operationId: 'getAdminDashboard', status: 200 }],
+  ['dashboard as mentor', { operationId: 'getAdminDashboard', status: 200, role: 'mentor' }],
   ['dashboard as learner', { operationId: 'getAdminDashboard', status: 403, role: 'user' }],
+  ['user activity list', { operationId: 'listUserActivity', status: 200 }],
+  ['user activity list as mentor', { operationId: 'listUserActivity', status: 200, role: 'mentor' }],
+  ['user activity list as learner', { operationId: 'listUserActivity', status: 403, role: 'user' }],
+  ['user activity detail', { operationId: 'getUserActivityDetail', status: 200, req: { query: { id: '2' } } }],
+  ['user activity detail as mentor for assigned student', { operationId: 'getUserActivityDetail', status: 200, role: 'mentor', req: { query: { id: '2' } } }],
+  ['user activity detail as mentor for unassigned student', { operationId: 'getUserActivityDetail', status: 403, role: 'mentor', req: { query: { id: '99' } } }],
+  ['user activity detail as learner', { operationId: 'getUserActivityDetail', status: 403, role: 'user', req: { query: { id: '2' } } }],
+  ['user activity detail invalid id', { operationId: 'getUserActivityDetail', status: 400, req: { query: { id: 'abc' } } }],
+  ['user activity detail missing user', { operationId: 'getUserActivityDetail', status: 404, arrange: () => { state.services.admin.getUserActivityDetail = vi.fn(async () => null) }, req: { query: { id: '999' } } }],
   ['audit logs', { operationId: 'listAuditLogs', status: 200 }],
+  ['audit logs as mentor', { operationId: 'listAuditLogs', status: 403, role: 'mentor' }],
   ['audit logs filtered and paginated', { operationId: 'listAuditLogs', status: 200, req: { query: { from: '2026-05-01', to: '2026-05-31', limit: '50', offset: '0' } } }],
   ['audit logs invalid query', { operationId: 'listAuditLogs', status: 400, req: { query: { from: '2026-06-10', to: '2026-06-01' } } }],
   ['list users', { operationId: 'listUsers', status: 200 }],
+  ['list users as mentor', { operationId: 'listUsers', status: 200, role: 'mentor' }],
+  ['list users as learner', { operationId: 'listUsers', status: 403, role: 'user' }],
   ['create user', { operationId: 'createUser', status: 201, req: { body: { email: 'ana@example.com', name: 'Ana', password: goodPassword } } }],
+  ['create user as mentor', { operationId: 'createUser', status: 403, role: 'mentor', req: { body: { email: 'ana@example.com', password: goodPassword } } }],
   ['create user invalid body', { operationId: 'createUser', status: 400, req: { body: {} } }],
   ['create user duplicate email', { operationId: 'createUser', status: 409, arrange: () => { state.services.admin.createUser = vi.fn(async () => ({ status: 'duplicate_email' })) }, req: { body: { email: 'ana@example.com', password: goodPassword } } }],
   ['create user fails', { operationId: 'createUser', status: 500, arrange: () => { state.services.admin.createUser = vi.fn(async () => ({ status: 'failed' })) }, req: { body: { email: 'ana@example.com', password: goodPassword } } }],
   ['update user active flag', { operationId: 'updateUser', status: 200, req: { body: { action: 'set_active', is_active: false } } }],
+  ['update user role', { operationId: 'updateUser', status: 200, req: { body: { action: 'set_role', role: 'mentor' } } }],
   ['update user roadmap access', { operationId: 'updateUser', status: 200, arrange: () => { state.services.admin.updateUser = vi.fn(async () => ({ status: 'ok', user: fx.adminUserWithAccess, audit: { action: 'user.update_roadmap_access', details: {} } })) }, req: { body: { action: 'set_roadmap_access', can_view_all_roadmaps: false, roadmap_ids: [1] } } }],
+  ['update student roadmap access as mentor', { operationId: 'updateUser', status: 200, role: 'mentor', arrange: () => { state.services.admin.updateUser = vi.fn(async () => ({ status: 'ok', user: fx.adminUserWithAccess, audit: { action: 'user.update_roadmap_access', details: {} } })) }, req: { query: { id: '2' }, body: { action: 'set_roadmap_access', can_view_all_roadmaps: false, roadmap_ids: [1] } } }],
+  ['update user active flag as mentor', { operationId: 'updateUser', status: 403, role: 'mentor', req: { query: { id: '2' }, body: { action: 'set_active', is_active: false } } }],
+  ['update student roadmap access out of mentor scope', { operationId: 'updateUser', status: 403, role: 'mentor', req: { query: { id: '2' }, body: { action: 'set_roadmap_access', can_view_all_roadmaps: false, roadmap_ids: [99] } } }],
+  ['update user as learner', { operationId: 'updateUser', status: 403, role: 'user', req: { body: { action: 'set_roadmap_access', roadmap_ids: [1] } } }],
+  ['update mentor roadmaps', { operationId: 'updateUser', status: 200, req: { body: { action: 'set_mentor_roadmaps', roadmap_ids: [1] } } }],
+  ['update mentor students', { operationId: 'updateUser', status: 200, req: { body: { action: 'set_mentor_students', student_ids: [2] } } }],
   ['update user invalid body', { operationId: 'updateUser', status: 400, req: { body: { action: 'delete' } } }],
   ['update user business rule', { operationId: 'updateUser', status: 400, arrange: () => { state.services.admin.updateUser = vi.fn(async () => ({ status: 'rejected', violation: 'cannot_deactivate_self' })) }, req: { body: { action: 'set_active', is_active: false } } }],
   ['update user with unknown roadmaps', { operationId: 'updateUser', status: 400, arrange: () => { state.services.admin.updateUser = vi.fn(async () => ({ status: 'rejected', violation: 'unknown_roadmaps' })) }, req: { body: { action: 'set_roadmap_access', can_view_all_roadmaps: false, roadmap_ids: [99] } } }],
+  ['update mentor with invalid students', { operationId: 'updateUser', status: 400, arrange: () => { state.services.admin.updateUser = vi.fn(async () => ({ status: 'rejected', violation: 'invalid_students' })) }, req: { body: { action: 'set_mentor_students', student_ids: [99] } } }],
   ['update user missing', { operationId: 'updateUser', status: 404, arrange: () => { state.services.admin.updateUser = vi.fn(async () => ({ status: 'not_found' })) }, req: { body: { action: 'set_active', is_active: true } } }],
 
   // Unexpected failures: a throwing service must still answer the JSON 500 contract.
@@ -415,7 +468,10 @@ describe('API handler responses match the contract registry', () => {
     expect(res.body).toEqual({ error: 'Credenciales no válidas.' })
 
     const forbidden = await run({ operationId: 'getAdminDashboard', status: 403, role: 'user' })
-    expect(forbidden.body).toEqual({ error: 'Necesitas permisos de administrador.' })
+    expect(forbidden.body).toEqual({ error: 'Necesitas permisos de mentor o administrador.' })
+
+    const adminOnly = await run({ operationId: 'listAuditLogs', status: 403, role: 'mentor' })
+    expect(adminOnly.body).toEqual({ error: 'Necesitas permisos de administrador.' })
   })
 
   it('serves the portfolio as an attachment with a Markdown content type', async () => {

@@ -2,8 +2,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
 import Layout from '../../components/Layout'
+import AdminUserActivitySection from '../../components/AdminUserActivitySection'
 import { useAuth } from '../../components/AuthProvider'
-import type { DashboardResponse } from '../../lib/contracts'
+import type { DashboardResponse, UserActivityListResponseContract } from '../../lib/contracts'
 import { branding } from '../../lib/branding'
 
 function formatDate(value: string) {
@@ -14,12 +15,16 @@ function formatDate(value: string) {
 }
 
 export default function AdminDashboardPage() {
-  const { isAdmin, loading } = useAuth()
+  const { isAdmin, isMentor, loading } = useAuth()
+  const canViewDashboard = isAdmin || isMentor
   const [dashboard, setDashboard] = useState<DashboardResponse | null>(null)
   const [loadingData, setLoadingData] = useState(true)
   const [error, setError] = useState('')
+  const [activity, setActivity] = useState<UserActivityListResponseContract | null>(null)
+  const [loadingActivity, setLoadingActivity] = useState(true)
+  const [activityError, setActivityError] = useState('')
 
-  const load = useCallback(async () => {
+  const loadDashboard = useCallback(async () => {
     setLoadingData(true)
     setError('')
     try {
@@ -27,19 +32,46 @@ export default function AdminDashboardPage() {
       const data = await res.json().catch(() => null)
       if (!res.ok) {
         setError(data?.error || 'No se pudo cargar el dashboard.')
-        return
+        return false
       }
       setDashboard(data)
+      return true
     } catch {
       setError('No se pudo conectar con el servidor.')
+      return false
     } finally {
       setLoadingData(false)
     }
   }, [])
 
+  const loadActivity = useCallback(async () => {
+    setLoadingActivity(true)
+    setActivityError('')
+    try {
+      const res = await fetch('/api/admin/activity')
+      const data = await res.json().catch(() => null)
+      if (!res.ok) {
+        setActivityError(data?.error || 'No se pudo cargar la actividad de usuarios.')
+        return
+      }
+      setActivity(Array.isArray(data?.users) ? data : null)
+    } catch {
+      setActivityError('No se pudo conectar con el servidor.')
+    } finally {
+      setLoadingActivity(false)
+    }
+  }, [])
+
+  const load = useCallback(async () => {
+    const ok = await loadDashboard()
+    if (ok) {
+      await loadActivity()
+    }
+  }, [loadActivity, loadDashboard])
+
   useEffect(() => {
-    if (isAdmin) load()
-  }, [isAdmin, load])
+    if (canViewDashboard) load()
+  }, [canViewDashboard, load])
 
   const maxRoadmapLearners = useMemo(() => (
     Math.max(1, ...(dashboard?.popular_roadmaps.map(row => row.learners_count) || []))
@@ -49,13 +81,13 @@ export default function AdminDashboardPage() {
     return <Layout><main className="container py-8 text-sm text-slate-600">Comprobando permisos...</main></Layout>
   }
 
-  if (!isAdmin) {
+  if (!canViewDashboard) {
     return (
       <Layout>
         <main className="container py-8">
           <section className="rounded-lg border border-red-200 bg-red-50 p-6 text-red-800">
             <h1 className="text-xl font-bold">No autorizado</h1>
-            <p className="mt-2 text-sm">Necesitas una cuenta admin para consultar el dashboard.</p>
+            <p className="mt-2 text-sm">Necesitas una cuenta de mentor o administrador para consultar el dashboard.</p>
             <Link href="/login" className="mt-4 inline-flex rounded-md bg-red-700 px-3 py-2 text-sm font-semibold text-white">
               Entrar
             </Link>
@@ -67,21 +99,35 @@ export default function AdminDashboardPage() {
 
   return (
     <Layout>
-      <Head><title>{`Dashboard admin | ${branding.productName}`}</title></Head>
+      <Head><title>{`Dashboard ${isAdmin ? 'admin' : 'mentor'} | ${branding.productName}`}</title></Head>
       <main>
         <section className="app-band">
           <div className="container flex flex-col gap-4 py-8 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sky-700">Admin</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sky-700">
+                {isAdmin ? 'Admin' : 'Mentor'}
+              </p>
               <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Dashboard</h1>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-                Actividad formativa, adopción de roadmaps, finalización de módulos y señales de abandono.
+                {isAdmin
+                  ? 'Actividad formativa, adopción de roadmaps, finalización de módulos y señales de abandono.'
+                  : 'Actividad formativa, adopción, finalización de módulos y señales de abandono de tus alumnos en tus roadmaps asignados.'}
               </p>
             </div>
             {dashboard && (
-              <p className="text-xs text-slate-500">
-                Actualizado el {formatDate(dashboard.generated_at)}
-              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="text-xs text-slate-500">
+                  Actualizado el {formatDate(dashboard.generated_at)}
+                </p>
+                <button
+                  type="button"
+                  onClick={load}
+                  disabled={loadingData || loadingActivity}
+                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  Actualizar
+                </button>
+              </div>
             )}
           </div>
         </section>
@@ -102,7 +148,7 @@ export default function AdminDashboardPage() {
                 <h2 id="overview-title" className="text-xl font-semibold text-slate-950">Resumen</h2>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
                   {[
-                    ['Usuarios', dashboard.overview.total_users, 'cuentas activas'],
+                    [isAdmin ? 'Usuarios' : 'Mis alumnos', dashboard.overview.total_users, isAdmin ? 'cuentas activas' : 'alumnos activos'],
                     ['Activos', dashboard.overview.active_users, `últimos ${dashboard.active_window_days} días`],
                     ['Roadmaps iniciados', dashboard.overview.started_roadmaps, 'participaciones'],
                     ['Roadmaps terminados', dashboard.overview.completed_roadmaps, 'participaciones'],
@@ -183,41 +229,13 @@ export default function AdminDashboardPage() {
                 </section>
               </div>
 
-              <section className="panel mt-6 p-5" aria-labelledby="stalled-title">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                  <div>
-                    <p className="text-sm font-semibold uppercase tracking-[0.14em] text-amber-700">Seguimiento</p>
-                    <h2 id="stalled-title" className="mt-1 text-xl font-semibold text-slate-950">Usuarios sin actividad reciente</h2>
-                  </div>
-                  <p className="text-xs text-slate-500">
-                    Roadmaps incompletos sin actividad durante {dashboard.paused_after_days} {dashboard.paused_after_days === 1 ? 'día' : 'días'} o más.
-                  </p>
-                </div>
-                <div className="mt-5 grid gap-3">
-                  {dashboard.stalled_learners.length > 0 ? dashboard.stalled_learners.map(row => (
-                    <article key={`${row.user_id}-${row.roadmap_id}`} className="grid gap-3 rounded-lg border border-amber-100 bg-amber-50 p-4 lg:grid-cols-[1.2fr_1fr_auto] lg:items-center">
-                      <div>
-                        <p className="font-semibold text-slate-950">{row.name || row.email}</p>
-                        <p className="mt-1 text-xs text-slate-600">{row.email}</p>
-                      </div>
-                      <div>
-                        <Link href={`/roadmaps/${row.roadmap_id}`} className="text-sm font-semibold text-slate-900 hover:text-amber-700">
-                          {row.roadmap_title}
-                        </Link>
-                        <p className="mt-1 text-xs text-slate-600">
-                          {row.current_module_title || 'Sin módulo actual'} · {row.completed_lessons_count}/{row.total_lessons} {row.total_lessons === 1 ? 'lección' : 'lecciones'}
-                        </p>
-                      </div>
-                      <div className="lg:text-right">
-                        <p className="text-sm font-bold text-amber-800">{row.inactivity_days} {row.inactivity_days === 1 ? 'día' : 'días'}</p>
-                        <p className="mt-1 text-xs text-slate-600">{row.progress_percentage}% completado</p>
-                      </div>
-                    </article>
-                  )) : (
-                    <p className="text-sm text-slate-500">No hay usuarios con roadmaps pausados.</p>
-                  )}
-                </div>
-              </section>
+              <AdminUserActivitySection
+                isAdmin={isAdmin}
+                activity={activity}
+                loading={loadingActivity}
+                error={activityError}
+                onRetry={loadActivity}
+              />
             </>
           ) : null}
         </div>

@@ -71,7 +71,7 @@ function isCatalogMetadata(data: unknown): data is CatalogMetadata {
 
 export default function RoadmapsPage() {
   const router = useRouter()
-  const { isAdmin, user, loading: authLoading } = useAuth()
+  const { isAdmin, isMentor = false, managedRoadmapIds = [], user, loading: authLoading } = useAuth()
   const isAuthenticated = Boolean(user)
   const [roadmaps, setRoadmaps] = useState<Roadmap[]>([])
   const initialQuery = queryValue(router.query.q as string | string[] | undefined)
@@ -295,21 +295,49 @@ export default function RoadmapsPage() {
   }
 
   const activeMetadata = metadataQueryString ? (filteredMetadata ?? baseMetadata) : baseMetadata
-  const visibleLevelKeys = useMemo(
-    () => new Set((baseMetadata?.levels ?? []).filter(item => item.roadmap_count > 0).map(item => item.key)),
-    [baseMetadata]
-  )
   const activeFilterCount = filters.categories.length + filters.topics.length +
     filters.levels.length + filters.durations.length + effectiveProgressStatuses.length
   const showProgressStatusFilter = isAuthenticated && Boolean(baseMetadata?.progress_statuses?.some(item => item.roadmap_count > 0))
   const hasActiveCriteria = activeFilterCount > 0 || Boolean(appliedQuery) || filters.sort !== 'relevance'
 
+  const { managedRoadmaps, otherRoadmaps } = useMemo(() => {
+    if (!isMentor || managedRoadmapIds.length === 0) {
+      return { managedRoadmaps: [] as Roadmap[], otherRoadmaps: roadmaps }
+    }
+    const managedSet = new Set(managedRoadmapIds)
+    const managed: Roadmap[] = []
+    const other: Roadmap[] = []
+    for (const roadmap of roadmaps) {
+      if (managedSet.has(roadmap.id)) managed.push(roadmap)
+      else other.push(roadmap)
+    }
+    return { managedRoadmaps: managed, otherRoadmaps: other }
+  }, [isMentor, managedRoadmapIds, roadmaps])
+
+  const showMentorSections = isMentor
   const searchIsPending = queryValue(searchInput) !== appliedQuery
   const isRefreshing = loading || searchIsPending
   const showResults = hasLoaded && !error
   const resultLabel = appliedQuery
     ? `${roadmaps.length} ${roadmaps.length === 1 ? 'resultado' : 'resultados'}`
     : `${roadmaps.length} ${roadmaps.length === 1 ? 'ruta disponible' : 'rutas disponibles'}`
+
+  const renderRoadmapCards = (items: Roadmap[], isManaged = false) => (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      {items.map(r => (
+        <Link key={r.id} href={`/roadmaps/${r.id}`} className="block">
+          <RoadmapCard
+            title={r.title}
+            description={r.description ?? undefined}
+            moduleCount={r.module_count}
+            category={r.category?.label}
+            topics={r.topics?.map(topic => topic.label)}
+            isManagedByMentor={isManaged}
+          />
+        </Link>
+      ))}
+    </div>
+  )
 
   return (
     <Layout>
@@ -391,7 +419,7 @@ export default function RoadmapsPage() {
               </label>
             </div>
 
-            <div className={`mt-4 grid gap-4 md:grid-cols-2 ${showProgressStatusFilter ? 'xl:grid-cols-5' : 'xl:grid-cols-4'}`}>
+            <div className={`mt-4 grid gap-4 md:grid-cols-2 ${showProgressStatusFilter ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}`}>
               <FilterGroup
                 title="Categoría"
                 options={activeMetadata?.categories ?? []}
@@ -403,12 +431,6 @@ export default function RoadmapsPage() {
                 options={activeMetadata?.topics ?? []}
                 selected={filters.topics}
                 onToggle={value => toggleFilter('topics', value)}
-              />
-              <FilterGroup
-                title="Nivel"
-                options={(activeMetadata?.levels ?? []).filter(item => visibleLevelKeys.has(item.key)).map(item => ({ ...item, label: levelLabel(item.key) }))}
-                selected={filters.levels}
-                onToggle={value => toggleFilter('levels', value)}
               />
               <FilterGroup
                 title="Duración"
@@ -468,30 +490,58 @@ export default function RoadmapsPage() {
 
           <div className="min-h-[420px]">
             {showResults ? (
-              <div
-                aria-busy={isRefreshing}
-                className={`grid grid-cols-1 gap-4 transition-opacity md:grid-cols-2 ${isRefreshing ? 'pointer-events-none opacity-60' : ''}`}
-              >
-                {roadmaps.length > 0 ? (
-                  roadmaps.map(r => (
-                    <Link key={r.id} href={`/roadmaps/${r.id}`} className="block">
-                      <RoadmapCard
-                        title={r.title}
-                        description={r.description ?? undefined}
-                        moduleCount={r.module_count}
-                        category={r.category?.label}
-                        topics={r.topics?.map(topic => topic.label)}
-                      />
-                    </Link>
-                  ))
-                ) : (
+              roadmaps.length === 0 ? (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
                     {appliedQuery
                       ? `No hay roadmaps que coincidan con “${appliedQuery}”. Prueba con otros términos.`
                       : 'Todavía no hay roadmaps publicados.'}
                   </div>
-                )}
-              </div>
+                </div>
+              ) : showMentorSections ? (
+                <div
+                  aria-busy={isRefreshing}
+                  className={`grid gap-8 transition-opacity ${isRefreshing ? 'pointer-events-none opacity-60' : ''}`}
+                >
+                  {managedRoadmaps.length > 0 && (
+                    <section aria-labelledby="mentor-roadmaps-heading" className="grid gap-4">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <h2 id="mentor-roadmaps-heading" className="text-lg font-semibold text-slate-950">
+                          Roadmaps a tu cargo
+                        </h2>
+                        <span className="text-xs font-medium text-slate-500">
+                          {managedRoadmaps.length} {managedRoadmaps.length === 1 ? 'roadmap' : 'roadmaps'}
+                        </span>
+                      </div>
+                      {renderRoadmapCards(managedRoadmaps, true)}
+                    </section>
+                  )}
+
+                  {otherRoadmaps.length > 0 && (
+                    <section
+                      aria-labelledby="other-roadmaps-heading"
+                      className={`grid gap-4 ${managedRoadmaps.length > 0 ? 'border-t border-slate-200 pt-6' : ''}`}
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <h2 id="other-roadmaps-heading" className="text-lg font-semibold text-slate-950">
+                          Otros roadmaps del catálogo
+                        </h2>
+                        <span className="text-xs font-medium text-slate-500">
+                          {otherRoadmaps.length} {otherRoadmaps.length === 1 ? 'roadmap' : 'roadmaps'}
+                        </span>
+                      </div>
+                      {renderRoadmapCards(otherRoadmaps, false)}
+                    </section>
+                  )}
+                </div>
+              ) : (
+                <div
+                  aria-busy={isRefreshing}
+                  className={`transition-opacity ${isRefreshing ? 'pointer-events-none opacity-60' : ''}`}
+                >
+                  {renderRoadmapCards(roadmaps, false)}
+                </div>
+              )
             ) : !hasLoaded && !error ? (
               <div aria-hidden="true" className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {[0, 1].map(item => (
@@ -510,17 +560,13 @@ export default function RoadmapsPage() {
             ) : null}
           </div>
 
-          {isAdmin ? (
+          {isAdmin && (
             <div className="panel mt-6 p-5">
               <h2 className="text-lg font-semibold text-slate-950">Crear nuevo roadmap</h2>
               <p className="mt-1 text-sm text-slate-600">Añade rutas internas rápidas para seguir ampliando la cantera.</p>
               <div className="mt-4">
                 <RoadmapForm onCreate={() => { setRetryKey(key => key + 1); setCatalogVersion(v => v + 1) }} />
               </div>
-            </div>
-          ) : (
-            <div className="panel mt-6 p-5 text-sm text-slate-600">
-              Modo lectura: entra con una cuenta admin para crear nuevos roadmaps.
             </div>
           )}
         </section>

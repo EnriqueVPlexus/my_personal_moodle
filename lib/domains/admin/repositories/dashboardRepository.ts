@@ -1,9 +1,9 @@
-import { sql } from 'kysely'
+import { sql, type RawBuilder } from 'kysely'
 import type { DatabaseClient } from '../../../persistence/database'
 import type { PostgresDb } from '../../../persistence/postgresDb'
 import { getQueryDatabase } from '../../../persistence/kyselyDatabase'
 import { ROADMAP_PAUSED_AFTER_DAYS } from '../../progress/constants'
-import type { DashboardRepository } from '../ports'
+import type { DashboardOptions, DashboardRepository } from '../ports'
 import type { AdminDashboardData } from '../types'
 
 function pool(db: DatabaseClient) {
@@ -16,41 +16,105 @@ function isoDaysAgo(now: Date, days: number) {
   return new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString()
 }
 
-const learnerProgressCte = `
-  WITH learner_progress AS (
-    SELECT
-      urp.user_id,
-      urp.roadmap_id,
-      urp.current_module_id,
-      urp.last_activity_at,
-      COUNT(lessons.id) AS total_lessons,
-      COALESCE(SUM(CASE WHEN ulp.completed_at IS NOT NULL THEN 1 ELSE 0 END), 0)
-        AS completed_lessons_count
-    FROM user_roadmap_progress urp
-    INNER JOIN users AS learner_user
-      ON learner_user.id = urp.user_id
-     AND learner_user.role = 'user'
-    LEFT JOIN modules ON modules.roadmap_id = urp.roadmap_id
-    LEFT JOIN lessons ON lessons.module_id = modules.id
-    LEFT JOIN user_lesson_progress ulp
-      ON ulp.lesson_id = lessons.id
-     AND ulp.user_id = urp.user_id
-    GROUP BY urp.user_id, urp.roadmap_id
-  )
-`
+function sqlPlaceholders(ids: number[]) {
+  return ids.map(() => '?').join(', ')
+}
+
+function buildLearnerProgressCteSqlite(allowedUserIds?: number[] | null, allowedRoadmapIds?: number[] | null) {
+  const clauses: string[] = []
+  const params: number[] = []
+  if (allowedUserIds && allowedUserIds.length > 0) {
+    clauses.push(`urp.user_id IN (${sqlPlaceholders(allowedUserIds)})`)
+    params.push(...allowedUserIds)
+  }
+  if (allowedRoadmapIds && allowedRoadmapIds.length > 0) {
+    clauses.push(`urp.roadmap_id IN (${sqlPlaceholders(allowedRoadmapIds)})`)
+    params.push(...allowedRoadmapIds)
+  }
+
+  return {
+    cteSql: `
+      WITH learner_progress AS (
+        SELECT
+          urp.user_id,
+          urp.roadmap_id,
+          urp.current_module_id,
+          urp.last_activity_at,
+          COUNT(lessons.id) AS total_lessons,
+          COALESCE(SUM(CASE WHEN ulp.completed_at IS NOT NULL THEN 1 ELSE 0 END), 0)
+            AS completed_lessons_count
+        FROM user_roadmap_progress urp
+        INNER JOIN users AS learner_user
+          ON learner_user.id = urp.user_id
+         AND learner_user.role = 'user'
+        LEFT JOIN modules ON modules.roadmap_id = urp.roadmap_id
+        LEFT JOIN lessons ON lessons.module_id = modules.id
+        LEFT JOIN user_lesson_progress ulp
+          ON ulp.lesson_id = lessons.id
+         AND ulp.user_id = urp.user_id
+        ${clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : ''}
+        GROUP BY urp.user_id, urp.roadmap_id
+      )
+    `,
+    cteParams: params
+  }
+}
 
 export async function getAdminDashboard(
   db: DatabaseClient,
-  options: { now?: Date } = {}
+  options: DashboardOptions = {}
 ): Promise<AdminDashboardData> {
   const now = options.now || new Date()
   const generatedAt = now.toISOString()
   const activeSince = isoDaysAgo(now, ACTIVE_WINDOW_DAYS)
   const pausedBefore = isoDaysAgo(now, ROADMAP_PAUSED_AFTER_DAYS)
+  const allowedUserIds = Array.isArray(options.allowedUserIds) ? options.allowedUserIds : null
+  const allowedRoadmapIds = Array.isArray(options.allowedRoadmapIds) ? options.allowedRoadmapIds : null
+
+  if (allowedUserIds && allowedUserIds.length === 0) {
+    return {
+      generated_at: generatedAt,
+      active_window_days: ACTIVE_WINDOW_DAYS,
+      paused_after_days: ROADMAP_PAUSED_AFTER_DAYS,
+      overview: {
+        total_users: 0,
+        active_users: 0,
+        started_roadmaps: 0,
+        completed_roadmaps: 0,
+        submitted_evidences: 0,
+        stalled_users: 0
+      },
+      popular_roadmaps: [],
+      completed_modules: [],
+      stalled_learners: []
+    }
+  }
+
+  if (allowedRoadmapIds && allowedRoadmapIds.length === 0) {
+    const totalUsers = db.backend !== 'postgres'
+      ? await countActiveStudentsSqlite(db, allowedUserIds)
+      : await countActiveStudentsPostgres(db as PostgresDb, allowedUserIds)
+    return {
+      generated_at: generatedAt,
+      active_window_days: ACTIVE_WINDOW_DAYS,
+      paused_after_days: ROADMAP_PAUSED_AFTER_DAYS,
+      overview: {
+        total_users: totalUsers,
+        active_users: 0,
+        started_roadmaps: 0,
+        completed_roadmaps: 0,
+        submitted_evidences: 0,
+        stalled_users: 0
+      },
+      popular_roadmaps: [],
+      completed_modules: [],
+      stalled_learners: []
+    }
+  }
 
   const [overviewRow, popularRoadmaps, completedModules, stalledLearners] = db.backend !== 'postgres'
-    ? await getAdminDashboardRowsSqlite(db, { generatedAt, activeSince, pausedBefore })
-    : await getAdminDashboardRowsPostgres(db as PostgresDb, { generatedAt, activeSince, pausedBefore })
+    ? await getAdminDashboardRowsSqlite(db, { generatedAt, activeSince, pausedBefore, allowedUserIds, allowedRoadmapIds })
+    : await getAdminDashboardRowsPostgres(db as PostgresDb, { generatedAt, activeSince, pausedBefore, allowedUserIds, allowedRoadmapIds })
 
   return {
     generated_at: generatedAt,
@@ -91,7 +155,38 @@ export async function getAdminDashboard(
   }
 }
 
-type DashboardQueryWindow = { generatedAt: string; activeSince: string; pausedBefore: string }
+type DashboardQueryWindow = {
+  generatedAt: string
+  activeSince: string
+  pausedBefore: string
+  allowedUserIds: number[] | null
+  allowedRoadmapIds: number[] | null
+}
+
+function sqlIn(ids: number[]): RawBuilder<unknown> {
+  return sql.join(ids.map(id => sql`${id}`), sql`, `)
+}
+
+async function countActiveStudentsSqlite(db: DatabaseClient, allowedUserIds: number[] | null): Promise<number> {
+  const row = allowedUserIds && allowedUserIds.length > 0
+    ? await db.get<{ count: number | string }>(
+        `SELECT COUNT(*) AS count FROM users WHERE role = 'user' AND is_active = 1 AND id IN (${sqlPlaceholders(allowedUserIds)})`,
+        allowedUserIds
+      )
+    : await db.get<{ count: number | string }>("SELECT COUNT(*) AS count FROM users WHERE role = 'user' AND is_active = 1")
+  return Number(row?.count || 0)
+}
+
+async function countActiveStudentsPostgres(db: PostgresDb, allowedUserIds: number[] | null): Promise<number> {
+  const kdb = getQueryDatabase(pool(db))
+  const userFilter = allowedUserIds && allowedUserIds.length > 0
+    ? sql`AND id IN (${sqlIn(allowedUserIds)})`
+    : sql``
+  const result = await sql<{ count: number | string }>`
+    SELECT COUNT(*) AS count FROM users WHERE role = 'user' AND is_active = 1 ${userFilter}
+  `.execute(kdb)
+  return Number(result.rows[0]?.count || 0)
+}
 
 // Three CTEs total (one shared `learner_progress` reused by three queries,
 // plus two more scoped to the completed-modules query), HAVING clauses that
@@ -113,12 +208,36 @@ type DashboardQueryWindow = { generatedAt: string; activeSince: string; pausedBe
 //      is reused as-is rather than rewritten to `= true`.
 async function getAdminDashboardRowsPostgres(db: PostgresDb, window: DashboardQueryWindow) {
   const kdb = getQueryDatabase(pool(db))
-  const { generatedAt, activeSince, pausedBefore } = window
+  const { generatedAt, activeSince, pausedBefore, allowedUserIds, allowedRoadmapIds } = window
+  const cteSql = buildLearnerProgressCteSql(allowedUserIds, allowedRoadmapIds)
+  const totalUsersFilter = allowedUserIds && allowedUserIds.length > 0
+    ? sql`AND id IN (${sqlIn(allowedUserIds)})`
+    : sql``
+  const evidenceConditions: RawBuilder<unknown>[] = []
+  if (allowedUserIds && allowedUserIds.length > 0) {
+    evidenceConditions.push(sql`ev.user_id IN (${sqlIn(allowedUserIds)})`)
+  }
+  if (allowedRoadmapIds && allowedRoadmapIds.length > 0) {
+    evidenceConditions.push(sql`ev_mod.roadmap_id IN (${sqlIn(allowedRoadmapIds)})`)
+  }
+  const submittedEvidencesExpr = evidenceConditions.length > 0
+    ? sql`(SELECT COUNT(*) FROM user_module_evidences ev INNER JOIN modules ev_mod ON ev_mod.id = ev.module_id WHERE ${sql.join(evidenceConditions, sql` AND `)})`
+    : sql`(SELECT COUNT(*) FROM user_module_evidences)`
+  const moduleConditions: RawBuilder<unknown>[] = []
+  if (allowedUserIds && allowedUserIds.length > 0) {
+    moduleConditions.push(sql`ulp.user_id IN (${sqlIn(allowedUserIds)})`)
+  }
+  if (allowedRoadmapIds && allowedRoadmapIds.length > 0) {
+    moduleConditions.push(sql`modules.roadmap_id IN (${sqlIn(allowedRoadmapIds)})`)
+  }
+  const moduleProgressWhere = moduleConditions.length > 0
+    ? sql`WHERE ${sql.join(moduleConditions, sql` AND `)}`
+    : sql``
 
   const overviewResult = await sql<any>`
-    ${learnerProgressCteSql}
+    ${cteSql}
     SELECT
-      (SELECT COUNT(*) FROM users WHERE role = 'user' AND is_active = 1) AS total_users,
+      (SELECT COUNT(*) FROM users WHERE role = 'user' AND is_active = 1 ${totalUsersFilter}) AS total_users,
       COUNT(DISTINCT CASE
         WHEN users.is_active = 1 AND learner_progress.last_activity_at >= ${activeSince}
         THEN learner_progress.user_id
@@ -129,7 +248,7 @@ async function getAdminDashboardRowsPostgres(db: PostgresDb, window: DashboardQu
          AND learner_progress.completed_lessons_count >= learner_progress.total_lessons
         THEN 1 ELSE 0
       END), 0) AS completed_roadmaps,
-      (SELECT COUNT(*) FROM user_module_evidences) AS submitted_evidences,
+      ${submittedEvidencesExpr} AS submitted_evidences,
       COUNT(DISTINCT CASE
         WHEN users.is_active = 1
          AND learner_progress.last_activity_at <= ${pausedBefore}
@@ -145,7 +264,7 @@ async function getAdminDashboardRowsPostgres(db: PostgresDb, window: DashboardQu
   const overviewRow = overviewResult.rows[0]
 
   const popularRoadmapsResult = await sql<any>`
-    ${learnerProgressCteSql}
+    ${cteSql}
     SELECT
       roadmaps.id AS roadmap_id,
       roadmaps.title,
@@ -180,6 +299,7 @@ async function getAdminDashboardRowsPostgres(db: PostgresDb, window: DashboardQu
       INNER JOIN users AS learner_user
         ON learner_user.id = ulp.user_id
        AND learner_user.role = 'user'
+      ${moduleProgressWhere}
       GROUP BY modules.id, ulp.user_id
     ),
     module_totals AS (
@@ -212,7 +332,7 @@ async function getAdminDashboardRowsPostgres(db: PostgresDb, window: DashboardQu
   `.execute(kdb)
 
   const stalledLearnersResult = await sql<any>`
-    ${learnerProgressCteSql}
+    ${cteSql}
     SELECT
       users.id AS user_id,
       users.email,
@@ -248,37 +368,82 @@ async function getAdminDashboardRowsPostgres(db: PostgresDb, window: DashboardQu
   return [overviewRow, popularRoadmapsResult.rows, completedModulesResult.rows, stalledLearnersResult.rows] as const
 }
 
-const learnerProgressCteSql = sql`
-  WITH learner_progress AS (
-    SELECT
-      urp.user_id,
-      urp.roadmap_id,
-      urp.current_module_id,
-      urp.last_activity_at,
-      COUNT(lessons.id) AS total_lessons,
-      COALESCE(SUM(CASE WHEN ulp.completed_at IS NOT NULL THEN 1 ELSE 0 END), 0)
-        AS completed_lessons_count
-    FROM user_roadmap_progress urp
-    INNER JOIN users AS learner_user
-      ON learner_user.id = urp.user_id
-     AND learner_user.role = 'user'
-    LEFT JOIN modules ON modules.roadmap_id = urp.roadmap_id
-    LEFT JOIN lessons ON lessons.module_id = modules.id
-    LEFT JOIN user_lesson_progress ulp
-      ON ulp.lesson_id = lessons.id
-     AND ulp.user_id = urp.user_id
-    GROUP BY urp.user_id, urp.roadmap_id, urp.current_module_id, urp.last_activity_at
-  )
-`
+function buildLearnerProgressCteSql(allowedUserIds?: number[] | null, allowedRoadmapIds?: number[] | null) {
+  const conditions: RawBuilder<unknown>[] = []
+  if (allowedUserIds && allowedUserIds.length > 0) {
+    conditions.push(sql`urp.user_id IN (${sqlIn(allowedUserIds)})`)
+  }
+  if (allowedRoadmapIds && allowedRoadmapIds.length > 0) {
+    conditions.push(sql`urp.roadmap_id IN (${sqlIn(allowedRoadmapIds)})`)
+  }
+  const whereClause = conditions.length > 0
+    ? sql`WHERE ${sql.join(conditions, sql` AND `)}`
+    : sql``
+
+  return sql`
+    WITH learner_progress AS (
+      SELECT
+        urp.user_id,
+        urp.roadmap_id,
+        urp.current_module_id,
+        urp.last_activity_at,
+        COUNT(lessons.id) AS total_lessons,
+        COALESCE(SUM(CASE WHEN ulp.completed_at IS NOT NULL THEN 1 ELSE 0 END), 0)
+          AS completed_lessons_count
+      FROM user_roadmap_progress urp
+      INNER JOIN users AS learner_user
+        ON learner_user.id = urp.user_id
+       AND learner_user.role = 'user'
+      LEFT JOIN modules ON modules.roadmap_id = urp.roadmap_id
+      LEFT JOIN lessons ON lessons.module_id = modules.id
+      LEFT JOIN user_lesson_progress ulp
+        ON ulp.lesson_id = lessons.id
+       AND ulp.user_id = urp.user_id
+      ${whereClause}
+      GROUP BY urp.user_id, urp.roadmap_id, urp.current_module_id, urp.last_activity_at
+    )
+  `
+}
 
 async function getAdminDashboardRowsSqlite(db: DatabaseClient, window: DashboardQueryWindow) {
-  const { generatedAt, activeSince, pausedBefore } = window
+  const { generatedAt, activeSince, pausedBefore, allowedUserIds, allowedRoadmapIds } = window
+  const { cteSql, cteParams } = buildLearnerProgressCteSqlite(allowedUserIds, allowedRoadmapIds)
+
+  const totalUsersClause = allowedUserIds && allowedUserIds.length > 0
+    ? `AND id IN (${sqlPlaceholders(allowedUserIds)})`
+    : ''
+  const totalUsersParams = allowedUserIds && allowedUserIds.length > 0 ? allowedUserIds : []
+
+  const evClauses: string[] = []
+  const evParams: number[] = []
+  if (allowedUserIds && allowedUserIds.length > 0) {
+    evClauses.push(`ev.user_id IN (${sqlPlaceholders(allowedUserIds)})`)
+    evParams.push(...allowedUserIds)
+  }
+  if (allowedRoadmapIds && allowedRoadmapIds.length > 0) {
+    evClauses.push(`ev_mod.roadmap_id IN (${sqlPlaceholders(allowedRoadmapIds)})`)
+    evParams.push(...allowedRoadmapIds)
+  }
+  const submittedEvidencesSql = evClauses.length > 0
+    ? `(SELECT COUNT(*) FROM user_module_evidences ev INNER JOIN modules ev_mod ON ev_mod.id = ev.module_id WHERE ${evClauses.join(' AND ')})`
+    : '(SELECT COUNT(*) FROM user_module_evidences)'
+
+  const modClauses: string[] = []
+  const modParams: number[] = []
+  if (allowedUserIds && allowedUserIds.length > 0) {
+    modClauses.push(`ulp.user_id IN (${sqlPlaceholders(allowedUserIds)})`)
+    modParams.push(...allowedUserIds)
+  }
+  if (allowedRoadmapIds && allowedRoadmapIds.length > 0) {
+    modClauses.push(`modules.roadmap_id IN (${sqlPlaceholders(allowedRoadmapIds)})`)
+    modParams.push(...allowedRoadmapIds)
+  }
 
   const [overviewRow, popularRoadmaps, completedModules, stalledLearners] = await Promise.all([
     db.get(
-      `${learnerProgressCte}
+      `${cteSql}
        SELECT
-         (SELECT COUNT(*) FROM users WHERE role = 'user' AND is_active = 1) AS total_users,
+         (SELECT COUNT(*) FROM users WHERE role = 'user' AND is_active = 1 ${totalUsersClause}) AS total_users,
          COUNT(DISTINCT CASE
            WHEN users.is_active = 1 AND learner_progress.last_activity_at >= ?
            THEN learner_progress.user_id
@@ -289,7 +454,7 @@ async function getAdminDashboardRowsSqlite(db: DatabaseClient, window: Dashboard
             AND learner_progress.completed_lessons_count >= learner_progress.total_lessons
            THEN 1 ELSE 0
          END), 0) AS completed_roadmaps,
-         (SELECT COUNT(*) FROM user_module_evidences) AS submitted_evidences,
+         ${submittedEvidencesSql} AS submitted_evidences,
          COUNT(DISTINCT CASE
            WHEN users.is_active = 1
             AND learner_progress.last_activity_at <= ?
@@ -301,10 +466,10 @@ async function getAdminDashboardRowsSqlite(db: DatabaseClient, window: Dashboard
          END) AS stalled_users
        FROM learner_progress
        INNER JOIN users ON users.id = learner_progress.user_id`,
-      [activeSince, pausedBefore]
+      [...cteParams, ...totalUsersParams, activeSince, ...evParams, pausedBefore]
     ),
     db.all(
-      `${learnerProgressCte}
+      `${cteSql}
        SELECT
          roadmaps.id AS roadmap_id,
          roadmaps.title,
@@ -323,7 +488,7 @@ async function getAdminDashboardRowsSqlite(db: DatabaseClient, window: Dashboard
        HAVING learners_count > 0
        ORDER BY learners_count DESC, active_learners_count DESC, roadmaps.title
        LIMIT 5`,
-      [activeSince]
+      [...cteParams, activeSince]
     ),
     db.all(
       `WITH module_progress AS (
@@ -339,6 +504,7 @@ async function getAdminDashboardRowsSqlite(db: DatabaseClient, window: Dashboard
          INNER JOIN users AS learner_user
            ON learner_user.id = ulp.user_id
           AND learner_user.role = 'user'
+         ${modClauses.length > 0 ? `WHERE ${modClauses.join(' AND ')}` : ''}
          GROUP BY modules.id, ulp.user_id
        ),
        module_totals AS (
@@ -364,10 +530,11 @@ async function getAdminDashboardRowsSqlite(db: DatabaseClient, window: Dashboard
        GROUP BY modules.id
        HAVING completed_learners_count > 0
        ORDER BY completed_learners_count DESC, learners_count DESC, modules.title
-       LIMIT 5`
+       LIMIT 5`,
+      modParams
     ),
     db.all(
-      `${learnerProgressCte}
+      `${cteSql}
        SELECT
          users.id AS user_id,
          users.email,
@@ -397,7 +564,7 @@ async function getAdminDashboardRowsSqlite(db: DatabaseClient, window: Dashboard
          )
        ORDER BY inactivity_days DESC, users.email, roadmaps.title
        LIMIT 10`,
-      [generatedAt, pausedBefore]
+      [...cteParams, generatedAt, pausedBefore]
     )
   ])
 

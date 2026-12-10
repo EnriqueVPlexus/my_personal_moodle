@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Cantera Hub API",
-    "version": "3.7.0",
+    "version": "3.15.0",
     "description": "Contrato de la API HTTP de Cantera Hub. Generado desde `lib/contracts` (`npm run contracts:generate`); no editar a mano. Describe el comportamiento actual: los mensajes de error son texto en español salvo los de autenticación, origen y límite de intentos, que están en inglés. Reglas de versionado y compatibilidad: `API_CONTRACTS.md`."
   },
   "servers": [
@@ -568,6 +568,91 @@
         },
         "security": [],
         "x-auth": "public"
+      }
+    },
+    "/api/auth/heartbeat": {
+      "post": {
+        "operationId": "recordHeartbeat",
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Registrar pulso de actividad de conexión",
+        "description": "Actualiza la sesión de actividad abierta del usuario autenticado (ventana de 15 minutos) o abre una nueva visita.\n\nRequiere sesión (cualquier usuario activo).",
+        "responses": {
+          "200": {
+            "description": "Actividad de conexión registrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión válida (`Debes iniciar sesión.`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método no admitido (`Método no permitido.`). Cuerpo JSON `{ error }`; la cabecera `Allow` lista los métodos válidos. En esta ruta: POST.",
+            "headers": {
+              "Allow": {
+                "description": "Métodos admitidos en esta ruta, separados por comas.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Fallo inesperado (`Error interno del servidor.`). Cuerpo JSON `{ error }` con un texto genérico: el detalle solo se registra en el servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-auth": "user"
       }
     },
     "/api/roadmaps": {
@@ -1521,7 +1606,7 @@
           "Catálogo"
         ],
         "summary": "Actualizar un roadmap",
-        "description": "Los campos omitidos conservan su valor. Registra `roadmap.update` en la auditoría.\n\nRequiere sesión de administrador.",
+        "description": "Los campos omitidos conservan su valor. Registra `roadmap.update` en la auditoría.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "parameters": [
           {
             "name": "id",
@@ -1676,7 +1761,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1729,7 +1814,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       },
       "delete": {
         "operationId": "deleteRoadmap",
@@ -2053,7 +2138,7 @@
           "Catálogo"
         ],
         "summary": "Crear un módulo",
-        "description": "Registra `module.create` en la auditoría.\n\nRequiere sesión de administrador.",
+        "description": "Registra `module.create` en la auditoría.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2157,7 +2242,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2200,7 +2285,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       }
     },
     "/api/modules/{id}": {
@@ -2307,7 +2392,7 @@
           "Catálogo"
         ],
         "summary": "Actualizar un módulo",
-        "description": "Registra `module.update` en la auditoría.\n\nRequiere sesión de administrador.",
+        "description": "Registra `module.update` en la auditoría.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "parameters": [
           {
             "name": "id",
@@ -2565,7 +2650,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2618,7 +2703,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       },
       "delete": {
         "operationId": "deleteModule",
@@ -2626,7 +2711,7 @@
           "Catálogo"
         ],
         "summary": "Eliminar un módulo",
-        "description": "Requiere sesión de administrador.",
+        "description": "Requiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "parameters": [
           {
             "name": "id",
@@ -2664,7 +2749,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2717,7 +2802,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       }
     },
     "/api/lessons": {
@@ -2817,7 +2902,7 @@
           "Catálogo"
         ],
         "summary": "Crear una lección",
-        "description": "Registra `lesson.create` en la auditoría.\n\nRequiere sesión de administrador.",
+        "description": "Registra `lesson.create` en la auditoría.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2887,7 +2972,17 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe o no es visible para el usuario. Mensaje: `Módulo no encontrado.`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2930,7 +3025,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       }
     },
     "/api/lessons/{id}": {
@@ -3037,7 +3132,7 @@
           "Catálogo"
         ],
         "summary": "Actualizar una lección",
-        "description": "Registra `lesson.update` en la auditoría. Si se omite `completed` se guarda `false`.\n\nRequiere sesión de administrador.",
+        "description": "Registra `lesson.update` en la auditoría. Si se omite `completed` se guarda `false`.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "parameters": [
           {
             "name": "id",
@@ -3116,7 +3211,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3169,7 +3264,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       },
       "delete": {
         "operationId": "deleteLesson",
@@ -3177,7 +3272,7 @@
           "Catálogo"
         ],
         "summary": "Eliminar una lección",
-        "description": "Requiere sesión de administrador.",
+        "description": "Requiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "parameters": [
           {
             "name": "id",
@@ -3215,7 +3310,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3268,7 +3363,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       }
     },
     "/api/progress/roadmaps": {
@@ -4348,8 +4443,8 @@
         "tags": [
           "Evidencias"
         ],
-        "summary": "Listar evidencias de todos los alumnos (revisión)",
-        "description": "Requiere sesión de administrador.",
+        "summary": "Listar evidencias de alumnos (revisión)",
+        "description": "Los administradores ven todas las evidencias; los mentores solo ven las de sus alumnos asignados en sus roadmaps asignados.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "parameters": [
           {
             "name": "user_id",
@@ -4431,7 +4526,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador.",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4474,7 +4569,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       }
     },
     "/api/evidences/{id}/review": {
@@ -4484,7 +4579,7 @@
           "Evidencias"
         ],
         "summary": "Revisar una evidencia",
-        "description": "Registra `evidence.review` en la auditoría.\n\nRequiere sesión de administrador.",
+        "description": "Registra `evidence.review` en la auditoría. Los mentores solo pueden revisar evidencias de sus alumnos y roadmaps asignados.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "parameters": [
           {
             "name": "id",
@@ -4563,7 +4658,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4616,7 +4711,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       }
     },
     "/api/portfolio": {
@@ -4785,8 +4880,8 @@
         "tags": [
           "Administración"
         ],
-        "summary": "Panel de métricas de administración",
-        "description": "Requiere sesión de administrador.",
+        "summary": "Panel de métricas de administración y mentoría",
+        "description": "Los administradores ven métricas globales; los mentores ven únicamente métricas de sus alumnos a cargo en sus roadmaps asignados.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "responses": {
           "200": {
             "description": "Métricas de uso y alumnos estancados.",
@@ -4809,7 +4904,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador.",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4852,7 +4947,761 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
+      }
+    },
+    "/api/admin/activity": {
+      "get": {
+        "operationId": "listUserActivity",
+        "tags": [
+          "Administración"
+        ],
+        "summary": "Listado de actividad y sesiones de conexión de usuarios",
+        "description": "Los administradores ven mentores y alumnos con métricas globales; los mentores solo ven a sus alumnos a cargo con el avance acotado a sus roadmaps asignados.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
+        "responses": {
+          "200": {
+            "description": "Resumen de conexiones y progreso por usuario.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "generated_at": {
+                      "type": "string",
+                      "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+                    },
+                    "online_window_seconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "activity_window_days": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "users": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "user_id": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "email": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "admin",
+                              "mentor",
+                              "user"
+                            ]
+                          },
+                          "is_active": {
+                            "type": "boolean"
+                          },
+                          "is_online": {
+                            "type": "boolean"
+                          },
+                          "last_connected_at": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "last_session_duration_seconds": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "total_connected_seconds_30d": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "sessions_count_30d": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "roadmaps_in_progress_count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "roadmaps_completed_count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "completed_lessons_count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "total_lessons_count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "quiz_attempts_count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "quiz_avg_percentage": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "evidences_submitted_count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "last_learning_activity_at": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "user_id",
+                          "email",
+                          "name",
+                          "role",
+                          "is_active",
+                          "is_online",
+                          "last_connected_at",
+                          "last_session_duration_seconds",
+                          "total_connected_seconds_30d",
+                          "sessions_count_30d",
+                          "roadmaps_in_progress_count",
+                          "roadmaps_completed_count",
+                          "completed_lessons_count",
+                          "total_lessons_count",
+                          "quiz_attempts_count",
+                          "quiz_avg_percentage",
+                          "evidences_submitted_count",
+                          "last_learning_activity_at"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "generated_at",
+                    "online_window_seconds",
+                    "activity_window_days",
+                    "users"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión válida (`Debes iniciar sesión.`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método no admitido (`Método no permitido.`). Cuerpo JSON `{ error }`; la cabecera `Allow` lista los métodos válidos. En esta ruta: GET.",
+            "headers": {
+              "Allow": {
+                "description": "Métodos admitidos en esta ruta, separados por comas.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Fallo inesperado (`Error interno del servidor.`). Cuerpo JSON `{ error }` con un texto genérico: el detalle solo se registra en el servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-auth": "mentor"
+      }
+    },
+    "/api/admin/users/{id}/activity": {
+      "get": {
+        "operationId": "getUserActivityDetail",
+        "tags": [
+          "Administración"
+        ],
+        "summary": "Detalle de conexiones y avances de un usuario",
+        "description": "Los administradores pueden consultar cualquier usuario; los mentores solo sus alumnos a cargo con progreso y avances acotados a sus roadmaps asignados.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador numérico positivo.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sesiones recientes, avance por roadmap y últimos hitos de aprendizaje.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "generated_at": {
+                      "type": "string",
+                      "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+                    },
+                    "online_window_seconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "activity_window_days": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "user_id": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "admin",
+                            "mentor",
+                            "user"
+                          ]
+                        },
+                        "is_active": {
+                          "type": "boolean"
+                        },
+                        "is_online": {
+                          "type": "boolean"
+                        },
+                        "last_connected_at": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "last_session_duration_seconds": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "total_connected_seconds_30d": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "sessions_count_30d": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "roadmaps_in_progress_count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "roadmaps_completed_count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "completed_lessons_count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "total_lessons_count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "quiz_attempts_count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "quiz_avg_percentage": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "evidences_submitted_count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "last_learning_activity_at": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "user_id",
+                        "email",
+                        "name",
+                        "role",
+                        "is_active",
+                        "is_online",
+                        "last_connected_at",
+                        "last_session_duration_seconds",
+                        "total_connected_seconds_30d",
+                        "sessions_count_30d",
+                        "roadmaps_in_progress_count",
+                        "roadmaps_completed_count",
+                        "completed_lessons_count",
+                        "total_lessons_count",
+                        "quiz_attempts_count",
+                        "quiz_avg_percentage",
+                        "evidences_submitted_count",
+                        "last_learning_activity_at"
+                      ]
+                    },
+                    "recent_sessions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "started_at": {
+                            "type": "string",
+                            "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+                          },
+                          "last_seen_at": {
+                            "type": "string",
+                            "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+                          },
+                          "ended_at": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "duration_seconds": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "is_open": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "started_at",
+                          "last_seen_at",
+                          "ended_at",
+                          "duration_seconds",
+                          "is_open"
+                        ]
+                      }
+                    },
+                    "roadmaps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "roadmap_id": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "roadmap_title": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "completed_lessons_count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "total_lessons_count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "progress_percentage": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "started_at": {
+                            "type": "string",
+                            "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+                          },
+                          "last_activity_at": {
+                            "type": "string",
+                            "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+                          },
+                          "completed_at": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "roadmap_id",
+                          "roadmap_title",
+                          "status",
+                          "completed_lessons_count",
+                          "total_lessons_count",
+                          "progress_percentage",
+                          "started_at",
+                          "last_activity_at",
+                          "completed_at"
+                        ]
+                      }
+                    },
+                    "recent_advances": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "lesson_completed",
+                              "quiz_attempt",
+                              "evidence_submitted"
+                            ]
+                          },
+                          "occurred_at": {
+                            "type": "string",
+                            "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+                          },
+                          "roadmap_id": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "roadmap_title": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "module_id": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "module_title": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "lesson_id": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "lesson_title": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "score": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "max_score": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "percentage": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "review_status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "occurred_at",
+                          "roadmap_id",
+                          "roadmap_title",
+                          "module_id",
+                          "module_title",
+                          "lesson_id",
+                          "lesson_title",
+                          "score",
+                          "max_score",
+                          "percentage",
+                          "review_status"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "generated_at",
+                    "online_window_seconds",
+                    "activity_window_days",
+                    "user",
+                    "recent_sessions",
+                    "roadmaps",
+                    "recent_advances"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos de entrada no válidos. `error` resume el problema y `issues` lista cada campo con su `path` y `message` (máximo 20).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión válida (`Debes iniciar sesión.`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe o no es visible para el usuario. Mensaje: `Usuario no encontrado`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método no admitido (`Método no permitido.`). Cuerpo JSON `{ error }`; la cabecera `Allow` lista los métodos válidos. En esta ruta: GET.",
+            "headers": {
+              "Allow": {
+                "description": "Métodos admitidos en esta ruta, separados por comas.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Fallo inesperado (`Error interno del servidor.`). Cuerpo JSON `{ error }` con un texto genérico: el detalle solo se registra en el servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-auth": "mentor"
       }
     },
     "/api/audit-logs": {
@@ -5001,10 +5850,10 @@
           "Administración"
         ],
         "summary": "Listar usuarios",
-        "description": "Requiere sesión de administrador.",
+        "description": "Los administradores ven todas las cuentas; los mentores solo ven a sus alumnos a cargo con las matrículas acotadas a sus roadmaps asignados.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "responses": {
           "200": {
-            "description": "Usuarios con los roadmaps a los que tienen acceso.",
+            "description": "Usuarios con su acceso a roadmaps y asignaciones de mentor.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5027,7 +5876,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador.",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5070,7 +5919,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       },
       "post": {
         "operationId": "createUser",
@@ -5078,7 +5927,7 @@
           "Administración"
         ],
         "summary": "Crear un usuario",
-        "description": "Un `role` ausente o desconocido se guarda como `user`. Registra `user.create` en la auditoría.\n\nRequiere sesión de administrador.",
+        "description": "Acepta roles `admin`, `mentor` o `user`. Un `role` ausente o desconocido se guarda como `user`. Registra `user.create` en la auditoría.\n\nRequiere sesión de administrador.",
         "requestBody": {
           "required": true,
           "content": {
@@ -5106,6 +5955,7 @@
                     "type": "string",
                     "enum": [
                       "admin",
+                      "mentor",
                       "user"
                     ],
                     "description": "Rol; cualquier otro valor se trata como `user`."
@@ -5124,7 +5974,7 @@
         },
         "responses": {
           "201": {
-            "description": "Usuario creado, con los mismos campos que en el listado y en `PATCH` (`can_view_all_roadmaps` efectivo y `roadmap_access_ids`, vacío al crearlo).",
+            "description": "Usuario creado, con los mismos campos que en el listado y en `PATCH` (`can_view_all_roadmaps` efectivo, `roadmap_access_ids`, `managed_roadmap_ids` y `managed_student_ids` vacíos al crearlo).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5216,8 +6066,8 @@
         "tags": [
           "Administración"
         ],
-        "summary": "Activar/desactivar, cambiar contraseña o acceso a roadmaps de un usuario",
-        "description": "El campo `action` elige la operación: `set_active`, `reset_password` o `set_roadmap_access`. Desactivar o cambiar la contraseña cierra las sesiones del usuario. La respuesta es siempre el mismo usuario con sus campos de acceso a roadmaps (`can_view_all_roadmaps`, `roadmap_access_ids`), sea cual sea la acción.\n\nRequiere sesión de administrador.",
+        "summary": "Actualizar estado, rol, contraseña, acceso a roadmaps o asignaciones de mentor",
+        "description": "El campo `action` elige la operación: `set_active`, `reset_password`, `set_role`, `set_roadmap_access`, `set_mentor_roadmaps` o `set_mentor_students`. Los mentores solo pueden usar `set_roadmap_access` sobre sus alumnos a cargo y dentro de sus roadmaps asignados (preservando las matrículas en otros roadmaps). Desactivar, cambiar el rol o cambiar la contraseña cierra las sesiones del usuario. Cambiar el rol limpia además las asignaciones del rol anterior. La respuesta es siempre el mismo usuario con sus campos de acceso y asignaciones (`can_view_all_roadmaps`, `roadmap_access_ids`, `managed_roadmap_ids`, `managed_student_ids`), sea cual sea la acción.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "parameters": [
           {
             "name": "id",
@@ -5273,6 +6123,27 @@
                     "properties": {
                       "action": {
                         "type": "string",
+                        "const": "set_role"
+                      },
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "admin",
+                          "mentor",
+                          "user"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "role"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
                         "const": "set_roadmap_access"
                       },
                       "can_view_all_roadmaps": {
@@ -5289,8 +6160,51 @@
                       }
                     },
                     "required": [
+                      "action"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "const": "set_mentor_roadmaps"
+                      },
+                      "roadmap_ids": {
+                        "maxItems": 1000,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "Identificador numérico positivo."
+                        }
+                      }
+                    },
+                    "required": [
                       "action",
-                      "can_view_all_roadmaps"
+                      "roadmap_ids"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "const": "set_mentor_students"
+                      },
+                      "student_ids": {
+                        "maxItems": 1000,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "Identificador numérico positivo."
+                        }
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "student_ids"
                     ]
                   }
                 ]
@@ -5310,7 +6224,7 @@
             }
           },
           "400": {
-            "description": "Cuerpo no válido (`issues`) o regla de negocio incumplida: no desactivarse a uno mismo, no desactivar al último admin activo, los admin tienen acceso total, roadmaps inexistentes (este caso incluye `issues`).",
+            "description": "Cuerpo no válido (`issues`) o regla de negocio incumplida: no desactivarse ni degradarse a uno mismo, no modificar al último admin activo, los admin y mentores tienen acceso completo de lectura, los alumnos requieren acceso explícito, las asignaciones de mentor requieren rol `mentor`, roadmaps inexistentes o alumnos inválidos (estos dos últimos incluyen `issues`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5330,7 +6244,7 @@
             }
           },
           "403": {
-            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5383,7 +6297,7 @@
             "sessionCookie": []
           }
         ],
-        "x-auth": "admin"
+        "x-auth": "mentor"
       }
     },
     "/api/openapi.json": {
@@ -5508,6 +6422,22 @@
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
             }
+          },
+          "managed_roadmap_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "managed_student_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
           }
         },
         "required": [
@@ -5519,7 +6449,9 @@
           "can_view_all_roadmaps",
           "created_at",
           "updated_at",
-          "roadmap_access_ids"
+          "roadmap_access_ids",
+          "managed_roadmap_ids",
+          "managed_student_ids"
         ]
       },
       "AttemptEligibility": {
@@ -5638,8 +6570,18 @@
             "type": "string",
             "enum": [
               "admin",
+              "mentor",
               "user"
             ]
+          },
+          "managed_roadmap_ids": {
+            "description": "Roadmaps gestionados cuando `role` es `mentor`.",
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
           }
         },
         "required": [

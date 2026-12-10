@@ -42,6 +42,8 @@ describe('evidence API handlers', () => {
       getRoadmapReadScope: vi.fn().mockResolvedValue({ user, allRoadmaps: true, roadmapIds: [] }),
       requireUser: vi.fn().mockResolvedValue(user),
       requireAdmin: vi.fn().mockResolvedValue(admin),
+      requireMentorOrAdmin: vi.fn().mockResolvedValue(admin),
+      getMentorScope: vi.fn().mockResolvedValue({ roadmapIds: [], studentIds: [] }),
       scopeAllowsRoadmap: vi.fn().mockReturnValue(true)
     }))
     vi.doMock('../lib/domains/progress/repositories/progressRepository', () => ({

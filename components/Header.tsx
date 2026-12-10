@@ -24,7 +24,7 @@ function NavLink({ href, children, exact = false }: { href: string; children: Re
   )
 }
 
-function AdminDropdown({ isAdmin }: { isAdmin: boolean }) {
+function AdminDropdown({ isAdmin, isMentor }: { isAdmin: boolean; isMentor: boolean }) {
   const [open, setOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
@@ -38,7 +38,7 @@ function AdminDropdown({ isAdmin }: { isAdmin: boolean }) {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [open])
 
-  if (!isAdmin) return null
+  if (!isAdmin && !isMentor) return null
 
   return (
     <div ref={dropdownRef} className="relative">
@@ -46,15 +46,25 @@ function AdminDropdown({ isAdmin }: { isAdmin: boolean }) {
         onClick={() => setOpen(!open)}
         className="rounded-md px-2 py-1 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 transition"
       >
-        Admin ▼
+        {isAdmin ? 'Admin ▼' : 'Mentor ▼'}
       </button>
       {open && (
         <div className="absolute right-0 mt-1 w-56 rounded-md bg-white border border-slate-200 shadow-lg z-50 flex flex-col">
-          <NavLink href="/admin">Dashboard</NavLink>
-          <NavLink href="/admin/users">Usuarios</NavLink>
-          <NavLink href="/admin/evidences">Evidencias</NavLink>
-          <NavLink href="/admin/import-roadmap">Importar JSON</NavLink>
-          <NavLink href="/admin/audit">Auditoría</NavLink>
+          {isAdmin ? (
+            <>
+              <NavLink href="/admin">Dashboard</NavLink>
+              <NavLink href="/admin/users">Usuarios</NavLink>
+              <NavLink href="/admin/evidences">Evidencias</NavLink>
+              <NavLink href="/admin/import-roadmap">Importar JSON</NavLink>
+              <NavLink href="/admin/audit">Auditoría</NavLink>
+            </>
+          ) : (
+            <>
+              <NavLink href="/admin" exact>Dashboard</NavLink>
+              <NavLink href="/admin/users">Mis alumnos</NavLink>
+              <NavLink href="/admin/evidences">Evidencias</NavLink>
+            </>
+          )}
         </div>
       )}
     </div>
@@ -63,7 +73,7 @@ function AdminDropdown({ isAdmin }: { isAdmin: boolean }) {
 
 export default function Header() {
   const router = useRouter()
-  const { user, isAdmin, logout } = useAuth()
+  const { user, isAdmin, isMentor, logout } = useAuth()
 
   async function handleLogout() {
     await logout()
@@ -94,7 +104,7 @@ export default function Header() {
               <NavLink href="/portfolio">Mi Portfolio</NavLink>
             </>
           )}
-          <AdminDropdown isAdmin={isAdmin} />
+          <AdminDropdown isAdmin={isAdmin} isMentor={isMentor} />
           {user ? (
             <div className="flex items-center gap-1.5 text-xs">
               <Link

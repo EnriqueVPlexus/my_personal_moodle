@@ -97,6 +97,8 @@ export type EvidenceListFilter = {
   moduleId?: number | null
   roadmapId?: number | null
   status?: EvidenceReviewStatus | null
+  allowedUserIds?: number[] | null
+  allowedRoadmapIds?: number[] | null
 }
 
 export interface EvidenceRepository {

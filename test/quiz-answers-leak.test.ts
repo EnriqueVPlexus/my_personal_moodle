@@ -60,7 +60,10 @@ beforeEach(async () => {
       requireReadAccess: vi.fn(async () => true),
       requireUser: vi.fn(async (_req: unknown, res: any) => user() ?? deny(res, 401)),
       requireAdmin: vi.fn(async (_req: unknown, res: any) =>
-        role === 'admin' ? admin : deny(res, role ? 403 : 401))
+        role === 'admin' ? admin : deny(res, role ? 403 : 401)),
+      requireMentorOrAdmin: vi.fn(async (_req: unknown, res: any) =>
+        role === 'admin' ? admin : deny(res, role ? 403 : 401)),
+      requireRoadmapManager: vi.fn(() => role === 'admin')
     }
   })
 })

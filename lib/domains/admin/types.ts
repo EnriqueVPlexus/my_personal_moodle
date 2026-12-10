@@ -1,3 +1,5 @@
+import type { UserRole } from '../auth/roles'
+
 export type AdminDashboardData = {
   generated_at: string
   active_window_days: number
@@ -53,12 +55,89 @@ export type AdminUserRecord = {
 }
 
 export type UserRoadmapAccess = { user_id: number; roadmap_id: number }
+export type MentorRoadmapAssignment = { mentor_user_id: number; roadmap_id: number }
+export type MentorStudentAssignment = { mentor_user_id: number; student_user_id: number }
 
 export type UserCoreInsert = {
   email: string
   name: string | null
-  role: 'admin' | 'user'
+  role: UserRole
+  can_view_all_roadmaps: 0 | 1
   password_hash: string
   created_at: string
   updated_at: string
+}
+
+export type UserActivitySummaryRow = {
+  user_id: number
+  email: string
+  name: string | null
+  role: UserRole
+  is_active: boolean
+  is_online: boolean
+  last_connected_at: string | null
+  last_session_duration_seconds: number | null
+  total_connected_seconds_30d: number
+  sessions_count_30d: number
+  roadmaps_in_progress_count: number
+  roadmaps_completed_count: number
+  completed_lessons_count: number
+  total_lessons_count: number
+  quiz_attempts_count: number
+  quiz_avg_percentage: number | null
+  evidences_submitted_count: number
+  last_learning_activity_at: string | null
+}
+
+export type UserActivityListResponse = {
+  generated_at: string
+  online_window_seconds: number
+  activity_window_days: number
+  users: UserActivitySummaryRow[]
+}
+
+export type UserConnectionSessionEntry = {
+  id: number
+  started_at: string
+  last_seen_at: string
+  ended_at: string | null
+  duration_seconds: number
+  is_open: boolean
+}
+
+export type UserRoadmapActivityEntry = {
+  roadmap_id: number
+  roadmap_title: string
+  status: string
+  completed_lessons_count: number
+  total_lessons_count: number
+  progress_percentage: number
+  started_at: string
+  last_activity_at: string
+  completed_at: string | null
+}
+
+export type UserRecentAdvanceEntry = {
+  kind: 'lesson_completed' | 'quiz_attempt' | 'evidence_submitted'
+  occurred_at: string
+  roadmap_id: number | null
+  roadmap_title: string | null
+  module_id: number | null
+  module_title: string | null
+  lesson_id: number | null
+  lesson_title: string | null
+  score: number | null
+  max_score: number | null
+  percentage: number | null
+  review_status: string | null
+}
+
+export type UserActivityDetailResponse = {
+  generated_at: string
+  online_window_seconds: number
+  activity_window_days: number
+  user: UserActivitySummaryRow
+  recent_sessions: UserConnectionSessionEntry[]
+  roadmaps: UserRoadmapActivityEntry[]
+  recent_advances: UserRecentAdvanceEntry[]
 }

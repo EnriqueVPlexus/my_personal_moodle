@@ -2,9 +2,10 @@ import { Selectable, sql } from 'kysely'
 import type { DatabaseClient } from '../../../persistence/database'
 import type { PostgresDb } from '../../../persistence/postgresDb'
 import { getQueryDatabase, UsersTable } from '../../../persistence/kyselyDatabase'
+import type { UserRole } from '../../auth/roles'
 import { DuplicateEmailError } from '../errors'
 import type { UserAdminRepository } from '../ports'
-import type { UserCoreInsert } from '../types'
+import type { MentorRoadmapAssignment, MentorStudentAssignment, UserCoreInsert } from '../types'
 
 export type UserRow = Omit<Selectable<UsersTable>, 'password_hash'>
 export type UserRoadmapAccessRow = { user_id: number; roadmap_id: number }
@@ -84,9 +85,9 @@ export async function insertUser(db: DatabaseClient, data: UserCoreInsert): Prom
   try {
     if (db.backend !== 'postgres') {
       const result = await db.run(
-        `INSERT INTO users (email, name, role, password_hash, is_active, created_at, updated_at)
-         VALUES (?, ?, ?, ?, 1, ?, ?)`,
-        [data.email, data.name, data.role, data.password_hash, data.created_at, data.updated_at]
+        `INSERT INTO users (email, name, role, password_hash, is_active, can_view_all_roadmaps, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 1, ?, ?, ?)`,
+        [data.email, data.name, data.role, data.password_hash, data.can_view_all_roadmaps, data.created_at, data.updated_at]
       )
       return result.lastID as number
     }
@@ -99,6 +100,7 @@ export async function insertUser(db: DatabaseClient, data: UserCoreInsert): Prom
         role: data.role,
         password_hash: data.password_hash,
         is_active: 1,
+        can_view_all_roadmaps: data.can_view_all_roadmaps,
         created_at: data.created_at,
         updated_at: data.updated_at
       })
@@ -156,6 +158,50 @@ export async function updateUserRoadmapAccessFlag(db: DatabaseClient, id: number
     .where('id', '=', id)
     .executeTakeFirst()
   return Number(result.numUpdatedRows ?? 0)
+}
+
+export async function updateUserRole(
+  db: DatabaseClient,
+  id: number,
+  role: UserRole,
+  canViewAllRoadmaps: boolean,
+  updatedAt: string
+): Promise<number> {
+  if (db.backend !== 'postgres') {
+    const result = await db.run(
+      'UPDATE users SET role = ?, can_view_all_roadmaps = ?, updated_at = ? WHERE id = ?',
+      [role, canViewAllRoadmaps ? 1 : 0, updatedAt, id]
+    )
+    return result?.changes ?? 0
+  }
+
+  const result = await getQueryDatabase(pool(db))
+    .updateTable('users')
+    .set({ role, can_view_all_roadmaps: canViewAllRoadmaps ? 1 : 0, updated_at: updatedAt })
+    .where('id', '=', id)
+    .executeTakeFirst()
+  return Number(result.numUpdatedRows ?? 0)
+}
+
+export async function findExistingStudentIds(db: DatabaseClient, ids: number[]): Promise<number[]> {
+  if (ids.length === 0) return []
+
+  if (db.backend !== 'postgres') {
+    const placeholders = ids.map(() => '?').join(', ')
+    const rows = await db.all<{ id: number }>(
+      `SELECT id FROM users WHERE role = 'user' AND id IN (${placeholders})`,
+      ids
+    )
+    return rows.map(row => Number(row.id))
+  }
+
+  const rows = await getQueryDatabase(pool(db))
+    .selectFrom('users')
+    .select('id')
+    .where('role', '=', 'user')
+    .where('id', 'in', ids)
+    .execute()
+  return rows.map(row => Number(row.id))
 }
 
 export async function countActiveAdmins(db: DatabaseClient, excludeUserId: number): Promise<number> {
@@ -224,6 +270,164 @@ export async function insertUserRoadmapAccessMany(db: DatabaseClient, userId: nu
   }
 }
 
+export async function findAllMentorRoadmaps(db: DatabaseClient): Promise<MentorRoadmapAssignment[]> {
+  if (db.backend !== 'postgres') {
+    return db.all<MentorRoadmapAssignment>(
+      'SELECT mentor_user_id, roadmap_id FROM mentor_roadmaps ORDER BY roadmap_id'
+    )
+  }
+
+  const rows = await getQueryDatabase(pool(db))
+    .selectFrom('mentor_roadmaps')
+    .select(['mentor_user_id', 'roadmap_id'])
+    .orderBy('roadmap_id')
+    .execute()
+  return rows.map(row => ({ mentor_user_id: Number(row.mentor_user_id), roadmap_id: Number(row.roadmap_id) }))
+}
+
+export async function findMentorRoadmapIds(db: DatabaseClient, mentorUserId: number): Promise<number[]> {
+  if (db.backend !== 'postgres') {
+    const rows = await db.all<{ roadmap_id: number }>(
+      'SELECT roadmap_id FROM mentor_roadmaps WHERE mentor_user_id = ? ORDER BY roadmap_id',
+      [mentorUserId]
+    )
+    return rows.map(row => Number(row.roadmap_id))
+  }
+
+  const rows = await getQueryDatabase(pool(db))
+    .selectFrom('mentor_roadmaps')
+    .select('roadmap_id')
+    .where('mentor_user_id', '=', mentorUserId)
+    .orderBy('roadmap_id')
+    .execute()
+  return rows.map(row => Number(row.roadmap_id))
+}
+
+export async function deleteMentorRoadmaps(db: DatabaseClient, mentorUserId: number): Promise<void> {
+  if (db.backend !== 'postgres') {
+    await db.run('DELETE FROM mentor_roadmaps WHERE mentor_user_id = ?', [mentorUserId])
+    return
+  }
+
+  await getQueryDatabase(pool(db))
+    .deleteFrom('mentor_roadmaps')
+    .where('mentor_user_id', '=', mentorUserId)
+    .execute()
+}
+
+export async function insertMentorRoadmapsMany(
+  db: DatabaseClient,
+  mentorUserId: number,
+  roadmapIds: number[],
+  createdAt: string
+): Promise<void> {
+  if (roadmapIds.length === 0) return
+
+  if (db.backend !== 'postgres') {
+    for (const roadmapId of roadmapIds) {
+      await db.run(
+        'INSERT OR IGNORE INTO mentor_roadmaps (mentor_user_id, roadmap_id, created_at) VALUES (?, ?, ?)',
+        [mentorUserId, roadmapId, createdAt]
+      )
+    }
+    return
+  }
+
+  const kysely = getQueryDatabase(pool(db))
+  for (const roadmapId of roadmapIds) {
+    await kysely
+      .insertInto('mentor_roadmaps')
+      .values({ mentor_user_id: mentorUserId, roadmap_id: roadmapId, created_at: createdAt })
+      .onConflict(oc => oc.columns(['mentor_user_id', 'roadmap_id']).doNothing())
+      .execute()
+  }
+}
+
+export async function findAllMentorStudents(db: DatabaseClient): Promise<MentorStudentAssignment[]> {
+  if (db.backend !== 'postgres') {
+    return db.all<MentorStudentAssignment>(
+      'SELECT mentor_user_id, student_user_id FROM mentor_students ORDER BY student_user_id'
+    )
+  }
+
+  const rows = await getQueryDatabase(pool(db))
+    .selectFrom('mentor_students')
+    .select(['mentor_user_id', 'student_user_id'])
+    .orderBy('student_user_id')
+    .execute()
+  return rows.map(row => ({ mentor_user_id: Number(row.mentor_user_id), student_user_id: Number(row.student_user_id) }))
+}
+
+export async function findMentorStudentIds(db: DatabaseClient, mentorUserId: number): Promise<number[]> {
+  if (db.backend !== 'postgres') {
+    const rows = await db.all<{ student_user_id: number }>(
+      'SELECT student_user_id FROM mentor_students WHERE mentor_user_id = ? ORDER BY student_user_id',
+      [mentorUserId]
+    )
+    return rows.map(row => Number(row.student_user_id))
+  }
+
+  const rows = await getQueryDatabase(pool(db))
+    .selectFrom('mentor_students')
+    .select('student_user_id')
+    .where('mentor_user_id', '=', mentorUserId)
+    .orderBy('student_user_id')
+    .execute()
+  return rows.map(row => Number(row.student_user_id))
+}
+
+export async function deleteMentorStudents(db: DatabaseClient, mentorUserId: number): Promise<void> {
+  if (db.backend !== 'postgres') {
+    await db.run('DELETE FROM mentor_students WHERE mentor_user_id = ?', [mentorUserId])
+    return
+  }
+
+  await getQueryDatabase(pool(db))
+    .deleteFrom('mentor_students')
+    .where('mentor_user_id', '=', mentorUserId)
+    .execute()
+}
+
+export async function deleteMentorStudentLinksForStudent(db: DatabaseClient, studentUserId: number): Promise<void> {
+  if (db.backend !== 'postgres') {
+    await db.run('DELETE FROM mentor_students WHERE student_user_id = ?', [studentUserId])
+    return
+  }
+
+  await getQueryDatabase(pool(db))
+    .deleteFrom('mentor_students')
+    .where('student_user_id', '=', studentUserId)
+    .execute()
+}
+
+export async function insertMentorStudentsMany(
+  db: DatabaseClient,
+  mentorUserId: number,
+  studentIds: number[],
+  createdAt: string
+): Promise<void> {
+  if (studentIds.length === 0) return
+
+  if (db.backend !== 'postgres') {
+    for (const studentId of studentIds) {
+      await db.run(
+        'INSERT OR IGNORE INTO mentor_students (mentor_user_id, student_user_id, created_at) VALUES (?, ?, ?)',
+        [mentorUserId, studentId, createdAt]
+      )
+    }
+    return
+  }
+
+  const kysely = getQueryDatabase(pool(db))
+  for (const studentId of studentIds) {
+    await kysely
+      .insertInto('mentor_students')
+      .values({ mentor_user_id: mentorUserId, student_user_id: studentId, created_at: createdAt })
+      .onConflict(oc => oc.columns(['mentor_user_id', 'student_user_id']).doNothing())
+      .execute()
+  }
+}
+
 export function createUserAdminRepository(db: DatabaseClient): UserAdminRepository {
   return {
     findAll: () => findAllUsers(db),
@@ -234,9 +438,20 @@ export function createUserAdminRepository(db: DatabaseClient): UserAdminReposito
     updateActive: (id, isActive, updatedAt) => updateUserActive(db, id, isActive, updatedAt),
     updatePassword: (id, passwordHash, updatedAt) => updateUserPassword(db, id, passwordHash, updatedAt),
     updateRoadmapAccessFlag: (id, canViewAll, updatedAt) => updateUserRoadmapAccessFlag(db, id, canViewAll, updatedAt),
+    updateRole: (id, role, canViewAll, updatedAt) => updateUserRole(db, id, role, canViewAll, updatedAt),
+    findExistingStudentIds: ids => findExistingStudentIds(db, ids),
     countActiveAdmins: excludeUserId => countActiveAdmins(db, excludeUserId),
     deleteSessions: userId => deleteSessionsByUserId(db, userId),
     deleteRoadmapAccess: userId => deleteUserRoadmapAccess(db, userId),
-    insertRoadmapAccessMany: (userId, roadmapIds, createdAt) => insertUserRoadmapAccessMany(db, userId, roadmapIds, createdAt)
+    insertRoadmapAccessMany: (userId, roadmapIds, createdAt) => insertUserRoadmapAccessMany(db, userId, roadmapIds, createdAt),
+    findAllMentorRoadmaps: () => findAllMentorRoadmaps(db),
+    findMentorRoadmapIds: mentorUserId => findMentorRoadmapIds(db, mentorUserId),
+    deleteMentorRoadmaps: mentorUserId => deleteMentorRoadmaps(db, mentorUserId),
+    insertMentorRoadmapsMany: (mentorUserId, roadmapIds, createdAt) => insertMentorRoadmapsMany(db, mentorUserId, roadmapIds, createdAt),
+    findAllMentorStudents: () => findAllMentorStudents(db),
+    findMentorStudentIds: mentorUserId => findMentorStudentIds(db, mentorUserId),
+    deleteMentorStudents: mentorUserId => deleteMentorStudents(db, mentorUserId),
+    deleteMentorStudentLinksForStudent: studentUserId => deleteMentorStudentLinksForStudent(db, studentUserId),
+    insertMentorStudentsMany: (mentorUserId, studentIds, createdAt) => insertMentorStudentsMany(db, mentorUserId, studentIds, createdAt)
   }
 }

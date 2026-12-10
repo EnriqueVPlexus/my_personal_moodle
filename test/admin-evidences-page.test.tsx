@@ -6,6 +6,7 @@ type AuthState = {
   user: any
   loading: boolean
   isAdmin: boolean
+  isMentor?: boolean
   refresh: ReturnType<typeof vi.fn>
   logout: ReturnType<typeof vi.fn>
 }
@@ -23,6 +24,7 @@ function mockAuth(overrides: Partial<AuthState> = {}) {
     user: null,
     loading: false,
     isAdmin: false,
+    isMentor: false,
     refresh: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn().mockResolvedValue(undefined),
     ...overrides
@@ -51,6 +53,7 @@ function setRouter(pathname: string, query: Record<string, unknown> = {}) {
 }
 
 const adminUser = { id: 1, email: 'admin@example.com', role: 'admin' as const }
+const mentorUser = { id: 10, email: 'mentor@example.com', role: 'mentor' as const, managed_roadmap_ids: [10] }
 
 describe('admin evidences page', () => {
   beforeEach(() => {
@@ -368,5 +371,53 @@ describe('admin evidences page', () => {
     expect(screen.getByText('CI/CD')).toBeInTheDocument()
     expect(screen.getByText('Amazon EC2')).toBeInTheDocument()
     expect(screen.getByText('Amazon VPC')).toBeInTheDocument()
+  })
+
+  it('allows mentors to inspect and review evidences within their mentor view', async () => {
+    mockAuth({ user: mentorUser, isMentor: true })
+    const initialRow = {
+      id: 51,
+      user_id: 3,
+      module_id: 7,
+      evidence_type: 'github',
+      url: 'https://github.com/example/mentor-repo',
+      note: 'Entrega de alumno asignado',
+      review_status: 'pendiente',
+      admin_comment: null,
+      created_at: '2026-07-20T10:00:00.000Z',
+      updated_at: '2026-07-20T10:00:00.000Z',
+      user_email: 'student@example.com',
+      user_name: 'Alumno Asignado',
+      module_title: 'Terraform Básico',
+      roadmap_title: 'DevOps Junior'
+    }
+    const fetchMock = vi.spyOn(global, 'fetch')
+      .mockResolvedValueOnce(jsonResponse([initialRow]))
+      .mockResolvedValueOnce(jsonResponse({
+        id: 51,
+        review_status: 'aprobado',
+        admin_comment: 'Buen trabajo'
+      }))
+      .mockResolvedValueOnce(jsonResponse([{ ...initialRow, review_status: 'aprobado', admin_comment: 'Buen trabajo' }]))
+
+    const EvidencesPage = (await import('../pages/admin/evidences')).default
+    render(<EvidencesPage />)
+
+    expect(await screen.findByText('Terraform Básico')).toBeInTheDocument()
+    expect(screen.getByText('Mentor')).toBeInTheDocument()
+    expect(screen.getByText(/entregas de tus alumnos en tus roadmaps asignados/i)).toBeInTheDocument()
+
+    const commentBox = screen.getByPlaceholderText('Escribe aquí las observaciones o correcciones para el alumno...')
+    fireEvent.change(commentBox, { target: { value: 'Buen trabajo' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Aprobar' }))
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+      '/api/evidences/51/review',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ review_status: 'aprobado', admin_comment: 'Buen trabajo' })
+      })
+    ))
+    expect(await screen.findByText('Aprobado')).toBeInTheDocument()
   })
 })

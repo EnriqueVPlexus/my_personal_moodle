@@ -1,9 +1,13 @@
 import { createHash, timingSafeEqual } from 'crypto'
-import type { AuthRole, RoadmapReadScope } from './types'
+import type { RoadmapReadScope } from './types'
 
-export function isValidRole(role: unknown): role is AuthRole {
-  return role === 'admin' || role === 'user'
-}
+export {
+  canUserManageRoadmap,
+  isAdminRole,
+  isMentorRole,
+  isStaffRole,
+  isValidRole
+} from './roles'
 
 export function hashToken(token: string) {
   return createHash('sha256').update(token).digest('hex')

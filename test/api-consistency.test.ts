@@ -62,14 +62,18 @@ async function auditActions() {
 }
 
 describe('Spanish auth errors', () => {
-  it('answers 401 without a session and 403 for a non-admin', async () => {
+  it('answers 401 without a session and 403 for an unauthorized role', async () => {
     const anonymous = await call('../pages/api/admin/dashboard', { method: 'GET' })
     expect(anonymous.statusCode).toBe(401)
     expect(anonymous.body).toEqual({ error: 'Debes iniciar sesión.' })
 
-    const student = await call('../pages/api/admin/dashboard', { method: 'GET', headers: { cookie: userCookie } })
-    expect(student.statusCode).toBe(403)
-    expect(student.body).toEqual({ error: 'Necesitas permisos de administrador.' })
+    const studentDashboard = await call('../pages/api/admin/dashboard', { method: 'GET', headers: { cookie: userCookie } })
+    expect(studentDashboard.statusCode).toBe(403)
+    expect(studentDashboard.body).toEqual({ error: 'Necesitas permisos de mentor o administrador.' })
+
+    const studentAudit = await call('../pages/api/audit-logs', { method: 'GET', headers: { cookie: userCookie } })
+    expect(studentAudit.statusCode).toBe(403)
+    expect(studentAudit.body).toEqual({ error: 'Necesitas permisos de administrador.' })
   })
 
   it('answers the origin errors in Spanish', async () => {
@@ -167,7 +171,12 @@ describe('PATCH /api/users/{id}', () => {
     const keys = responses.map(res => Object.keys(res.body).sort())
     expect(keys[1]).toEqual(keys[0])
     expect(keys[2]).toEqual(keys[0])
-    expect(keys[0]).toEqual(expect.arrayContaining(['can_view_all_roadmaps', 'roadmap_access_ids']))
+    expect(keys[0]).toEqual(expect.arrayContaining([
+      'can_view_all_roadmaps',
+      'roadmap_access_ids',
+      'managed_roadmap_ids',
+      'managed_student_ids'
+    ]))
   })
 })
 

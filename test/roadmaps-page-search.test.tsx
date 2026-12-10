@@ -23,7 +23,9 @@ async function renderCatalog(options: {
   query?: string
   routeQuery?: Record<string, string | string[]>
   isAdmin?: boolean
-  user?: { id: number; email: string; role: 'admin' | 'user' } | null
+  isMentor?: boolean
+  managedRoadmapIds?: number[]
+  user?: { id: number; email: string; role: 'admin' | 'mentor' | 'user' } | null
   authLoading?: boolean
 } = {}) {
   nextRouterMock.pathname = '/roadmaps'
@@ -34,11 +36,17 @@ async function renderCatalog(options: {
 
   const mockedUser = options.user !== undefined
     ? options.user
-    : (options.isAdmin ? { id: 1, email: 'admin@plexus.es', role: 'admin' as const } : null)
+    : options.isAdmin
+      ? { id: 1, email: 'admin@plexus.es', role: 'admin' as const }
+      : options.isMentor
+        ? { id: 10, email: 'mentor@plexus.es', role: 'mentor' as const }
+        : null
 
   vi.doMock('../components/AuthProvider', () => ({
     useAuth: () => ({
       isAdmin: Boolean(options.isAdmin),
+      isMentor: Boolean(options.isMentor),
+      managedRoadmapIds: options.managedRoadmapIds ?? [],
       user: mockedUser,
       loading: Boolean(options.authLoading)
     })
@@ -205,6 +213,7 @@ describe('roadmap catalog search experience', () => {
     expect(await screen.findByText('AWS práctico')).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /Cloud y DevOps/ })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: /AWS/ })).toBeChecked()
+    expect(screen.queryByRole('group', { name: 'Nivel' })).not.toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Orden' })).toHaveValue('title')
 
     fireEvent.click(screen.getByRole('button', { name: 'Quitar filtro Cloud y DevOps' }))
@@ -470,5 +479,53 @@ describe('roadmap catalog search experience', () => {
     expect(await screen.findByRole('checkbox', { name: /Cloud\s*\(1\)/ })).toBeInTheDocument()
     expect(await screen.findByText('Nuevo roadmap Cloud')).toBeInTheDocument()
     expect(fetchMock.mock.calls.filter(([url]) => url === '/api/roadmaps/metadata')).toHaveLength(2)
+  })
+
+  it('shows mentor-managed roadmaps first in a dedicated section before other catalog roadmaps', async () => {
+    vi.spyOn(global, 'fetch').mockImplementation(async url => {
+      if (String(url).startsWith('/api/roadmaps/metadata')) {
+        return jsonResponse({ categories: [], topics: [], levels: [], duration_ranges: [] })
+      }
+      return jsonResponse([
+        { id: 1, title: 'Azure Fundamentals', module_count: 6 },
+        { id: 2, title: 'AWS DevOps', module_count: 8 },
+        { id: 3, title: 'Kubernetes Platform', module_count: 10 },
+        { id: 4, title: 'IA aplicada', module_count: 5 }
+      ])
+    })
+
+    await renderCatalog({
+      isMentor: true,
+      managedRoadmapIds: [2, 4]
+    })
+
+    expect(await screen.findByRole('heading', { name: 'Roadmaps a tu cargo' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Otros roadmaps del catálogo' })).toBeInTheDocument()
+    expect(screen.getAllByText('Mentor').length).toBeGreaterThanOrEqual(2)
+
+    const headings = screen.getAllByRole('heading', { level: 3 }).map(node => node.textContent)
+    expect(headings).toEqual(['AWS DevOps', 'IA aplicada', 'Azure Fundamentals', 'Kubernetes Platform'])
+  })
+
+  it('keeps the "Otros roadmaps del catálogo" heading when search/filters match only non-managed roadmaps', async () => {
+    vi.spyOn(global, 'fetch').mockImplementation(async url => {
+      if (String(url).startsWith('/api/roadmaps/metadata')) {
+        return jsonResponse({ categories: [], topics: [], levels: [], duration_ranges: [] })
+      }
+      return jsonResponse([
+        { id: 1, title: 'Azure Fundamentals', module_count: 6 }
+      ])
+    })
+
+    await renderCatalog({
+      query: 'Azure',
+      isMentor: true,
+      managedRoadmapIds: [2, 4]
+    })
+
+    expect(await screen.findByText('Azure Fundamentals')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Roadmaps a tu cargo' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Otros roadmaps del catálogo' })).toBeInTheDocument()
+    expect(screen.queryByText('Mentor')).not.toBeInTheDocument()
   })
 })

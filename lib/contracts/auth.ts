@@ -5,7 +5,11 @@ export const authUserSchema = z.object({
   id: z.number().int(),
   email: z.string(),
   name: z.string().nullable().optional(),
-  role: z.enum(['admin', 'user'])
+  role: z.enum(['admin', 'mentor', 'user']),
+  managed_roadmap_ids: z
+    .array(z.number().int())
+    .optional()
+    .meta({ description: 'Roadmaps gestionados cuando `role` es `mentor`.' })
 })
 
 export const meResponseSchema = z.object({
@@ -22,6 +26,8 @@ export const loginResponseSchema = z.object({
 })
 
 export const logoutResponseSchema = z.object({ ok: z.literal(true) })
+
+export const heartbeatResponseSchema = z.object({ ok: z.literal(true) })
 
 export const setupStatusResponseSchema = z.object({
   needsSetup: z.boolean(),
@@ -50,5 +56,6 @@ export type AuthUserContract = z.infer<typeof authUserSchema>
 export type MeResponse = z.infer<typeof meResponseSchema>
 export type LoginResponse = z.infer<typeof loginResponseSchema>
 export type LogoutResponse = z.infer<typeof logoutResponseSchema>
+export type HeartbeatResponse = z.infer<typeof heartbeatResponseSchema>
 export type SetupStatusResponse = z.infer<typeof setupStatusResponseSchema>
 export type SetupResponse = z.infer<typeof setupResponseSchema>

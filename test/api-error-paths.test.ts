@@ -21,6 +21,13 @@ async function mockContentApi(
       const actor = options.admin === undefined ? admin : options.admin
       return actor || denyAdmin(res)
     }),
+    requireMentorOrAdmin: vi.fn((_req: any, res: any) => {
+      const actor = options.admin === undefined ? admin : options.admin
+      if (actor) return actor
+      res.status(403).json({ error: 'Necesitas permisos de mentor o administrador.' })
+      return null
+    }),
+    requireRoadmapManager: vi.fn(() => true),
     requireReadAccess: vi.fn((_req: any, res: any) => {
       if (options.read === false) {
         res.status(401).json({ error: 'Debes iniciar sesión.' })
@@ -60,11 +67,18 @@ async function mockUsersApi(
   vi.doMock('../lib/persistence', () => ({ openDb: vi.fn().mockResolvedValue(withFakeTransaction(db)) }))
   vi.doMock('../lib/http/audit', () => ({ writeAuditLog: vi.fn().mockResolvedValue(undefined) }))
   vi.doMock('../lib/http/auth', () => ({
-    isValidRole: (role: unknown) => role === 'admin' || role === 'user',
+    isValidRole: (role: unknown) => role === 'admin' || role === 'mentor' || role === 'user',
     requireAdmin: vi.fn((_req: any, res: any) => {
       const actor = options.admin === undefined ? admin : options.admin
       return actor || denyAdmin(res)
-    })
+    }),
+    requireMentorOrAdmin: vi.fn((_req: any, res: any) => {
+      const actor = options.admin === undefined ? admin : options.admin
+      if (actor) return actor
+      res.status(403).json({ error: 'Necesitas permisos de mentor o administrador.' })
+      return null
+    }),
+    getMentorScope: vi.fn().mockResolvedValue({ roadmapIds: [], studentIds: [] })
   }))
   vi.doMock('../lib/domains/auth/password', () => ({
     normalizeEmail: (email: string) => email.trim().toLowerCase(),
@@ -452,6 +466,7 @@ describe('users API edge cases', () => {
       null,
       'user',
       'hash',
+      0,
       expect.any(String),
       expect.any(String)
     ])

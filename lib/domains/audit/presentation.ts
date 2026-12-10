@@ -48,7 +48,10 @@ export const ACTION_LABELS: Record<string, string> = {
   'user.activate': 'Usuario reactivado',
   'user.deactivate': 'Usuario desactivado',
   'user.reset_password': 'Contraseña reseteada',
+  'user.update_role': 'Rol actualizado',
   'user.update_roadmap_access': 'Acceso a roadmaps actualizado',
+  'mentor.update_roadmaps': 'Roadmaps de mentor actualizados',
+  'mentor.update_students': 'Alumnos de mentor actualizados',
   'roadmap.create': 'Roadmap creado',
   'roadmap.update': 'Roadmap editado',
   'roadmap.delete': 'Roadmap eliminado',
@@ -65,6 +68,7 @@ export const ACTION_LABELS: Record<string, string> = {
 
 const ROLE_LABELS: Record<string, string> = {
   admin: 'Administrador',
+  mentor: 'Mentor',
   user: 'Alumno'
 }
 
@@ -83,8 +87,10 @@ const REVIEW_STATUS_LABELS: Record<string, string> = {
 const FIELD_LABELS: Record<string, string> = {
   email: 'Correo',
   role: 'Rol',
+  previous_role: 'Rol anterior',
   can_view_all_roadmaps: 'Acceso a roadmaps',
   roadmap_ids: 'Roadmaps asignados',
+  student_ids: 'Alumnos asignados',
   title: 'Título',
   category: 'Categoría',
   topics: 'Temas',
@@ -192,7 +198,10 @@ function resolveTone(action: string, record: JsonRecord | null): AuditTone {
   if (
     action.endsWith('.update') ||
     action.endsWith('.import_update') ||
-    action === 'user.update_roadmap_access'
+    action === 'user.update_roadmap_access' ||
+    action === 'user.update_role' ||
+    action === 'mentor.update_roadmaps' ||
+    action === 'mentor.update_students'
   ) {
     return 'info'
   }
@@ -225,6 +234,31 @@ function buildSummary(action: string, record: JsonRecord | null): string | null 
       email ? `Se desactivó la cuenta de ${email} y se cerraron sus sesiones.` : 'Se desactivó la cuenta de usuario.',
     'user.reset_password': () =>
       email ? `Se restableció la contraseña de ${email} y se cerraron sus sesiones.` : 'Se restableció la contraseña del usuario.',
+    'user.update_role': () => {
+      const target = email || 'el usuario'
+      const prevRole = translateRole(record?.previous_role)
+      const nextRole = translateRole(record?.role)
+      if (prevRole && nextRole) {
+        return `Se cambió el rol de ${target} de ${prevRole} a ${nextRole} y se cerraron sus sesiones.`
+      }
+      return nextRole
+        ? `Se actualizó el rol de ${target} a ${nextRole}.`
+        : `Se actualizó el rol de ${target}.`
+    },
+    'mentor.update_roadmaps': () => {
+      const target = email || 'el mentor'
+      const ids = Array.isArray(record?.roadmap_ids) ? record.roadmap_ids : []
+      return ids.length > 0
+        ? `Se asignaron ${ids.length} ${ids.length === 1 ? 'roadmap' : 'roadmaps'} al mentor ${target}.`
+        : `Se retiraron los roadmaps asignados al mentor ${target}.`
+    },
+    'mentor.update_students': () => {
+      const target = email || 'el mentor'
+      const ids = Array.isArray(record?.student_ids) ? record.student_ids : []
+      return ids.length > 0
+        ? `Se asignaron ${ids.length} ${ids.length === 1 ? 'alumno' : 'alumnos'} al mentor ${target}.`
+        : `Se retiraron los alumnos asignados al mentor ${target}.`
+    },
     'user.update_roadmap_access': () => {
       const target = email || 'el usuario'
       if (record?.can_view_all_roadmaps === true) {
@@ -298,6 +332,22 @@ function buildTargetSummary(
     'user.activate': () => email || entityRef,
     'user.deactivate': () => email || entityRef,
     'user.reset_password': () => email || entityRef,
+    'user.update_role': () => {
+      const prevRole = translateRole(record?.previous_role)
+      const nextRole = translateRole(record?.role)
+      const roleText = prevRole && nextRole ? `${prevRole} → ${nextRole}` : nextRole
+      return [email, roleText].filter(Boolean).join(' · ') || entityRef
+    },
+    'mentor.update_roadmaps': () => {
+      const ids = Array.isArray(record?.roadmap_ids) ? record.roadmap_ids : []
+      const countText = ids.length > 0 ? `${ids.length} ${ids.length === 1 ? 'roadmap' : 'roadmaps'}` : 'Sin roadmaps'
+      return [email, countText].filter(Boolean).join(' · ') || entityRef
+    },
+    'mentor.update_students': () => {
+      const ids = Array.isArray(record?.student_ids) ? record.student_ids : []
+      const countText = ids.length > 0 ? `${ids.length} ${ids.length === 1 ? 'alumno' : 'alumnos'}` : 'Sin alumnos'
+      return [email, countText].filter(Boolean).join(' · ') || entityRef
+    },
     'user.update_roadmap_access': () => {
       if (record?.can_view_all_roadmaps === true) {
         return [email, 'Todos los roadmaps'].filter(Boolean).join(' · ') || entityRef
@@ -365,7 +415,7 @@ function formatFieldValue(key: string, value: unknown, action: string, record: J
   }
   if (value === null || value === undefined || value === '') return null
 
-  if (key === 'role') return translateRole(value)
+  if (key === 'role' || key === 'previous_role') return translateRole(value)
   if (key === 'level') return translateLevel(value)
   if (key === 'review_status' || key === 'previous_review_status') return translateReviewStatus(value)
 
@@ -374,8 +424,12 @@ function formatFieldValue(key: string, value: unknown, action: string, record: J
   }
   if (key === 'roadmap_ids' && Array.isArray(value)) {
     if (value.length === 0) {
-      return record.can_view_all_roadmaps === false ? 'Ninguno' : null
+      return record.can_view_all_roadmaps === false || action === 'mentor.update_roadmaps' ? 'Ninguno' : null
     }
+    return value.map(id => `#${String(id)}`).join(', ')
+  }
+  if (key === 'student_ids' && Array.isArray(value)) {
+    if (value.length === 0) return 'Ninguno'
     return value.map(id => `#${String(id)}`).join(', ')
   }
   if (key === 'completed' && typeof value === 'boolean') {
@@ -406,7 +460,10 @@ const ROW_SHOWN_KEYS_BY_ACTION: Record<string, readonly string[]> = {
   'user.activate': ['email'],
   'user.deactivate': ['email'],
   'user.reset_password': ['email'],
+  'user.update_role': ['email', 'previous_role', 'role'],
   'user.update_roadmap_access': ['email', 'can_view_all_roadmaps'],
+  'mentor.update_roadmaps': ['email'],
+  'mentor.update_students': ['email'],
   'roadmap.create': ['title', 'category'],
   'roadmap.update': ['title', 'category'],
   'roadmap.delete': ['title'],

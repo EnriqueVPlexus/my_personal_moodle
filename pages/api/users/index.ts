@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { withApiErrors } from '../../../lib/http/errors'
 import { createServices } from '../../../lib/container'
 import { writeAuditLog } from '../../../lib/http/audit'
-import { requireAdmin } from '../../../lib/http/auth'
+import { getMentorScope, requireAdmin, requireMentorOrAdmin } from '../../../lib/http/auth'
 import { openDb } from '../../../lib/persistence'
 import { parseOrRespond } from '../../../lib/validation/http'
 import { createUserBodySchema } from '../../../lib/validation/users'
@@ -13,7 +13,15 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { admin: adminService } = createServices(db)
 
   if (req.method === 'GET') {
-    if (!(await requireAdmin(req, res, db))) return
+    const actor = await requireMentorOrAdmin(req, res, db)
+    if (!actor) return
+    if (actor.role === 'mentor') {
+      const scope = await getMentorScope(actor.id, db)
+      return res.status(200).json(await adminService.listUsers({
+        allowedUserIds: scope.studentIds,
+        visibleRoadmapIds: scope.roadmapIds
+      }))
+    }
     return res.status(200).json(await adminService.listUsers())
   }
 

@@ -102,18 +102,20 @@ describe('userRepository (SQLite backend)', () => {
       email: 'dup@example.com',
       name: 'Dup User',
       role: 'user',
+      can_view_all_roadmaps: 0,
       password_hash: 'hash',
       created_at: now,
       updated_at: now
     })
 
     const created = await findUserById(db, id)
-    expect(created).toMatchObject({ email: 'dup@example.com', role: 'user', is_active: 1 })
+    expect(created).toMatchObject({ email: 'dup@example.com', role: 'user', is_active: 1, can_view_all_roadmaps: 0 })
 
     await expect(insertUser(db, {
       email: 'dup@example.com',
       name: null,
       role: 'user',
+      can_view_all_roadmaps: 0,
       password_hash: 'hash2',
       created_at: now,
       updated_at: now
@@ -235,6 +237,74 @@ describe('userRepository (SQLite backend)', () => {
     await insertUserRoadmapAccessMany(db, userId, [], new Date().toISOString())
 
     expect(await findUserRoadmapAccessIds(db, userId)).toEqual([])
+
+    await db.close()
+  })
+
+  it('updateUserRole and findExistingStudentIds persist role transitions and filter students', async () => {
+    const db = await setupDb()
+    const { updateUserRole, findExistingStudentIds, findUserById } = await import('../lib/domains/admin/repositories/userRepository')
+
+    const studentId = await insertTestUser(db, { email: 'student@example.com', role: 'user', can_view_all_roadmaps: 0 })
+    const mentorId = await insertTestUser(db, { email: 'mentor@example.com', role: 'mentor', can_view_all_roadmaps: 1 })
+
+    expect(await findExistingStudentIds(db, [])).toEqual([])
+    expect(await findExistingStudentIds(db, [studentId, mentorId, 99999])).toEqual([studentId])
+
+    const changes = await updateUserRole(db, studentId, 'mentor', true, new Date().toISOString())
+    expect(changes).toBe(1)
+    expect(await findUserById(db, studentId)).toMatchObject({ role: 'mentor', can_view_all_roadmaps: 1 })
+    expect(await findExistingStudentIds(db, [studentId])).toEqual([])
+
+    await db.close()
+  })
+
+  it('manages mentor_roadmaps and mentor_students round-trips and deletions', async () => {
+    const db = await setupDb()
+    const {
+      findAllMentorRoadmaps,
+      findMentorRoadmapIds,
+      insertMentorRoadmapsMany,
+      deleteMentorRoadmaps,
+      findAllMentorStudents,
+      findMentorStudentIds,
+      insertMentorStudentsMany,
+      deleteMentorStudents,
+      deleteMentorStudentLinksForStudent
+    } = await import('../lib/domains/admin/repositories/userRepository')
+
+    const mentorId = await insertTestUser(db, { email: 'mentor@example.com', role: 'mentor', can_view_all_roadmaps: 1 })
+    const otherMentorId = await insertTestUser(db, { email: 'mentor2@example.com', role: 'mentor', can_view_all_roadmaps: 1 })
+    const studentId = await insertTestUser(db, { email: 'student@example.com', role: 'user', can_view_all_roadmaps: 0 })
+    const roadmap = await db.get<{ id: number }>('SELECT id FROM roadmaps LIMIT 1')
+    const now = new Date().toISOString()
+
+    await insertMentorRoadmapsMany(db, mentorId, [], now)
+    await insertMentorRoadmapsMany(db, mentorId, [roadmap.id], now)
+    await insertMentorRoadmapsMany(db, mentorId, [roadmap.id], now)
+    expect(await findMentorRoadmapIds(db, mentorId)).toEqual([roadmap.id])
+    expect(await findAllMentorRoadmaps(db)).toEqual([{ mentor_user_id: mentorId, roadmap_id: roadmap.id }])
+
+    await deleteMentorRoadmaps(db, mentorId)
+    expect(await findMentorRoadmapIds(db, mentorId)).toEqual([])
+
+    await insertMentorStudentsMany(db, mentorId, [], now)
+    await insertMentorStudentsMany(db, mentorId, [studentId], now)
+    await insertMentorStudentsMany(db, mentorId, [studentId], now)
+    await insertMentorStudentsMany(db, otherMentorId, [studentId], now)
+
+    expect(await findMentorStudentIds(db, mentorId)).toEqual([studentId])
+    expect(await findAllMentorStudents(db)).toEqual([
+      { mentor_user_id: mentorId, student_user_id: studentId },
+      { mentor_user_id: otherMentorId, student_user_id: studentId }
+    ])
+
+    await deleteMentorStudents(db, mentorId)
+    expect(await findMentorStudentIds(db, mentorId)).toEqual([])
+    expect(await findMentorStudentIds(db, otherMentorId)).toEqual([studentId])
+
+    await deleteMentorStudentLinksForStudent(db, studentId)
+    expect(await findMentorStudentIds(db, otherMentorId)).toEqual([])
 
     await db.close()
   })

@@ -11,7 +11,7 @@ import {
   type RandomSource
 } from '../content/quizzes'
 import type { ContentReadScope } from '../content/types'
-import type { EvidenceReviewStatus, EvidenceType } from './evidences'
+import type { EvidenceReviewStatus, EvidenceType, ModuleEvidence } from './evidences'
 import { buildModuleProgress } from './moduleProgress'
 import { exportPortfolioAsMarkdown } from './portfolio'
 import { buildQuizResultsExport, quizResultsFilename, quizResultsToCsv } from './quizExport'
@@ -265,6 +265,12 @@ export function makeProgressService(ports: ProgressPorts) {
     // --- Evidences --------------------------------------------------------
 
     listEvidences(filters: EvidenceListFilter) {
+      if (
+        (Array.isArray(filters.allowedUserIds) && filters.allowedUserIds.length === 0) ||
+        (Array.isArray(filters.allowedRoadmapIds) && filters.allowedRoadmapIds.length === 0)
+      ) {
+        return Promise.resolve([])
+      }
       return evidences.list(filters)
     },
 
@@ -318,6 +324,15 @@ export function makeProgressService(ports: ProgressPorts) {
 
       const changes = await evidences.delete(userId, moduleId)
       return Boolean(changes)
+    },
+
+    /** Resolves the evidence with its owning module's roadmap_id, or null if not found. */
+    async findEvidenceOwnership(evidenceId: number): Promise<{ evidence: ModuleEvidence; roadmapId: number } | null> {
+      const evidence = await evidences.getById(evidenceId)
+      if (!evidence) return null
+      const moduleRow = await content.findModule(evidence.module_id)
+      if (!moduleRow) return null
+      return { evidence, roadmapId: moduleRow.roadmap_id }
     },
 
     /** Returns null when the evidence does not exist. */

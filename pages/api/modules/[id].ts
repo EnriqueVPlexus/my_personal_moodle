@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { withApiErrors } from '../../../lib/http/errors'
 import { createServices } from '../../../lib/container'
 import { writeAuditLog } from '../../../lib/http/audit'
-import { getRoadmapReadScope, requireAdmin } from '../../../lib/http/auth'
+import { getRoadmapReadScope, requireMentorOrAdmin, requireRoadmapManager } from '../../../lib/http/auth'
 import { openDb } from '../../../lib/persistence'
 import { parseOrRespond } from '../../../lib/validation/http'
 import { moduleIdQuerySchema, updateModuleBodySchema } from '../../../lib/validation/modules'
@@ -31,10 +31,15 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   if (req.method === 'PUT') {
-    const admin = await requireAdmin(req, res, db)
-    if (!admin) return
+    const actor = await requireMentorOrAdmin(req, res, db)
+    if (!actor) return
     const body = parseOrRespond(updateModuleBodySchema, req.body, res)
     if (!body) return
+    if (actor.role === 'mentor') {
+      const roadmapId = await content.findModuleRoadmapId(id)
+      if (roadmapId === null) return res.status(404).json({ error: 'Módulo no encontrado.' })
+      if (!requireRoadmapManager(actor, roadmapId, res)) return
+    }
     const { title, level } = body
 
     const updated = await content.updateModule(id, body)
@@ -43,7 +48,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     await writeAuditLog({
       db,
       req,
-      user: admin,
+      user: actor,
       action: 'module.update',
       entityType: 'module',
       entityId: String(id),
@@ -53,8 +58,13 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   if (req.method === 'DELETE') {
-    const admin = await requireAdmin(req, res, db)
-    if (!admin) return
+    const actor = await requireMentorOrAdmin(req, res, db)
+    if (!actor) return
+    if (actor.role === 'mentor') {
+      const roadmapId = await content.findModuleRoadmapId(id)
+      if (roadmapId === null) return res.status(404).json({ error: 'Módulo no encontrado.' })
+      if (!requireRoadmapManager(actor, roadmapId, res)) return
+    }
 
     const moduleRow = await content.deleteModule(id)
     if (!moduleRow) return res.status(404).json({ error: 'Módulo no encontrado.' })
@@ -62,7 +72,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     await writeAuditLog({
       db,
       req,
-      user: admin,
+      user: actor,
       action: 'module.delete',
       entityType: 'module',
       entityId: String(id),

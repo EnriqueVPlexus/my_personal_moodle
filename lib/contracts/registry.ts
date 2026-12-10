@@ -35,9 +35,12 @@ import {
   adminUserSchema,
   adminUserWithAccessSchema,
   auditLogEntrySchema,
-  dashboardResponseSchema
+  dashboardResponseSchema,
+  userActivityDetailResponseSchema,
+  userActivityListResponseSchema
 } from './admin'
 import {
+  heartbeatResponseSchema,
   loginResponseSchema,
   logoutResponseSchema,
   meResponseSchema,
@@ -91,9 +94,10 @@ export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete'
  * - `read`: public unless the server sets `REQUIRE_AUTH_FOR_READS`; with it, a session is required.
  *   Non-admin users with restricted access only see the roadmaps they were granted.
  * - `user`: any signed-in active user.
+ * - `mentor`: signed-in `admin` or `mentor` assigned to the target roadmap.
  * - `admin`: signed-in user with the `admin` role.
  */
-export type AuthLevel = 'public' | 'read' | 'user' | 'admin'
+export type AuthLevel = 'public' | 'read' | 'user' | 'mentor' | 'admin'
 
 export type ContractResponse = {
   description: string
@@ -155,7 +159,7 @@ function crossCutting(input: OperationInput): Record<number, ContractResponse> {
     )
   }
 
-  if (auth === 'user' || auth === 'admin') {
+  if (auth === 'user' || auth === 'mentor' || auth === 'admin') {
     extra[401] = error('No hay sesión válida (`Debes iniciar sesión.`).')
   } else if (auth === 'read') {
     extra[401] = error(
@@ -165,6 +169,11 @@ function crossCutting(input: OperationInput): Record<number, ContractResponse> {
 
   const forbidden: string[] = []
   if (auth === 'admin') forbidden.push('`Necesitas permisos de administrador.`: el usuario no es administrador.')
+  if (auth === 'mentor') {
+    forbidden.push(
+      '`Necesitas permisos de mentor o administrador.` o `No tienes permisos para gestionar este roadmap.`: el usuario no es administrador ni mentor asignado al roadmap.'
+    )
+  }
   if (MUTATING.has(method)) {
     forbidden.push(
       'Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).'
@@ -264,6 +273,16 @@ export const operations: ApiOperation[] = [
     auth: 'public',
     responses: { 200: json('Usuario actual o `null`.', meResponseSchema) }
   }),
+  operation({
+    operationId: 'recordHeartbeat',
+    method: 'post',
+    path: '/api/auth/heartbeat',
+    tag: 'Autenticación',
+    summary: 'Registrar pulso de actividad de conexión',
+    description: 'Actualiza la sesión de actividad abierta del usuario autenticado (ventana de 15 minutos) o abre una nueva visita.',
+    auth: 'user',
+    responses: { 200: json('Actividad de conexión registrada.', heartbeatResponseSchema) }
+  }),
 
   // --- Catálogo y contenido --------------------------------------------------
   operation({
@@ -347,7 +366,7 @@ export const operations: ApiOperation[] = [
     tag: 'Catálogo',
     summary: 'Actualizar un roadmap',
     description: 'Los campos omitidos conservan su valor. Registra `roadmap.update` en la auditoría.',
-    auth: 'admin',
+    auth: 'mentor',
     request: { params: roadmapIdQuerySchema, body: updateRoadmapBodySchema },
     responses: {
       200: json('Roadmap actualizado.', roadmapRecordSchema),
@@ -402,7 +421,7 @@ export const operations: ApiOperation[] = [
     tag: 'Catálogo',
     summary: 'Crear un módulo',
     description: 'Registra `module.create` en la auditoría.',
-    auth: 'admin',
+    auth: 'mentor',
     request: { body: createModuleBodySchema },
     responses: { 201: json('Módulo creado.', moduleRecordSchema) }
   }),
@@ -429,7 +448,7 @@ export const operations: ApiOperation[] = [
     tag: 'Catálogo',
     summary: 'Actualizar un módulo',
     description: 'Registra `module.update` en la auditoría.',
-    auth: 'admin',
+    auth: 'mentor',
     request: { params: moduleIdQuerySchema, body: updateModuleBodySchema },
     responses: {
       200: json('Módulo actualizado.', moduleRecordSchema),
@@ -442,7 +461,7 @@ export const operations: ApiOperation[] = [
     path: '/api/modules/{id}',
     tag: 'Catálogo',
     summary: 'Eliminar un módulo',
-    auth: 'admin',
+    auth: 'mentor',
     request: { params: moduleIdQuerySchema },
     responses: {
       204: noContent('Eliminado.'),
@@ -467,9 +486,12 @@ export const operations: ApiOperation[] = [
     tag: 'Catálogo',
     summary: 'Crear una lección',
     description: 'Registra `lesson.create` en la auditoría.',
-    auth: 'admin',
+    auth: 'mentor',
     request: { body: createLessonBodySchema },
-    responses: { 201: json('Lección creada.', lessonRecordSchema) }
+    responses: {
+      201: json('Lección creada.', lessonRecordSchema),
+      404: notFound('Módulo no encontrado.')
+    }
   }),
   operation({
     operationId: 'getLesson',
@@ -491,7 +513,7 @@ export const operations: ApiOperation[] = [
     tag: 'Catálogo',
     summary: 'Actualizar una lección',
     description: 'Registra `lesson.update` en la auditoría. Si se omite `completed` se guarda `false`.',
-    auth: 'admin',
+    auth: 'mentor',
     request: { params: lessonIdQuerySchema, body: updateLessonBodySchema },
     responses: {
       200: json('Lección actualizada.', lessonRecordSchema),
@@ -504,7 +526,7 @@ export const operations: ApiOperation[] = [
     path: '/api/lessons/{id}',
     tag: 'Catálogo',
     summary: 'Eliminar una lección',
-    auth: 'admin',
+    auth: 'mentor',
     request: { params: lessonIdQuerySchema },
     responses: {
       204: noContent('Eliminada.'),
@@ -656,8 +678,9 @@ export const operations: ApiOperation[] = [
     method: 'get',
     path: '/api/evidences',
     tag: 'Evidencias',
-    summary: 'Listar evidencias de todos los alumnos (revisión)',
-    auth: 'admin',
+    summary: 'Listar evidencias de alumnos (revisión)',
+    description: 'Los administradores ven todas las evidencias; los mentores solo ven las de sus alumnos asignados en sus roadmaps asignados.',
+    auth: 'mentor',
     request: { query: evidenceListQuerySchema },
     responses: { 200: json('Evidencias, de la más reciente a la más antigua.', z.array(evidenceListItemSchema)) }
   }),
@@ -667,8 +690,8 @@ export const operations: ApiOperation[] = [
     path: '/api/evidences/{id}/review',
     tag: 'Evidencias',
     summary: 'Revisar una evidencia',
-    description: 'Registra `evidence.review` en la auditoría.',
-    auth: 'admin',
+    description: 'Registra `evidence.review` en la auditoría. Los mentores solo pueden revisar evidencias de sus alumnos y roadmaps asignados.',
+    auth: 'mentor',
     request: { params: evidenceReviewQuerySchema, body: reviewEvidenceBodySchema },
     responses: {
       200: json('Evidencia revisada.', moduleEvidenceSchema),
@@ -706,9 +729,34 @@ export const operations: ApiOperation[] = [
     method: 'get',
     path: '/api/admin/dashboard',
     tag: 'Administración',
-    summary: 'Panel de métricas de administración',
-    auth: 'admin',
+    summary: 'Panel de métricas de administración y mentoría',
+    description: 'Los administradores ven métricas globales; los mentores ven únicamente métricas de sus alumnos a cargo en sus roadmaps asignados.',
+    auth: 'mentor',
     responses: { 200: json('Métricas de uso y alumnos estancados.', dashboardResponseSchema) }
+  }),
+  operation({
+    operationId: 'listUserActivity',
+    method: 'get',
+    path: '/api/admin/activity',
+    tag: 'Administración',
+    summary: 'Listado de actividad y sesiones de conexión de usuarios',
+    description: 'Los administradores ven mentores y alumnos con métricas globales; los mentores solo ven a sus alumnos a cargo con el avance acotado a sus roadmaps asignados.',
+    auth: 'mentor',
+    responses: { 200: json('Resumen de conexiones y progreso por usuario.', userActivityListResponseSchema) }
+  }),
+  operation({
+    operationId: 'getUserActivityDetail',
+    method: 'get',
+    path: '/api/admin/users/{id}/activity',
+    tag: 'Administración',
+    summary: 'Detalle de conexiones y avances de un usuario',
+    description: 'Los administradores pueden consultar cualquier usuario; los mentores solo sus alumnos a cargo con progreso y avances acotados a sus roadmaps asignados.',
+    auth: 'mentor',
+    request: { params: userIdQuerySchema },
+    responses: {
+      200: json('Sesiones recientes, avance por roadmap y últimos hitos de aprendizaje.', userActivityDetailResponseSchema),
+      404: notFound('Usuario no encontrado')
+    }
   }),
   operation({
     operationId: 'listAuditLogs',
@@ -737,8 +785,9 @@ export const operations: ApiOperation[] = [
     path: '/api/users',
     tag: 'Administración',
     summary: 'Listar usuarios',
-    auth: 'admin',
-    responses: { 200: json('Usuarios con los roadmaps a los que tienen acceso.', adminUserListResponseSchema) }
+    description: 'Los administradores ven todas las cuentas; los mentores solo ven a sus alumnos a cargo con las matrículas acotadas a sus roadmaps asignados.',
+    auth: 'mentor',
+    responses: { 200: json('Usuarios con su acceso a roadmaps y asignaciones de mentor.', adminUserListResponseSchema) }
   }),
   operation({
     operationId: 'createUser',
@@ -746,11 +795,11 @@ export const operations: ApiOperation[] = [
     path: '/api/users',
     tag: 'Administración',
     summary: 'Crear un usuario',
-    description: 'Un `role` ausente o desconocido se guarda como `user`. Registra `user.create` en la auditoría.',
+    description: 'Acepta roles `admin`, `mentor` o `user`. Un `role` ausente o desconocido se guarda como `user`. Registra `user.create` en la auditoría.',
     auth: 'admin',
     request: { body: createUserBodySchema },
     responses: {
-      201: json('Usuario creado, con los mismos campos que en el listado y en `PATCH` (`can_view_all_roadmaps` efectivo y `roadmap_access_ids`, vacío al crearlo).', adminUserWithAccessSchema),
+      201: json('Usuario creado, con los mismos campos que en el listado y en `PATCH` (`can_view_all_roadmaps` efectivo, `roadmap_access_ids`, `managed_roadmap_ids` y `managed_student_ids` vacíos al crearlo).', adminUserWithAccessSchema),
       409: error('Ya existe un usuario con ese correo (`Ya existe un usuario con ese correo electrónico.`).'),
       500: error('No se pudo crear el usuario (`No se pudo crear el usuario.`).')
     }
@@ -760,17 +809,20 @@ export const operations: ApiOperation[] = [
     method: 'patch',
     path: '/api/users/{id}',
     tag: 'Administración',
-    summary: 'Activar/desactivar, cambiar contraseña o acceso a roadmaps de un usuario',
+    summary: 'Actualizar estado, rol, contraseña, acceso a roadmaps o asignaciones de mentor',
     description:
-      'El campo `action` elige la operación: `set_active`, `reset_password` o `set_roadmap_access`. ' +
-      'Desactivar o cambiar la contraseña cierra las sesiones del usuario. La respuesta es siempre el mismo usuario con sus campos de acceso a roadmaps (`can_view_all_roadmaps`, `roadmap_access_ids`), sea cual sea la acción.',
-    auth: 'admin',
+      'El campo `action` elige la operación: `set_active`, `reset_password`, `set_role`, `set_roadmap_access`, `set_mentor_roadmaps` o `set_mentor_students`. ' +
+      'Los mentores solo pueden usar `set_roadmap_access` sobre sus alumnos a cargo y dentro de sus roadmaps asignados (preservando las matrículas en otros roadmaps). ' +
+      'Desactivar, cambiar el rol o cambiar la contraseña cierra las sesiones del usuario. Cambiar el rol limpia además las asignaciones del rol anterior. ' +
+      'La respuesta es siempre el mismo usuario con sus campos de acceso y asignaciones (`can_view_all_roadmaps`, `roadmap_access_ids`, `managed_roadmap_ids`, `managed_student_ids`), sea cual sea la acción.',
+    auth: 'mentor',
     request: { params: userIdQuerySchema, body: updateUserBodySchema },
     responses: {
       200: json('Usuario actualizado.', adminUserWithAccessSchema),
       400: error(
-        'Cuerpo no válido (`issues`) o regla de negocio incumplida: no desactivarse a uno mismo, no desactivar al último admin activo, ' +
-          'los admin tienen acceso total, roadmaps inexistentes (este caso incluye `issues`).'
+        'Cuerpo no válido (`issues`) o regla de negocio incumplida: no desactivarse ni degradarse a uno mismo, no modificar al último admin activo, ' +
+          'los admin y mentores tienen acceso completo de lectura, los alumnos requieren acceso explícito, las asignaciones de mentor requieren rol `mentor`, ' +
+          'roadmaps inexistentes o alumnos inválidos (estos dos últimos incluyen `issues`).'
       ),
       404: notFound('Usuario no encontrado.')
     }

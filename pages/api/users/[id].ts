@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { withApiErrors } from '../../../lib/http/errors'
 import { createServices } from '../../../lib/container'
 import { writeAuditLog } from '../../../lib/http/audit'
-import { requireAdmin } from '../../../lib/http/auth'
+import { getMentorScope, requireMentorOrAdmin } from '../../../lib/http/auth'
 import { openDb } from '../../../lib/persistence'
 import type { UserRuleViolation } from '../../../lib/domains/admin'
 import { parseOrRespond } from '../../../lib/validation/http'
@@ -11,9 +11,14 @@ import { methodNotAllowed } from '../../../lib/http/methods'
 
 const VIOLATION_MESSAGES: Record<UserRuleViolation, string> = {
   cannot_deactivate_self: 'No puedes desactivar tu propia cuenta.',
-  last_active_admin: 'No se puede desactivar al último administrador activo.',
+  cannot_change_own_role: 'No puedes cambiar tu propio rol de administrador.',
+  last_active_admin: 'No se puede modificar ni desactivar al último administrador activo.',
   admin_has_full_access: 'Los administradores siempre tienen acceso a todos los roadmaps.',
-  unknown_roadmaps: 'Algún roadmap indicado no existe.'
+  mentor_has_full_access: 'Los mentores siempre tienen acceso de lectura a todos los roadmaps.',
+  students_require_explicit_access: 'Los alumnos solo pueden acceder a los roadmaps asignados explícitamente.',
+  target_not_mentor: 'Esta operación solo se puede aplicar a usuarios con rol mentor.',
+  unknown_roadmaps: 'Algún roadmap indicado no existe.',
+  invalid_students: 'Algún alumno indicado no existe o no tiene rol de alumno.'
 }
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -23,8 +28,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     return methodNotAllowed(res, 'PATCH')
   }
 
-  const admin = await requireAdmin(req, res, db)
-  if (!admin) return
+  const actor = await requireMentorOrAdmin(req, res, db)
+  if (!actor) return
 
   const params = parseOrRespond(userIdQuerySchema, req.query, res)
   if (!params) return
@@ -33,7 +38,24 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   const body = parseOrRespond(updateUserBodySchema, req.body, res)
   if (!body) return
 
-  const outcome = await createServices(db).admin.updateUser(admin, userId, body)
+  const services = createServices(db)
+  let outcome
+  if (actor.role === 'mentor') {
+    if (body.action !== 'set_roadmap_access') {
+      return res.status(403).json({ error: 'Solo los administradores pueden realizar esta operación.' })
+    }
+    const scope = await getMentorScope(actor.id, db)
+    if (!scope.studentIds.includes(userId)) {
+      return res.status(403).json({ error: 'No tienes permisos para gestionar a este alumno.' })
+    }
+    const requestedRoadmapIds = body.roadmap_ids ?? []
+    if (requestedRoadmapIds.some(id => !scope.roadmapIds.includes(id))) {
+      return res.status(403).json({ error: 'Solo puedes matricular o desmatricular alumnos en tus roadmaps asignados.' })
+    }
+    outcome = await services.admin.updateUser(actor, userId, body, { mentorRoadmapIds: scope.roadmapIds })
+  } else {
+    outcome = await services.admin.updateUser(actor, userId, body)
+  }
 
   if (outcome.status === 'not_found') return res.status(404).json({ error: 'Usuario no encontrado.' })
 
@@ -42,13 +64,16 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (outcome.violation === 'unknown_roadmaps') {
       return res.status(400).json({ error, issues: [{ path: 'roadmap_ids', message: error }] })
     }
+    if (outcome.violation === 'invalid_students') {
+      return res.status(400).json({ error, issues: [{ path: 'student_ids', message: error }] })
+    }
     return res.status(400).json({ error })
   }
 
   await writeAuditLog({
     db,
     req,
-    user: admin,
+    user: actor,
     action: outcome.audit.action,
     entityType: 'user',
     entityId: userId,

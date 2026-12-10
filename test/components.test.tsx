@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { AuthProvider, useAuth } from '../components/AuthProvider'
+import { AuthProvider, HEARTBEAT_INTERVAL_MS, useAuth } from '../components/AuthProvider'
 import Header from '../components/Header'
 import Layout from '../components/Layout'
 import LessonCard from '../components/LessonCard'
@@ -328,5 +328,103 @@ describe('auth provider and header', () => {
     expect(await screen.findByText('user@example.com')).toBeInTheDocument()
     fireEvent.click(screen.getByText('logout'))
     await waitFor(() => expect(screen.getByText('anonymous')).toBeInTheDocument())
+  })
+
+  it('exposes mentor role helpers and canManageRoadmap from AuthProvider', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+      json: vi.fn().mockResolvedValue({
+        user: { id: 9, email: 'mentor@example.com', role: 'mentor', managed_roadmap_ids: [2, 5] }
+      })
+    } as any)
+
+    function Consumer() {
+      const { isAdmin, isMentor, managedRoadmapIds, canManageRoadmap } = useAuth()
+      return (
+        <div>
+          <span>{`admin:${String(isAdmin)}`}</span>
+          <span>{`mentor:${String(isMentor)}`}</span>
+          <span>{`managed:${managedRoadmapIds.join(',')}`}</span>
+          <span>{`can2:${String(canManageRoadmap(2))}`}</span>
+          <span>{`can9:${String(canManageRoadmap(9))}`}</span>
+        </div>
+      )
+    }
+
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>
+    )
+
+    expect(await screen.findByText('mentor:true')).toBeInTheDocument()
+    expect(screen.getByText('admin:false')).toBeInTheDocument()
+    expect(screen.getByText('managed:2,5')).toBeInTheDocument()
+    expect(screen.getByText('can2:true')).toBeInTheDocument()
+    expect(screen.getByText('can9:false')).toBeInTheDocument()
+  })
+
+  it('shows mentor dropdown navigation without admin-only routes', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      json: vi.fn().mockResolvedValue({
+        user: { id: 9, email: 'mentor@example.com', name: 'Mentor', role: 'mentor', managed_roadmap_ids: [1] }
+      })
+    } as any)
+
+    render(
+      <AuthProvider>
+        <Header />
+      </AuthProvider>
+    )
+
+    const mentorToggle = await screen.findByRole('button', { name: 'Mentor ▼' })
+    expect(screen.queryByRole('button', { name: 'Admin ▼' })).not.toBeInTheDocument()
+
+    fireEvent.click(mentorToggle)
+    expect(screen.getByText('Dashboard')).toBeInTheDocument()
+    expect(screen.getByText('Mis alumnos')).toBeInTheDocument()
+    expect(screen.getByText('Evidencias')).toBeInTheDocument()
+    expect(screen.queryByText('Importar JSON')).not.toBeInTheDocument()
+    expect(screen.queryByText('Auditoría')).not.toBeInTheDocument()
+  })
+
+  it('sends lightweight heartbeat only when authenticated and tab is visible', async () => {
+    vi.useFakeTimers()
+    const visibilityGetter = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(async (url: any) => {
+      if (url === '/api/auth/me') {
+        return { ok: true, json: vi.fn().mockResolvedValue({ user: { id: 2, email: 'ana@example.com', role: 'user' } }) } as any
+      }
+      return { ok: true, json: vi.fn().mockResolvedValue({ ok: true }) } as any
+    })
+
+    try {
+      const { unmount } = render(
+        <AuthProvider>
+          <span>logged-in</span>
+        </AuthProvider>
+      )
+
+      await vi.advanceTimersByTimeAsync(0)
+      expect(fetchMock).toHaveBeenCalledWith('/api/auth/me')
+      expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/heartbeat', expect.anything())
+
+      await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS)
+      expect(fetchMock).toHaveBeenCalledWith('/api/auth/heartbeat', { method: 'POST' })
+
+      // While hidden, periodic ticks must skip heartbeat; returning to visible triggers immediately
+      visibilityGetter.mockReturnValue('hidden')
+      fireEvent(document, new Event('visibilitychange'))
+      await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS)
+      expect(fetchMock.mock.calls.filter(([url]) => url === '/api/auth/heartbeat')).toHaveLength(1)
+
+      visibilityGetter.mockReturnValue('visible')
+      fireEvent(document, new Event('visibilitychange'))
+      expect(fetchMock.mock.calls.filter(([url]) => url === '/api/auth/heartbeat')).toHaveLength(2)
+
+      unmount()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

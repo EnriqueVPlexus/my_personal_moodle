@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { withApiErrors } from '../../../../lib/http/errors'
 import { createServices } from '../../../../lib/container'
 import { writeAuditLog } from '../../../../lib/http/audit'
-import { requireAdmin } from '../../../../lib/http/auth'
+import { getMentorScope, requireMentorOrAdmin } from '../../../../lib/http/auth'
 import { openDb } from '../../../../lib/persistence'
 import { evidenceReviewQuerySchema, reviewEvidenceBodySchema } from '../../../../lib/validation/evidences'
 import { parseOrRespond } from '../../../../lib/validation/http'
@@ -14,8 +14,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   const db = await openDb()
-  const admin = await requireAdmin(req, res, db)
-  if (!admin) return
+  const actor = await requireMentorOrAdmin(req, res, db)
+  if (!actor) return
 
   const params = parseOrRespond(evidenceReviewQuerySchema, req.query, res)
   if (!params) return
@@ -24,7 +24,22 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   const body = parseOrRespond(reviewEvidenceBodySchema, req.body, res)
   if (!body) return
 
-  const reviewed = await createServices(db).progress.reviewEvidence(evidenceId, admin.id, {
+  const services = createServices(db)
+  if (actor.role === 'mentor') {
+    const ownership = await services.progress.findEvidenceOwnership(evidenceId)
+    if (!ownership) {
+      return res.status(404).json({ error: 'Evidencia no encontrada' })
+    }
+    const scope = await getMentorScope(actor.id, db)
+    if (
+      !scope.studentIds.includes(ownership.evidence.user_id) ||
+      !scope.roadmapIds.includes(ownership.roadmapId)
+    ) {
+      return res.status(403).json({ error: 'No tienes permisos para revisar esta evidencia.' })
+    }
+  }
+
+  const reviewed = await services.progress.reviewEvidence(evidenceId, actor.id, {
     reviewStatus: body.review_status,
     adminComment: body.admin_comment
   })
@@ -37,7 +52,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   await writeAuditLog({
     db,
     req,
-    user: admin,
+    user: actor,
     action: 'evidence.review',
     entityType: 'evidence',
     entityId: evidenceId,

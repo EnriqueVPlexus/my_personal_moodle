@@ -66,4 +66,47 @@ describeIfPostgres('admin service unit of work (real postgres)', () => {
     })
     expect(outcome).toMatchObject({ status: 'ok', user: { roadmap_access_ids: [roadmapB] } })
   })
+
+  it('assigns mentor roadmaps/students and cleans them up atomically on role change (real postgres)', async () => {
+    const now = new Date().toISOString()
+    const adminId = (await db.run(
+      `INSERT INTO users (email, name, role, password_hash, can_view_all_roadmaps, created_at, updated_at)
+       VALUES (?, 'Admin', 'admin', 'h', 1, ?, ?)`, [`${marker}-admin2@example.com`, now, now])).lastID!
+    const mentorId = (await db.run(
+      `INSERT INTO users (email, name, role, password_hash, can_view_all_roadmaps, created_at, updated_at)
+       VALUES (?, 'Mentor', 'mentor', 'h', 1, ?, ?)`, [`${marker}-mentor@example.com`, now, now])).lastID!
+    const studentId = (await db.run(
+      `INSERT INTO users (email, name, role, password_hash, can_view_all_roadmaps, created_at, updated_at)
+       VALUES (?, 'Student', 'user', 'h', 0, ?, ?)`, [`${marker}-student@example.com`, now, now])).lastID!
+    const roadmapId = (await db.run('INSERT INTO roadmaps (title) VALUES (?)', [`${marker}-mentor-rm`])).lastID!
+
+    const adminService = createServices(db).admin
+
+    const roadmapsOutcome = await adminService.updateUser({ id: adminId }, mentorId, {
+      action: 'set_mentor_roadmaps',
+      roadmap_ids: [roadmapId]
+    })
+    expect(roadmapsOutcome).toMatchObject({ status: 'ok', user: { managed_roadmap_ids: [roadmapId] } })
+
+    const studentsOutcome = await adminService.updateUser({ id: adminId }, mentorId, {
+      action: 'set_mentor_students',
+      student_ids: [studentId]
+    })
+    expect(studentsOutcome).toMatchObject({
+      status: 'ok',
+      user: { managed_roadmap_ids: [roadmapId], managed_student_ids: [studentId] }
+    })
+
+    const roleOutcome = await adminService.updateUser({ id: adminId }, mentorId, {
+      action: 'set_role',
+      role: 'user'
+    })
+    expect(roleOutcome).toMatchObject({
+      status: 'ok',
+      user: { role: 'user', can_view_all_roadmaps: 0, managed_roadmap_ids: [], managed_student_ids: [] }
+    })
+
+    expect(await db.all('SELECT * FROM mentor_roadmaps WHERE mentor_user_id = ?', [mentorId])).toEqual([])
+    expect(await db.all('SELECT * FROM mentor_students WHERE mentor_user_id = ?', [mentorId])).toEqual([])
+  })
 })

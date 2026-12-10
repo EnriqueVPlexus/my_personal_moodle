@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { makeAuthService } from '../../lib/domains/auth/service'
-import { hashToken, isSetupTokenValid, scopeAllowsRoadmap } from '../../lib/domains/auth/policy'
+import { CONNECTION_INACTIVITY_GAP_SECONDS, makeAuthService } from '../../lib/domains/auth/service'
+import { canUserManageRoadmap, hashToken, isSetupTokenValid, scopeAllowsRoadmap } from '../../lib/domains/auth/policy'
 import { hashPassword } from '../../lib/domains/auth/password'
 import type {
   AccountRepository,
+  ConnectionSessionRepository,
+  ConnectionSessionRow,
   LoginUserRow,
   RateLimitRepository,
   RateLimitRow,
@@ -13,13 +15,24 @@ import type {
 
 type FakeState = {
   sessions: Array<{ userId: number; tokenHash: string; expiresAt: string; lastSeen: string }>
+  connectionSessions: ConnectionSessionRow[]
   users: Array<LoginUserRow & { is_active: number; can_view_all_roadmaps: number }>
   access: Array<{ user_id: number; roadmap_id: number }>
+  mentorRoadmaps: Array<{ mentor_user_id: number; roadmap_id: number }>
+  mentorStudents: Array<{ mentor_user_id: number; student_user_id: number }>
   limits: Map<string, RateLimitRow>
 }
 
 function createFakes(now: () => Date) {
-  const state: FakeState = { sessions: [], users: [], access: [], limits: new Map() }
+  const state: FakeState = {
+    sessions: [],
+    connectionSessions: [],
+    users: [],
+    access: [],
+    mentorRoadmaps: [],
+    mentorStudents: [],
+    limits: new Map()
+  }
 
   const sessions: SessionRepository = {
     async deleteExpired(nowIso) {
@@ -27,6 +40,9 @@ function createFakes(now: () => Date) {
     },
     async insert({ userId, tokenHash, expiresAt, nowIso }) {
       state.sessions.push({ userId, tokenHash, expiresAt, lastSeen: nowIso })
+    },
+    async findUserIdByTokenHash(tokenHash) {
+      return state.sessions.find(session => session.tokenHash === tokenHash)?.userId
     },
     async deleteByTokenHash(tokenHash) {
       state.sessions = state.sessions.filter(session => session.tokenHash !== tokenHash)
@@ -42,6 +58,41 @@ function createFakes(now: () => Date) {
     }
   }
 
+  const connectionSessions: ConnectionSessionRepository = {
+    async findLatestOpen(userId) {
+      return [...state.connectionSessions]
+        .reverse()
+        .find(row => row.user_id === userId && row.ended_at === null)
+    },
+    async insert({ userId, startedAt, lastSeenAt, durationSeconds }) {
+      const id = state.connectionSessions.length + 1
+      state.connectionSessions.push({
+        id,
+        user_id: userId,
+        started_at: startedAt,
+        last_seen_at: lastSeenAt,
+        ended_at: null,
+        duration_seconds: durationSeconds
+      })
+      return id
+    },
+    async updateHeartbeat(id, { lastSeenAt, durationSeconds }) {
+      const target = state.connectionSessions.find(row => row.id === id)
+      if (target) {
+        target.last_seen_at = lastSeenAt
+        target.duration_seconds = durationSeconds
+      }
+    },
+    async close(id, { lastSeenAt, endedAt, durationSeconds }) {
+      const target = state.connectionSessions.find(row => row.id === id)
+      if (target) {
+        target.last_seen_at = lastSeenAt
+        target.ended_at = endedAt
+        target.duration_seconds = durationSeconds
+      }
+    }
+  }
+
   const accounts: AccountRepository = {
     async findActiveLoginUser(email) {
       return state.users.find(user => user.email === email && user.is_active === 1)
@@ -52,6 +103,18 @@ function createFakes(now: () => Date) {
     },
     async listAccessibleRoadmapIds(userId) {
       return state.access.filter(row => row.user_id === userId).map(row => row.roadmap_id)
+    },
+    async listManagedRoadmapIds(mentorUserId) {
+      return state.mentorRoadmaps
+        .filter(row => row.mentor_user_id === mentorUserId)
+        .map(row => row.roadmap_id)
+        .sort((a, b) => a - b)
+    },
+    async listManagedStudentIds(mentorUserId) {
+      return state.mentorStudents
+        .filter(row => row.mentor_user_id === mentorUserId)
+        .map(row => row.student_user_id)
+        .sort((a, b) => a - b)
     },
     async countUsers() {
       return state.users.length
@@ -85,7 +148,7 @@ function createFakes(now: () => Date) {
     }
   }
 
-  return { state, ports: { sessions, accounts, rateLimits }, now }
+  return { state, ports: { sessions, connectionSessions, accounts, rateLimits }, now }
 }
 
 function setup(options: { readAuthRequired?: boolean } = {}) {
@@ -159,6 +222,36 @@ describe('auth service: sessions and authorization', () => {
     expect(await service.authorize(admin.token, 'admin')).toMatchObject({ ok: true })
   })
 
+  it('authenticates mentors with managed_roadmap_ids, enforces mentor/admin boundaries and loads mentor scope', async () => {
+    const { service, state } = setup()
+    addUser(state, { id: 1, role: 'admin' })
+    addUser(state, { id: 2, role: 'mentor' })
+    addUser(state, { id: 3, role: 'user' })
+    state.mentorRoadmaps.push({ mentor_user_id: 2, roadmap_id: 10 }, { mentor_user_id: 2, roadmap_id: 4 })
+    state.mentorStudents.push({ mentor_user_id: 2, student_user_id: 3 })
+
+    const admin = await service.startSession(1)
+    const mentor = await service.startSession(2)
+    const student = await service.startSession(3)
+
+    const authMentor = await service.authenticate(mentor.token)
+    expect(authMentor).toMatchObject({ id: 2, role: 'mentor', managed_roadmap_ids: [4, 10] })
+    expect(await service.getMentorScope(2)).toEqual({ roadmapIds: [4, 10], studentIds: [3] })
+
+    expect(await service.authorize(mentor.token, 'admin')).toEqual({ ok: false, reason: 'forbidden' })
+    expect(await service.authorize(mentor.token, 'mentor')).toMatchObject({ ok: true, value: { id: 2, role: 'mentor' } })
+    expect(await service.authorize(admin.token, 'mentor')).toMatchObject({ ok: true, value: { id: 1, role: 'admin' } })
+    expect(await service.authorize(student.token, 'mentor')).toEqual({ ok: false, reason: 'forbidden' })
+    expect(await service.authorize(mentor.token, 'user')).toMatchObject({ ok: true, value: { id: 2 } })
+
+    expect(canUserManageRoadmap({ role: 'admin' }, 99)).toBe(true)
+    expect(canUserManageRoadmap(authMentor, 4)).toBe(true)
+    expect(canUserManageRoadmap(authMentor, '10')).toBe(true)
+    expect(canUserManageRoadmap(authMentor, 99)).toBe(false)
+    expect(canUserManageRoadmap({ role: 'user', managed_roadmap_ids: [4] }, 4)).toBe(false)
+    expect(canUserManageRoadmap(null, 4)).toBe(false)
+  })
+
   it('only requires a session for reads when configured', async () => {
     const open = setup()
     expect(await open.service.authorizeRead(undefined)).toEqual({ ok: true, value: null })
@@ -189,9 +282,26 @@ describe('auth service: roadmap read scope', () => {
     expect(result).toMatchObject({ ok: true, value: { allRoadmaps: true, roadmapIds: [] } })
   })
 
-  it('restricts users to their granted roadmaps', async () => {
+  it('always gives mentors full read access to the catalog', async () => {
     const { service, state } = setup()
-    addUser(state, { id: 2, role: 'user', can_view_all_roadmaps: 0 })
+    addUser(state, { id: 2, role: 'mentor', can_view_all_roadmaps: 0 })
+    state.mentorRoadmaps.push({ mentor_user_id: 2, roadmap_id: 5 })
+    const { token } = await service.startSession(2)
+
+    const result = await service.resolveReadScope(token)
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        user: { id: 2, role: 'mentor', managed_roadmap_ids: [5] },
+        allRoadmaps: true,
+        roadmapIds: []
+      }
+    })
+  })
+
+  it('restricts students strictly to user_roadmap_access even when can_view_all_roadmaps is set', async () => {
+    const { service, state } = setup()
+    addUser(state, { id: 2, role: 'user', can_view_all_roadmaps: 1 })
     state.access.push({ user_id: 2, roadmap_id: 7 }, { user_id: 2, roadmap_id: 8 }, { user_id: 3, roadmap_id: 9 })
     const { token } = await service.startSession(2)
 
@@ -266,5 +376,56 @@ describe('auth service: rate limiting', () => {
     await service.clearAttempts('setup:ip')
 
     expect((await service.registerAttempt('setup:ip', policy)).allowed).toBe(true)
+  })
+})
+
+describe('auth service: connection sessions and heartbeat', () => {
+  it('opens a visit on startSession, extends within 15 min, splits after inactivity and closes on endSession', async () => {
+    const { service, state, advance } = setup()
+    addUser(state, { id: 7, role: 'user' })
+
+    const { token } = await service.startSession(7)
+    expect(state.connectionSessions).toHaveLength(1)
+    expect(state.connectionSessions[0]).toMatchObject({
+      user_id: 7,
+      started_at: '2026-01-01T00:00:00.000Z',
+      last_seen_at: '2026-01-01T00:00:00.000Z',
+      ended_at: null,
+      duration_seconds: 0
+    })
+
+    // Within 15 min gap -> extends current visit
+    advance(5 * 60 * 1000)
+    await service.recordHeartbeat(7)
+    expect(state.connectionSessions).toHaveLength(1)
+    expect(state.connectionSessions[0]).toMatchObject({
+      last_seen_at: '2026-01-01T00:05:00.000Z',
+      ended_at: null,
+      duration_seconds: 300
+    })
+
+    // Exceeding 15 min inactivity -> closes previous at lastSeen (300s) and opens a new one
+    advance((CONNECTION_INACTIVITY_GAP_SECONDS + 120) * 1000)
+    await service.recordHeartbeat(7)
+    expect(state.connectionSessions).toHaveLength(2)
+    expect(state.connectionSessions[0]).toMatchObject({
+      last_seen_at: '2026-01-01T00:05:00.000Z',
+      ended_at: '2026-01-01T00:05:00.000Z',
+      duration_seconds: 300
+    })
+    expect(state.connectionSessions[1]).toMatchObject({
+      started_at: '2026-01-01T00:22:00.000Z',
+      ended_at: null,
+      duration_seconds: 0
+    })
+
+    // Active logout within gap closes the second visit with elapsed duration
+    advance(4 * 60 * 1000)
+    await service.endSession(token)
+    expect(state.connectionSessions[1]).toMatchObject({
+      last_seen_at: '2026-01-01T00:26:00.000Z',
+      ended_at: '2026-01-01T00:26:00.000Z',
+      duration_seconds: 240
+    })
   })
 })

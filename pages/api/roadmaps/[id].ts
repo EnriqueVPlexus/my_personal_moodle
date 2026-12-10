@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { withApiErrors } from '../../../lib/http/errors'
 import { createServices } from '../../../lib/container'
 import { writeAuditLog } from '../../../lib/http/audit'
-import { getRoadmapReadScope, requireAdmin } from '../../../lib/http/auth'
+import { getRoadmapReadScope, requireAdmin, requireMentorOrAdmin, requireRoadmapManager } from '../../../lib/http/auth'
 import { openDb } from '../../../lib/persistence'
 import { parseOrRespond } from '../../../lib/validation/http'
 import { roadmapIdQuerySchema, updateRoadmapBodySchema } from '../../../lib/validation/roadmaps'
@@ -33,8 +33,9 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   if (req.method === 'PUT') {
-    const admin = await requireAdmin(req, res, db)
-    if (!admin) return
+    const actor = await requireMentorOrAdmin(req, res, db)
+    if (!actor) return
+    if (!requireRoadmapManager(actor, id, res)) return
     const body = parseOrRespond(updateRoadmapBodySchema, req.body, res)
     if (!body) return
     const { title, category } = body
@@ -45,7 +46,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     await writeAuditLog({
       db,
       req,
-      user: admin,
+      user: actor,
       action: 'roadmap.update',
       entityType: 'roadmap',
       entityId: String(id),

@@ -199,6 +199,8 @@ export type EvidenceListFilters = {
   moduleId?: number | null
   roadmapId?: number | null
   status?: EvidenceReviewStatus | null
+  allowedUserIds?: number[] | null
+  allowedRoadmapIds?: number[] | null
 }
 
 export type EvidenceListRow = {
@@ -223,6 +225,13 @@ export type EvidenceListRow = {
 }
 
 export async function listEvidences(db: DatabaseClient, filters: EvidenceListFilters): Promise<EvidenceListRow[]> {
+  if (
+    (Array.isArray(filters.allowedUserIds) && filters.allowedUserIds.length === 0) ||
+    (Array.isArray(filters.allowedRoadmapIds) && filters.allowedRoadmapIds.length === 0)
+  ) {
+    return []
+  }
+
   if (db.backend !== 'postgres') {
     const clauses: string[] = []
     const params: (number | string)[] = []
@@ -241,6 +250,14 @@ export async function listEvidences(db: DatabaseClient, filters: EvidenceListFil
     if (filters.status) {
       clauses.push("COALESCE(e.review_status, 'pendiente') = ?")
       params.push(filters.status)
+    }
+    if (filters.allowedUserIds && filters.allowedUserIds.length > 0) {
+      clauses.push(`e.user_id IN (${filters.allowedUserIds.map(() => '?').join(', ')})`)
+      params.push(...filters.allowedUserIds)
+    }
+    if (filters.allowedRoadmapIds && filters.allowedRoadmapIds.length > 0) {
+      clauses.push(`m.roadmap_id IN (${filters.allowedRoadmapIds.map(() => '?').join(', ')})`)
+      params.push(...filters.allowedRoadmapIds)
     }
 
     return db.all<EvidenceListRow>(
@@ -280,6 +297,12 @@ export async function listEvidences(db: DatabaseClient, filters: EvidenceListFil
     .$if(!!filters.moduleId, qb => qb.where('e.module_id', '=', filters.moduleId as number))
     .$if(!!filters.roadmapId, qb => qb.where('m.roadmap_id', '=', filters.roadmapId as number))
     .$if(!!filters.status, qb => qb.where('e.review_status', '=', filters.status as string))
+    .$if(Boolean(filters.allowedUserIds && filters.allowedUserIds.length > 0), qb =>
+      qb.where('e.user_id', 'in', filters.allowedUserIds as number[])
+    )
+    .$if(Boolean(filters.allowedRoadmapIds && filters.allowedRoadmapIds.length > 0), qb =>
+      qb.where('m.roadmap_id', 'in', filters.allowedRoadmapIds as number[])
+    )
     .orderBy('e.updated_at', 'desc')
     .orderBy('e.id', 'desc')
     .execute()

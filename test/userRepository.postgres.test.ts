@@ -85,6 +85,7 @@ describe('userRepository (postgres backend)', () => {
       email: 'new@example.com',
       name: 'New User',
       role: 'user',
+      can_view_all_roadmaps: 0,
       password_hash: 'hash',
       created_at: now,
       updated_at: now
@@ -106,6 +107,7 @@ describe('userRepository (postgres backend)', () => {
       email: 'dup@example.com',
       name: null,
       role: 'user',
+      can_view_all_roadmaps: 0,
       password_hash: 'hash',
       created_at: now,
       updated_at: now
@@ -124,6 +126,7 @@ describe('userRepository (postgres backend)', () => {
       email: 'x@example.com',
       name: null,
       role: 'user',
+      can_view_all_roadmaps: 0,
       password_hash: 'hash',
       created_at: now,
       updated_at: now
@@ -199,5 +202,81 @@ describe('userRepository (postgres backend)', () => {
     await insertUserRoadmapAccessMany(fakeDb(pool), 1, [], new Date().toISOString())
 
     expect(client.query).not.toHaveBeenCalled()
+  })
+
+  it('updateUserRole, findExistingStudentIds and mentor assignments issue Kysely queries', async () => {
+    const {
+      updateUserRole,
+      findExistingStudentIds,
+      findAllMentorRoadmaps,
+      findMentorRoadmapIds,
+      deleteMentorRoadmaps,
+      insertMentorRoadmapsMany,
+      findAllMentorStudents,
+      findMentorStudentIds,
+      deleteMentorStudents,
+      deleteMentorStudentLinksForStudent,
+      insertMentorStudentsMany
+    } = await import('../lib/domains/admin/repositories/userRepository')
+
+    const { pool: poolRole } = createFakePool(async sql => {
+      expect(sql).toContain('update "users"')
+      return { command: 'UPDATE', rowCount: 1, rows: [] }
+    })
+    expect(await updateUserRole(fakeDb(poolRole), 2, 'mentor', true, new Date().toISOString())).toBe(1)
+
+    expect(await findExistingStudentIds(fakeDb(createFakePool(async () => ({ rows: [] })).pool), [])).toEqual([])
+    const { pool: poolStudents } = createFakePool(async sql => {
+      expect(sql).toContain('from "users"')
+      return { command: 'SELECT', rowCount: 1, rows: [{ id: '4' }] }
+    })
+    expect(await findExistingStudentIds(fakeDb(poolStudents), [4, 5])).toEqual([4])
+
+    const { pool: poolAllMR } = createFakePool(async sql => {
+      expect(sql).toContain('from "mentor_roadmaps"')
+      return { command: 'SELECT', rowCount: 1, rows: [{ mentor_user_id: 2, roadmap_id: 1 }] }
+    })
+    expect(await findAllMentorRoadmaps(fakeDb(poolAllMR))).toEqual([{ mentor_user_id: 2, roadmap_id: 1 }])
+
+    const { pool: poolMR } = createFakePool(async () => ({ command: 'SELECT', rowCount: 1, rows: [{ roadmap_id: 1 }] }))
+    expect(await findMentorRoadmapIds(fakeDb(poolMR), 2)).toEqual([1])
+
+    const { pool: poolDelMR, client: clientDelMR } = createFakePool(async sql => {
+      expect(sql).toContain('delete from "mentor_roadmaps"')
+      return { command: 'DELETE', rowCount: 1, rows: [] }
+    })
+    await deleteMentorRoadmaps(fakeDb(poolDelMR), 2)
+    expect(clientDelMR.query).toHaveBeenCalled()
+
+    const { pool: poolInsMR, client: clientInsMR } = createFakePool(async sql => {
+      expect(sql).toContain('insert into "mentor_roadmaps"')
+      return { command: 'INSERT', rowCount: 1, rows: [] }
+    })
+    await insertMentorRoadmapsMany(fakeDb(poolInsMR), 2, [1], new Date().toISOString())
+    expect(clientInsMR.query).toHaveBeenCalledTimes(1)
+
+    const { pool: poolAllMS } = createFakePool(async sql => {
+      expect(sql).toContain('from "mentor_students"')
+      return { command: 'SELECT', rowCount: 1, rows: [{ mentor_user_id: 2, student_user_id: 3 }] }
+    })
+    expect(await findAllMentorStudents(fakeDb(poolAllMS))).toEqual([{ mentor_user_id: 2, student_user_id: 3 }])
+
+    const { pool: poolMS } = createFakePool(async () => ({ command: 'SELECT', rowCount: 1, rows: [{ student_user_id: 3 }] }))
+    expect(await findMentorStudentIds(fakeDb(poolMS), 2)).toEqual([3])
+
+    const { pool: poolDelMS, client: clientDelMS } = createFakePool(async sql => {
+      expect(sql).toContain('delete from "mentor_students"')
+      return { command: 'DELETE', rowCount: 1, rows: [] }
+    })
+    await deleteMentorStudents(fakeDb(poolDelMS), 2)
+    await deleteMentorStudentLinksForStudent(fakeDb(poolDelMS), 3)
+    expect(clientDelMS.query).toHaveBeenCalledTimes(2)
+
+    const { pool: poolInsMS, client: clientInsMS } = createFakePool(async sql => {
+      expect(sql).toContain('insert into "mentor_students"')
+      return { command: 'INSERT', rowCount: 1, rows: [] }
+    })
+    await insertMentorStudentsMany(fakeDb(poolInsMS), 2, [3], new Date().toISOString())
+    expect(clientInsMS.query).toHaveBeenCalledTimes(1)
   })
 })

@@ -57,19 +57,64 @@ describe('SQLite: admin use cases are atomic', () => {
     expect((await db.get('SELECT can_view_all_roadmaps AS flag FROM users WHERE id = ?', [userId])).flag).toBe(0)
   })
 
-  it('replacing access to "all roadmaps" flips the flag together with clearing the grants', async () => {
-    const userId = await insertUser('user', 0)
+  it('changing role atomically clears mentor assignments and sessions, rolling back on failure', async () => {
+    const mentorId = await insertUser('mentor', 1)
+    const studentId = await insertUser('user', 0)
     const roadmapA = await insertRoadmap('A')
-    await db.run('INSERT INTO user_roadmap_access (user_id, roadmap_id) VALUES (?, ?)', [userId, roadmapA])
     const adminId = await insertUser('admin', 1)
+    const now = new Date().toISOString()
 
-    const outcome = await createServices(db).admin.updateUser({ id: adminId }, userId, {
-      action: 'set_roadmap_access', can_view_all_roadmaps: true
+    await db.run('INSERT INTO mentor_roadmaps (mentor_user_id, roadmap_id) VALUES (?, ?)', [mentorId, roadmapA])
+    await db.run('INSERT INTO mentor_students (mentor_user_id, student_user_id) VALUES (?, ?)', [mentorId, studentId])
+    await db.run(
+      'INSERT INTO sessions (user_id, token_hash, expires_at, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?)',
+      [mentorId, 'mentor-token', now, now, now]
+    )
+    await db.exec(`
+      CREATE TRIGGER fail_mentor_students_delete BEFORE DELETE ON mentor_students
+      BEGIN SELECT RAISE(ABORT, 'mentor students delete failed'); END
+    `)
+
+    await expect(createServices(db).admin.updateUser({ id: adminId }, mentorId, {
+      action: 'set_role', role: 'user'
+    })).rejects.toThrow('mentor students delete failed')
+
+    expect((await db.get('SELECT role, can_view_all_roadmaps FROM users WHERE id = ?', [mentorId]))).toMatchObject({
+      role: 'mentor',
+      can_view_all_roadmaps: 1
     })
+    expect(await count('mentor_roadmaps')).toBe(1)
+    expect(await count('mentor_students')).toBe(1)
+    expect(await count('sessions')).toBe(1)
 
-    expect(outcome).toMatchObject({ status: 'ok' })
-    expect(await count('user_roadmap_access')).toBe(0)
-    expect((await db.get('SELECT can_view_all_roadmaps AS flag FROM users WHERE id = ?', [userId])).flag).toBe(1)
+    await db.exec('DROP TRIGGER fail_mentor_students_delete')
+
+    const outcome = await createServices(db).admin.updateUser({ id: adminId }, mentorId, {
+      action: 'set_role', role: 'user'
+    })
+    expect(outcome).toMatchObject({ status: 'ok', user: { role: 'user', can_view_all_roadmaps: 0 } })
+    expect(await count('mentor_roadmaps')).toBe(0)
+    expect(await count('mentor_students')).toBe(0)
+    expect(await count('sessions')).toBe(0)
+  })
+
+  it('replacing mentor roadmaps rolls back if inserting fails mid-operation', async () => {
+    const mentorId = await insertUser('mentor', 1)
+    const adminId = await insertUser('admin', 1)
+    const roadmapA = await insertRoadmap('A')
+    const roadmapB = await insertRoadmap('B')
+    await db.run('INSERT INTO mentor_roadmaps (mentor_user_id, roadmap_id) VALUES (?, ?)', [mentorId, roadmapA])
+    await db.exec(`
+      CREATE TRIGGER fail_mentor_roadmaps_insert BEFORE INSERT ON mentor_roadmaps
+      BEGIN SELECT RAISE(ABORT, 'mentor roadmap insert failed'); END
+    `)
+
+    await expect(createServices(db).admin.updateUser({ id: adminId }, mentorId, {
+      action: 'set_mentor_roadmaps', roadmap_ids: [roadmapB]
+    })).rejects.toThrow('mentor roadmap insert failed')
+
+    expect((await db.all('SELECT roadmap_id FROM mentor_roadmaps WHERE mentor_user_id = ?', [mentorId]))
+      .map((row: any) => row.roadmap_id)).toEqual([roadmapA])
   })
 
   it('deactivating a user does not stay deactivated if revoking their sessions fails', async () => {

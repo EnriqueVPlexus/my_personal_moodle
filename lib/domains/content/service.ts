@@ -320,6 +320,16 @@ export function makeContentService(ports: ContentPorts) {
       return { deleted: removed > 0, title }
     },
 
+    async findModuleRoadmapId(moduleId: number): Promise<number | null> {
+      const moduleRow = await modules.findById(moduleId)
+      return moduleRow ? Number(moduleRow.roadmap_id) : null
+    },
+
+    async findLessonRoadmapId(lessonId: number): Promise<number | null> {
+      const lesson = await lessons.findWithRoadmapId(lessonId)
+      return lesson ? Number(lesson.roadmap_id) : null
+    },
+
     // --- Modules ----------------------------------------------------------
 
     async listModules(scope: ContentReadScope, roadmapId?: number): Promise<ModuleRecord[]> {
