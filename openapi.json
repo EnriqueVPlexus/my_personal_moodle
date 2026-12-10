@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Cantera Hub API",
-    "version": "3.15.0",
+    "version": "3.16.0",
     "description": "Contrato de la API HTTP de Cantera Hub. Generado desde `lib/contracts` (`npm run contracts:generate`); no editar a mano. Describe el comportamiento actual: los mensajes de error son texto en español salvo los de autenticación, origen y límite de intentos, que están en inglés. Reglas de versionado y compatibilidad: `API_CONTRACTS.md`."
   },
   "servers": [
@@ -662,7 +662,7 @@
           "Catálogo"
         ],
         "summary": "Buscar roadmaps del catálogo",
-        "description": "Devuelve los roadmaps visibles para el lector, filtrados y ordenados. Los filtros desconocidos se ignoran. Los parámetros admiten valores repetidos (`?topic=a&topic=b`).\n\nLectura: pública salvo que el servidor defina `REQUIRE_AUTH_FOR_READS`.",
+        "description": "Devuelve los roadmaps visibles para el lector, filtrados y ordenados. Los filtros desconocidos se ignoran. Los parámetros admiten valores repetidos (`?topic=a&topic=b`).\n\nLectura: requiere sesión por defecto (solo es pública si el servidor define `REQUIRE_AUTH_FOR_READS=false`).",
         "parameters": [
           {
             "name": "q",
@@ -858,7 +858,7 @@
             }
           },
           "401": {
-            "description": "Solo si el servidor define `REQUIRE_AUTH_FOR_READS` y no hay sesión válida (`Debes iniciar sesión.`).",
+            "description": "No hay sesión válida (`Debes iniciar sesión.`), salvo que el servidor defina `REQUIRE_AUTH_FOR_READS=false`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -897,7 +897,6 @@
           }
         },
         "security": [
-          {},
           {
             "sessionCookie": []
           }
@@ -1106,7 +1105,7 @@
           "Catálogo"
         ],
         "summary": "Metadatos y contadores de los filtros del catálogo",
-        "description": "Admite opcionalmente `q` y los filtros activos para recalcular contadores disyuntivos por faceta.\n\nLectura: pública salvo que el servidor defina `REQUIRE_AUTH_FOR_READS`.",
+        "description": "Admite opcionalmente `q` y los filtros activos para recalcular contadores disyuntivos por faceta.\n\nLectura: requiere sesión por defecto (solo es pública si el servidor define `REQUIRE_AUTH_FOR_READS=false`).",
         "parameters": [
           {
             "name": "q",
@@ -1299,7 +1298,7 @@
             }
           },
           "401": {
-            "description": "Solo si el servidor define `REQUIRE_AUTH_FOR_READS` y no hay sesión válida (`Debes iniciar sesión.`).",
+            "description": "No hay sesión válida (`Debes iniciar sesión.`), salvo que el servidor defina `REQUIRE_AUTH_FOR_READS=false`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1338,7 +1337,6 @@
           }
         },
         "security": [
-          {},
           {
             "sessionCookie": []
           }
@@ -1509,7 +1507,7 @@
           "Catálogo"
         ],
         "summary": "Detalle de un roadmap con sus módulos y progreso",
-        "description": "Con sesión, registra la visita y añade el progreso del alumno.\n\nLectura: pública salvo que el servidor defina `REQUIRE_AUTH_FOR_READS`.",
+        "description": "Con sesión, registra la visita y añade el progreso del alumno.\n\nLectura: requiere sesión por defecto (solo es pública si el servidor define `REQUIRE_AUTH_FOR_READS=false`).",
         "parameters": [
           {
             "name": "id",
@@ -1544,7 +1542,7 @@
             }
           },
           "401": {
-            "description": "Solo si el servidor define `REQUIRE_AUTH_FOR_READS` y no hay sesión válida (`Debes iniciar sesión.`).",
+            "description": "No hay sesión válida (`Debes iniciar sesión.`), salvo que el servidor defina `REQUIRE_AUTH_FOR_READS=false`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1593,7 +1591,6 @@
           }
         },
         "security": [
-          {},
           {
             "sessionCookie": []
           }
@@ -2048,7 +2045,7 @@
           "Catálogo"
         ],
         "summary": "Listar módulos",
-        "description": "Sin `roadmap_id` devuelve todos los visibles; con él, solo los de ese roadmap (lista vacía si no es visible).\n\nLectura: pública salvo que el servidor defina `REQUIRE_AUTH_FOR_READS`.",
+        "description": "Sin `roadmap_id` devuelve todos los visibles; con él, solo los de ese roadmap (lista vacía si no es visible).\n\nLectura: requiere sesión por defecto (solo es pública si el servidor define `REQUIRE_AUTH_FOR_READS=false`).",
         "parameters": [
           {
             "name": "roadmap_id",
@@ -2086,7 +2083,7 @@
             }
           },
           "401": {
-            "description": "Solo si el servidor define `REQUIRE_AUTH_FOR_READS` y no hay sesión válida (`Debes iniciar sesión.`).",
+            "description": "No hay sesión válida (`Debes iniciar sesión.`), salvo que el servidor defina `REQUIRE_AUTH_FOR_READS=false`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2125,7 +2122,6 @@
           }
         },
         "security": [
-          {},
           {
             "sessionCookie": []
           }
@@ -2295,7 +2291,7 @@
           "Catálogo"
         ],
         "summary": "Detalle de un módulo con lecciones, progreso y cuestionario",
-        "description": "`quiz` es una vista previa estable y pública (nunca incluye las respuestas correctas); para responder hay que usar `GET /api/quizzes/modules/{id}`. Con sesión, registra la visita.\n\nLectura: pública salvo que el servidor defina `REQUIRE_AUTH_FOR_READS`.",
+        "description": "`quiz` es una vista previa estable y pública (nunca incluye las respuestas correctas); para responder hay que usar `GET /api/quizzes/modules/{id}`. Con sesión, registra la visita.\n\nLectura: requiere sesión por defecto (solo es pública si el servidor define `REQUIRE_AUTH_FOR_READS=false`).",
         "parameters": [
           {
             "name": "id",
@@ -2330,7 +2326,7 @@
             }
           },
           "401": {
-            "description": "Solo si el servidor define `REQUIRE_AUTH_FOR_READS` y no hay sesión válida (`Debes iniciar sesión.`).",
+            "description": "No hay sesión válida (`Debes iniciar sesión.`), salvo que el servidor defina `REQUIRE_AUTH_FOR_READS=false`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2379,7 +2375,6 @@
           }
         },
         "security": [
-          {},
           {
             "sessionCookie": []
           }
@@ -2812,7 +2807,7 @@
           "Catálogo"
         ],
         "summary": "Listar las lecciones de un módulo",
-        "description": "`module_id` es obligatorio. Lista vacía si el módulo no existe o no es visible.\n\nLectura: pública salvo que el servidor defina `REQUIRE_AUTH_FOR_READS`.",
+        "description": "`module_id` es obligatorio. Lista vacía si el módulo no existe o no es visible.\n\nLectura: requiere sesión por defecto (solo es pública si el servidor define `REQUIRE_AUTH_FOR_READS=false`).",
         "parameters": [
           {
             "name": "module_id",
@@ -2850,7 +2845,7 @@
             }
           },
           "401": {
-            "description": "Solo si el servidor define `REQUIRE_AUTH_FOR_READS` y no hay sesión válida (`Debes iniciar sesión.`).",
+            "description": "No hay sesión válida (`Debes iniciar sesión.`), salvo que el servidor defina `REQUIRE_AUTH_FOR_READS=false`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2889,7 +2884,6 @@
           }
         },
         "security": [
-          {},
           {
             "sessionCookie": []
           }
@@ -3035,7 +3029,7 @@
           "Catálogo"
         ],
         "summary": "Obtener una lección",
-        "description": "Lectura: pública salvo que el servidor defina `REQUIRE_AUTH_FOR_READS`.",
+        "description": "Lectura: requiere sesión por defecto (solo es pública si el servidor define `REQUIRE_AUTH_FOR_READS=false`).",
         "parameters": [
           {
             "name": "id",
@@ -3070,7 +3064,7 @@
             }
           },
           "401": {
-            "description": "Solo si el servidor define `REQUIRE_AUTH_FOR_READS` y no hay sesión válida (`Debes iniciar sesión.`).",
+            "description": "No hay sesión válida (`Debes iniciar sesión.`), salvo que el servidor defina `REQUIRE_AUTH_FOR_READS=false`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3119,7 +3113,6 @@
           }
         },
         "security": [
-          {},
           {
             "sessionCookie": []
           }
@@ -3699,7 +3692,7 @@
           "Progreso"
         ],
         "summary": "Cuestionario público de un módulo",
-        "description": "`summary`, `eligibility` y `attempt_id` solo se rellenan con sesión; sin ella se devuelve una vista previa estable. Con sesión, el servidor elige hasta 5 preguntas del banco al azar (con las opciones mezcladas) y guarda lo servido en un intento válido 24 horas: recargar devuelve el mismo intento hasta enviarlo o caducar. El cuestionario nunca incluye las respuestas correctas.\n\nLectura: pública salvo que el servidor defina `REQUIRE_AUTH_FOR_READS`.",
+        "description": "`summary`, `eligibility` y `attempt_id` solo se rellenan con sesión; sin ella se devuelve una vista previa estable. Con sesión, el servidor elige hasta 5 preguntas del banco al azar (con las opciones mezcladas) y guarda lo servido en un intento válido 24 horas: recargar devuelve el mismo intento hasta enviarlo o caducar. El cuestionario nunca incluye las respuestas correctas.\n\nLectura: requiere sesión por defecto (solo es pública si el servidor define `REQUIRE_AUTH_FOR_READS=false`).",
         "parameters": [
           {
             "name": "id",
@@ -3772,7 +3765,7 @@
             }
           },
           "401": {
-            "description": "Solo si el servidor define `REQUIRE_AUTH_FOR_READS` y no hay sesión válida (`Debes iniciar sesión.`).",
+            "description": "No hay sesión válida (`Debes iniciar sesión.`), salvo que el servidor defina `REQUIRE_AUTH_FOR_READS=false`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3821,7 +3814,6 @@
           }
         },
         "security": [
-          {},
           {
             "sessionCookie": []
           }

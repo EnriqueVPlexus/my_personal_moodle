@@ -414,9 +414,8 @@ describe('auth helper', () => {
     delete process.env.ALLOWED_ORIGIN
   })
 
-  it('supports setup token and private-read mode', async () => {
+  it('supports setup token and defaults reads to requiring auth', async () => {
     process.env.AUTH_SETUP_TOKEN = 'secret-token'
-    process.env.REQUIRE_AUTH_FOR_READS = 'true'
     const { requireReadAccess, validateSetupToken } = await import('../lib/http/auth')
 
     expect(validateSetupToken('secret-token')).toBe(true)
@@ -427,10 +426,19 @@ describe('auth helper', () => {
     const res = createResponse()
     await expect(requireReadAccess(createRequest(), res, { get: vi.fn(), run: vi.fn() })).resolves.toBe(false)
     expect(res.statusCode).toBe(401)
+
+    const okRes = createResponse()
+    await expect(requireReadAccess(
+      createRequest({ headers: { cookie: 'moodle_session=valid-token' } }),
+      okRes,
+      { get: vi.fn().mockResolvedValue({ id: 2, email: 'ana@example.com', role: 'user' }), run: vi.fn() }
+    )).resolves.toBe(true)
+    expect(okRes.statusCode).toBe(200)
   })
 
-  it('allows public reads by default and validates setup mode defaults', async () => {
+  it('allows public reads only when explicitly disabled and validates setup mode defaults', async () => {
     const previousNodeEnv = process.env.NODE_ENV
+    process.env.REQUIRE_AUTH_FOR_READS = 'false'
     const { requireReadAccess, validateSetupToken } = await import('../lib/http/auth')
 
     await expect(requireReadAccess(createRequest(), createResponse())).resolves.toBe(true)
@@ -442,13 +450,22 @@ describe('auth helper', () => {
     else process.env.NODE_ENV = previousNodeEnv
   })
 
-  it('builds public, admin, mentor and explicit-only student roadmap scopes', async () => {
+  it('builds private-by-default, optional public, admin, mentor and explicit-only student roadmap scopes', async () => {
     const { getRoadmapReadScope, requireMentorOrAdmin } = await import('../lib/http/auth')
 
+    const defaultAnonRes = createResponse()
+    await expect(getRoadmapReadScope(createRequest(), defaultAnonRes, {
+      get: vi.fn(),
+      run: vi.fn()
+    })).resolves.toBeNull()
+    expect(defaultAnonRes.statusCode).toBe(401)
+
+    process.env.REQUIRE_AUTH_FOR_READS = 'false'
     await expect(getRoadmapReadScope(createRequest(), createResponse(), {
       get: vi.fn(),
       run: vi.fn()
     })).resolves.toEqual({ user: null, allRoadmaps: true, roadmapIds: [] })
+    delete process.env.REQUIRE_AUTH_FOR_READS
 
     const admin = { id: 1, email: 'admin@example.com', role: 'admin' }
     await expect(getRoadmapReadScope(

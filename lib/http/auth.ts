@@ -186,7 +186,12 @@ export async function requireReadAccess(req: NextApiRequest, res: NextApiRespons
   }
 
   const auth = createAuthService(db || await openDb())
-  return unwrapOrRespond(await auth.authorizeRead(token), res) !== null
+  const result = await auth.authorizeRead(token)
+  if (!result.ok) {
+    respondFailure(res, result.reason)
+    return false
+  }
+  return true
 }
 
 export async function getRoadmapReadScope(

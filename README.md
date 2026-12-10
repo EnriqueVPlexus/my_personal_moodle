@@ -69,7 +69,7 @@ ADMIN_EMAIL=
 ADMIN_PASSWORD=
 AUTH_SETUP_TOKEN=
 AUTH_PASSWORD_PEPPER=
-REQUIRE_AUTH_FOR_READS=false
+REQUIRE_AUTH_FOR_READS=true
 NEXT_PUBLIC_PRODUCT_NAME=CanteraHub
 NEXT_PUBLIC_COMPANY_NAME=Plexus Tech
 NEXT_PUBLIC_COMPANY_LOGO=/brand/company-logo.png
@@ -81,8 +81,8 @@ Notas:
 - `ADMIN_PASSWORD` debe tener al menos 12 caracteres.
 - `AUTH_SETUP_TOKEN` es especialmente importante en producción.
 - `AUTH_PASSWORD_PEPPER` endurece los hashes, pero si se cambia después de crear usuarios las contraseñas existentes dejarán de validar.
-- `REQUIRE_AUTH_FOR_READS=true` exige login también para consultas de roadmaps, módulos y lecciones.
-- Los permisos por roadmap se aplican a usuarios autenticados. Para que visitantes sin sesión no vean todo el catálogo, usa `REQUIRE_AUTH_FOR_READS=true`.
+- `REQUIRE_AUTH_FOR_READS` viene activado por defecto (`true`): las consultas de roadmaps, módulos, lecciones y quizzes requieren iniciar sesión. Solo es lectura pública si se define explícitamente `REQUIRE_AUTH_FOR_READS=false`.
+- Los permisos por roadmap se aplican a usuarios autenticados según su rol y matrículas.
 - `NEXT_PUBLIC_COMPANY_LOGO` debe apuntar a un asset público, por ejemplo `/brand/company-logo.png`.
 
 ## Rutas Web
@@ -144,9 +144,7 @@ detalle de cada ruta (parámetros, cuerpo, respuestas y errores).
   navegador puede omitir `Origin`.
 - **Cuerpos**: JSON (`Content-Type: application/json`). Los identificadores de
   ruta son enteros positivos.
-- **Niveles de acceso**: `Pública`, `Lectura` (pública salvo que el servidor use
-  `REQUIRE_AUTH_FOR_READS=true`; los usuarios con acceso restringido solo ven sus
-  roadmaps), `Sesión` (cualquier usuario activo) y `Admin`.
+- **Niveles de acceso**: `Pública`, `Lectura` (requiere sesión por defecto salvo que el servidor defina `REQUIRE_AUTH_FOR_READS=false`; los alumnos con acceso restringido solo ven sus roadmaps asignados), `Sesión` (cualquier usuario activo) y `Admin`.
 - **Errores**: casi todos son JSON `{ "error": "<mensaje>" }`. Los de validación
   (`400`) añaden `issues: [{ "path": "title", "message": "..." }]`. Otros códigos
   llevan campos extra: `409` de importación (`code`) y `429` de cuestionarios

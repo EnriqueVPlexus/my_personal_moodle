@@ -26,7 +26,9 @@ export {
 } from './policy'
 
 function isReadAuthRequired() {
-  return ['1', 'true', 'yes'].includes(String(process.env.REQUIRE_AUTH_FOR_READS || '').toLowerCase())
+  const value = String(process.env.REQUIRE_AUTH_FOR_READS ?? '').trim().toLowerCase()
+  if (['0', 'false', 'no'].includes(value)) return false
+  return true
 }
 
 export { isReadAuthRequired }

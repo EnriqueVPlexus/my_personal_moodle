@@ -91,7 +91,7 @@ export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete'
 
 /**
  * - `public`: no session needed.
- * - `read`: public unless the server sets `REQUIRE_AUTH_FOR_READS`; with it, a session is required.
+ * - `read`: session required by default unless the server explicitly sets `REQUIRE_AUTH_FOR_READS=false`.
  *   Non-admin users with restricted access only see the roadmaps they were granted.
  * - `user`: any signed-in active user.
  * - `mentor`: signed-in `admin` or `mentor` assigned to the target roadmap.
@@ -163,7 +163,7 @@ function crossCutting(input: OperationInput): Record<number, ContractResponse> {
     extra[401] = error('No hay sesión válida (`Debes iniciar sesión.`).')
   } else if (auth === 'read') {
     extra[401] = error(
-      'Solo si el servidor define `REQUIRE_AUTH_FOR_READS` y no hay sesión válida (`Debes iniciar sesión.`).'
+      'No hay sesión válida (`Debes iniciar sesión.`), salvo que el servidor defina `REQUIRE_AUTH_FOR_READS=false`.'
     )
   }
 
