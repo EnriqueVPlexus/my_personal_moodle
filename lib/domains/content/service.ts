@@ -163,7 +163,7 @@ function hasActiveCatalogCriteria(search?: RoadmapSearchQuery, filters?: Roadmap
 export type ContentService = ReturnType<typeof makeContentService>
 
 export function makeContentService(ports: ContentPorts) {
-  const { roadmaps, metadata, catalog, modules, lessons, imports, learnerProgress, unitOfWork } = ports
+  const { roadmaps, catalog, modules, lessons, imports, learnerProgress, unitOfWork } = ports
 
   async function attachUserProgress(visibleRows: Array<Record<string, unknown>>, scope: ContentReadScope) {
     if (!scope.user) return

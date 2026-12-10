@@ -430,12 +430,8 @@ export async function migrateSqliteToPostgres(options: MigrationOptions) {
 
 async function main() {
   loadEnvConfig(process.cwd())
-  const sourceArgument = process.argv.find(argument => argument.startsWith('--source='))
-  const source = sourceArgument ? path.resolve(sourceArgument.slice('--source='.length)) : path.resolve(process.cwd(), 'data/dev.db')
-  const databaseUrl = process.env.DATABASE_URL || ''
-  if (!databaseUrl) throw new Error('DATABASE_URL es obligatoria para migrar.')
-  if (!fs.existsSync(source)) throw new Error(`No existe la base SQLite: ${source}`)
-  const result = await migrateSqliteToPostgres({ apply: process.argv.includes('--apply'), source, databaseUrl })
+  const options = parseOptions()
+  const result = await migrateSqliteToPostgres(options)
   console.log(result.applied ? 'Migración inteligente aplicada.' : 'Simulación inteligente completada. No se modificó PostgreSQL.')
   console.log(`Creados: ${JSON.stringify(result.created)}`)
   console.log(`Conservados en remoto: ${JSON.stringify(result.preserved)}`)

@@ -26,7 +26,6 @@ const nextRouterMock = (globalThis as any).__NEXT_ROUTER_MOCK__ as {
 function mockAuth(overrides: Partial<AuthState> = {}) {
   const user = overrides.user ?? null
   const isAdmin = overrides.isAdmin ?? user?.role === 'admin'
-  const isMentor = overrides.isMentor ?? user?.role === 'mentor'
   const managedRoadmapIds = overrides.managedRoadmapIds ?? user?.managed_roadmap_ids ?? []
   const effectiveUser = user ?? (isAdmin ? { id: 1, email: 'admin@example.com', role: 'admin' as const } : null)
 
