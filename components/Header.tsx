@@ -97,9 +97,9 @@ export default function Header() {
         </Link>
 
         <nav className="flex flex-wrap items-center gap-2">
-          <NavLink href="/roadmaps">Roadmaps</NavLink>
           {user && (
             <>
+              <NavLink href="/roadmaps">Roadmaps</NavLink>
               <NavLink href="/my-roadmaps">Mi progreso</NavLink>
               <NavLink href="/portfolio">Mi Portfolio</NavLink>
             </>

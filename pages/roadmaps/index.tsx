@@ -151,6 +151,13 @@ export default function RoadmapsPage() {
   }, [appliedQuery, searchInput, syncQueryToUrl])
 
   useEffect(() => {
+    if (!authLoading && !user) {
+      void routerRef.current.push(`/login?next=${encodeURIComponent(routerRef.current.asPath)}`)
+    }
+  }, [authLoading, user])
+
+  useEffect(() => {
+    if (authLoading || !user) return
     const controller = new AbortController()
     async function loadBaseMetadata() {
       try {
@@ -168,10 +175,10 @@ export default function RoadmapsPage() {
     }
     void loadBaseMetadata()
     return () => controller.abort()
-  }, [catalogVersion])
+  }, [authLoading, catalogVersion, user])
 
   useEffect(() => {
-    if (!baseMetadata || !router.isReady || authLoading) return
+    if (!baseMetadata || !router.isReady || authLoading || !isAuthenticated) return
     const validCategories = new Set(baseMetadata.categories.map(item => item.key))
     const validTopics = new Set(baseMetadata.topics.map(item => item.key))
     const validLevels = new Set(baseMetadata.levels.filter(item => item.roadmap_count > 0).map(item => item.key))
@@ -225,13 +232,14 @@ export default function RoadmapsPage() {
   }, [metadataQueryString, sortKey])
 
   useEffect(() => {
+    if (authLoading || !user) return
     const controller = new AbortController()
     void load(controller.signal)
     return () => controller.abort()
-  }, [load, retryKey])
+  }, [authLoading, load, retryKey, user])
 
   useEffect(() => {
-    if (!metadataQueryString) {
+    if (authLoading || !user || !metadataQueryString) {
       setFilteredMetadata(null)
       return
     }
@@ -252,7 +260,7 @@ export default function RoadmapsPage() {
     }
     void loadFilteredMetadata()
     return () => controller.abort()
-  }, [metadataQueryString, catalogVersion])
+  }, [authLoading, catalogVersion, metadataQueryString, user])
 
   const submittedSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -313,6 +321,17 @@ export default function RoadmapsPage() {
     }
     return { managedRoadmaps: managed, otherRoadmaps: other }
   }, [isMentor, managedRoadmapIds, roadmaps])
+
+  if (authLoading || !user) {
+    return (
+      <Layout>
+        <Head><title>{`Roadmaps | ${branding.productName}`}</title></Head>
+        <main className="container py-8 text-sm text-slate-600">
+          {authLoading ? 'Comprobando sesión...' : 'Redirigiendo al inicio de sesión...'}
+        </main>
+      </Layout>
+    )
+  }
 
   const showMentorSections = isMentor
   const searchIsPending = queryValue(searchInput) !== appliedQuery

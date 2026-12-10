@@ -307,9 +307,15 @@ export default function ModulePage() {
   }, [moduleId])
 
   useEffect(() => {
-    if (authLoading) return
+    if (!authLoading && !user) {
+      void routerRef.current.push(`/login?next=${encodeURIComponent(routerRef.current.asPath)}`)
+    }
+  }, [authLoading, user])
+
+  useEffect(() => {
+    if (authLoading || !user) return
     void load()
-  }, [authLoading, load])
+  }, [authLoading, load, user])
 
   const populateModuleEditForm = useCallback((target: ModuleDetail) => {
     setEditTitle(target.title || '')
@@ -534,6 +540,15 @@ export default function ModulePage() {
       setQuizSubmitting(false)
     }
   }
+
+  if (authLoading || !user) return (
+    <Layout>
+      <Head><title>{`Módulo | ${branding.productName}`}</title></Head>
+      <main className="container py-8 text-sm text-slate-600">
+        {authLoading ? 'Comprobando sesión...' : 'Redirigiendo al inicio de sesión...'}
+      </main>
+    </Layout>
+  )
 
   if (!module) return (
     <Layout>

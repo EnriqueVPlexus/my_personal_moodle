@@ -77,7 +77,7 @@ describe('Next pages', () => {
     mockAuth()
   })
 
-  it('renders the app wrapper and home page content', async () => {
+  it('renders the app wrapper and hides roadmap navigation for anonymous visitors on home', async () => {
     const App = (await import('../pages/_app')).default
     const HomePage = (await import('../pages/index')).default
 
@@ -90,19 +90,28 @@ describe('Next pages', () => {
 
     render(<HomePage />)
     expect(screen.getByRole('heading', { name: /itinerarios formativos internos/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /explorar roadmaps/i })).toHaveAttribute('href', '/roadmaps')
+    expect(screen.getByRole('link', { name: /iniciar sesión/i })).toHaveAttribute('href', '/login')
+    expect(screen.queryByRole('link', { name: /explorar roadmaps/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Roadmaps' })).not.toBeInTheDocument()
     expect(screen.getByText('AWS')).toBeInTheDocument()
+    expect(screen.getByText('DevOps')).toBeInTheDocument()
+    expect(screen.getByText('SRE')).toBeInTheDocument()
+    expect(screen.getByText('Acceso privado')).toBeInTheDocument()
+    expect(screen.queryByText('Libre')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Ver roadmaps de/i })).not.toBeInTheDocument()
     expect(screen.getByText('Control de acceso por rol')).toBeInTheDocument()
   })
 
-  it('links main tracks on the home page directly to catalog searches by topic', async () => {
+  it('links main tracks on the home page directly to catalog searches for authenticated users', async () => {
     setRouter('/')
-    mockAuth()
+    mockAuth({ user: { id: 2, email: 'user@example.com', role: 'user' } })
     const fetchMock = vi.spyOn(global, 'fetch')
 
     const HomePage = (await import('../pages/index')).default
     render(<HomePage />)
 
+    expect(screen.getByRole('link', { name: /explorar roadmaps/i })).toHaveAttribute('href', '/roadmaps')
+    expect(screen.getByRole('link', { name: 'Roadmaps' })).toHaveAttribute('href', '/roadmaps')
     expect(screen.getByRole('link', { name: /Ver roadmaps de AWS/i })).toHaveAttribute('href', '/roadmaps?topic=aws')
     expect(screen.getByRole('link', { name: /Ver roadmaps de DevOps/i })).toHaveAttribute('href', '/roadmaps?topic=devops')
     expect(screen.getByRole('link', { name: /Ver roadmaps de SRE/i })).toHaveAttribute('href', '/roadmaps?topic=sre')
@@ -136,7 +145,8 @@ describe('Next pages', () => {
     vi.resetModules()
     setRouter('/roadmaps')
     mockAuth()
-    vi.spyOn(global, 'fetch').mockResolvedValue(jsonResponse({}, 401))
+    const anonFetchMock = vi.spyOn(global, 'fetch')
+    anonFetchMock.mockClear()
 
     const ProtectedRoadmapsPage = (await import('../pages/roadmaps/index')).default
     render(<ProtectedRoadmapsPage />)
@@ -144,6 +154,8 @@ describe('Next pages', () => {
     await waitFor(() => {
       expect(nextRouterMock.push).toHaveBeenCalledWith('/login?next=%2Froadmaps')
     })
+    expect(anonFetchMock).not.toHaveBeenCalled()
+    expect(screen.queryByRole('searchbox', { name: 'Buscar roadmaps' })).not.toBeInTheDocument()
   })
 
   it('renders roadmap details and reloads after adding an admin module', async () => {
@@ -263,7 +275,7 @@ describe('Next pages', () => {
 
   it('shows an error state instead of hanging on Cargando when roadmap returns 404', async () => {
     setRouter('/roadmaps/999', { id: '999' })
-    mockAuth()
+    mockAuth({ user: { id: 2, email: 'user@example.com', role: 'user' } })
     vi.spyOn(global, 'fetch').mockResolvedValue(jsonResponse({ error: 'No encontrado.' }, 404))
 
     const RoadmapDetailPage = (await import('../pages/roadmaps/[id]')).default
@@ -568,13 +580,15 @@ describe('Next pages', () => {
     vi.resetModules()
     setRouter('/modules/4', { id: '4' })
     mockAuth()
-    vi.spyOn(global, 'fetch').mockResolvedValue(jsonResponse({}, 401))
+    const anonModuleFetch = vi.spyOn(global, 'fetch')
+    anonModuleFetch.mockClear()
 
     const ProtectedModulePage = (await import('../pages/modules/[id]')).default
     render(<ProtectedModulePage />)
     await waitFor(() => {
       expect(nextRouterMock.push).toHaveBeenCalledWith('/login?next=%2Fmodules%2F4')
     })
+    expect(anonModuleFetch).not.toHaveBeenCalled()
   })
 
   it('lets admins edit and delete modules and lessons from the module detail page', async () => {

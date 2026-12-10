@@ -40,7 +40,7 @@ async function renderCatalog(options: {
       ? { id: 1, email: 'admin@plexus.es', role: 'admin' as const }
       : options.isMentor
         ? { id: 10, email: 'mentor@plexus.es', role: 'mentor' as const }
-        : null
+        : { id: 2, email: 'learner@plexus.es', role: 'user' as const }
 
   vi.doMock('../components/AuthProvider', () => ({
     useAuth: () => ({
@@ -263,40 +263,18 @@ describe('roadmap catalog search experience', () => {
     ))
   })
 
-  it('hides the progress status filter and strips progress_status from URL for unauthenticated visitors', async () => {
-    const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(async url => {
-      if (String(url).startsWith('/api/roadmaps/metadata')) {
-        return jsonResponse({
-          categories: [{ key: 'cloud-y-devops', label: 'Cloud y DevOps', roadmap_count: 3 }],
-          topics: [],
-          levels: [{ key: 'beginner', roadmap_count: 3 }],
-          progress_statuses: [
-            { key: 'not_started', label: 'Sin empezar', roadmap_count: 3 },
-            { key: 'in_progress', label: 'En curso', roadmap_count: 0 },
-            { key: 'completed', label: 'Completados', roadmap_count: 0 }
-          ]
-        })
-      }
-      return jsonResponse([{ id: 1, title: 'AWS práctico', module_count: 4 }])
-    })
+  it('redirects unauthenticated visitors to login immediately without fetching or rendering the catalog', async () => {
+    const fetchMock = vi.spyOn(global, 'fetch')
 
     await renderCatalog({
       routeQuery: { progress_status: 'not_started' },
       user: null
     })
 
-    expect(await screen.findByText('AWS práctico')).toBeInTheDocument()
+    await waitFor(() => expect(nextRouterMock.push).toHaveBeenCalledWith('/login?next=%2Froadmaps'))
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(screen.queryByRole('searchbox', { name: 'Buscar roadmaps' })).not.toBeInTheDocument()
     expect(screen.queryByText('Estado mi progreso')).not.toBeInTheDocument()
-    expect(screen.queryByRole('checkbox', { name: /Sin empezar/ })).not.toBeInTheDocument()
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/roadmaps',
-      expect.objectContaining({ signal: expect.any(AbortSignal) })
-    )
-    await waitFor(() => expect(nextRouterMock.replace).toHaveBeenCalledWith(
-      { pathname: '/roadmaps', query: {} },
-      undefined,
-      { shallow: true, scroll: false }
-    ))
   })
 
   it('shows and applies the progress status filter for authenticated users', async () => {

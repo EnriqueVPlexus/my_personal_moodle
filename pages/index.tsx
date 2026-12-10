@@ -51,18 +51,19 @@ export default function Home() {
               </p>
 
               <div className="mt-7 flex flex-wrap gap-3">
-                <Link
-                  href="/roadmaps"
-                  className="inline-flex items-center rounded-md bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700"
-                >
-                  Explorar roadmaps
-                </Link>
-                {!user && (
+                {user ? (
+                  <Link
+                    href="/roadmaps"
+                    className="inline-flex items-center rounded-md bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700"
+                  >
+                    Explorar roadmaps
+                  </Link>
+                ) : (
                   <Link
                     href="/login"
-                    className="inline-flex items-center rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                    className="inline-flex items-center rounded-md bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700"
                   >
-                    Acceso privado
+                    Iniciar sesión
                   </Link>
                 )}
               </div>
@@ -74,32 +75,62 @@ export default function Home() {
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Catálogo</p>
                   <h2 className="mt-1 text-xl font-bold text-slate-950">Tracks principales</h2>
                 </div>
-                <span className="rounded-md bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700">Libre</span>
+                {user ? (
+                  <span className="rounded-md bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700">Disponible</span>
+                ) : (
+                  <span className="rounded-md bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">Acceso privado</span>
+                )}
               </div>
 
               <div className="mt-4 grid gap-3">
-                {tracks.map(track => (
-                  <Link
-                    key={track.name}
-                    href={track.href}
-                    className="group block rounded-md border border-slate-200 bg-slate-50 p-4 transition hover:border-sky-300 hover:bg-sky-50/50 focus:outline-none focus:ring-2 focus:ring-sky-500"
-                  >
+                {tracks.map(track => {
+                  const content = (
                     <div className="flex items-start gap-3">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white text-sm font-bold text-slate-900 shadow-sm">
                         {track.name.slice(0, 2)}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-semibold text-slate-950 group-hover:text-sky-800">{track.name}</h3>
+                        <h3 className={`text-sm font-semibold text-slate-950 ${user ? 'group-hover:text-sky-800' : ''}`}>
+                          {track.name}
+                        </h3>
                         <p className="mt-1 text-sm leading-6 text-slate-600">{track.detail}</p>
-                        <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-sky-700 group-hover:text-sky-900">
-                          {`Ver roadmaps de ${track.name}`}
-                          <span aria-hidden="true">→</span>
-                        </span>
+                        {user && (
+                          <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-sky-700 group-hover:text-sky-900">
+                            {`Ver roadmaps de ${track.name}`}
+                            <span aria-hidden="true">→</span>
+                          </span>
+                        )}
                       </div>
                     </div>
-                  </Link>
-                ))}
+                  )
+
+                  if (user) {
+                    return (
+                      <Link
+                        key={track.name}
+                        href={track.href}
+                        className="group block rounded-md border border-slate-200 bg-slate-50 p-4 transition hover:border-sky-300 hover:bg-sky-50/50 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      >
+                        {content}
+                      </Link>
+                    )
+                  }
+
+                  return (
+                    <div
+                      key={track.name}
+                      className="block rounded-md border border-slate-200 bg-slate-50 p-4"
+                    >
+                      {content}
+                    </div>
+                  )
+                })}
               </div>
+              {!user && (
+                <p className="mt-4 text-xs text-slate-500">
+                  Inicia sesión para consultar los roadmaps y tu progreso.
+                </p>
+              )}
             </div>
           </div>
         </section>
