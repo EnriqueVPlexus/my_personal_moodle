@@ -9,8 +9,29 @@ import type {
 type RoleFilter = 'all' | 'user' | 'mentor'
 type StatusFilter = 'all' | 'online' | 'connected_30d' | 'never'
 type SortKey = 'last_connected' | 'connected_30d' | 'lessons' | 'name'
+export type OfflineDurationUnit = 'days' | 'hours'
 
 const DEFAULT_VISIBLE_COUNT = 10
+const HOUR_MS = 3_600_000
+const DAY_MS = 86_400_000
+
+/** Evaluates whether a user has been offline for at least `minAmount` in the chosen unit. */
+export function matchesOfflineThreshold(
+  user: UserActivitySummaryContract,
+  referenceNowMs: number,
+  minAmount: number | null,
+  unit: OfflineDurationUnit
+): boolean {
+  if (minAmount === null || !Number.isFinite(minAmount) || minAmount <= 0) return true
+  if (user.is_online) return false
+  if (!user.last_connected_at) return true
+
+  const lastMs = Date.parse(user.last_connected_at)
+  if (!Number.isFinite(lastMs)) return true
+
+  const thresholdMs = minAmount * (unit === 'hours' ? HOUR_MS : DAY_MS)
+  return referenceNowMs - lastMs >= thresholdMs
+}
 
 function formatAdvanceSummary(user: UserActivitySummaryContract): string {
   const parts: string[] = []
@@ -285,6 +306,8 @@ export default function AdminUserActivitySection({
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [minOfflineValue, setMinOfflineValue] = useState('')
+  const [minOfflineUnit, setMinOfflineUnit] = useState<OfflineDurationUnit>('days')
   const [sortBy, setSortBy] = useState<SortKey>('last_connected')
   const [showAll, setShowAll] = useState(false)
   const [expandedUserIds, setExpandedUserIds] = useState<Record<number, boolean>>({})
@@ -345,9 +368,29 @@ export default function AdminUserActivitySection({
     }
   }, [activity])
 
+  const parsedMinOffline = useMemo(() => {
+    const trimmed = minOfflineValue.trim()
+    if (!trimmed) return null
+    const parsed = Number(trimmed)
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null
+  }, [minOfflineValue])
+
+  const hasActiveFilters = Boolean(
+    search.trim() || roleFilter !== 'all' || statusFilter !== 'all' || minOfflineValue.trim()
+  )
+
+  const clearFilters = useCallback(() => {
+    setSearch('')
+    setRoleFilter('all')
+    setStatusFilter('all')
+    setMinOfflineValue('')
+  }, [])
+
   const filteredUsers = useMemo(() => {
     const users = activity?.users || []
     const normalizedSearch = search.trim().toLowerCase()
+    const generatedMs = parseTimestampMs(activity?.generated_at ?? null)
+    const referenceNowMs = generatedMs >= 0 ? generatedMs : Date.now()
 
     return users
       .filter(user => {
@@ -355,6 +398,7 @@ export default function AdminUserActivitySection({
         if (statusFilter === 'online' && !user.is_online) return false
         if (statusFilter === 'connected_30d' && user.sessions_count_30d <= 0) return false
         if (statusFilter === 'never' && user.last_connected_at !== null) return false
+        if (!matchesOfflineThreshold(user, referenceNowMs, parsedMinOffline, minOfflineUnit)) return false
 
         if (normalizedSearch) {
           const hayName = (user.name || '').toLowerCase().includes(normalizedSearch)
@@ -365,7 +409,7 @@ export default function AdminUserActivitySection({
       })
       .slice()
       .sort((a, b) => compareUsers(a, b, sortBy))
-  }, [activity, isAdmin, roleFilter, search, sortBy, statusFilter])
+  }, [activity, isAdmin, minOfflineUnit, parsedMinOffline, roleFilter, search, sortBy, statusFilter])
 
   const visibleUsers = useMemo(
     () => (showAll ? filteredUsers : filteredUsers.slice(0, DEFAULT_VISIBLE_COUNT)),
@@ -407,14 +451,14 @@ export default function AdminUserActivitySection({
         <p className="mt-4 text-sm text-slate-600">Cargando conexiones y actividad...</p>
       ) : activity ? (
         <>
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 flex flex-wrap items-center gap-2.5">
             <input
               type="search"
               value={search}
               onChange={event => setSearch(event.target.value)}
               aria-label="Buscar usuario por nombre o correo"
               placeholder="Buscar por nombre o correo..."
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400"
+              className="min-w-[200px] flex-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400"
             />
             {isAdmin && (
               <select
@@ -439,6 +483,29 @@ export default function AdminUserActivitySection({
               <option value="connected_30d">Conectados ({activity.activity_window_days} d)</option>
               <option value="never">Sin conexiones</option>
             </select>
+            <div className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm text-slate-900">
+              <span className="whitespace-nowrap text-xs font-medium text-slate-600">Sin conexión ≥</span>
+              <input
+                type="number"
+                min={1}
+                step={1}
+                inputMode="numeric"
+                value={minOfflineValue}
+                onChange={event => setMinOfflineValue(event.target.value)}
+                aria-label="Tiempo mínimo sin conexión"
+                placeholder="Ej. 7"
+                className="w-16 border-0 bg-transparent p-0.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+              />
+              <select
+                value={minOfflineUnit}
+                onChange={event => setMinOfflineUnit(event.target.value as OfflineDurationUnit)}
+                aria-label="Unidad de tiempo sin conexión"
+                className="border-l border-slate-200 bg-transparent pl-1.5 text-xs font-medium text-slate-700 focus:outline-none"
+              >
+                <option value="days">días</option>
+                <option value="hours">horas</option>
+              </select>
+            </div>
             <select
               value={sortBy}
               onChange={event => setSortBy(event.target.value as SortKey)}
@@ -450,6 +517,15 @@ export default function AdminUserActivitySection({
               <option value="lessons">Ordenar: Lecciones completadas</option>
               <option value="name">Ordenar: Nombre (A-Z)</option>
             </select>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                Limpiar filtros
+              </button>
+            )}
           </div>
 
           <div className="mt-4">

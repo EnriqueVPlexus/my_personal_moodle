@@ -1,7 +1,7 @@
 import React from 'react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { formatDurationSeconds } from '../components/AdminUserActivitySection'
+import { formatDurationSeconds, matchesOfflineThreshold } from '../components/AdminUserActivitySection'
 
 type AuthState = {
   user: any
@@ -219,6 +219,27 @@ describe('formatDurationSeconds', () => {
   })
 })
 
+describe('matchesOfflineThreshold', () => {
+  const refNowMs = Date.parse('2026-10-26T10:00:00.000Z')
+
+  it('evaluates online users, inactive intervals in hours/days, and never-connected users', () => {
+    expect(matchesOfflineThreshold(activityFixture.users[0], refNowMs, null, 'days')).toBe(true)
+    expect(matchesOfflineThreshold(activityFixture.users[0], refNowMs, 0, 'days')).toBe(true)
+    expect(matchesOfflineThreshold(activityFixture.users[0], refNowMs, -3, 'hours')).toBe(true)
+
+    // Online user is excluded for any positive threshold
+    expect(matchesOfflineThreshold(activityFixture.users[0], refNowMs, 1, 'hours')).toBe(false)
+
+    // Carlos Mentor last seen 2026-10-25T15:00:00Z -> 19h before refNowMs
+    expect(matchesOfflineThreshold(activityFixture.users[1], refNowMs, 12, 'hours')).toBe(true)
+    expect(matchesOfflineThreshold(activityFixture.users[1], refNowMs, 24, 'hours')).toBe(false)
+    expect(matchesOfflineThreshold(activityFixture.users[1], refNowMs, 1, 'days')).toBe(false)
+
+    // Never connected user matches any positive offline threshold
+    expect(matchesOfflineThreshold(activityFixture.users[2], refNowMs, 30, 'days')).toBe(true)
+  })
+})
+
 describe('AdminDashboardPage user activity section', () => {
   beforeEach(() => {
     cleanup()
@@ -373,5 +394,41 @@ describe('AdminDashboardPage user activity section', () => {
     failDetail = false
     fireEvent.click(within(anaRow).getByRole('button', { name: 'Reintentar' }))
     expect(await within(anaRow).findByText('Sesiones recientes')).toBeInTheDocument()
+  })
+
+  it('filters users by manual offline duration in hours and days and clears filters', async () => {
+    mockAuth({ user: { id: 1, email: 'admin@example.com', role: 'admin' }, isAdmin: true })
+    vi.spyOn(global, 'fetch').mockImplementation(async input => {
+      const url = String(input)
+      if (url === '/api/admin/dashboard') return jsonResponse(dashboardFixture)
+      if (url === '/api/admin/activity') return jsonResponse(activityFixture)
+      return jsonResponse({}, 404)
+    })
+
+    const DashboardPage = (await import('../pages/admin/index')).default
+    render(<DashboardPage />)
+
+    const section = await screen.findByRole('region', { name: 'Actividad y conexiones de usuarios' })
+    const amountInput = within(section).getByLabelText('Tiempo mínimo sin conexión')
+    const unitSelect = within(section).getByLabelText('Unidad de tiempo sin conexión')
+
+    // Switch to hours and enter 12 -> hides online Ana, keeps 19h-offline Carlos Mentor and never-connected Luis
+    fireEvent.change(unitSelect, { target: { value: 'hours' } })
+    fireEvent.change(amountInput, { target: { value: '12' } })
+    expect(within(section).queryByText('Ana')).not.toBeInTheDocument()
+    expect(within(section).getByText('Carlos Mentor')).toBeInTheDocument()
+    expect(within(section).getByText('Luis')).toBeInTheDocument()
+
+    // Switch to days with 2 -> hides Carlos Mentor (only 19h offline) and keeps never-connected Luis
+    fireEvent.change(unitSelect, { target: { value: 'days' } })
+    fireEvent.change(amountInput, { target: { value: '2' } })
+    expect(within(section).queryByText('Carlos Mentor')).not.toBeInTheDocument()
+    expect(within(section).getByText('Luis')).toBeInTheDocument()
+
+    // Clear filters restores everyone
+    fireEvent.click(within(section).getByRole('button', { name: 'Limpiar filtros' }))
+    expect(within(section).getByText('Ana')).toBeInTheDocument()
+    expect(within(section).getByText('Carlos Mentor')).toBeInTheDocument()
+    expect(within(section).getByText('Luis')).toBeInTheDocument()
   })
 })
