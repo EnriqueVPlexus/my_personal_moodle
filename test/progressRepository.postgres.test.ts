@@ -134,7 +134,7 @@ describe('progressRepository (postgres backend)', () => {
         roadmap_id: 2
       }
 
-      const { pool } = createFakePool(async (sql, params) => {
+      const { pool } = createFakePool(async (sql, _params) => {
         if (/select lessons\.id/i.test(sql)) {
           return { command: 'SELECT', rowCount: 1, rows: [rows] }
         }

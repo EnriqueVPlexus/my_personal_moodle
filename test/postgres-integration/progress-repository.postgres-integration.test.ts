@@ -37,9 +37,7 @@ describeIfPostgres('progressRepository (real postgres)', () => {
   let moduleA2Id: number
   let lessonA1aId: number
   let lessonA1bId: number
-  let lessonA2aId: number
   let moduleB1Id: number
-  let lessonB1aId: number
 
   const marker = `pg-integration-${Date.now()}-${Math.random().toString(36).slice(2)}`
 
@@ -61,8 +59,8 @@ describeIfPostgres('progressRepository (real postgres)', () => {
 
     lessonA1aId = (await db.run('INSERT INTO lessons (module_id, title) VALUES (?, ?)', [moduleA1Id, `${marker}-A1a`])).lastID as number
     lessonA1bId = (await db.run('INSERT INTO lessons (module_id, title) VALUES (?, ?)', [moduleA1Id, `${marker}-A1b`])).lastID as number
-    lessonA2aId = (await db.run('INSERT INTO lessons (module_id, title) VALUES (?, ?)', [moduleA2Id, `${marker}-A2a`])).lastID as number
-    lessonB1aId = (await db.run('INSERT INTO lessons (module_id, title) VALUES (?, ?)', [moduleB1Id, `${marker}-B1a`])).lastID as number
+    await db.run('INSERT INTO lessons (module_id, title) VALUES (?, ?)', [moduleA2Id, `${marker}-A2a`])
+    await db.run('INSERT INTO lessons (module_id, title) VALUES (?, ?)', [moduleB1Id, `${marker}-B1a`])
   })
 
   afterAll(async () => {

@@ -32,7 +32,6 @@ import {
 } from '../validation'
 import {
   adminUserListResponseSchema,
-  adminUserSchema,
   adminUserWithAccessSchema,
   auditLogEntrySchema,
   dashboardResponseSchema,

@@ -100,7 +100,7 @@ describe('roadmapRepository (postgres backend)', () => {
     it('updates only the required fields when optional ones are omitted', async () => {
       const { updateRoadmapCore } = await import('../lib/domains/content/repositories/roadmapRepository')
 
-      const { pool, client } = createFakePool(async (sql, params) => {
+      const { pool, client } = createFakePool(async (sql, _params) => {
         expect(sql).not.toContain('"duration"')
         expect(sql).not.toContain('"version"')
         expect(sql).not.toContain('"published_at"')
