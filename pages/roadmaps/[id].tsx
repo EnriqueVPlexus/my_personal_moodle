@@ -106,7 +106,7 @@ function formatPublishedAt(value?: string) {
 export default function RoadmapDetailPage() {
   const router = useRouter()
   const { id } = router.query
-  const { isAdmin, user, canManageRoadmap } = useAuth()
+  const { isAdmin, user, loading: authLoading, canManageRoadmap } = useAuth()
   const [roadmap, setRoadmap] = useState<RoadmapDetail | null>(null)
   const [openModuleKeys, setOpenModuleKeys] = useState<Set<string>>(new Set())
   const [showRoadmapGuide, setShowRoadmapGuide] = useState(false)
@@ -147,8 +147,15 @@ export default function RoadmapDetailPage() {
   }, [id])
 
   useEffect(() => {
-    load()
-  }, [load])
+    if (!authLoading && !user) {
+      void routerRef.current.push(`/login?next=${encodeURIComponent(routerRef.current.asPath)}`)
+    }
+  }, [authLoading, user])
+
+  useEffect(() => {
+    if (authLoading || !user) return
+    void load()
+  }, [authLoading, load, user])
 
   useEffect(() => {
     setOpenModuleKeys(new Set())
@@ -234,6 +241,15 @@ export default function RoadmapDetailPage() {
       return next
     })
   }
+
+  if (authLoading || !user) return (
+    <Layout>
+      <Head><title>{`Roadmap | ${branding.productName}`}</title></Head>
+      <main className="container py-8 text-sm text-slate-600">
+        {authLoading ? 'Comprobando sesión...' : 'Redirigiendo al inicio de sesión...'}
+      </main>
+    </Layout>
+  )
 
   if (!roadmap) return (
     <Layout>
