@@ -10,10 +10,80 @@ type RoleFilter = 'all' | 'user' | 'mentor'
 type StatusFilter = 'all' | 'online' | 'connected_30d' | 'never'
 type SortKey = 'last_connected' | 'connected_30d' | 'lessons' | 'name'
 export type OfflineDurationUnit = 'days' | 'hours'
+export type AdvanceFilter = 'all' | 'evidence_submitted' | 'quiz_attempt' | 'lesson_completed'
+
+type RecentAdvanceEntry = UserActivityDetailResponseContract['recent_advances'][number]
+
+export type GroupedAdvanceItem =
+  | {
+      type: 'single'
+      key: string
+      kind: 'quiz_attempt' | 'evidence_submitted'
+      advance: RecentAdvanceEntry
+    }
+  | {
+      type: 'lesson_group'
+      key: string
+      kind: 'lesson_completed'
+      occurred_at: string
+      roadmap_id: number | null
+      roadmap_title: string | null
+      module_id: number | null
+      module_title: string | null
+      count: number
+      lessons: string[]
+    }
 
 const DEFAULT_VISIBLE_COUNT = 10
 const HOUR_MS = 3_600_000
 const DAY_MS = 86_400_000
+
+/** Groups consecutive/same-day completed lessons in the same module into one summary item while keeping quizzes and evidences individual. */
+export function groupRecentAdvances(advances: RecentAdvanceEntry[]): GroupedAdvanceItem[] {
+  const result: GroupedAdvanceItem[] = []
+  const lessonGroupByKey = new Map<string, Extract<GroupedAdvanceItem, { type: 'lesson_group' }>>()
+
+  for (let index = 0; index < advances.length; index += 1) {
+    const advance = advances[index]
+    if (advance.kind !== 'lesson_completed') {
+      result.push({
+        type: 'single',
+        key: `${advance.kind}-${advance.occurred_at}-${index}`,
+        kind: advance.kind,
+        advance
+      })
+      continue
+    }
+
+    const day = advance.occurred_at.slice(0, 10)
+    const groupKey = `${day}|${advance.roadmap_id ?? advance.roadmap_title ?? 'none'}|${advance.module_id ?? advance.module_title ?? 'none'}`
+    const existing = lessonGroupByKey.get(groupKey)
+    if (existing) {
+      existing.count += 1
+      if (advance.lesson_title && !existing.lessons.includes(advance.lesson_title)) {
+        existing.lessons.push(advance.lesson_title)
+      }
+      continue
+    }
+
+    const group: Extract<GroupedAdvanceItem, { type: 'lesson_group' }> = {
+      type: 'lesson_group',
+      key: `lessons-${groupKey}`,
+      kind: 'lesson_completed',
+      occurred_at: advance.occurred_at,
+      roadmap_id: advance.roadmap_id,
+      roadmap_title: advance.roadmap_title,
+      module_id: advance.module_id,
+      module_title: advance.module_title,
+      count: 1,
+      lessons: advance.lesson_title ? [advance.lesson_title] : []
+    }
+    lessonGroupByKey.set(groupKey, group)
+    result.push(group)
+  }
+
+  return result
+}
 
 /** Evaluates whether a user has been offline for at least `minAmount` in the chosen unit. */
 export function matchesOfflineThreshold(
@@ -126,6 +196,31 @@ type DetailDrawerProps = {
 }
 
 function UserActivityDetailDrawer({ userId, detail, loading, error, onRefresh }: DetailDrawerProps) {
+  const [advanceFilter, setAdvanceFilter] = useState<AdvanceFilter>('all')
+
+  const groupedAdvances = useMemo(
+    () => groupRecentAdvances(detail?.recent_advances || []),
+    [detail]
+  )
+
+  const advanceFilterCounts = useMemo(() => {
+    const items = detail?.recent_advances || []
+    let evidences = 0
+    let quizzes = 0
+    let lessons = 0
+    for (const item of items) {
+      if (item.kind === 'evidence_submitted') evidences += 1
+      else if (item.kind === 'quiz_attempt') quizzes += 1
+      else lessons += 1
+    }
+    return { all: groupedAdvances.length, evidences, quizzes, lessons }
+  }, [detail, groupedAdvances.length])
+
+  const visibleAdvances = useMemo(() => {
+    if (advanceFilter === 'all') return groupedAdvances
+    return groupedAdvances.filter(item => item.kind === advanceFilter)
+  }, [advanceFilter, groupedAdvances])
+
   if (loading && !detail) {
     return (
       <div className="mt-4 border-t border-slate-200 pt-4 text-sm text-slate-600">
@@ -151,6 +246,13 @@ function UserActivityDetailDrawer({ userId, detail, loading, error, onRefresh }:
 
   if (!detail) return null
 
+  const advanceTabs: Array<{ id: AdvanceFilter; label: string; count: number }> = [
+    { id: 'all', label: 'Todos', count: advanceFilterCounts.all },
+    { id: 'evidence_submitted', label: 'Evidencias', count: advanceFilterCounts.evidences },
+    { id: 'quiz_attempt', label: 'Quizzes', count: advanceFilterCounts.quizzes },
+    { id: 'lesson_completed', label: 'Lecciones', count: advanceFilterCounts.lessons }
+  ]
+
   return (
     <div className="mt-4 border-t border-slate-200 pt-4" data-testid={`user-activity-detail-${userId}`}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -171,7 +273,7 @@ function UserActivityDetailDrawer({ userId, detail, loading, error, onRefresh }:
         <div className="rounded-lg border border-slate-200 bg-white p-3.5">
           <h4 className="text-sm font-semibold text-slate-900">Sesiones recientes</h4>
           {detail.recent_sessions.length > 0 ? (
-            <ul className="mt-3 space-y-2.5">
+            <ul className="mt-3 max-h-80 space-y-2.5 overflow-y-auto pr-1">
               {detail.recent_sessions.map(session => (
                 <li key={session.id} className="rounded border border-slate-100 bg-slate-50 px-3 py-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
@@ -201,7 +303,7 @@ function UserActivityDetailDrawer({ userId, detail, loading, error, onRefresh }:
         <div className="rounded-lg border border-slate-200 bg-white p-3.5">
           <h4 className="text-sm font-semibold text-slate-900">Progreso por roadmap</h4>
           {detail.roadmaps.length > 0 ? (
-            <ul className="mt-3 space-y-2.5">
+            <ul className="mt-3 max-h-80 space-y-2.5 overflow-y-auto pr-1">
               {detail.roadmaps.map(roadmap => {
                 const statusBadge = ROADMAP_STATUS_BADGE[roadmap.status] || ROADMAP_STATUS_BADGE.started
                 return (
@@ -238,47 +340,105 @@ function UserActivityDetailDrawer({ userId, detail, loading, error, onRefresh }:
         <div className="rounded-lg border border-slate-200 bg-white p-3.5">
           <h4 className="text-sm font-semibold text-slate-900">Últimos avances</h4>
           {detail.recent_advances.length > 0 ? (
-            <ul className="mt-3 space-y-2.5">
-              {detail.recent_advances.map((advance, index) => {
-                const badge = ADVANCE_KIND_BADGE[advance.kind] || ADVANCE_KIND_BADGE.lesson_completed
-                const reviewBadge = advance.review_status
-                  ? (EVIDENCE_REVIEW_BADGE[advance.review_status] || EVIDENCE_REVIEW_BADGE.pendiente)
-                  : null
-                return (
-                  <li
-                    key={`${advance.kind}-${advance.occurred_at}-${index}`}
-                    className="rounded border border-slate-100 bg-slate-50 px-3 py-2 text-xs"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <span className={`rounded-full border px-2 py-0.5 font-semibold ${badge.className}`}>
-                        {badge.label}
-                      </span>
-                      <span className="text-slate-500">{formatActivityDateTime(advance.occurred_at)}</span>
-                    </div>
-                    {(advance.roadmap_title || advance.module_title) && (
-                      <p className="mt-1 font-medium text-slate-800">
-                        {[advance.roadmap_title, advance.module_title].filter(Boolean).join(' · ')}
-                      </p>
-                    )}
-                    {advance.kind === 'lesson_completed' && advance.lesson_title && (
-                      <p className="mt-0.5 text-slate-600">{advance.lesson_title}</p>
-                    )}
-                    {advance.kind === 'quiz_attempt' && (
-                      <p className="mt-0.5 text-slate-600">
-                        Resultado: {advance.score ?? 0}/{advance.max_score ?? 0} ({advance.percentage ?? 0}%)
-                      </p>
-                    )}
-                    {advance.kind === 'evidence_submitted' && reviewBadge && (
-                      <p className="mt-1">
-                        <span className={`inline-block rounded-full border px-2 py-0.5 font-semibold ${reviewBadge.className}`}>
-                          Estado: {reviewBadge.label}
-                        </span>
-                      </p>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
+            <>
+              <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Filtrar últimos avances">
+                {advanceTabs.map(tab => {
+                  const active = advanceFilter === tab.id
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setAdvanceFilter(tab.id)}
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                        active
+                          ? 'border-sky-600 bg-sky-600 text-white'
+                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {tab.count > 0 ? `${tab.label} (${tab.count})` : tab.label}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {visibleAdvances.length > 0 ? (
+                <ul className="mt-3 max-h-80 space-y-2.5 overflow-y-auto pr-1">
+                  {visibleAdvances.map(item => {
+                    if (item.type === 'lesson_group') {
+                      const badge = ADVANCE_KIND_BADGE.lesson_completed
+                      return (
+                        <li key={item.key} className="rounded border border-slate-100 bg-slate-50 px-3 py-2 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <span className={`rounded-full border px-2 py-0.5 font-semibold ${badge.className}`}>
+                              {item.count === 1 ? badge.label : `${item.count} lecciones completadas`}
+                            </span>
+                            <span className="text-slate-500">{formatActivityDateTime(item.occurred_at)}</span>
+                          </div>
+                          {item.module_title && (
+                            <p className="mt-1 font-medium text-slate-900">{item.module_title}</p>
+                          )}
+                          {item.roadmap_title && (
+                            <p className="text-[11px] text-slate-500">{item.roadmap_title}</p>
+                          )}
+                          {item.count === 1 && item.lessons[0] && (
+                            <p className="mt-1 text-slate-600">{item.lessons[0]}</p>
+                          )}
+                          {item.count > 1 && item.lessons.length > 0 && (
+                            <details className="mt-1.5">
+                              <summary className="cursor-pointer font-semibold text-sky-700 hover:underline">
+                                Ver lecciones ({item.lessons.length})
+                              </summary>
+                              <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-slate-600">
+                                {item.lessons.map(title => (
+                                  <li key={title}>{title}</li>
+                                ))}
+                              </ul>
+                            </details>
+                          )}
+                        </li>
+                      )
+                    }
+
+                    const { advance } = item
+                    const badge = ADVANCE_KIND_BADGE[advance.kind] || ADVANCE_KIND_BADGE.quiz_attempt
+                    const reviewBadge = advance.review_status
+                      ? (EVIDENCE_REVIEW_BADGE[advance.review_status] || EVIDENCE_REVIEW_BADGE.pendiente)
+                      : null
+                    return (
+                      <li key={item.key} className="rounded border border-slate-100 bg-slate-50 px-3 py-2 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className={`rounded-full border px-2 py-0.5 font-semibold ${badge.className}`}>
+                            {badge.label}
+                          </span>
+                          <span className="text-slate-500">{formatActivityDateTime(advance.occurred_at)}</span>
+                        </div>
+                        {advance.module_title && (
+                          <p className="mt-1 font-medium text-slate-900">{advance.module_title}</p>
+                        )}
+                        {advance.roadmap_title && (
+                          <p className="text-[11px] text-slate-500">{advance.roadmap_title}</p>
+                        )}
+                        {advance.kind === 'quiz_attempt' && (
+                          <p className="mt-1 text-slate-600">
+                            Resultado: {advance.score ?? 0}/{advance.max_score ?? 0} ({advance.percentage ?? 0}%)
+                          </p>
+                        )}
+                        {advance.kind === 'evidence_submitted' && reviewBadge && (
+                          <p className="mt-1">
+                            <span className={`inline-block rounded-full border px-2 py-0.5 font-semibold ${reviewBadge.className}`}>
+                              Estado: {reviewBadge.label}
+                            </span>
+                          </p>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : (
+                <p className="mt-3 text-xs text-slate-500">Sin avances de este tipo.</p>
+              )}
+            </>
           ) : (
             <p className="mt-3 text-xs text-slate-500">Sin avances registrados recientemente.</p>
           )}

@@ -1,7 +1,7 @@
 import React from 'react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { formatDurationSeconds, matchesOfflineThreshold } from '../components/AdminUserActivitySection'
+import { formatDurationSeconds, groupRecentAdvances, matchesOfflineThreshold } from '../components/AdminUserActivitySection'
 
 type AuthState = {
   user: any
@@ -240,6 +240,79 @@ describe('matchesOfflineThreshold', () => {
   })
 })
 
+describe('groupRecentAdvances', () => {
+  it('merges same-day same-module lessons while keeping different days, modules, quizzes, and evidences distinct', () => {
+    const grouped = groupRecentAdvances([
+      {
+        kind: 'lesson_completed',
+        occurred_at: '2026-12-03T11:01:00.000Z',
+        roadmap_id: 1,
+        roadmap_title: 'AWS',
+        module_id: 10,
+        module_title: 'Amazon S3',
+        lesson_id: 101,
+        lesson_title: 'Qué es S3',
+        score: null,
+        max_score: null,
+        percentage: null,
+        review_status: null
+      },
+      {
+        kind: 'lesson_completed',
+        occurred_at: '2026-12-03T11:01:00.000Z',
+        roadmap_id: 1,
+        roadmap_title: 'AWS',
+        module_id: 10,
+        module_title: 'Amazon S3',
+        lesson_id: 102,
+        lesson_title: 'Buckets y objetos',
+        score: null,
+        max_score: null,
+        percentage: null,
+        review_status: null
+      },
+      {
+        kind: 'evidence_submitted',
+        occurred_at: '2026-12-03T10:30:00.000Z',
+        roadmap_id: 1,
+        roadmap_title: 'AWS',
+        module_id: 10,
+        module_title: 'Amazon S3',
+        lesson_id: null,
+        lesson_title: null,
+        score: null,
+        max_score: null,
+        percentage: null,
+        review_status: 'pendiente'
+      },
+      {
+        kind: 'lesson_completed',
+        occurred_at: '2026-12-01T11:01:00.000Z',
+        roadmap_id: 1,
+        roadmap_title: 'AWS',
+        module_id: 10,
+        module_title: 'Amazon S3',
+        lesson_id: 100,
+        lesson_title: 'Introducción',
+        score: null,
+        max_score: null,
+        percentage: null,
+        review_status: null
+      }
+    ])
+
+    expect(grouped).toHaveLength(3)
+    expect(grouped[0]).toMatchObject({
+      type: 'lesson_group',
+      count: 2,
+      module_title: 'Amazon S3',
+      lessons: ['Qué es S3', 'Buckets y objetos']
+    })
+    expect(grouped[1]).toMatchObject({ type: 'single', kind: 'evidence_submitted' })
+    expect(grouped[2]).toMatchObject({ type: 'lesson_group', count: 1, lessons: ['Introducción'] })
+  })
+})
+
 describe('AdminDashboardPage user activity section', () => {
   beforeEach(() => {
     cleanup()
@@ -430,5 +503,94 @@ describe('AdminDashboardPage user activity section', () => {
     expect(within(section).getByText('Ana')).toBeInTheDocument()
     expect(within(section).getByText('Carlos Mentor')).toBeInTheDocument()
     expect(within(section).getByText('Luis')).toBeInTheDocument()
+  })
+
+  it('groups repeated same-day module lessons and filters recent advances by type', async () => {
+    mockAuth({ user: { id: 1, email: 'admin@example.com', role: 'admin' }, isAdmin: true })
+    const multiLessonDetail = {
+      ...anaDetailFixture,
+      recent_advances: [
+        {
+          kind: 'lesson_completed' as const,
+          occurred_at: '2026-12-03T11:01:00.000Z',
+          roadmap_id: 11,
+          roadmap_title: 'AWS Cloud',
+          module_id: 21,
+          module_title: 'Amazon S3',
+          lesson_id: 1,
+          lesson_title: 'Qué es S3',
+          score: null,
+          max_score: null,
+          percentage: null,
+          review_status: null
+        },
+        {
+          kind: 'lesson_completed' as const,
+          occurred_at: '2026-12-03T11:01:00.000Z',
+          roadmap_id: 11,
+          roadmap_title: 'AWS Cloud',
+          module_id: 21,
+          module_title: 'Amazon S3',
+          lesson_id: 2,
+          lesson_title: 'Buckets y objetos',
+          score: null,
+          max_score: null,
+          percentage: null,
+          review_status: null
+        },
+        {
+          kind: 'lesson_completed' as const,
+          occurred_at: '2026-12-03T11:01:00.000Z',
+          roadmap_id: 11,
+          roadmap_title: 'AWS Cloud',
+          module_id: 21,
+          module_title: 'Amazon S3',
+          lesson_id: 3,
+          lesson_title: 'Permisos',
+          score: null,
+          max_score: null,
+          percentage: null,
+          review_status: null
+        },
+        anaDetailFixture.recent_advances[1],
+        anaDetailFixture.recent_advances[2]
+      ]
+    }
+
+    vi.spyOn(global, 'fetch').mockImplementation(async input => {
+      const url = String(input)
+      if (url === '/api/admin/dashboard') return jsonResponse(dashboardFixture)
+      if (url === '/api/admin/activity') return jsonResponse({ ...activityFixture, users: [activityFixture.users[0]] })
+      if (url === '/api/admin/users/2/activity') return jsonResponse(multiLessonDetail)
+      return jsonResponse({}, 404)
+    })
+
+    const DashboardPage = (await import('../pages/admin/index')).default
+    render(<DashboardPage />)
+
+    const section = await screen.findByRole('region', { name: 'Actividad y conexiones de usuarios' })
+    const anaRow = within(section).getByTestId('activity-user-row-2')
+    fireEvent.click(within(anaRow).getByRole('button', { name: 'Ver detalle' }))
+
+    const detail = await within(anaRow).findByTestId('user-activity-detail-2')
+    expect(within(detail).getByText('3 lecciones completadas')).toBeInTheDocument()
+    expect(within(detail).getByText('Ver lecciones (3)')).toBeInTheDocument()
+    expect(within(detail).getByText('Qué es S3')).toBeInTheDocument()
+
+    // Filter advances by Evidencias only
+    fireEvent.click(within(detail).getByRole('button', { name: 'Evidencias (1)' }))
+    expect(within(detail).getByText('Estado: Aprobada')).toBeInTheDocument()
+    expect(within(detail).queryByText('3 lecciones completadas')).not.toBeInTheDocument()
+    expect(within(detail).queryByText('Resultado: 4/5 (80%)')).not.toBeInTheDocument()
+
+    // Filter advances by Quizzes only
+    fireEvent.click(within(detail).getByRole('button', { name: 'Quizzes (1)' }))
+    expect(within(detail).getByText('Resultado: 4/5 (80%)')).toBeInTheDocument()
+    expect(within(detail).queryByText('Estado: Aprobada')).not.toBeInTheDocument()
+
+    // Back to Todos
+    fireEvent.click(within(detail).getByRole('button', { name: 'Todos (3)' }))
+    expect(within(detail).getByText('3 lecciones completadas')).toBeInTheDocument()
+    expect(within(detail).getByText('Estado: Aprobada')).toBeInTheDocument()
   })
 })
