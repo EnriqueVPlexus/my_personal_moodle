@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { AuthUserContract } from '../lib/contracts'
-import { canUserManageRoadmap } from '../lib/domains/auth/roles'
+import { canUserManageRoadmap, canUserParticipateInRoadmap } from '../lib/domains/auth/roles'
 
 export type ClientUser = AuthUserContract
 
@@ -10,7 +10,9 @@ type AuthContextValue = {
   isAdmin: boolean
   isMentor: boolean
   managedRoadmapIds: number[]
+  enrolledRoadmapIds: number[]
   canManageRoadmap: (roadmapId: number | string | null | undefined) => boolean
+  canParticipateInRoadmap: (roadmapId: number | string | null | undefined) => boolean
   refresh: () => Promise<void>
   logout: () => Promise<void>
 }
@@ -83,8 +85,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     isAdmin: user?.role === 'admin',
     isMentor: user?.role === 'mentor',
     managedRoadmapIds: user?.role === 'mentor' ? (user.managed_roadmap_ids ?? []) : [],
+    enrolledRoadmapIds: user?.role === 'user' || user?.role === 'mentor' ? (user.enrolled_roadmap_ids ?? []) : [],
     canManageRoadmap: (roadmapId: number | string | null | undefined) =>
       canUserManageRoadmap(user, roadmapId),
+    canParticipateInRoadmap: (roadmapId: number | string | null | undefined) =>
+      canUserParticipateInRoadmap(user, roadmapId),
     refresh,
     logout
   }), [loading, logout, refresh, user])

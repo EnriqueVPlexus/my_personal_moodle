@@ -25,6 +25,7 @@ async function renderCatalog(options: {
   isAdmin?: boolean
   isMentor?: boolean
   managedRoadmapIds?: number[]
+  enrolledRoadmapIds?: number[]
   user?: { id: number; email: string; role: 'admin' | 'mentor' | 'user' } | null
   authLoading?: boolean
 } = {}) {
@@ -47,6 +48,7 @@ async function renderCatalog(options: {
       isAdmin: Boolean(options.isAdmin),
       isMentor: Boolean(options.isMentor),
       managedRoadmapIds: options.managedRoadmapIds ?? [],
+      enrolledRoadmapIds: options.enrolledRoadmapIds ?? [],
       user: mockedUser,
       loading: Boolean(options.authLoading)
     })
@@ -505,5 +507,33 @@ describe('roadmap catalog search experience', () => {
     expect(screen.queryByRole('heading', { name: 'Roadmaps a tu cargo' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Otros roadmaps del catálogo' })).toBeInTheDocument()
     expect(screen.queryByText('Mentor')).not.toBeInTheDocument()
+  })
+
+  it('groups mentor catalog into managed, enrolled as learner, and other catalog roadmaps', async () => {
+    vi.spyOn(global, 'fetch').mockImplementation(async url => {
+      if (String(url).startsWith('/api/roadmaps/metadata')) {
+        return jsonResponse({ categories: [], topics: [], levels: [], duration_ranges: [] })
+      }
+      return jsonResponse([
+        { id: 1, title: 'Azure Fundamentals', module_count: 6 },
+        { id: 2, title: 'AWS DevOps', module_count: 8 },
+        { id: 3, title: 'Kubernetes Platform', module_count: 10 }
+      ])
+    })
+
+    await renderCatalog({
+      isMentor: true,
+      managedRoadmapIds: [2],
+      enrolledRoadmapIds: [3]
+    })
+
+    expect(await screen.findByRole('heading', { name: 'Roadmaps a tu cargo' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Roadmaps que estás cursando' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Otros roadmaps del catálogo' })).toBeInTheDocument()
+    expect(screen.getByText('Mentor')).toBeInTheDocument()
+    expect(screen.getByText('Cursando')).toBeInTheDocument()
+
+    const headings = screen.getAllByRole('heading', { level: 3 }).map(node => node.textContent)
+    expect(headings).toEqual(['AWS DevOps', 'Kubernetes Platform', 'Azure Fundamentals'])
   })
 })

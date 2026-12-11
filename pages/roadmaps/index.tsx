@@ -71,7 +71,7 @@ function isCatalogMetadata(data: unknown): data is CatalogMetadata {
 
 export default function RoadmapsPage() {
   const router = useRouter()
-  const { isAdmin, isMentor = false, managedRoadmapIds = [], user, loading: authLoading } = useAuth()
+  const { isAdmin, isMentor = false, managedRoadmapIds = [], enrolledRoadmapIds = [], user, loading: authLoading } = useAuth()
   const isAuthenticated = Boolean(user)
   const [roadmaps, setRoadmaps] = useState<Roadmap[]>([])
   const initialQuery = queryValue(router.query.q as string | string[] | undefined)
@@ -308,19 +308,22 @@ export default function RoadmapsPage() {
   const showProgressStatusFilter = isAuthenticated && Boolean(baseMetadata?.progress_statuses?.some(item => item.roadmap_count > 0))
   const hasActiveCriteria = activeFilterCount > 0 || Boolean(appliedQuery) || filters.sort !== 'relevance'
 
-  const { managedRoadmaps, otherRoadmaps } = useMemo(() => {
-    if (!isMentor || managedRoadmapIds.length === 0) {
-      return { managedRoadmaps: [] as Roadmap[], otherRoadmaps: roadmaps }
+  const { managedRoadmaps, enrolledRoadmaps, otherRoadmaps } = useMemo(() => {
+    if (!isMentor) {
+      return { managedRoadmaps: [] as Roadmap[], enrolledRoadmaps: [] as Roadmap[], otherRoadmaps: roadmaps }
     }
     const managedSet = new Set(managedRoadmapIds)
+    const enrolledSet = new Set(enrolledRoadmapIds)
     const managed: Roadmap[] = []
+    const enrolled: Roadmap[] = []
     const other: Roadmap[] = []
     for (const roadmap of roadmaps) {
       if (managedSet.has(roadmap.id)) managed.push(roadmap)
+      else if (enrolledSet.has(roadmap.id)) enrolled.push(roadmap)
       else other.push(roadmap)
     }
-    return { managedRoadmaps: managed, otherRoadmaps: other }
-  }, [isMentor, managedRoadmapIds, roadmaps])
+    return { managedRoadmaps: managed, enrolledRoadmaps: enrolled, otherRoadmaps: other }
+  }, [enrolledRoadmapIds, isMentor, managedRoadmapIds, roadmaps])
 
   if (authLoading || !user) {
     return (
@@ -341,7 +344,7 @@ export default function RoadmapsPage() {
     ? `${roadmaps.length} ${roadmaps.length === 1 ? 'resultado' : 'resultados'}`
     : `${roadmaps.length} ${roadmaps.length === 1 ? 'ruta disponible' : 'rutas disponibles'}`
 
-  const renderRoadmapCards = (items: Roadmap[], isManaged = false) => (
+  const renderRoadmapCards = (items: Roadmap[], options: { isManaged?: boolean; isEnrolled?: boolean } = {}) => (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {items.map(r => (
         <Link key={r.id} href={`/roadmaps/${r.id}`} className="block">
@@ -351,7 +354,8 @@ export default function RoadmapsPage() {
             moduleCount={r.module_count}
             category={r.category?.label}
             topics={r.topics?.map(topic => topic.label)}
-            isManagedByMentor={isManaged}
+            isManagedByMentor={options.isManaged}
+            isEnrolledAsLearner={options.isEnrolled}
           />
         </Link>
       ))}
@@ -532,14 +536,31 @@ export default function RoadmapsPage() {
                           {managedRoadmaps.length} {managedRoadmaps.length === 1 ? 'roadmap' : 'roadmaps'}
                         </span>
                       </div>
-                      {renderRoadmapCards(managedRoadmaps, true)}
+                      {renderRoadmapCards(managedRoadmaps, { isManaged: true })}
+                    </section>
+                  )}
+
+                  {enrolledRoadmaps.length > 0 && (
+                    <section
+                      aria-labelledby="enrolled-roadmaps-heading"
+                      className={`grid gap-4 ${managedRoadmaps.length > 0 ? 'border-t border-slate-200 pt-6' : ''}`}
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <h2 id="enrolled-roadmaps-heading" className="text-lg font-semibold text-slate-950">
+                          Roadmaps que estás cursando
+                        </h2>
+                        <span className="text-xs font-medium text-slate-500">
+                          {enrolledRoadmaps.length} {enrolledRoadmaps.length === 1 ? 'roadmap' : 'roadmaps'}
+                        </span>
+                      </div>
+                      {renderRoadmapCards(enrolledRoadmaps, { isEnrolled: true })}
                     </section>
                   )}
 
                   {otherRoadmaps.length > 0 && (
                     <section
                       aria-labelledby="other-roadmaps-heading"
-                      className={`grid gap-4 ${managedRoadmaps.length > 0 ? 'border-t border-slate-200 pt-6' : ''}`}
+                      className={`grid gap-4 ${managedRoadmaps.length > 0 || enrolledRoadmaps.length > 0 ? 'border-t border-slate-200 pt-6' : ''}`}
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <h2 id="other-roadmaps-heading" className="text-lg font-semibold text-slate-950">
@@ -549,7 +570,7 @@ export default function RoadmapsPage() {
                           {otherRoadmaps.length} {otherRoadmaps.length === 1 ? 'roadmap' : 'roadmaps'}
                         </span>
                       </div>
-                      {renderRoadmapCards(otherRoadmaps, false)}
+                      {renderRoadmapCards(otherRoadmaps)}
                     </section>
                   )}
                 </div>
@@ -558,7 +579,7 @@ export default function RoadmapsPage() {
                   aria-busy={isRefreshing}
                   className={`transition-opacity ${isRefreshing ? 'pointer-events-none opacity-60' : ''}`}
                 >
-                  {renderRoadmapCards(roadmaps, false)}
+                  {renderRoadmapCards(roadmaps)}
                 </div>
               )
             ) : !hasLoaded && !error ? (
