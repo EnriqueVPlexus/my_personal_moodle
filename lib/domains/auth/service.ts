@@ -241,17 +241,13 @@ export function makeAuthService(ports: AuthServicePorts, config: AuthServiceConf
     },
 
     async createFirstAdmin(input: { email: string; name?: string | null; password: string }): Promise<FirstAdminResult> {
-      if ((await accounts.countUsers()) > 0) return { status: 'already_configured' }
-
-      const userId = await accounts.insertAdmin({
+      const passwordHash = await hashPassword(input.password)
+      return accounts.insertFirstAdmin({
         email: input.email,
         name: input.name || null,
-        passwordHash: await hashPassword(input.password),
+        passwordHash,
         nowIso: now().toISOString()
       })
-      if (!userId) return { status: 'failed' }
-
-      return { status: 'created', userId }
     },
 
     /** Records an attempt for `key` and reports whether it is still allowed. */
@@ -259,17 +255,12 @@ export function makeAuthService(ports: AuthServicePorts, config: AuthServiceConf
       const current = now()
       const nowMs = current.getTime()
       const nowIso = current.toISOString()
-      const existing = await rateLimits.find(key)
+      const nextResetAt = new Date(nowMs + policy.windowMs).toISOString()
 
-      const isExpired = !existing || new Date(existing.reset_at).getTime() <= nowMs
-      if (isExpired) {
+      const nextCount = await rateLimits.increment(key, nowIso, nextResetAt)
+      if (nextCount === 1) {
         await rateLimits.deleteExpired(nowIso)
       }
-      const nextCount = isExpired ? 1 : Number(existing.attempt_count) + 1
-      const nextResetAt = isExpired ? new Date(nowMs + policy.windowMs).toISOString() : existing.reset_at
-
-      if (existing && !isExpired) await rateLimits.update(key, nextCount, nextResetAt)
-      else await rateLimits.insert(key, nextCount, nextResetAt)
 
       return { allowed: nextCount <= policy.maxAttempts }
     },

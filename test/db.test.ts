@@ -350,4 +350,25 @@ describe('SQLite database bootstrap', () => {
 
     await secondDb.close()
   })
+
+  it('allows only one initial admin when concurrent createFirstAdmin calls race', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'moodle-setup-race-'))
+    process.chdir(tmp)
+
+    const { openDb } = await import('../lib/persistence')
+    const { createAuthService } = await import('../lib/domains/auth')
+    const db = await openDb()
+
+    const outcomes = await Promise.all([
+      createAuthService(db).createFirstAdmin({ email: 'admin1@example.com', name: 'Admin 1', password: 'Valid-Password-123' }),
+      createAuthService(db).createFirstAdmin({ email: 'admin2@example.com', name: 'Admin 2', password: 'Valid-Password-123' })
+    ])
+
+    expect(outcomes.filter(outcome => outcome.status === 'created')).toHaveLength(1)
+    expect(outcomes.filter(outcome => outcome.status === 'already_configured')).toHaveLength(1)
+    const users = await db.all('SELECT email, role FROM users')
+    expect(users).toHaveLength(1)
+
+    await db.close()
+  })
 })

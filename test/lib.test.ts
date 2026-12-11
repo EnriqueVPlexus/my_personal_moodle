@@ -326,6 +326,20 @@ describe('auth helper', () => {
     expect(userRes.statusCode).toBe(403)
   })
 
+  it('handles malformed percent-encoded cookies without throwing URIError', async () => {
+    const { getUserFromRequest, clearSession } = await import('../lib/http/auth')
+    const req = createRequest({ headers: { cookie: 'moodle_session=%ZZ; bad=%E0%A4%A' } })
+    const db = {
+      get: vi.fn().mockResolvedValue(undefined),
+      run: vi.fn().mockResolvedValue({ changes: 0 })
+    }
+
+    await expect(getUserFromRequest(req, db)).resolves.toBeNull()
+    const logoutRes = createResponse()
+    await expect(clearSession(req, logoutRes, db)).resolves.toBeUndefined()
+    expect(logoutRes.setHeader).toHaveBeenCalledWith('Set-Cookie', expect.stringContaining('Max-Age=0'))
+  })
+
   it('enforces admin and same-origin rules', async () => {
     const { requireAdmin, requireSameOrigin } = await import('../lib/http/auth')
     const forbidden = createResponse()

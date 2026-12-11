@@ -44,13 +44,16 @@ export interface AccountRepository {
   listManagedRoadmapIds(mentorUserId: number): Promise<number[]>
   listManagedStudentIds(mentorUserId: number): Promise<number[]>
   countUsers(): Promise<number>
-  insertAdmin(input: { email: string; name: string | null; passwordHash: string; nowIso: string }): Promise<number | undefined>
+  insertFirstAdmin(input: {
+    email: string
+    name: string | null
+    passwordHash: string
+    nowIso: string
+  }): Promise<{ status: 'created'; userId: number } | { status: 'already_configured' } | { status: 'failed' }>
 }
 
 export interface RateLimitRepository {
   deleteExpired(nowIso: string): Promise<void>
-  find(key: string): Promise<RateLimitRow | undefined | null>
-  update(key: string, attemptCount: number, resetAt: string): Promise<void>
-  insert(key: string, attemptCount: number, resetAt: string): Promise<void>
+  increment(key: string, nowIso: string, resetAt: string): Promise<number>
   remove(key: string): Promise<void>
 }

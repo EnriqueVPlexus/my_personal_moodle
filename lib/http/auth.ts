@@ -48,6 +48,14 @@ function sessionCookie(token: string, maxAge: number) {
   return `${SESSION_COOKIE}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAge}${cookieSecureFlag()}`
 }
 
+function safeDecodeCookieValue(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 function parseCookies(req: NextApiRequest) {
   const cookieHeader = req.headers.cookie || ''
   return Object.fromEntries(
@@ -57,7 +65,7 @@ function parseCookies(req: NextApiRequest) {
       .filter(Boolean)
       .map(cookie => {
         const [name, ...valueParts] = cookie.split('=')
-        return [name, decodeURIComponent(valueParts.join('='))]
+        return [name, safeDecodeCookieValue(valueParts.join('='))]
       })
   )
 }

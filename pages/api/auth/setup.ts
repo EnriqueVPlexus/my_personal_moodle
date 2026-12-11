@@ -14,19 +14,19 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     return methodNotAllowed(res, 'POST')
   }
 
+  if (!requireSameOrigin(req, res)) return
+
   const db = await openDb()
 
   // Apply rate limiting to prevent brute force attacks on setup
   if (!(await rateLimit(db, req, res, { maxAttempts: 3, windowMs: 60 * 1000, scope: 'setup' }))) return
 
-  // Validate setup token first before checking origin (fail faster on auth errors)
+  // Validate setup token first before parsing the rest of the body
   const rawBody = (req.body && typeof req.body === 'object' ? req.body : {}) as { setupToken?: unknown }
   const { setupToken } = rawBody
   if (!validateSetupToken(typeof setupToken === 'string' ? setupToken : undefined)) {
     return res.status(403).json({ error: 'Se requiere el token de configuración inicial.' })
   }
-
-  if (!requireSameOrigin(req, res)) return
 
   const body = parseOrRespond(setupBodySchema, req.body, res)
   if (!body) return
