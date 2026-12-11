@@ -187,14 +187,8 @@ export default function AdminUsersPage() {
     })
   }, [users, searchQuery, roleFilter, roadmapFilter, statusFilter])
 
-  const studentItems = useMemo<AssignmentItem[]>(() => (
-    users
-      .filter(candidate => candidate.role === 'user')
-      .map(student => ({
-        id: student.id,
-        label: student.name ? `${student.name} (${student.email})` : student.email,
-        hint: student.is_active ? undefined : 'inactivo'
-      }))
+  const learnerCandidates = useMemo(() => (
+    users.filter(candidate => candidate.role === 'user' || candidate.role === 'mentor')
   ), [users])
 
   const visibleRoadmaps = useMemo(() => (
@@ -309,7 +303,7 @@ export default function AdminUsersPage() {
     const nextIds = toggleId(target.roadmap_access_ids || [], roadmapId, enabled)
     void saveAssignmentPatch(target.id, {
       action: 'set_roadmap_access',
-      can_view_all_roadmaps: false,
+      ...(target.role === 'mentor' ? {} : { can_view_all_roadmaps: false }),
       roadmap_ids: nextIds
     })
   }
@@ -553,6 +547,27 @@ export default function AdminUsersPage() {
                 const roleBadge = getRoleBadge(account.role)
                 const isOwnAccount = account.id === user?.id
                 const isSavingAssignments = Boolean(accessSaving[account.id])
+                const managedSet = new Set(account.managed_roadmap_ids || [])
+                const mentorStudentItems: AssignmentItem[] = account.role === 'mentor'
+                  ? learnerCandidates
+                    .filter(candidate => candidate.id !== account.id)
+                    .map(candidate => {
+                      const hints: string[] = []
+                      if (candidate.role === 'mentor') hints.push('mentor')
+                      if (!candidate.is_active) hints.push('inactivo')
+                      return {
+                        id: candidate.id,
+                        label: candidate.name ? `${candidate.name} (${candidate.email})` : candidate.email,
+                        hint: hints.length > 0 ? hints.join(' · ') : undefined
+                      }
+                    })
+                  : []
+                const enrollmentRoadmapItems = account.role === 'mentor'
+                  ? roadmapItems.filter(item => !managedSet.has(item.id))
+                  : roadmapItems
+                const emptyEnrollmentMessage = account.role === 'mentor' && roadmapItems.length > 0
+                  ? 'Este mentor ya gestiona todos los roadmaps disponibles.'
+                  : (isAdmin ? 'No hay roadmaps disponibles.' : 'No tienes roadmaps asignados para matricular alumnos.')
 
                 return (
                   <div key={account.id} className="rounded-lg border border-slate-200 bg-slate-50">
@@ -637,7 +652,7 @@ export default function AdminUsersPage() {
 
                                 <SearchableAssignmentList
                                   title="Alumnos a cargo"
-                                  items={studentItems}
+                                  items={mentorStudentItems}
                                   selectedIds={account.managed_student_ids || []}
                                   query={mentorStudentSearch[account.id] || ''}
                                   onQueryChange={value => setMentorStudentSearch(current => ({ ...current, [account.id]: value }))}
@@ -645,32 +660,38 @@ export default function AdminUsersPage() {
                                   disabled={isSavingAssignments}
                                   searchAriaLabel={`Buscar alumnos para ${account.email}`}
                                   searchPlaceholder="Buscar alumno..."
-                                  emptyListMessage="No hay cuentas de alumnos disponibles."
+                                  emptyListMessage="No hay alumnos ni mentores disponibles."
                                   emptySearchMessage="No hay alumnos que coincidan con la búsqueda."
                                 />
-
-                                {isSavingAssignments && <p className="text-xs font-medium text-slate-500">Guardando asignaciones...</p>}
                               </div>
                             )}
                           </>
                         )}
 
-                        {account.role !== 'admin' && account.role !== 'mentor' && (
+                        {account.role !== 'admin' && (
                           <div className="grid gap-2">
                             <SearchableAssignmentList
-                              title="Acceso a roadmaps"
-                              items={roadmapItems}
+                              title={account.role === 'mentor' ? 'Roadmaps cursados como alumno' : 'Acceso a roadmaps'}
+                              items={enrollmentRoadmapItems}
                               selectedIds={account.roadmap_access_ids || []}
                               query={roadmapAccessSearch[account.id] || ''}
                               onQueryChange={value => setRoadmapAccessSearch(current => ({ ...current, [account.id]: value }))}
                               onToggle={(roadmapId, enabled) => handleRoadmapToggle(account, roadmapId, enabled)}
                               disabled={isSavingAssignments}
-                              searchAriaLabel={`Buscar roadmaps para ${account.email}`}
+                              searchAriaLabel={
+                                account.role === 'mentor'
+                                  ? `Buscar roadmaps como alumno para ${account.email}`
+                                  : `Buscar roadmaps para ${account.email}`
+                              }
                               searchPlaceholder="Buscar roadmap..."
-                              emptyListMessage={isAdmin ? 'No hay roadmaps disponibles.' : 'No tienes roadmaps asignados para matricular alumnos.'}
+                              emptyListMessage={emptyEnrollmentMessage}
                               emptySearchMessage="No hay roadmaps que coincidan con la búsqueda."
                             />
-                            {isSavingAssignments && <p className="text-xs font-medium text-slate-500">Guardando acceso...</p>}
+                            {isSavingAssignments && (
+                              <p className="text-xs font-medium text-slate-500">
+                                {account.role === 'mentor' ? 'Guardando asignaciones...' : 'Guardando acceso...'}
+                              </p>
+                            )}
                           </div>
                         )}
 
