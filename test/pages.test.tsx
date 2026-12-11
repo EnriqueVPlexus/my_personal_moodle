@@ -1000,6 +1000,22 @@ describe('Next pages', () => {
 
     cleanup()
     vi.resetModules()
+    setRouter('/login', { next: 'https://evil.example' })
+    mockAuth()
+    vi.spyOn(global, 'fetch').mockResolvedValue(jsonResponse({ user: adminUser }))
+
+    const ExternalNextLoginPage = (await import('../pages/login')).default
+    render(<ExternalNextLoginPage />)
+    fireEvent.change(screen.getByPlaceholderText('email@empresa.com'), { target: { value: 'admin@example.com' } })
+    fireEvent.change(screen.getByPlaceholderText('Contraseña'), { target: { value: 'valid-password-123' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    await waitFor(() => {
+      expect(nextRouterMock.push).toHaveBeenCalledWith('/my-roadmaps')
+    })
+
+    cleanup()
+    vi.resetModules()
     setRouter('/login')
     mockAuth()
     vi.spyOn(global, 'fetch').mockResolvedValue(jsonResponse({ error: 'Credenciales no válidas.' }, 401))

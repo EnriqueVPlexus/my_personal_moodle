@@ -5,6 +5,7 @@ import Link from 'next/link'
 import Layout from '../components/Layout'
 import { useAuth } from '../components/AuthProvider'
 import { branding } from '../lib/branding'
+import { resolveSafeNextPath } from '../lib/http/safeRedirect'
 
 const LOGIN_TIMEOUT_MS = 15000
 
@@ -52,7 +53,7 @@ export default function LoginPage() {
     } catch {
       // La cookie ya se ha creado; la siguiente pantalla volverá a consultar la sesión.
     }
-    router.push(typeof router.query.next === 'string' ? router.query.next : '/my-roadmaps')
+    router.push(resolveSafeNextPath(router.query.next))
   }
 
   return (

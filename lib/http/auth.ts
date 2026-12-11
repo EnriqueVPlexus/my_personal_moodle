@@ -102,11 +102,26 @@ export async function getUserFromRequest(req: NextApiRequest, db?: DatabaseClien
   return createAuthService(db || await openDb()).authenticate(token)
 }
 
-function getAllowedOriginHosts(): string[] | null {
+type AllowedOriginRule =
+  | { kind: 'origin'; value: string }
+  | { kind: 'host'; value: string }
+
+function getAllowedOrigins(): AllowedOriginRule[] | null {
   const raw = process.env.ALLOWED_ORIGIN
   if (!raw) return null
-  const hosts = raw.split(',').map(value => value.trim()).filter(Boolean)
-  return hosts.length ? hosts : null
+  const rules: AllowedOriginRule[] = []
+  for (const entry of raw.split(',').map(value => value.trim()).filter(Boolean)) {
+    if (entry.includes('://')) {
+      try {
+        rules.push({ kind: 'origin', value: new URL(entry).origin.toLowerCase() })
+      } catch {
+        // Ignore invalid full-origin entries
+      }
+    } else {
+      rules.push({ kind: 'host', value: entry.toLowerCase() })
+    }
+  }
+  return rules.length ? rules : null
 }
 
 export function requireSameOrigin(req: NextApiRequest, res: NextApiResponse) {
@@ -114,11 +129,16 @@ export function requireSameOrigin(req: NextApiRequest, res: NextApiResponse) {
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) return true
 
   const origin = getHeaderValue(req.headers.origin)
-  if (!origin) return true
+  const referer = getHeaderValue(req.headers.referer)
+  const sourceHeader = origin || referer
+  if (!sourceHeader) return true
 
-  let originHost: string
+  let sourceOrigin: string
+  let sourceHost: string
   try {
-    originHost = new URL(origin).host
+    const parsed = new URL(sourceHeader)
+    sourceOrigin = parsed.origin.toLowerCase()
+    sourceHost = parsed.host.toLowerCase()
   } catch {
     res.status(403).json({ error: 'El origen de la petición no es válido.' })
     return false
@@ -127,9 +147,12 @@ export function requireSameOrigin(req: NextApiRequest, res: NextApiResponse) {
   // When ALLOWED_ORIGIN is configured, trust it over request headers: behind
   // a proxy/CDN, x-forwarded-host/host can be attacker-controlled if the
   // proxy doesn't overwrite them before reaching this process.
-  const allowedHosts = getAllowedOriginHosts()
-  if (allowedHosts) {
-    if (allowedHosts.includes(originHost)) return true
+  const allowedOrigins = getAllowedOrigins()
+  if (allowedOrigins) {
+    const matched = allowedOrigins.some(rule =>
+      rule.kind === 'origin' ? rule.value === sourceOrigin : rule.value === sourceHost
+    )
+    if (matched) return true
     res.status(403).json({ error: 'Origen de la petición no permitido.' })
     return false
   }
@@ -141,7 +164,7 @@ export function requireSameOrigin(req: NextApiRequest, res: NextApiResponse) {
     return false
   }
 
-  if (originHost === host) return true
+  if (sourceHost === host.toLowerCase()) return true
 
   res.status(403).json({ error: 'Origen de la petición no permitido.' })
   return false
