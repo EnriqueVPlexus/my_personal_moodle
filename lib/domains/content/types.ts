@@ -1,5 +1,6 @@
 import type { AuthRole } from '../auth/types'
 import type { NormalizedRoadmapImport, RoadmapImportStrategy } from './import'
+import type { QuestionType } from './quizzes'
 import type { RoadmapSearchRow } from './search'
 
 export type RoadmapRecord = {
@@ -100,6 +101,31 @@ export type ModuleCoreUpdate = {
   practical_activity?: string | null
   deliverable_evidence?: string | null
   evaluation?: string | null
+}
+
+export type ModuleQuizUpdate = {
+  quiz_bank: string | null
+  quiz_pass_percentage: number | null
+  quiz_max_attempts: number | null
+  quiz_cooldown_minutes: number | null
+}
+
+export type EditableQuizQuestion = {
+  type: QuestionType
+  question: string
+  options: string[]
+  answer: string
+  explanation: string
+}
+
+export type ModuleQuizBankState = {
+  module_id: number
+  roadmap_id: number
+  title: string
+  pass_percentage: number | null
+  max_attempts: number | null
+  cooldown_minutes: number | null
+  questions: EditableQuizQuestion[]
 }
 
 /** What a caller may read: the structural part of the auth read scope. */

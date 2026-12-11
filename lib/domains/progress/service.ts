@@ -301,6 +301,10 @@ export function makeProgressService(ports: ProgressPorts) {
       return { status: 'ok', attempt, attemptId: sessionId, summary, eligibility: updatedEligibility }
     },
 
+    resetOpenQuizSessions(moduleId: number): Promise<number> {
+      return quizSessions.deleteOpenByModule(moduleId)
+    },
+
     // --- Evidences --------------------------------------------------------
 
     listEvidences(filters: EvidenceListFilter) {

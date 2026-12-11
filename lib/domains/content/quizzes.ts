@@ -186,7 +186,7 @@ function seededShuffle<T>(arr: T[], seed: number): T[] {
   return a
 }
 
-type BankEntry = {
+export type QuizBankEntry = {
   question: string
   answer: string
   options?: string[]
@@ -194,6 +194,8 @@ type BankEntry = {
   feedback?: string
   type?: QuestionType
 }
+
+type BankEntry = QuizBankEntry
 
 /** Shuffles `items` for the question at `position` of the selection. */
 type OptionShuffler = <T>(items: T[], position: number) => T[]
@@ -292,15 +294,20 @@ export function buildRandomQuizFromBank(
   )
 }
 
-function parseQuizBank(module: ModuleQuizSource): BankEntry[] | null {
-  if (!module.quiz_bank) return null
+export function parseQuizBankEntries(raw: string | null | undefined): QuizBankEntry[] {
+  if (!raw) return []
   try {
-    const bank: BankEntry[] = JSON.parse(module.quiz_bank)
-    return Array.isArray(bank) && bank.length > 0 ? bank : null
+    const bank: unknown = JSON.parse(raw)
+    if (!Array.isArray(bank) || bank.length === 0) return []
+    return bank.filter((entry): entry is QuizBankEntry => Boolean(entry && typeof entry === 'object'))
   } catch {
-    // banco inválido: continuar con generación dinámica
-    return null
+    return []
   }
+}
+
+function parseQuizBank(module: ModuleQuizSource): BankEntry[] | null {
+  const bank = parseQuizBankEntries(module.quiz_bank)
+  return bank.length > 0 ? bank : null
 }
 
 function quizShell(module: ModuleQuizSource, questions: ModuleQuizQuestion[]): ModuleQuiz {

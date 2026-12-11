@@ -90,6 +90,8 @@ export interface QuizSessionRepository {
   findById(id: string): Promise<QuizAttemptSession | null>
   /** Conditional update: resolves false when the session was already submitted (or does not exist). */
   markSubmitted(id: string, submittedAt: string): Promise<boolean>
+  /** Deletes unsubmitted sessions of a module (e.g. after editing its quiz bank). */
+  deleteOpenByModule(moduleId: number): Promise<number>
 }
 
 export type EvidenceListFilter = {

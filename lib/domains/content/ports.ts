@@ -7,6 +7,7 @@ import type {
   LessonWithRoadmapId,
   ModuleCoreInsert,
   ModuleCoreUpdate,
+  ModuleQuizUpdate,
   ModuleRecord,
   ModuleWithQuizBank,
   NormalizedRoadmapImport,
@@ -52,6 +53,7 @@ export interface ModuleRepository {
   findQuizSourceById(id: number | string): Promise<ModuleWithQuizBank | undefined>
   insert(data: ModuleCoreInsert): Promise<number>
   updateCore(id: number | string, patch: ModuleCoreUpdate): Promise<number>
+  updateQuiz(id: number | string, patch: ModuleQuizUpdate): Promise<number>
   delete(id: number | string): Promise<number>
 }
 

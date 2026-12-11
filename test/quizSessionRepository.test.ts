@@ -147,4 +147,23 @@ describe('quizSessionRepository (sqlite backend)', () => {
       expect(JSON.parse(rows[1].answers).attempt_id).toBeNull()
     })
   })
+
+  it('deletes only open unsubmitted sessions for a module', async () => {
+    await withTempDb('moodle-quiz-session-delete-open-', async db => {
+      const { createQuizSessionRepository } = await import('../lib/domains/progress/repositories/quizSessionRepository')
+      await seed(db)
+      const repo = createQuizSessionRepository(db)
+
+      await repo.create(input('open-m10', { userId: U1, moduleId: M10 }))
+      await repo.create(input('submitted-m10', { userId: U2, moduleId: M10 }))
+      await repo.create(input('open-m11', { userId: U1, moduleId: M11 }))
+      await repo.markSubmitted('submitted-m10', NOW)
+
+      const removed = await repo.deleteOpenByModule(M10)
+      expect(removed).toBe(1)
+      expect(await repo.findById('open-m10')).toBeNull()
+      expect(await repo.findById('submitted-m10')).not.toBeNull()
+      expect(await repo.findById('open-m11')).not.toBeNull()
+    })
+  })
 })

@@ -26,6 +26,7 @@ import {
   setupBodySchema,
   updateLessonBodySchema,
   updateModuleBodySchema,
+  updateModuleQuizBankBodySchema,
   updateRoadmapBodySchema,
   updateUserBodySchema,
   userIdQuerySchema
@@ -70,6 +71,7 @@ import {
   moduleDetailResponseSchema,
   moduleEvidenceResponseSchema,
   moduleEvidenceSchema,
+  moduleQuizBankResponseSchema,
   moduleQuizResponseSchema,
   portfolioResponseSchema,
   quizResultsExportSchema,
@@ -621,6 +623,38 @@ export const operations: ApiOperation[] = [
         description: 'Límite de intentos alcanzado o periodo de espera activo. `eligibility` detalla cuándo se puede reintentar.',
         schema: quizNotEligibleBodySchema
       }
+    }
+  }),
+  operation({
+    operationId: 'getModuleQuizBank',
+    method: 'get',
+    path: '/api/quizzes/modules/{id}/bank',
+    tag: 'Progreso',
+    summary: 'Leer el banco editable y las reglas del quiz de un módulo',
+    description:
+      'Incluye preguntas, respuestas correctas y configuración (`pass_percentage`, `max_attempts`, `cooldown_minutes`). ' +
+      'Solo accesible para administradores y mentores asignados al roadmap.',
+    auth: 'mentor',
+    request: { params: quizModuleQuerySchema },
+    responses: {
+      200: json('Banco de preguntas y configuración del quiz.', moduleQuizBankResponseSchema),
+      404: notFound('Módulo no encontrado.')
+    }
+  }),
+  operation({
+    operationId: 'updateModuleQuizBank',
+    method: 'put',
+    path: '/api/quizzes/modules/{id}/bank',
+    tag: 'Progreso',
+    summary: 'Actualizar el banco de preguntas y las reglas del quiz de un módulo',
+    description:
+      'Solo accesible para administradores y mentores asignados al roadmap. Descarta intentos en curso sin enviar ' +
+      'y registra `module.update_quiz` en la auditoría.',
+    auth: 'mentor',
+    request: { params: quizModuleQuerySchema, body: updateModuleQuizBankBodySchema },
+    responses: {
+      200: json('Banco de preguntas y configuración actualizados.', moduleQuizBankResponseSchema),
+      404: notFound('Módulo no encontrado.')
     }
   }),
 

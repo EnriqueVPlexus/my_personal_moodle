@@ -16,7 +16,7 @@ import { createRoadmapBodySchema, updateRoadmapBodySchema } from '../lib/validat
 import { createModuleBodySchema, moduleListQuerySchema, updateModuleBodySchema } from '../lib/validation/modules'
 import { createLessonBodySchema, lessonListQuerySchema, updateLessonBodySchema } from '../lib/validation/lessons'
 import { lessonProgressBodySchema } from '../lib/validation/progress'
-import { quizAttemptBodySchema } from '../lib/validation/quizzes'
+import { quizAttemptBodySchema, updateModuleQuizBankBodySchema } from '../lib/validation/quizzes'
 import { evidenceListQuerySchema, reviewEvidenceBodySchema, saveEvidenceBodySchema } from '../lib/validation/evidences'
 import { roadmapCatalogQuerySchema } from '../lib/validation/catalog'
 import { roadmapImportBodySchema } from '../lib/validation/import'
@@ -397,6 +397,87 @@ describe('quiz schema', () => {
     const answers = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, index) => [`q${index}`, 0]))
     expect(quizAttemptBodySchema.safeParse({ answers: answers(200) }).success).toBe(true)
     expect(messagesOf(quizAttemptBodySchema, { answers: answers(201) })).toEqual(['No se pueden enviar más de 200 respuestas.'])
+  })
+
+  it('validates editable quiz bank payloads across question types and rules', () => {
+    const valid = updateModuleQuizBankBodySchema.parse({
+      questions: [
+        {
+          type: 'multiple_choice',
+          question: ' ¿Qué servicio es S3? ',
+          options: [' Objetos ', ' Bloques '],
+          answer: 'objetos',
+          explanation: ' Almacenamiento de objetos '
+        },
+        {
+          type: 'true_false',
+          question: 'IAM es global',
+          answer: 'verdadero'
+        },
+        {
+          type: 'code_snippet',
+          question: 'Comando CLI',
+          options: ['aws sts get-caller-identity', 'aws s3 rm'],
+          answer: 'aws sts get-caller-identity'
+        }
+      ],
+      pass_percentage: '80',
+      max_attempts: '',
+      cooldown_minutes: 30
+    })
+
+    expect(valid).toEqual({
+      questions: [
+        {
+          type: 'multiple_choice',
+          question: '¿Qué servicio es S3?',
+          options: ['Objetos', 'Bloques'],
+          answer: 'Objetos',
+          explanation: 'Almacenamiento de objetos'
+        },
+        {
+          type: 'true_false',
+          question: 'IAM es global',
+          options: ['Verdadero', 'Falso'],
+          answer: 'Verdadero',
+          explanation: ''
+        },
+        {
+          type: 'code_snippet',
+          question: 'Comando CLI',
+          options: ['aws sts get-caller-identity', 'aws s3 rm'],
+          answer: 'aws sts get-caller-identity',
+          explanation: ''
+        }
+      ],
+      pass_percentage: 80,
+      max_attempts: null,
+      cooldown_minutes: 30
+    })
+
+    expect(updateModuleQuizBankBodySchema.parse({ questions: [] })).toEqual({
+      questions: [],
+      pass_percentage: null,
+      max_attempts: null,
+      cooldown_minutes: null
+    })
+
+    expect(messagesOf(updateModuleQuizBankBodySchema, {
+      questions: [{ type: 'multiple_choice', question: 'Q', options: ['A', 'a'], answer: 'A' }]
+    })).toEqual(['Las opciones de una misma pregunta no pueden repetirse.'])
+
+    expect(messagesOf(updateModuleQuizBankBodySchema, {
+      questions: [{ type: 'multiple_choice', question: 'Q', options: ['A', 'B'], answer: 'C' }]
+    })).toEqual(['La respuesta correcta debe coincidir con una de las opciones.'])
+
+    expect(messagesOf(updateModuleQuizBankBodySchema, {
+      questions: [{ type: 'true_false', question: 'Q', answer: 'tal vez' }]
+    })).toEqual(['En preguntas de Verdadero / Falso la respuesta debe ser «Verdadero» o «Falso».'])
+
+    expect(messagesOf(updateModuleQuizBankBodySchema, {
+      questions: [],
+      pass_percentage: 101
+    })).toEqual(['El campo «porcentaje mínimo» debe ser un número entero entre 1 y 100.'])
   })
 })
 

@@ -120,6 +120,16 @@ function fakeSessions(): { rows: Map<string, QuizAttemptSession>; repo: QuizSess
       if (!row || row.submitted_at !== null) return false
       row.submitted_at = submittedAt
       return true
+    },
+    deleteOpenByModule: async moduleId => {
+      let deleted = 0
+      for (const [id, row] of rows.entries()) {
+        if (row.module_id === moduleId && row.submitted_at === null) {
+          rows.delete(id)
+          deleted += 1
+        }
+      }
+      return deleted
     }
   }
   return { rows, repo }

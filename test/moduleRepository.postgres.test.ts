@@ -189,6 +189,29 @@ describe('moduleRepository (postgres backend)', () => {
     })
   })
 
+  it('updateModuleQuiz updates quiz_bank and quiz config via Kysely', async () => {
+    const { updateModuleQuiz } = await import('../lib/domains/content/repositories/moduleRepository')
+
+    const { pool } = createFakePool(async (sql, params) => {
+      expect(sql).toContain('update "modules" set')
+      expect(sql).toContain('"quiz_bank"')
+      expect(sql).toContain('"quiz_pass_percentage"')
+      expect(sql).toContain('"quiz_max_attempts"')
+      expect(sql).toContain('"quiz_cooldown_minutes"')
+      expect(params).toContain('[{"question":"Q?"}]')
+      return { command: 'UPDATE', rowCount: 1, rows: [] }
+    })
+
+    const changes = await updateModuleQuiz(fakeDb(pool), 1, {
+      quiz_bank: '[{"question":"Q?"}]',
+      quiz_pass_percentage: 80,
+      quiz_max_attempts: 3,
+      quiz_cooldown_minutes: 30
+    })
+
+    expect(changes).toBe(1)
+  })
+
   it('deleteModule deletes a module by id', async () => {
     const { deleteModule } = await import('../lib/domains/content/repositories/moduleRepository')
 

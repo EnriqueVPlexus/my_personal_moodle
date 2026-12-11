@@ -204,6 +204,8 @@ comprueba que esta tabla incluye todas las rutas. El detalle completo está en
 | `PUT /api/progress/lessons/{id}` | Sesión | Marcar una lección como completada o pendiente |
 | `GET /api/quizzes/modules/{id}` | Lectura | Cuestionario público de un módulo |
 | `POST /api/quizzes/modules/{id}` | Sesión | Enviar un intento de cuestionario |
+| `GET /api/quizzes/modules/{id}/bank` | Admin / Mentor | Leer banco editable y reglas del cuestionario del módulo |
+| `PUT /api/quizzes/modules/{id}/bank` | Admin / Mentor | Actualizar banco de preguntas y reglas del cuestionario |
 
 #### Evidencias
 

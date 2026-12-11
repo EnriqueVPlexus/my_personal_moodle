@@ -139,6 +139,24 @@ export const moduleQuizResponseSchema = z.object({
   eligibility: attemptEligibilitySchema.nullable()
 })
 
+export const editableQuizQuestionSchema = z.object({
+  type: z.enum(['multiple_choice', 'true_false', 'code_snippet']),
+  question: z.string(),
+  options: z.array(z.string()),
+  answer: z.string(),
+  explanation: z.string()
+})
+
+export const moduleQuizBankResponseSchema = z.object({
+  module_id: z.number().int(),
+  roadmap_id: z.number().int(),
+  title: z.string(),
+  pass_percentage: z.number().int().nullable(),
+  max_attempts: z.number().int().nullable(),
+  cooldown_minutes: z.number().int().nullable(),
+  questions: z.array(editableQuizQuestionSchema)
+})
+
 /** `POST /api/quizzes/modules/{id}` (201): graded attempt plus refreshed summary and eligibility. */
 export const quizAttemptResponseSchema = z.object({
   score: z.number(),
@@ -286,6 +304,8 @@ export type QuizQuestion = z.infer<typeof quizQuestionSchema>
 export type QuizSummary = z.infer<typeof quizSummarySchema>
 export type QuizFeedbackItem = z.infer<typeof quizFeedbackItemSchema>
 export type ModuleQuizResponse = z.infer<typeof moduleQuizResponseSchema>
+export type EditableQuizQuestionContract = z.infer<typeof editableQuizQuestionSchema>
+export type ModuleQuizBankResponse = z.infer<typeof moduleQuizBankResponseSchema>
 export type QuizAttemptResponse = z.infer<typeof quizAttemptResponseSchema>
 export type ModuleLesson = z.infer<typeof moduleLessonSchema>
 export type ModuleProgress = z.infer<typeof moduleProgressSchema>

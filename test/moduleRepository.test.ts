@@ -108,6 +108,49 @@ describe('module repository', () => {
     await db.close()
   })
 
+  it('updates quiz_bank and quiz settings and clears quiz_bank to null', async () => {
+    const db = await setupTempDb('moodle-module-repo-quiz-')
+    const repo = await import('../lib/domains/content/repositories/moduleRepository')
+
+    const moduleRow = await db.get<{ id: number }>('SELECT id FROM modules ORDER BY id LIMIT 1')
+    const bank = JSON.stringify([
+      { type: 'multiple_choice', question: 'Q1?', options: ['A', 'B'], answer: 'A', explanation: 'Exp' }
+    ])
+
+    expect(await repo.updateModuleQuiz(db, moduleRow.id, {
+      quiz_bank: bank,
+      quiz_pass_percentage: 80,
+      quiz_max_attempts: 4,
+      quiz_cooldown_minutes: 20
+    })).toBe(1)
+
+    const loaded = await repo.findQuizSourceById(db, moduleRow.id)
+    expect(loaded).toMatchObject({
+      id: moduleRow.id,
+      quiz_bank: bank,
+      quiz_pass_percentage: 80,
+      quiz_max_attempts: 4,
+      quiz_cooldown_minutes: 20
+    })
+    expect(await repo.findModuleById(db, moduleRow.id)).not.toHaveProperty('quiz_bank')
+
+    expect(await repo.updateModuleQuiz(db, moduleRow.id, {
+      quiz_bank: null,
+      quiz_pass_percentage: null,
+      quiz_max_attempts: null,
+      quiz_cooldown_minutes: null
+    })).toBe(1)
+    expect((await repo.findQuizSourceById(db, moduleRow.id))?.quiz_bank).toBeNull()
+    expect(await repo.updateModuleQuiz(db, 999999, {
+      quiz_bank: null,
+      quiz_pass_percentage: null,
+      quiz_max_attempts: null,
+      quiz_cooldown_minutes: null
+    })).toBe(0)
+
+    await db.close()
+  })
+
   it('deletes a module and reports zero changes for a missing module', async () => {
     const db = await setupTempDb('moodle-module-repo-delete-')
     const repo = await import('../lib/domains/content/repositories/moduleRepository')

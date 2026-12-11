@@ -51,6 +51,7 @@ const handlers: Record<string, () => Promise<{ default: (req: any, res: any) => 
   '/api/progress/quiz-attempts/export': () => import('../pages/api/progress/quiz-attempts/export'),
   '/api/progress/roadmaps': () => import('../pages/api/progress/roadmaps'),
   '/api/quizzes/modules/{id}': () => import('../pages/api/quizzes/modules/[id]'),
+  '/api/quizzes/modules/{id}/bank': () => import('../pages/api/quizzes/modules/[id]/bank'),
   '/api/roadmaps': () => import('../pages/api/roadmaps/index'),
   '/api/roadmaps/{id}': () => import('../pages/api/roadmaps/[id]'),
   '/api/roadmaps/{id}/export': () => import('../pages/api/roadmaps/[id]/export'),
@@ -113,6 +114,8 @@ function arrangeServices() {
       createModule: vi.fn(async () => ({ id: 3, module: fx.moduleRecord })),
       findModuleRoadmapId: vi.fn(async () => 1),
       findLessonRoadmapId: vi.fn(async () => 1),
+      getModuleQuizBank: vi.fn(async () => fx.moduleQuizBank),
+      updateModuleQuizBank: vi.fn(async () => fx.moduleQuizBank),
       updateModule: vi.fn(async () => ({ module: fx.moduleRecord })),
       deleteModule: vi.fn(async () => fx.moduleRecord),
       listLessons: vi.fn(async () => [fx.lessonRecord]),
@@ -159,6 +162,7 @@ function arrangeServices() {
         summary: userId === null ? null : fx.quizSummary,
         eligibility: userId === null ? null : fx.eligibility
       })),
+      resetOpenQuizSessions: vi.fn(async () => 0),
       submitQuizAttempt: vi.fn(async () => ({
         status: 'ok',
         attempt: fx.gradedAttempt,
@@ -369,6 +373,17 @@ const calls: Array<[string, Call]> = [
   ['quiz attempt as non-enrolled mentor', { operationId: 'submitQuizAttempt', status: 403, role: 'mentor', arrange: () => { state.services.progress.submitQuizAttempt = vi.fn(async () => ({ status: 'forbidden' })) }, req: { body: { answers: fx.quizAnswers() } } }],
   ['quiz attempt without questions', { operationId: 'submitQuizAttempt', status: 422, role: 'user', arrange: () => { state.services.progress.submitQuizAttempt = vi.fn(async () => ({ status: 'no_questions' })) }, req: { body: { answers: {} } } }],
   ['quiz attempt in cooldown', { operationId: 'submitQuizAttempt', status: 429, role: 'user', arrange: () => { state.services.progress.submitQuizAttempt = vi.fn(async () => ({ status: 'not_eligible', eligibility: { allowed: false, remaining_attempts: 2, cooldown_ends_at: '2026-02-02T11:00:00.000Z', pass_percentage: 70 } })) }, req: { body: { answers: {} } } }],
+  ['get quiz bank as admin', { operationId: 'getModuleQuizBank', status: 200 }],
+  ['get quiz bank as assigned mentor', { operationId: 'getModuleQuizBank', status: 200, role: 'mentor' }],
+  ['get quiz bank as unassigned mentor', { operationId: 'getModuleQuizBank', status: 403, role: 'mentor', session: { managedRoadmapIds: [99] } }],
+  ['get quiz bank as learner', { operationId: 'getModuleQuizBank', status: 403, role: 'user' }],
+  ['get quiz bank missing module', { operationId: 'getModuleQuizBank', status: 404, arrange: () => { state.services.content.getModuleQuizBank = vi.fn(async () => null) } }],
+  ['update quiz bank as admin', { operationId: 'updateModuleQuizBank', status: 200, req: { body: { questions: fx.moduleQuizBank.questions, pass_percentage: 70 } } }],
+  ['update quiz bank as assigned mentor', { operationId: 'updateModuleQuizBank', status: 200, role: 'mentor', req: { body: { questions: fx.moduleQuizBank.questions, pass_percentage: 80 } } }],
+  ['update quiz bank as unassigned mentor', { operationId: 'updateModuleQuizBank', status: 403, role: 'mentor', session: { managedRoadmapIds: [99] }, req: { body: { questions: [] } } }],
+  ['update quiz bank as learner', { operationId: 'updateModuleQuizBank', status: 403, role: 'user', req: { body: { questions: [] } } }],
+  ['update quiz bank invalid body', { operationId: 'updateModuleQuizBank', status: 400, req: { body: { questions: [{ type: 'multiple_choice', question: 'Q?', options: ['A', 'B'], answer: 'C' }] } } }],
+  ['update quiz bank missing module', { operationId: 'updateModuleQuizBank', status: 404, arrange: () => { state.services.content.updateModuleQuizBank = vi.fn(async () => null) }, req: { body: { questions: [] } } }],
 
   // Evidences and portfolio
   ['module evidence', { operationId: 'getModuleEvidence', status: 200, role: 'user' }],

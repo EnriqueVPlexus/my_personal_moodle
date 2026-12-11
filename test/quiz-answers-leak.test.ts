@@ -2,6 +2,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { canUserManageRoadmap } from '../lib/domains/auth/roles'
 import { openSqliteDb } from '../lib/persistence'
 import type { DatabaseClient } from '../lib/persistence/database'
 import { createRequest, createResponse } from './helpers/api'
@@ -19,8 +20,10 @@ const QUIZ_BANK = JSON.stringify([
 ])
 const FORBIDDEN = ['quiz_bank', 'correct_option_index', '"answer"']
 
-type Role = 'admin' | 'user' | null
+type Role = 'admin' | 'mentor' | 'unassigned_mentor' | 'user' | null
 const admin = { id: 1, email: 'admin@example.com', name: 'Admin', role: 'admin' as const }
+const mentor = { id: 3, email: 'mentor@example.com', name: 'Mentor', role: 'mentor' as const, managed_roadmap_ids: [1] }
+const unassignedMentor = { id: 4, email: 'other@example.com', name: 'Other', role: 'mentor' as const, managed_roadmap_ids: [99] }
 const learner = { id: 2, email: 'ana@example.com', name: 'Ana', role: 'user' as const, enrolled_roadmap_ids: [1] }
 
 let db: DatabaseClient
@@ -32,7 +35,9 @@ async function seed() {
   await db.exec(`
     INSERT INTO users (id, email, name, role, password_hash, created_at, updated_at)
     VALUES (1, 'admin@example.com', 'Admin', 'admin', 'x', '2026-01-01', '2026-01-01'),
-           (2, 'ana@example.com', 'Ana', 'user', 'x', '2026-01-01', '2026-01-01');
+           (2, 'ana@example.com', 'Ana', 'user', 'x', '2026-01-01', '2026-01-01'),
+           (3, 'mentor@example.com', 'Mentor', 'mentor', 'x', '2026-01-01', '2026-01-01'),
+           (4, 'other@example.com', 'Other', 'mentor', 'x', '2026-01-01', '2026-01-01');
     INSERT INTO roadmaps (id, title, version, published_at) VALUES (1, 'AWS', 'v1.0.0', '2026-01-01T00:00:00.000Z');
   `)
   await db.run(
@@ -49,11 +54,22 @@ beforeEach(async () => {
   vi.doMock('../lib/persistence', () => ({ openDb: vi.fn(async () => db) }))
   vi.doMock('../lib/http/audit', () => ({ writeAuditLog: vi.fn(async () => undefined) }))
   vi.doMock('../lib/http/auth', () => {
-    const user = () => (role === 'admin' ? admin : role === 'user' ? learner : null)
+    const user = () => (
+      role === 'admin'
+        ? admin
+        : role === 'mentor'
+          ? mentor
+          : role === 'unassigned_mentor'
+            ? unassignedMentor
+            : role === 'user'
+              ? learner
+              : null
+    )
     const deny = (res: any, status: number) => {
       res.status(status).json({ error: 'denied' })
       return null
     }
+    const isStaff = () => role === 'admin' || role === 'mentor' || role === 'unassigned_mentor'
     return {
       getRoadmapReadScope: vi.fn(async () => ({ user: user(), allRoadmaps: true, roadmapIds: [] })),
       getUserFromRequest: vi.fn(async () => user()),
@@ -62,8 +78,12 @@ beforeEach(async () => {
       requireAdmin: vi.fn(async (_req: unknown, res: any) =>
         role === 'admin' ? admin : deny(res, role ? 403 : 401)),
       requireMentorOrAdmin: vi.fn(async (_req: unknown, res: any) =>
-        role === 'admin' ? admin : deny(res, role ? 403 : 401)),
-      requireRoadmapManager: vi.fn(() => role === 'admin')
+        isStaff() ? user() : deny(res, role ? 403 : 401)),
+      requireRoadmapManager: vi.fn((actor: any, roadmapId: unknown, res: any) => {
+        if (canUserManageRoadmap(actor, roadmapId)) return true
+        res.status(403).json({ error: 'denied' })
+        return false
+      })
     }
   })
 })
@@ -212,5 +232,75 @@ describe('GET /api/roadmaps/{id}/export (admin backup, keeps the quizzes)', () =
     expect(res.statusCode).toBe(200)
     expect(res.body.modules[0].quiz).toHaveLength(2)
     expect(res.body.modules[0].quiz[0].answer).toBe('París')
+  })
+})
+
+describe('/api/quizzes/modules/[id]/bank access, editing and session reset', () => {
+  it('blocks anonymous readers, learners and unassigned mentors without leaking answers', async () => {
+    for (const [who, expectedStatus] of [[null, 401], ['user', 403], ['unassigned_mentor', 403]] as const) {
+      role = who
+      const getRes = await call('../pages/api/quizzes/modules/[id]/bank', { method: 'GET', query: { id: '3' } })
+      expect(getRes.statusCode).toBe(expectedStatus)
+      expect(JSON.stringify(getRes.body)).not.toContain('París')
+
+      const putRes = await call('../pages/api/quizzes/modules/[id]/bank', {
+        method: 'PUT',
+        query: { id: '3' },
+        body: { questions: [] }
+      })
+      expect(putRes.statusCode).toBe(expectedStatus)
+    }
+  })
+
+  it('lets assigned mentors and admins edit the quiz bank and clears open unsubmitted sessions', async () => {
+    role = 'user'
+    const served = await call('../pages/api/quizzes/modules/[id]', { method: 'GET', query: { id: '3' } })
+    const oldSessionId = served.body.attempt_id as string
+    expect(oldSessionId).toEqual(expect.any(String))
+
+    role = 'mentor'
+    const current = await call('../pages/api/quizzes/modules/[id]/bank', { method: 'GET', query: { id: '3' } })
+    expect(current.statusCode).toBe(200)
+    expect(current.body.questions).toHaveLength(2)
+    expect(current.body.questions[0].answer).toBe('París')
+
+    const updatedPayload = {
+      questions: [
+        {
+          type: 'multiple_choice',
+          question: '¿Qué puerto usa HTTPS?',
+          options: ['80', '443'],
+          answer: '443',
+          explanation: 'HTTPS utiliza el puerto 443.'
+        }
+      ],
+      pass_percentage: 80,
+      max_attempts: 2,
+      cooldown_minutes: 15
+    }
+    const updated = await call('../pages/api/quizzes/modules/[id]/bank', {
+      method: 'PUT',
+      query: { id: '3' },
+      body: updatedPayload
+    })
+    expect(updated.statusCode).toBe(200)
+    expect(updated.body).toMatchObject({
+      module_id: 3,
+      roadmap_id: 1,
+      pass_percentage: 80,
+      max_attempts: 2,
+      cooldown_minutes: 15,
+      questions: updatedPayload.questions
+    })
+
+    // Previous open session was discarded so the next learner fetch generates a fresh session with the new bank.
+    expect(await db.get('SELECT id FROM quiz_attempt_sessions WHERE id = ?', [oldSessionId])).toBeUndefined()
+
+    role = 'user'
+    const nextServed = await call('../pages/api/quizzes/modules/[id]', { method: 'GET', query: { id: '3' } })
+    expectNoAnswers(nextServed, 200)
+    expect(nextServed.body.attempt_id).not.toBe(oldSessionId)
+    expect(nextServed.body.quiz.questions).toHaveLength(1)
+    expect(nextServed.body.quiz.questions[0].prompt).toBe('¿Qué puerto usa HTTPS?')
   })
 })
