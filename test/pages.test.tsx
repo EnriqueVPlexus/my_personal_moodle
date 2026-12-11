@@ -46,10 +46,10 @@ function mockAuth(overrides: Partial<AuthState> = {}) {
     canParticipateInRoadmap: roadmapId => canUserParticipateInRoadmap(
       effectiveUser
         ? {
-            role: effectiveUser.role,
-            managed_roadmap_ids: managedRoadmapIds,
-            enrolled_roadmap_ids: enrolledRoadmapIds
-          }
+          role: effectiveUser.role,
+          managed_roadmap_ids: managedRoadmapIds,
+          enrolled_roadmap_ids: enrolledRoadmapIds
+        }
         : null,
       roadmapId
     ),
@@ -668,6 +668,17 @@ describe('Next pages', () => {
       if (url === '/api/modules/4' && init?.method === 'DELETE') return jsonResponse({}, 204)
       if (url === '/api/lessons/9' && init?.method === 'PUT') return jsonResponse({ id: 9, title: 'SSH avanzado', module_id: 4, completed: 0 })
       if (url === '/api/lessons/9' && init?.method === 'DELETE') return jsonResponse({}, 204)
+      if (url === '/api/quizzes/modules/4/bank') {
+        return jsonResponse({
+          module_id: 4,
+          roadmap_id: 7,
+          title: 'EC2',
+          pass_percentage: 70,
+          max_attempts: null,
+          cooldown_minutes: null,
+          questions: []
+        })
+      }
       if (url === '/api/quizzes/modules/4') return jsonResponse(emptyQuiz)
       if (url === '/api/evidences/modules/4') return jsonResponse({ evidence: null })
       return jsonResponse(modulePayload)
@@ -788,6 +799,7 @@ describe('Next pages', () => {
     render(<AssignedMentorModulePage />)
 
     expect(await screen.findByRole('button', { name: 'Editar módulo' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Editar quiz' })).toBeInTheDocument()
     expect(screen.getByText('Modo mentor')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Eliminar módulo' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Editar lección SSH basics' })).toBeInTheDocument()
@@ -798,6 +810,12 @@ describe('Next pages', () => {
     expect(screen.getByText(/Eres mentor de este roadmap: las entregas solo están habilitadas/)).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalledWith('/api/evidences/modules/4')
     expect(fetchMock).not.toHaveBeenCalledWith('/api/quizzes/modules/4')
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/quizzes/modules/4/bank')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar quiz' }))
+    expect(await screen.findByText('Preguntas del banco (0)')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledWith('/api/quizzes/modules/4/bank')
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar editor' }))
 
     // Unassigned & non-enrolled mentors see Solo lectura (no edit controls, no learner controls).
     cleanup()
@@ -817,6 +835,7 @@ describe('Next pages', () => {
     expect(await screen.findByRole('heading', { name: 'EC2' })).toBeInTheDocument()
     expect(screen.getByText('Solo lectura')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Editar módulo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Editar quiz' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Eliminar módulo' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Editar lección SSH basics' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Añadir lección' })).not.toBeInTheDocument()
@@ -844,6 +863,7 @@ describe('Next pages', () => {
     expect(await screen.findByText('Progreso del módulo')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Marcar completada' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Editar módulo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Editar quiz' })).not.toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledWith('/api/evidences/modules/4')
     expect(fetchMock).toHaveBeenCalledWith('/api/quizzes/modules/4')
   })

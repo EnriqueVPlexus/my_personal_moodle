@@ -6,6 +6,7 @@ import Layout from '../../components/Layout'
 import LessonForm from '../../components/LessonForm'
 import ModuleEvidencePanel, { ModuleEvidence, getDeliveryStatusPresentation } from '../../components/ModuleEvidencePanel'
 import ModuleLearningContent from '../../components/ModuleLearningContent'
+import ModuleQuizEditor from '../../components/ModuleQuizEditor'
 import { useAuth } from '../../components/AuthProvider'
 import {
   LearningModule,
@@ -248,6 +249,7 @@ export default function ModulePage() {
   const [lessonAdminError, setLessonAdminError] = useState('')
   const [expandedLessonIds, setExpandedLessonIds] = useState<number[]>([])
   const [showModuleGuide, setShowModuleGuide] = useState(false)
+  const [editingQuiz, setEditingQuiz] = useState(false)
   const moduleOpenedAt = useRef(Date.now())
   const autoEditAppliedRef = useRef<string | null>(null)
 
@@ -321,6 +323,7 @@ export default function ModulePage() {
   useEffect(() => {
     setShowModuleGuide(false)
     setExpandedLessonIds([])
+    setEditingQuiz(false)
   }, [moduleId])
 
   useEffect(() => {
@@ -1153,170 +1156,198 @@ export default function ModulePage() {
           </section>
         )}
 
-        {quiz && quiz.questions.length > 0 && (
+        {!(canParticipateInThisModule && !quiz && quizError) && ((quiz && quiz.questions.length > 0) || canManageThisModule) && (
           <section className="panel mt-6 p-5">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div>
                 <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sky-700">Evaluación</p>
                 <h2 className="mt-1 text-lg font-semibold text-slate-950">Quiz del módulo</h2>
               </div>
-              {canParticipateInThisModule && (
-                <div className="grid gap-3 text-sm sm:grid-cols-3 lg:w-[520px]">
-                  <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-                    <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Intentos</span>
-                    <span className="mt-1 block text-xl font-bold text-slate-950">{quizSummary?.attempts_count || 0}</span>
+              <div className="flex flex-col items-start gap-3 lg:items-end">
+                {canManageThisModule && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingQuiz(current => !current)}
+                    className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                  >
+                    {editingQuiz ? 'Cerrar editor' : 'Editar quiz'}
+                  </button>
+                )}
+                {!editingQuiz && canParticipateInThisModule && (
+                  <div className="grid gap-3 text-sm sm:grid-cols-3 lg:w-[520px]">
+                    <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+                      <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Intentos</span>
+                      <span className="mt-1 block text-xl font-bold text-slate-950">{quizSummary?.attempts_count || 0}</span>
+                    </div>
+                    <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+                      <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Mejor</span>
+                      <span className="mt-1 block text-xl font-bold text-slate-950">{formatQuizPercentage(quizSummary?.best_score_percentage)}</span>
+                    </div>
+                    <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+                      <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Media</span>
+                      <span className="mt-1 block text-xl font-bold text-slate-950">{formatQuizPercentage(quizSummary?.average_score_percentage)}</span>
+                    </div>
                   </div>
-                  <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-                    <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Mejor</span>
-                    <span className="mt-1 block text-xl font-bold text-slate-950">{formatQuizPercentage(quizSummary?.best_score_percentage)}</span>
-                  </div>
-                  <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-                    <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Media</span>
-                    <span className="mt-1 block text-xl font-bold text-slate-950">{formatQuizPercentage(quizSummary?.average_score_percentage)}</span>
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
-            <div className="mt-5 space-y-4">
-              {quiz.questions.map((question, questionIndex) => {
-                const isCodeSnippet = question.type === 'code_snippet'
-                const isTrueFalse = question.type === 'true_false'
+            {canManageThisModule && editingQuiz ? (
+              <ModuleQuizEditor
+                moduleId={Number(module.id)}
+                onSaved={async () => {
+                  setEditingQuiz(false)
+                  await load()
+                }}
+                onCancel={() => setEditingQuiz(false)}
+              />
+            ) : quiz && quiz.questions.length > 0 ? (
+              <>
+                <div className="mt-5 space-y-4">
+                  {quiz.questions.map((question, questionIndex) => {
+                    const isCodeSnippet = question.type === 'code_snippet'
+                    const isTrueFalse = question.type === 'true_false'
 
-                return (
-                  <fieldset key={question.id} className="rounded-md border border-slate-200 bg-slate-50 p-4">
-                    <legend className="px-1 text-sm font-semibold text-slate-950">
-                      {questionIndex + 1}. {question.prompt}
-                      {isTrueFalse && (
-                        <span className="ml-2 rounded bg-violet-100 px-1.5 py-0.5 text-xs font-semibold text-violet-700">V/F</span>
-                      )}
-                    </legend>
-                    {isTrueFalse ? (
-                      <div className="mt-3 flex gap-3">
-                        {question.options.map((option, optionIndex) => {
-                          const selected = quizAnswers[question.id] === optionIndex
-                          return (
-                            <button
-                              key={optionIndex}
-                              type="button"
-                              disabled={!canParticipateInThisModule || quizSubmitting || Boolean(quizResult)}
-                              onClick={() => setQuizAnswers(current => ({ ...current, [question.id]: optionIndex }))}
-                              className={`flex-1 rounded-lg border-2 py-3 text-sm font-semibold transition ${
-                                selected
-                                  ? 'border-sky-500 bg-sky-50 text-sky-800'
-                                  : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'
-                              } disabled:cursor-not-allowed disabled:opacity-50`}
-                            >
-                              {option}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    ) : (
-                      <div className="mt-3 grid gap-2">
-                        {question.options.map((option, optionIndex) => (
-                          <label key={optionIndex} className="flex items-start gap-3 rounded-md bg-white p-3 text-sm text-slate-700 shadow-sm">
-                            <input
-                              type="radio"
-                              name={`quiz-${question.id}`}
-                              checked={quizAnswers[question.id] === optionIndex}
-                              disabled={!canParticipateInThisModule || quizSubmitting || Boolean(quizResult)}
-                              onChange={() => setQuizAnswers(current => ({ ...current, [question.id]: optionIndex }))}
-                              className="mt-1"
-                            />
-                            {isCodeSnippet ? (
-                              <code className="rounded bg-slate-900 px-2 py-0.5 font-mono text-emerald-300">{option}</code>
-                            ) : (
-                              <span>{option}</span>
-                            )}
-                          </label>
-                        ))}
-                      </div>
-                    )}
-                  </fieldset>
-                )
-              })}
-            </div>
-
-            {eligibilityNote && (
-              <p className="mt-4 text-sm text-slate-600" role="status">{eligibilityNote}</p>
-            )}
-
-            {quizError && (
-              <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{quizError}</p>
-            )}
-
-            {quizResult && (
-              <div className="mt-5 rounded-md border border-emerald-200 bg-emerald-50 p-4">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-2xl font-bold text-emerald-700">{quizResult.percentage}%</span>
-                  <span className="text-sm font-semibold text-emerald-900">
-                    {quizResult.score}/{quizResult.max_score} respuestas correctas
-                  </span>
-                  <span className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
-                    quizResult.passed ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
-                  }`}>
-                    {quizResult.passed ? 'Superado' : 'A reforzar'}
-                  </span>
-                </div>
-                <div className="mt-4 grid gap-2">
-                  {quizResult.feedback.map(item => (
-                    <div key={item.question_id} className={`rounded-md border p-3 text-sm ${
-                      item.is_correct
-                        ? 'border-emerald-200 bg-white'
-                        : 'border-amber-200 bg-amber-50'
-                    }`}>
-                      <div className="flex items-start gap-2">
-                        <span className={`mt-0.5 shrink-0 rounded-full px-1.5 py-0.5 text-xs font-bold ${
-                          item.is_correct ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
-                        }`}>
-                          {item.is_correct ? '✓' : '✗'}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="font-semibold text-slate-950">{item.prompt}</div>
-                          {!item.is_correct && (
-                            <div className="mt-1 text-slate-600">
-                              Respuesta correcta: <span className="font-semibold text-slate-800">{item.correct_option}</span>
-                            </div>
+                    return (
+                      <fieldset key={question.id} className="rounded-md border border-slate-200 bg-slate-50 p-4">
+                        <legend className="px-1 text-sm font-semibold text-slate-950">
+                          {questionIndex + 1}. {question.prompt}
+                          {isTrueFalse && (
+                            <span className="ml-2 rounded bg-violet-100 px-1.5 py-0.5 text-xs font-semibold text-violet-700">V/F</span>
                           )}
-                          <div className="mt-1.5 rounded-md bg-slate-100 px-2.5 py-1.5 text-xs text-slate-600">
-                            💡 {item.explanation}
+                        </legend>
+                        {isTrueFalse ? (
+                          <div className="mt-3 flex gap-3">
+                            {question.options.map((option, optionIndex) => {
+                              const selected = quizAnswers[question.id] === optionIndex
+                              return (
+                                <button
+                                  key={optionIndex}
+                                  type="button"
+                                  disabled={!canParticipateInThisModule || quizSubmitting || Boolean(quizResult)}
+                                  onClick={() => setQuizAnswers(current => ({ ...current, [question.id]: optionIndex }))}
+                                  className={`flex-1 rounded-lg border-2 py-3 text-sm font-semibold transition ${
+                                    selected
+                                      ? 'border-sky-500 bg-sky-50 text-sky-800'
+                                      : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'
+                                  } disabled:cursor-not-allowed disabled:opacity-50`}
+                                >
+                                  {option}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        ) : (
+                          <div className="mt-3 grid gap-2">
+                            {question.options.map((option, optionIndex) => (
+                              <label key={optionIndex} className="flex items-start gap-3 rounded-md bg-white p-3 text-sm text-slate-700 shadow-sm">
+                                <input
+                                  type="radio"
+                                  name={`quiz-${question.id}`}
+                                  checked={quizAnswers[question.id] === optionIndex}
+                                  disabled={!canParticipateInThisModule || quizSubmitting || Boolean(quizResult)}
+                                  onChange={() => setQuizAnswers(current => ({ ...current, [question.id]: optionIndex }))}
+                                  className="mt-1"
+                                />
+                                {isCodeSnippet ? (
+                                  <code className="rounded bg-slate-900 px-2 py-0.5 font-mono text-emerald-300">{option}</code>
+                                ) : (
+                                  <span>{option}</span>
+                                )}
+                              </label>
+                            ))}
+                          </div>
+                        )}
+                      </fieldset>
+                    )
+                  })}
+                </div>
+
+                {eligibilityNote && (
+                  <p className="mt-4 text-sm text-slate-600" role="status">{eligibilityNote}</p>
+                )}
+
+                {quizError && (
+                  <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{quizError}</p>
+                )}
+
+                {quizResult && (
+                  <div className="mt-5 rounded-md border border-emerald-200 bg-emerald-50 p-4">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-2xl font-bold text-emerald-700">{quizResult.percentage}%</span>
+                      <span className="text-sm font-semibold text-emerald-900">
+                        {quizResult.score}/{quizResult.max_score} respuestas correctas
+                      </span>
+                      <span className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                        quizResult.passed ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                      }`}>
+                        {quizResult.passed ? 'Superado' : 'A reforzar'}
+                      </span>
+                    </div>
+                    <div className="mt-4 grid gap-2">
+                      {quizResult.feedback.map(item => (
+                        <div key={item.question_id} className={`rounded-md border p-3 text-sm ${
+                          item.is_correct
+                            ? 'border-emerald-200 bg-white'
+                            : 'border-amber-200 bg-amber-50'
+                        }`}>
+                          <div className="flex items-start gap-2">
+                            <span className={`mt-0.5 shrink-0 rounded-full px-1.5 py-0.5 text-xs font-bold ${
+                              item.is_correct ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                            }`}>
+                              {item.is_correct ? '✓' : '✗'}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="font-semibold text-slate-950">{item.prompt}</div>
+                              {!item.is_correct && (
+                                <div className="mt-1 text-slate-600">
+                                  Respuesta correcta: <span className="font-semibold text-slate-800">{item.correct_option}</span>
+                                </div>
+                              )}
+                              <div className="mt-1.5 rounded-md bg-slate-100 px-2.5 py-1.5 text-xs text-slate-600">
+                                💡 {item.explanation}
+                              </div>
+                            </div>
                           </div>
                         </div>
-                      </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              </div>
-            )}
+                  </div>
+                )}
 
-            <div className="mt-5">
-              {canParticipateInThisModule && quizResult ? (
-                <button
-                  onClick={startNewAttempt}
-                  disabled={quizSubmitting || !canAttempt}
-                  className="rounded-md bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-400"
-                >
-                  Nuevo intento
-                </button>
-              ) : canParticipateInThisModule ? (
-                <button
-                  onClick={submitQuiz}
-                  disabled={quizSubmitting || !quizComplete || !canAttempt}
-                  className="rounded-md bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-400"
-                >
-                  {quizSubmitting ? 'Guardando...' : quizComplete ? 'Enviar quiz' : 'Responde todas las preguntas'}
-                </button>
-              ) : user ? (
-                <p className="text-sm text-slate-500">
-                  {canManageThisModule
-                    ? 'Vista previa del cuestionario en modo mentor.'
-                    : 'Vista previa del cuestionario. Debes estar matriculado como alumno en este roadmap para realizar intentos.'}
-                </p>
-              ) : (
-                <p className="text-sm text-slate-500">Inicia sesión para guardar intentos y notas de quiz.</p>
-              )}
-            </div>
+                <div className="mt-5">
+                  {canParticipateInThisModule && quizResult ? (
+                    <button
+                      onClick={startNewAttempt}
+                      disabled={quizSubmitting || !canAttempt}
+                      className="rounded-md bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+                    >
+                      Nuevo intento
+                    </button>
+                  ) : canParticipateInThisModule ? (
+                    <button
+                      onClick={submitQuiz}
+                      disabled={quizSubmitting || !quizComplete || !canAttempt}
+                      className="rounded-md bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+                    >
+                      {quizSubmitting ? 'Guardando...' : quizComplete ? 'Enviar quiz' : 'Responde todas las preguntas'}
+                    </button>
+                  ) : user ? (
+                    <p className="text-sm text-slate-500">
+                      {canManageThisModule
+                        ? 'Vista previa del cuestionario en modo mentor.'
+                        : 'Vista previa del cuestionario. Debes estar matriculado como alumno en este roadmap para realizar intentos.'}
+                    </p>
+                  ) : (
+                    <p className="text-sm text-slate-500">Inicia sesión para guardar intentos y notas de quiz.</p>
+                  )}
+                </div>
+              </>
+            ) : (
+              <p className="mt-4 text-sm text-slate-600">
+                Este módulo todavía no tiene preguntas de cuestionario. Pulsa «Editar quiz» para crear el banco de preguntas.
+              </p>
+            )}
           </section>
         )}
         </div>
