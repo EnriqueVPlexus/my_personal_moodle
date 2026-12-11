@@ -4,7 +4,7 @@ import type { PostgresDb } from '../../../persistence/postgresDb'
 import { getQueryDatabase, ModulesTable } from '../../../persistence/kyselyDatabase'
 import type { ModuleRepository } from '../ports'
 import { PUBLIC_MODULE_COLUMNS, publicModuleColumnsSql } from '../publicModule'
-import type { ModuleCoreInsert, ModuleCoreUpdate, ModuleWithQuizBank } from '../types'
+import type { ModuleCoreInsert, ModuleCoreUpdate, ModuleQuizUpdate, ModuleWithQuizBank } from '../types'
 
 /** Module without its quiz answers: the only shape the list/get queries return. */
 export type ModuleRow = Pick<Selectable<ModulesTable>, (typeof PUBLIC_MODULE_COLUMNS)[number]>
@@ -190,6 +190,31 @@ export async function updateModuleCore(db: DatabaseClient, id: number | string, 
   return Number(result.numUpdatedRows ?? 0)
 }
 
+export async function updateModuleQuiz(db: DatabaseClient, id: number | string, patch: ModuleQuizUpdate): Promise<number> {
+  if (db.backend !== 'postgres') {
+    const result = await db.run(
+      `UPDATE modules
+       SET quiz_bank = ?, quiz_pass_percentage = ?, quiz_max_attempts = ?, quiz_cooldown_minutes = ?
+       WHERE id = ?`,
+      [patch.quiz_bank, patch.quiz_pass_percentage, patch.quiz_max_attempts, patch.quiz_cooldown_minutes, id]
+    )
+    return result.changes ?? 0
+  }
+
+  const result = await getQueryDatabase(pool(db))
+    .updateTable('modules')
+    .set({
+      quiz_bank: patch.quiz_bank,
+      quiz_pass_percentage: patch.quiz_pass_percentage,
+      quiz_max_attempts: patch.quiz_max_attempts,
+      quiz_cooldown_minutes: patch.quiz_cooldown_minutes
+    })
+    .where('id', '=', Number(id))
+    .executeTakeFirst()
+
+  return Number(result.numUpdatedRows ?? 0)
+}
+
 export async function deleteModule(db: DatabaseClient, id: number | string): Promise<number> {
   if (db.backend !== 'postgres') {
     const result = await db.run('DELETE FROM modules WHERE id = ?', [id])
@@ -213,6 +238,7 @@ export function createModuleRepository(db: DatabaseClient): ModuleRepository {
     findQuizSourceById: id => findQuizSourceById(db, id),
     insert: data => insertModule(db, data),
     updateCore: (id, patch) => updateModuleCore(db, id, patch),
+    updateQuiz: (id, patch) => updateModuleQuiz(db, id, patch),
     delete: id => deleteModule(db, id)
   }
 }

@@ -108,4 +108,17 @@ describe('quizSessionRepository (postgres backend)', () => {
     rowCount = 0
     expect(await markQuizSessionSubmitted(fakeDb(pool), 's1', '2026-03-01T11:00:00.000Z')).toBe(false)
   })
+
+  it('deletes open sessions for a module via Kysely', async () => {
+    const { deleteOpenQuizSessionsByModule } = await import('../lib/domains/progress/repositories/quizSessionRepository')
+    const { pool } = createFakePool(async (sql, params) => {
+      expect(sql).toContain('delete from "quiz_attempt_sessions"')
+      expect(sql).toContain('"module_id" = $1')
+      expect(sql).toContain('"submitted_at" is null')
+      expect(params).toEqual([4])
+      return { command: 'DELETE', rowCount: 2, rows: [] }
+    })
+
+    expect(await deleteOpenQuizSessionsByModule(fakeDb(pool), 4)).toBe(2)
+  })
 })

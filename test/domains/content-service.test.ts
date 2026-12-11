@@ -505,3 +505,119 @@ describe('roadmap ownership lookups', () => {
     expect(await service.findLessonRoadmapId(99)).toBeNull()
   })
 })
+
+describe('module quiz bank management', () => {
+  it('reads and normalizes quiz bank entries and returns null when missing', async () => {
+    const storedBank = JSON.stringify([
+      { question: ' ¿Qué es EC2? ', answer: 'Compute', options: ['Compute', 'Storage', 'compute'], feedback: 'Servicio de cómputo' },
+      { type: 'true_false', question: 'S3 es relacional', answer: 'falso', explanation: 'Es almacenamiento de objetos' }
+    ])
+    const service = setup({
+      modules: {
+        findQuizSourceById: async id => (id === 10
+          ? {
+              ...moduleRecord(10, 4),
+              quiz_bank: storedBank,
+              quiz_pass_percentage: 80,
+              quiz_max_attempts: 3,
+              quiz_cooldown_minutes: 15
+            }
+          : undefined)
+      }
+    })
+
+    expect(await service.getModuleQuizBank(999)).toBeNull()
+    expect(await service.getModuleQuizBank(10)).toEqual({
+      module_id: 10,
+      roadmap_id: 4,
+      title: 'Module 10',
+      pass_percentage: 80,
+      max_attempts: 3,
+      cooldown_minutes: 15,
+      questions: [
+        {
+          type: 'multiple_choice',
+          question: '¿Qué es EC2?',
+          options: ['Compute', 'Storage'],
+          answer: 'Compute',
+          explanation: 'Servicio de cómputo'
+        },
+        {
+          type: 'true_false',
+          question: 'S3 es relacional',
+          options: ['Verdadero', 'Falso'],
+          answer: 'Falso',
+          explanation: 'Es almacenamiento de objetos'
+        }
+      ]
+    })
+  })
+
+  it('updates quiz bank and config or clears the bank when questions are empty', async () => {
+    let stored = moduleRecord(10, 4)
+    let storedBank: string | null = null
+    const service = setup({
+      modules: {
+        findQuizSourceById: async id => (id === 10 ? { ...stored, quiz_bank: storedBank } : undefined),
+        updateQuiz: async (id, patch) => {
+          if (id !== 10) return 0
+          storedBank = patch.quiz_bank
+          stored = {
+            ...stored,
+            quiz_pass_percentage: patch.quiz_pass_percentage,
+            quiz_max_attempts: patch.quiz_max_attempts,
+            quiz_cooldown_minutes: patch.quiz_cooldown_minutes
+          }
+          return 1
+        }
+      }
+    })
+
+    expect(await service.updateModuleQuizBank(999, {
+      questions: [],
+      pass_percentage: null,
+      max_attempts: null,
+      cooldown_minutes: null
+    })).toBeNull()
+
+    const updated = await service.updateModuleQuizBank(10, {
+      questions: [{
+        type: 'code_snippet',
+        question: 'Comando para listar buckets',
+        options: ['aws s3 ls', 'aws ec2 run-instances'],
+        answer: 'aws s3 ls',
+        explanation: 'Lista todos los buckets.'
+      }],
+      pass_percentage: 85,
+      max_attempts: 2,
+      cooldown_minutes: 60
+    })
+
+    expect(updated).toEqual({
+      module_id: 10,
+      roadmap_id: 4,
+      title: 'Module 10',
+      pass_percentage: 85,
+      max_attempts: 2,
+      cooldown_minutes: 60,
+      questions: [{
+        type: 'code_snippet',
+        question: 'Comando para listar buckets',
+        options: ['aws s3 ls', 'aws ec2 run-instances'],
+        answer: 'aws s3 ls',
+        explanation: 'Lista todos los buckets.'
+      }]
+    })
+    expect(storedBank).toContain('aws s3 ls')
+
+    const cleared = await service.updateModuleQuizBank(10, {
+      questions: [],
+      pass_percentage: null,
+      max_attempts: null,
+      cooldown_minutes: null
+    })
+    expect(storedBank).toBeNull()
+    expect(cleared?.questions).toEqual([])
+    expect(cleared?.pass_percentage).toBeNull()
+  })
+})

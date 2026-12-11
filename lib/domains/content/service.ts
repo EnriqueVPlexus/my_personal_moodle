@@ -4,6 +4,7 @@ import { RoadmapImportConflictError } from './import'
 import { MODULE_LEVELS } from './metadata'
 import { asTextList } from './presentation'
 import { ROADMAP_DURATION_FILTERS, ROADMAP_PROGRESS_STATUS_FILTERS, type RoadmapCatalogFilters } from './filters'
+import { parseQuizBankEntries, type QuizBankEntry } from './quizzes'
 import { computeFilteredCatalogMetadata, filterAndRankRoadmaps, type RoadmapSearchQuery } from './search'
 import type {
   CatalogRepository,
@@ -18,13 +19,56 @@ import type {
   CatalogAggregates,
   ContentReadScope,
   DurationWeeks,
+  EditableQuizQuestion,
   ImportResult,
   LessonRecord,
+  ModuleQuizBankState,
   ModuleRecord,
   NormalizedRoadmapImport,
   RoadmapImportStrategy,
   RoadmapRecord
 } from './types'
+
+function normalizeEditableQuizQuestion(entry: QuizBankEntry): EditableQuizQuestion {
+  const type = entry.type === 'true_false' || entry.type === 'code_snippet' ? entry.type : 'multiple_choice'
+  const question = String(entry.question || '').trim()
+  const rawAnswer = String(entry.answer || '').trim()
+  const explanation = String(entry.explanation ?? entry.feedback ?? '').trim()
+
+  if (type === 'true_false') {
+    const normalizedAnswer = rawAnswer.toLowerCase() === 'falso'
+      ? 'Falso'
+      : rawAnswer.toLowerCase() === 'verdadero'
+        ? 'Verdadero'
+        : rawAnswer
+    return {
+      type,
+      question,
+      options: ['Verdadero', 'Falso'],
+      answer: normalizedAnswer,
+      explanation
+    }
+  }
+
+  const seen = new Set<string>()
+  const options = (Array.isArray(entry.options) ? entry.options : [])
+    .map(item => String(item || '').trim())
+    .filter(item => {
+      if (!item) return false
+      const key = item.toLowerCase()
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+
+  return {
+    type,
+    question,
+    options,
+    answer: rawAnswer,
+    explanation
+  }
+}
 
 export type ContentPorts = {
   roadmaps: RoadmapRepository
@@ -410,6 +454,51 @@ export function makeContentService(ports: ContentPorts) {
 
       await modules.delete(id)
       return moduleRow
+    },
+
+    async getModuleQuizBank(moduleId: number): Promise<ModuleQuizBankState | null> {
+      const moduleRow = await modules.findQuizSourceById(moduleId)
+      if (!moduleRow) return null
+
+      return {
+        module_id: moduleRow.id,
+        roadmap_id: moduleRow.roadmap_id,
+        title: moduleRow.title,
+        pass_percentage: moduleRow.quiz_pass_percentage ?? null,
+        max_attempts: moduleRow.quiz_max_attempts ?? null,
+        cooldown_minutes: moduleRow.quiz_cooldown_minutes ?? null,
+        questions: parseQuizBankEntries(moduleRow.quiz_bank).map(normalizeEditableQuizQuestion)
+      }
+    },
+
+    async updateModuleQuizBank(
+      moduleId: number,
+      input: {
+        questions: EditableQuizQuestion[]
+        pass_percentage: number | null
+        max_attempts: number | null
+        cooldown_minutes: number | null
+      }
+    ): Promise<ModuleQuizBankState | null> {
+      const serializedBank = input.questions.length > 0
+        ? JSON.stringify(input.questions.map(question => ({
+            type: question.type,
+            question: question.question,
+            options: question.options,
+            answer: question.answer,
+            ...(question.explanation ? { explanation: question.explanation } : {})
+          })))
+        : null
+
+      const updatedRows = await modules.updateQuiz(moduleId, {
+        quiz_bank: serializedBank,
+        quiz_pass_percentage: input.pass_percentage,
+        quiz_max_attempts: input.max_attempts,
+        quiz_cooldown_minutes: input.cooldown_minutes
+      })
+      if (!updatedRows) return null
+
+      return this.getModuleQuizBank(moduleId)
     },
 
     // --- Lessons ----------------------------------------------------------

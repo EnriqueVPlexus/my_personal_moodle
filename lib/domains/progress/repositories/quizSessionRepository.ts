@@ -148,12 +148,30 @@ export async function markQuizSessionSubmitted(db: DatabaseClient, id: string, s
   return Number(result.numUpdatedRows ?? 0) > 0
 }
 
+export async function deleteOpenQuizSessionsByModule(db: DatabaseClient, moduleId: number): Promise<number> {
+  if (db.backend !== 'postgres') {
+    const result = await db.run(
+      'DELETE FROM quiz_attempt_sessions WHERE module_id = ? AND submitted_at IS NULL',
+      [moduleId]
+    )
+    return Number(result.changes ?? 0)
+  }
+
+  const result = await getQueryDatabase(pool(db))
+    .deleteFrom('quiz_attempt_sessions')
+    .where('module_id', '=', moduleId)
+    .where('submitted_at', 'is', null)
+    .executeTakeFirst()
+  return Number(result.numDeletedRows ?? 0)
+}
+
 export function createQuizSessionRepository(db: DatabaseClient): QuizSessionRepository {
   return {
     deleteExpired: now => deleteExpiredQuizSessions(db, now),
     findActive: (userId, moduleId, now) => findActiveQuizSession(db, userId, moduleId, now),
     create: session => createQuizSession(db, session),
     findById: id => findQuizSessionById(db, id),
-    markSubmitted: (id, submittedAt) => markQuizSessionSubmitted(db, id, submittedAt)
+    markSubmitted: (id, submittedAt) => markQuizSessionSubmitted(db, id, submittedAt),
+    deleteOpenByModule: moduleId => deleteOpenQuizSessionsByModule(db, moduleId)
   }
 }
