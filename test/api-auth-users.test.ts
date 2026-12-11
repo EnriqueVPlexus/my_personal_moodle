@@ -233,16 +233,26 @@ describe('users API handlers', () => {
     expect(resetRes.statusCode).toBe(200)
   })
 
-  it('updates per-user roadmap access for non-admin students and rejects view_all/mentors', async () => {
+  it('updates per-user roadmap access, allows enrolling mentors outside managed roadmaps and rejects view_all/managed roadmaps', async () => {
     const db = {
       get: vi.fn()
         .mockResolvedValueOnce({ id: 2, email: 'user@example.com', role: 'user', is_active: 1 })
         .mockResolvedValueOnce({ id: 2, email: 'user@example.com', role: 'user', is_active: 1, can_view_all_roadmaps: 0 })
-        .mockResolvedValueOnce({ id: 3, email: 'mentor@example.com', role: 'mentor', is_active: 1 })
+        .mockResolvedValueOnce({ id: 3, email: 'mentor@example.com', role: 'mentor', is_active: 1, can_view_all_roadmaps: 1 })
+        .mockResolvedValueOnce({ id: 3, email: 'mentor@example.com', role: 'mentor', is_active: 1, can_view_all_roadmaps: 1 })
+        .mockResolvedValueOnce({ id: 3, email: 'mentor@example.com', role: 'mentor', is_active: 1, can_view_all_roadmaps: 1 })
         .mockResolvedValueOnce({ id: 2, email: 'user@example.com', role: 'user', is_active: 1 }),
-      all: vi.fn()
-        .mockResolvedValueOnce([{ id: 1 }, { id: 2 }])
-        .mockResolvedValueOnce([{ roadmap_id: 1 }, { roadmap_id: 2 }]),
+      all: vi.fn(async (sql: string, params: unknown[] = []) => {
+        if (sql.includes('FROM roadmaps')) {
+          return params.filter(id => id === 1 || id === 2).map(id => ({ id }))
+        }
+        if (sql.includes('FROM mentor_roadmaps')) return [{ roadmap_id: 1 }]
+        if (sql.includes('FROM mentor_students')) return []
+        if (sql.includes('FROM user_roadmap_access')) {
+          return params[0] === 3 ? [{ roadmap_id: 2 }] : [{ roadmap_id: 1 }, { roadmap_id: 2 }]
+        }
+        return []
+      }),
       run: vi.fn()
     }
     await mockBase(db)
@@ -271,14 +281,24 @@ describe('users API handlers', () => {
       [2, 1, expect.any(String)]
     )
 
-    const mentorRes = createResponse()
+    const managedMentorRes = createResponse()
     await handler(createRequest({
       method: 'PATCH',
       query: { id: '3' },
       body: { action: 'set_roadmap_access', roadmap_ids: [1] }
-    }), mentorRes)
-    expect(mentorRes.statusCode).toBe(400)
-    expect(mentorRes.body.error).toContain('mentores')
+    }), managedMentorRes)
+    expect(managedMentorRes.statusCode).toBe(400)
+    expect(managedMentorRes.body.error).toContain('ya mentoriza')
+
+    const enrolledMentorRes = createResponse()
+    await handler(createRequest({
+      method: 'PATCH',
+      query: { id: '3' },
+      body: { action: 'set_roadmap_access', roadmap_ids: [2] }
+    }), enrolledMentorRes)
+    expect(enrolledMentorRes.statusCode).toBe(200)
+    expect(enrolledMentorRes.body.can_view_all_roadmaps).toBe(1)
+    expect(enrolledMentorRes.body.roadmap_access_ids).toEqual([2])
 
     const viewAllRes = createResponse()
     await handler(createRequest({
@@ -299,15 +319,13 @@ describe('users API handlers', () => {
         .mockResolvedValueOnce({ id: 2, email: 'user@example.com', role: 'mentor', is_active: 1, can_view_all_roadmaps: 1 })
         .mockResolvedValueOnce({ id: 2, email: 'user@example.com', role: 'mentor', is_active: 1 })
         .mockResolvedValueOnce({ id: 2, email: 'user@example.com', role: 'mentor', is_active: 1, can_view_all_roadmaps: 1 }),
-      all: vi.fn()
-        .mockResolvedValueOnce([])
-        .mockResolvedValueOnce([])
-        .mockResolvedValueOnce([{ id: 1 }])
-        .mockResolvedValueOnce([{ roadmap_id: 1 }])
-        .mockResolvedValueOnce([])
-        .mockResolvedValueOnce([{ id: 5 }])
-        .mockResolvedValueOnce([{ roadmap_id: 1 }])
-        .mockResolvedValueOnce([{ student_user_id: 5 }]),
+      all: vi.fn(async (sql: string) => {
+        if (sql.includes('FROM roadmaps')) return [{ id: 1 }]
+        if (sql.includes('FROM mentor_roadmaps')) return [{ roadmap_id: 1 }]
+        if (sql.includes('FROM users')) return [{ id: 5 }]
+        if (sql.includes('FROM mentor_students')) return [{ student_user_id: 5 }]
+        return []
+      }),
       run: vi.fn().mockResolvedValue({ changes: 1 })
     }
     await mockBase(db)

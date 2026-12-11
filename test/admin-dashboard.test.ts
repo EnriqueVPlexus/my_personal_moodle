@@ -112,33 +112,36 @@ describe('admin dashboard metrics', () => {
 
       INSERT INTO users VALUES
         (2, 'ada@example.com', 'Ada', 'user', 1),
-        (3, 'linus@example.com', 'Linus', 'user', 1);
+        (3, 'linus@example.com', 'Linus', 'user', 1),
+        (4, 'grace@example.com', 'Grace', 'mentor', 1);
       INSERT INTO roadmaps VALUES (10, 'DevOps'), (20, 'AWS');
       INSERT INTO modules VALUES (100, 10, 'CI/CD', 1), (200, 20, 'EC2', 1);
       INSERT INTO lessons VALUES (1000, 100, 'Pipeline'), (2000, 200, 'Instancia');
       INSERT INTO user_roadmap_progress VALUES
         (2, 10, 100, '2026-07-20T10:00:00.000Z'),
         (2, 20, 200, '2026-06-21T10:00:00.000Z'),
-        (3, 10, 100, '2026-06-20T10:00:00.000Z');
+        (3, 10, 100, '2026-06-20T10:00:00.000Z'),
+        (4, 10, 100, '2026-07-22T10:00:00.000Z');
       INSERT INTO user_lesson_progress VALUES
         (2, 1000, '2026-07-20T10:00:00.000Z'),
         (2, 2000, '2026-06-21T10:00:00.000Z'),
-        (3, 1000, NULL);
-      INSERT INTO user_module_evidences VALUES (1, 2, 100), (2, 2, 200), (3, 3, 100);
+        (3, 1000, NULL),
+        (4, 1000, '2026-07-22T10:00:00.000Z');
+      INSERT INTO user_module_evidences VALUES (1, 2, 100), (2, 2, 200), (3, 3, 100), (4, 4, 100);
     `)
 
     const now = new Date('2026-07-23T12:00:00.000Z')
     const scoped = await getAdminDashboard(db as any, {
       now,
-      allowedUserIds: [2],
+      allowedUserIds: [2, 4],
       allowedRoadmapIds: [10]
     })
     expect(scoped.overview).toEqual({
-      total_users: 1,
-      active_users: 1,
-      started_roadmaps: 1,
-      completed_roadmaps: 1,
-      submitted_evidences: 1,
+      total_users: 2,
+      active_users: 2,
+      started_roadmaps: 2,
+      completed_roadmaps: 2,
+      submitted_evidences: 2,
       stalled_users: 0
     })
     expect(scoped.popular_roadmaps.map(r => r.roadmap_id)).toEqual([10])

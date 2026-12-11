@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import {
   canUserManageRoadmap,
+  canUserParticipateInRoadmap,
   createAuthService,
   isReadAuthRequired,
   isSetupTokenValid,
@@ -20,7 +21,14 @@ import { getHeaderValue } from './headers'
 import { assertNoPlaceholderSecrets } from '../domains/auth/secrets'
 
 export type { AuthRole, AuthUser, MentorScope, RoadmapReadScope }
-export { canUserManageRoadmap, isReadAuthRequired, isStaffRole, isValidRole, scopeAllowsRoadmap }
+export {
+  canUserManageRoadmap,
+  canUserParticipateInRoadmap,
+  isReadAuthRequired,
+  isStaffRole,
+  isValidRole,
+  scopeAllowsRoadmap
+}
 
 /**
  * HTTP adapter for the auth domain: reads the session cookie and Origin

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { CONNECTION_INACTIVITY_GAP_SECONDS, makeAuthService } from '../../lib/domains/auth/service'
-import { canUserManageRoadmap, hashToken, isSetupTokenValid, scopeAllowsRoadmap } from '../../lib/domains/auth/policy'
+import {
+  canUserManageRoadmap,
+  canUserParticipateInRoadmap,
+  hashToken,
+  isSetupTokenValid,
+  scopeAllowsRoadmap
+} from '../../lib/domains/auth/policy'
 import { hashPassword } from '../../lib/domains/auth/password'
 import type {
   AccountRepository,
@@ -229,13 +235,29 @@ describe('auth service: sessions and authorization', () => {
     addUser(state, { id: 3, role: 'user' })
     state.mentorRoadmaps.push({ mentor_user_id: 2, roadmap_id: 10 }, { mentor_user_id: 2, roadmap_id: 4 })
     state.mentorStudents.push({ mentor_user_id: 2, student_user_id: 3 })
+    state.access.push(
+      { user_id: 2, roadmap_id: 4 },
+      { user_id: 2, roadmap_id: 7 },
+      { user_id: 3, roadmap_id: 7 }
+    )
 
     const admin = await service.startSession(1)
     const mentor = await service.startSession(2)
     const student = await service.startSession(3)
 
     const authMentor = await service.authenticate(mentor.token)
-    expect(authMentor).toMatchObject({ id: 2, role: 'mentor', managed_roadmap_ids: [4, 10] })
+    expect(authMentor).toMatchObject({
+      id: 2,
+      role: 'mentor',
+      managed_roadmap_ids: [4, 10],
+      enrolled_roadmap_ids: [7]
+    })
+    const authStudent = await service.authenticate(student.token)
+    expect(authStudent).toMatchObject({
+      id: 3,
+      role: 'user',
+      enrolled_roadmap_ids: [7]
+    })
     expect(await service.getMentorScope(2)).toEqual({ roadmapIds: [4, 10], studentIds: [3] })
 
     expect(await service.authorize(mentor.token, 'admin')).toEqual({ ok: false, reason: 'forbidden' })
@@ -250,6 +272,17 @@ describe('auth service: sessions and authorization', () => {
     expect(canUserManageRoadmap(authMentor, 99)).toBe(false)
     expect(canUserManageRoadmap({ role: 'user', managed_roadmap_ids: [4] }, 4)).toBe(false)
     expect(canUserManageRoadmap(null, 4)).toBe(false)
+
+    expect(canUserParticipateInRoadmap({ role: 'admin' }, 99)).toBe(true)
+    expect(canUserParticipateInRoadmap(authMentor, 4)).toBe(false)
+    expect(canUserParticipateInRoadmap(authMentor, 10)).toBe(false)
+    expect(canUserParticipateInRoadmap(authMentor, 7)).toBe(true)
+    expect(canUserParticipateInRoadmap(authMentor, '7')).toBe(true)
+    expect(canUserParticipateInRoadmap(authMentor, 99)).toBe(false)
+    expect(canUserParticipateInRoadmap(authStudent, 7)).toBe(true)
+    expect(canUserParticipateInRoadmap(authStudent, 4)).toBe(false)
+    expect(canUserParticipateInRoadmap(null, 7)).toBe(false)
+    expect(canUserParticipateInRoadmap({ role: 'mentor', managed_roadmap_ids: [7], enrolled_roadmap_ids: [7] }, 7)).toBe(false)
   })
 
   it('only requires a session for reads when configured', async () => {

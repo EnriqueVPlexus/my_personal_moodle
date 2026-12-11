@@ -41,6 +41,7 @@ describe('admin user activity endpoints', () => {
 
       const adminId = await insertUser('admin@example.com', 'Admin', 'admin')
       const mentorId = await insertUser('mentor@example.com', 'Mentor', 'mentor')
+      const peerMentorId = await insertUser('peer-mentor@example.com', 'Peer Mentor', 'mentor')
       const assignedId = await insertUser('assigned@example.com', 'Assigned', 'user')
       const otherId = await insertUser('other@example.com', 'Other', 'user')
 
@@ -58,16 +59,17 @@ describe('admin user activity endpoints', () => {
         [mentorId, awsId, ts]
       )
       await db.run(
-        `INSERT INTO mentor_students (mentor_user_id, student_user_id, created_at) VALUES (?, ?, ?)`,
-        [mentorId, assignedId, ts]
+        `INSERT INTO mentor_students (mentor_user_id, student_user_id, created_at) VALUES (?, ?, ?), (?, ?, ?)`,
+        [mentorId, assignedId, ts, mentorId, peerMentorId, ts]
       )
       await db.run(
         `INSERT INTO user_roadmap_progress
            (user_id, roadmap_id, started_at, last_activity_at, completed_lessons_count, time_spent_seconds, created_at, updated_at)
          VALUES
            (?, ?, ?, ?, 0, 0, ?, ?),
+           (?, ?, ?, ?, 0, 0, ?, ?),
            (?, ?, ?, ?, 0, 0, ?, ?)`,
-        [assignedId, awsId, ts, ts, ts, ts, assignedId, gcpId, ts, ts, ts, ts]
+        [assignedId, awsId, ts, ts, ts, ts, assignedId, gcpId, ts, ts, ts, ts, peerMentorId, awsId, ts, ts, ts, ts]
       )
 
       const adminSession = await auth.startSession(adminId)
@@ -92,23 +94,26 @@ describe('admin user activity endpoints', () => {
       await listHandler(createRequest({ method: 'GET', headers: { cookie: `moodle_session=${learnerSession.token}` } }), learnerRes)
       expect(learnerRes.statusCode).toBe(403)
 
-      // 200 admin list includes mentor + both learners
+      // 200 admin list includes mentors + both learners
       const adminListRes = createResponse()
       await listHandler(createRequest({ method: 'GET', headers: { cookie: `moodle_session=${adminSession.token}` } }), adminListRes)
       expect(adminListRes.statusCode).toBe(200)
       expect(adminListRes.body.users.map((u: any) => u.user_id).sort((a: number, b: number) => a - b)).toEqual([
         mentorId,
+        peerMentorId,
         assignedId,
         otherId
       ])
 
-      // 200 mentor list includes ONLY assigned student, progress scoped to AWS only
+      // 200 mentor list includes assigned student and assigned peer mentor, progress scoped to AWS only
       const mentorListRes = createResponse()
       await listHandler(createRequest({ method: 'GET', headers: { cookie: `moodle_session=${mentorSession.token}` } }), mentorListRes)
       expect(mentorListRes.statusCode).toBe(200)
-      expect(mentorListRes.body.users).toHaveLength(1)
-      expect(mentorListRes.body.users[0].user_id).toBe(assignedId)
-      expect(mentorListRes.body.users[0].roadmaps_in_progress_count).toBe(1)
+      expect(mentorListRes.body.users.map((u: any) => u.user_id).sort((a: number, b: number) => a - b)).toEqual([
+        peerMentorId,
+        assignedId
+      ])
+      expect(mentorListRes.body.users.every((u: any) => u.roadmaps_in_progress_count === 1)).toBe(true)
 
       // Detail: 400 invalid id
       const badIdRes = createResponse()

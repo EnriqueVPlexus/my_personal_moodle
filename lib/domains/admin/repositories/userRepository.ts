@@ -189,7 +189,7 @@ export async function findExistingStudentIds(db: DatabaseClient, ids: number[]):
   if (db.backend !== 'postgres') {
     const placeholders = ids.map(() => '?').join(', ')
     const rows = await db.all<{ id: number }>(
-      `SELECT id FROM users WHERE role = 'user' AND id IN (${placeholders})`,
+      `SELECT id FROM users WHERE role IN ('user', 'mentor') AND id IN (${placeholders})`,
       ids
     )
     return rows.map(row => Number(row.id))
@@ -198,7 +198,7 @@ export async function findExistingStudentIds(db: DatabaseClient, ids: number[]):
   const rows = await getQueryDatabase(pool(db))
     .selectFrom('users')
     .select('id')
-    .where('role', '=', 'user')
+    .where('role', 'in', ['user', 'mentor'])
     .where('id', 'in', ids)
     .execute()
   return rows.map(row => Number(row.id))

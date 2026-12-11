@@ -14,11 +14,11 @@ const VIOLATION_MESSAGES: Record<UserRuleViolation, string> = {
   cannot_change_own_role: 'No puedes cambiar tu propio rol de administrador.',
   last_active_admin: 'No se puede modificar ni desactivar al último administrador activo.',
   admin_has_full_access: 'Los administradores siempre tienen acceso a todos los roadmaps.',
-  mentor_has_full_access: 'Los mentores siempre tienen acceso de lectura a todos los roadmaps.',
+  cannot_enroll_in_managed_roadmap: 'Un mentor no puede matricularse como alumno en un roadmap que ya mentoriza.',
   students_require_explicit_access: 'Los alumnos solo pueden acceder a los roadmaps asignados explícitamente.',
   target_not_mentor: 'Esta operación solo se puede aplicar a usuarios con rol mentor.',
   unknown_roadmaps: 'Algún roadmap indicado no existe.',
-  invalid_students: 'Algún alumno indicado no existe o no tiene rol de alumno.'
+  invalid_students: 'Algún usuario indicado no existe o no puede asignarse como alumno de este mentor.'
 }
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {

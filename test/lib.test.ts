@@ -320,6 +320,7 @@ describe('auth helper', () => {
     const userRes = createResponse()
     await expect(requireAdmin(createRequest({ headers: { cookie: 'moodle_session=user' } }), userRes, {
       get: vi.fn().mockResolvedValue({ id: 2, email: 'user@example.com', role: 'user' }),
+      all: vi.fn().mockResolvedValue([]),
       run: vi.fn()
     })).resolves.toBeNull()
     expect(userRes.statusCode).toBe(403)
@@ -431,7 +432,11 @@ describe('auth helper', () => {
     await expect(requireReadAccess(
       createRequest({ headers: { cookie: 'moodle_session=valid-token' } }),
       okRes,
-      { get: vi.fn().mockResolvedValue({ id: 2, email: 'ana@example.com', role: 'user' }), run: vi.fn() }
+      {
+        get: vi.fn().mockResolvedValue({ id: 2, email: 'ana@example.com', role: 'user' }),
+        all: vi.fn().mockResolvedValue([]),
+        run: vi.fn()
+      }
     )).resolves.toBe(true)
     expect(okRes.statusCode).toBe(200)
   })
@@ -480,10 +485,16 @@ describe('auth helper', () => {
       createResponse(),
       {
         get: vi.fn().mockResolvedValueOnce(mentor),
-        all: vi.fn().mockResolvedValueOnce([{ roadmap_id: 5 }]),
+        all: vi.fn()
+          .mockResolvedValueOnce([{ roadmap_id: 5 }])
+          .mockResolvedValueOnce([{ roadmap_id: 5 }, { roadmap_id: 9 }]),
         run: vi.fn()
       }
-    )).resolves.toEqual({ user: { ...mentor, managed_roadmap_ids: [5] }, allRoadmaps: true, roadmapIds: [] })
+    )).resolves.toEqual({
+      user: { ...mentor, managed_roadmap_ids: [5], enrolled_roadmap_ids: [9] },
+      allRoadmaps: true,
+      roadmapIds: []
+    })
 
     const user = { id: 2, email: 'user@example.com', role: 'user' }
     await expect(getRoadmapReadScope(
@@ -494,23 +505,25 @@ describe('auth helper', () => {
         all: vi.fn().mockResolvedValueOnce([{ roadmap_id: 4 }]),
         run: vi.fn()
       }
-    )).resolves.toEqual({ user, allRoadmaps: false, roadmapIds: [4] })
+    )).resolves.toEqual({ user: { ...user, enrolled_roadmap_ids: [4] }, allRoadmaps: false, roadmapIds: [4] })
 
     await expect(requireMentorOrAdmin(
       createRequest({ headers: { cookie: 'moodle_session=mentor' } }),
       createResponse(),
       {
         get: vi.fn().mockResolvedValueOnce(mentor),
-        all: vi.fn().mockResolvedValueOnce([{ roadmap_id: 5 }]),
+        all: vi.fn()
+          .mockResolvedValueOnce([{ roadmap_id: 5 }])
+          .mockResolvedValueOnce([]),
         run: vi.fn()
       }
-    )).resolves.toEqual({ ...mentor, managed_roadmap_ids: [5] })
+    )).resolves.toEqual({ ...mentor, managed_roadmap_ids: [5], enrolled_roadmap_ids: [] })
 
     const forbiddenRes = createResponse()
     await expect(requireMentorOrAdmin(
       createRequest({ headers: { cookie: 'moodle_session=user' } }),
       forbiddenRes,
-      { get: vi.fn().mockResolvedValueOnce(user), run: vi.fn() }
+      { get: vi.fn().mockResolvedValueOnce(user), all: vi.fn().mockResolvedValue([]), run: vi.fn() }
     )).resolves.toBeNull()
     expect(forbiddenRes.statusCode).toBe(403)
     expect(forbiddenRes.body).toEqual({ error: 'Necesitas permisos de mentor o administrador.' })
@@ -529,7 +542,11 @@ describe('auth helper', () => {
       }
     )
 
-    expect(restricted).toEqual({ user, allRoadmaps: false, roadmapIds: [7, 8] })
+    expect(restricted).toEqual({
+      user: { ...user, enrolled_roadmap_ids: [7, 8] },
+      allRoadmaps: false,
+      roadmapIds: [7, 8]
+    })
     expect(scopeAllowsRoadmap(restricted!, '7')).toBe(true)
     expect(scopeAllowsRoadmap(restricted!, ['8'])).toBe(true)
     expect(scopeAllowsRoadmap(restricted!, '9')).toBe(false)
@@ -542,6 +559,7 @@ describe('auth helper', () => {
       missingSettingsRes,
       {
         get: vi.fn().mockResolvedValueOnce(user).mockResolvedValueOnce(null),
+        all: vi.fn().mockResolvedValue([]),
         run: vi.fn()
       }
     )).resolves.toBeNull()

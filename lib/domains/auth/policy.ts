@@ -3,6 +3,7 @@ import type { RoadmapReadScope } from './types'
 
 export {
   canUserManageRoadmap,
+  canUserParticipateInRoadmap,
   isAdminRole,
   isMentorRole,
   isStaffRole,

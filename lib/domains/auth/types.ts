@@ -6,6 +6,7 @@ export type AuthUser = {
   name?: string | null
   role: AuthRole
   managed_roadmap_ids?: number[]
+  enrolled_roadmap_ids?: number[]
 }
 
 export type MentorScope = {

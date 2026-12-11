@@ -241,20 +241,21 @@ describe('userRepository (SQLite backend)', () => {
     await db.close()
   })
 
-  it('updateUserRole and findExistingStudentIds persist role transitions and filter students', async () => {
+  it('updateUserRole and findExistingStudentIds persist role transitions and allow students and mentors', async () => {
     const db = await setupDb()
     const { updateUserRole, findExistingStudentIds, findUserById } = await import('../lib/domains/admin/repositories/userRepository')
 
+    const adminId = await insertTestUser(db, { email: 'admin@example.com', role: 'admin', can_view_all_roadmaps: 1 })
     const studentId = await insertTestUser(db, { email: 'student@example.com', role: 'user', can_view_all_roadmaps: 0 })
     const mentorId = await insertTestUser(db, { email: 'mentor@example.com', role: 'mentor', can_view_all_roadmaps: 1 })
 
     expect(await findExistingStudentIds(db, [])).toEqual([])
-    expect(await findExistingStudentIds(db, [studentId, mentorId, 99999])).toEqual([studentId])
+    expect(await findExistingStudentIds(db, [adminId, studentId, mentorId, 99999])).toEqual([studentId, mentorId])
 
     const changes = await updateUserRole(db, studentId, 'mentor', true, new Date().toISOString())
     expect(changes).toBe(1)
     expect(await findUserById(db, studentId)).toMatchObject({ role: 'mentor', can_view_all_roadmaps: 1 })
-    expect(await findExistingStudentIds(db, [studentId])).toEqual([])
+    expect(await findExistingStudentIds(db, [studentId])).toEqual([studentId])
 
     await db.close()
   })
