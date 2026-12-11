@@ -67,7 +67,7 @@ export default function LoginPage() {
           <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sky-700">Acceso</p>
           <h1 className="mt-2 text-2xl font-bold text-slate-950">Entrar en la plataforma</h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            Los usuarios normales pueden consultar las rutas. Solo admin puede crear o modificar contenido.
+            Inicia sesión con tu cuenta para consultar tus roadmaps asignados, registrar tu progreso o gestionar la formación.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-6 grid gap-4">

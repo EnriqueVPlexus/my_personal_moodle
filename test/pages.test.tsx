@@ -1130,7 +1130,8 @@ describe('Next pages', () => {
     vi.resetModules()
     setRouter('/my-roadmaps')
     mockAuth()
-    vi.spyOn(global, 'fetch').mockResolvedValue(jsonResponse({}, 401))
+    fetchMock.mockClear()
+    const anonFetchMock = fetchMock.mockResolvedValue(jsonResponse({}, 401))
 
     const ProtectedMyRoadmapsPage = (await import('../pages/my-roadmaps')).default
     render(<ProtectedMyRoadmapsPage />)
@@ -1138,6 +1139,7 @@ describe('Next pages', () => {
     await waitFor(() => {
       expect(nextRouterMock.push).toHaveBeenCalledWith('/login?next=%2Fmy-roadmaps')
     })
+    expect(anonFetchMock).not.toHaveBeenCalled()
   })
 
   it('shows an empty state when the user has no started roadmaps', async () => {
