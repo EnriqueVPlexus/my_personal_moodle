@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { withApiErrors } from '../../../../lib/http/errors'
 import { createServices } from '../../../../lib/container'
-import { getUserFromRequest, requireReadAccess, requireUser } from '../../../../lib/http/auth'
+import { getRoadmapReadScope, requireUser } from '../../../../lib/http/auth'
 import { openDb } from '../../../../lib/persistence'
 import { parseOrRespond } from '../../../../lib/validation/http'
 import { quizAttemptBodySchema, quizModuleQuerySchema } from '../../../../lib/validation/quizzes'
@@ -15,10 +15,11 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { progress } = createServices(db)
 
   if (req.method === 'GET') {
-    if (!(await requireReadAccess(req, res, db))) return
+    const scope = await getRoadmapReadScope(req, res, db)
+    if (!scope) return
 
-    const user = await getUserFromRequest(req, db)
-    const result = await progress.getModuleQuiz(user ? user.id : null, moduleId, user)
+    const user = scope.user
+    const result = await progress.getModuleQuiz(user ? user.id : null, moduleId, user, scope)
     if (!result) return res.status(404).json({ error: 'No encontrado.' })
 
     return res.status(200).json(result)

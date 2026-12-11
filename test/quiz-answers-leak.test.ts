@@ -28,6 +28,7 @@ const learner = { id: 2, email: 'ana@example.com', name: 'Ana', role: 'user' as 
 
 let db: DatabaseClient
 let role: Role = null
+let restrictedScope = false
 
 async function seed() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'moodle-quiz-leak-'))
@@ -49,6 +50,7 @@ async function seed() {
 
 beforeEach(async () => {
   role = null
+  restrictedScope = false
   vi.resetModules()
   await seed()
   vi.doMock('../lib/persistence', () => ({ openDb: vi.fn(async () => db) }))
@@ -71,7 +73,11 @@ beforeEach(async () => {
     }
     const isStaff = () => role === 'admin' || role === 'mentor' || role === 'unassigned_mentor'
     return {
-      getRoadmapReadScope: vi.fn(async () => ({ user: user(), allRoadmaps: true, roadmapIds: [] })),
+      getRoadmapReadScope: vi.fn(async () => ({
+        user: user(),
+        allRoadmaps: !restrictedScope,
+        roadmapIds: restrictedScope ? [99] : []
+      })),
       getUserFromRequest: vi.fn(async () => user()),
       requireReadAccess: vi.fn(async () => true),
       requireUser: vi.fn(async (_req: unknown, res: any) => user() ?? deny(res, 401)),
@@ -165,6 +171,17 @@ describe('quiz attempt sessions never leak the stored snapshot', () => {
 
     expectNoAnswers(res, 200)
     expect(res.body.attempt_id).toBeNull()
+    expect((await db.get('SELECT COUNT(*) AS n FROM quiz_attempt_sessions')).n).toBe(0)
+  })
+
+  it('returns 404 without leaking quiz questions when the module roadmap is outside read scope', async () => {
+    role = 'user'
+    restrictedScope = true
+    const res = await call('../pages/api/quizzes/modules/[id]', { method: 'GET', query: { id: '3' } })
+
+    expect(res.statusCode).toBe(404)
+    expect(res.body).toEqual({ error: 'No encontrado.' })
+    expect(res.body.quiz).toBeUndefined()
     expect((await db.get('SELECT COUNT(*) AS n FROM quiz_attempt_sessions')).n).toBe(0)
   })
 

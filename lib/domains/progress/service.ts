@@ -194,9 +194,15 @@ export function makeProgressService(ports: ProgressPorts) {
      * random selection. A session is created even when the learner is not
      * eligible: the submit still answers 429 first.
      */
-    async getModuleQuiz(userId: number | null, moduleId: number, actor?: ParticipantActor | null) {
+    async getModuleQuiz(
+      userId: number | null,
+      moduleId: number,
+      actor?: ParticipantActor | null,
+      scope?: ContentReadScope | null
+    ) {
       const moduleRow = await content.findModuleWithQuizBank(moduleId)
       if (!moduleRow) return null
+      if (scope && !scopeAllowsRoadmap(scope, moduleRow.roadmap_id)) return null
 
       const effectiveUserId = userId !== null && (!actor || canUserParticipateInRoadmap(actor, moduleRow.roadmap_id))
         ? userId
