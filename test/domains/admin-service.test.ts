@@ -83,7 +83,7 @@ function setup(users: AdminUserRecord[], roadmaps: number[] = [1, 2, 3]) {
       return 1
     },
     async findExistingStudentIds(ids) {
-      return ids.filter(id => state.users.some(item => item.id === id && item.role === 'user'))
+      return ids.filter(id => state.users.some(item => item.id === id && (item.role === 'user' || item.role === 'mentor')))
     },
     async countActiveAdmins(excludeUserId) {
       state.calls.push('countActiveAdmins')
@@ -217,13 +217,30 @@ describe('admin rules: deactivating users', () => {
 })
 
 describe('admin rules: roadmap access', () => {
-  it('admins and mentors always keep full catalog read access, so student grants are rejected for them', async () => {
-    const { service } = setup([user(1, 'admin'), user(2, 'admin'), user(3, 'mentor')])
+  it('admins keep full access without enrollment while mentors can enroll only in non-managed roadmaps', async () => {
+    const { service, state } = setup([user(1, 'admin'), user(2, 'admin'), user(3, 'mentor')])
+    state.mentorRoadmaps.push({ mentor_user_id: 3, roadmap_id: 1 })
 
     expect(await service.updateUser({ id: 1 }, 2, { action: 'set_roadmap_access', can_view_all_roadmaps: false, roadmap_ids: [1] }))
       .toEqual({ status: 'rejected', violation: 'admin_has_full_access' })
     expect(await service.updateUser({ id: 1 }, 3, { action: 'set_roadmap_access', can_view_all_roadmaps: false, roadmap_ids: [1] }))
-      .toEqual({ status: 'rejected', violation: 'mentor_has_full_access' })
+      .toEqual({ status: 'rejected', violation: 'cannot_enroll_in_managed_roadmap' })
+
+    const mentorEnrolled = await service.updateUser({ id: 1 }, 3, { action: 'set_roadmap_access', roadmap_ids: [2] })
+    expect(mentorEnrolled).toMatchObject({
+      status: 'ok',
+      user: {
+        id: 3,
+        role: 'mentor',
+        can_view_all_roadmaps: 1,
+        roadmap_access_ids: [2],
+        managed_roadmap_ids: [1]
+      },
+      audit: {
+        action: 'user.update_roadmap_access',
+        details: { can_view_all_roadmaps: true, roadmap_ids: [2] }
+      }
+    })
   })
 
   it('rejects unrestricted view_all access for students', async () => {
@@ -309,7 +326,47 @@ describe('admin rules: role changes and mentor assignments', () => {
     })
     expect(state.access).toEqual([])
     expect(state.mentorStudents).toEqual([])
+    // Promoting a mentor to admin also clears their learner enrollments and mentor-student links.
+    state.access.push({ user_id: 3, roadmap_id: 2 })
+    state.mentorRoadmaps.push({ mentor_user_id: 3, roadmap_id: 1 })
+    state.mentorStudents.push({ mentor_user_id: 99, student_user_id: 3 })
+    const promotedAdmin = await service.updateUser({ id: 1 }, 3, { action: 'set_role', role: 'admin' })
+    expect(promotedAdmin).toMatchObject({
+      status: 'ok',
+      user: { id: 3, role: 'admin', can_view_all_roadmaps: 1, roadmap_access_ids: [], managed_roadmap_ids: [], managed_student_ids: [] }
+    })
+    expect(state.access).toEqual([])
+    expect(state.mentorRoadmaps).toEqual([])
+    expect(state.mentorStudents).toEqual([])
     expect(state.sessions).toEqual([1])
+  })
+
+  it('prunes overlapping learner enrollments when assigning managed roadmaps and allows peer mentors as students', async () => {
+    const { service, state } = setup([
+      user(1, 'admin'),
+      user(2, 'mentor'),
+      user(3, 'mentor'),
+      user(4, 'user')
+    ])
+    state.access.push({ user_id: 2, roadmap_id: 1 }, { user_id: 2, roadmap_id: 3 })
+
+    const mentorRoadmaps = await service.updateUser({ id: 1 }, 2, { action: 'set_mentor_roadmaps', roadmap_ids: [1] })
+    expect(mentorRoadmaps).toMatchObject({
+      status: 'ok',
+      user: { id: 2, managed_roadmap_ids: [1], roadmap_access_ids: [3] }
+    })
+
+    // Cannot assign self or admin as student, but can assign another mentor and a user.
+    expect(await service.updateUser({ id: 1 }, 2, { action: 'set_mentor_students', student_ids: [2] }))
+      .toEqual({ status: 'rejected', violation: 'invalid_students' })
+    expect(await service.updateUser({ id: 1 }, 2, { action: 'set_mentor_students', student_ids: [1] }))
+      .toEqual({ status: 'rejected', violation: 'invalid_students' })
+
+    const peerStudents = await service.updateUser({ id: 1 }, 2, { action: 'set_mentor_students', student_ids: [3, 4] })
+    expect(peerStudents).toMatchObject({
+      status: 'ok',
+      user: { id: 2, managed_student_ids: [3, 4] }
+    })
   })
 
   it('assigns managed roadmaps and students only to mentor accounts with validation and rollback', async () => {
@@ -335,6 +392,8 @@ describe('admin rules: role changes and mentor assignments', () => {
     expect(await service.updateUser({ id: 1 }, 3, { action: 'set_mentor_students', student_ids: [4] }))
       .toEqual({ status: 'rejected', violation: 'target_not_mentor' })
     expect(await service.updateUser({ id: 1 }, 2, { action: 'set_mentor_students', student_ids: [2, 3] }))
+      .toEqual({ status: 'rejected', violation: 'invalid_students' })
+    expect(await service.updateUser({ id: 1 }, 2, { action: 'set_mentor_students', student_ids: [1, 3] }))
       .toEqual({ status: 'rejected', violation: 'invalid_students' })
     expect(await service.updateUser({ id: 1 }, 2, { action: 'set_mentor_students', student_ids: [3, 99] }))
       .toEqual({ status: 'rejected', violation: 'invalid_students' })
@@ -446,12 +505,12 @@ describe('admin use cases: users and passwords', () => {
     expect(await service.getDashboard()).toMatchObject({ overview: { total_users: 1 } })
   })
 
-  it('scopes listUsers to assigned students and visible roadmaps for mentors', async () => {
+  it('scopes listUsers to assigned students (including peer mentors) and visible roadmaps for mentors', async () => {
     const { service, state } = setup([
       user(1, 'admin'),
       user(2, 'mentor'),
       user(3, 'user'),
-      user(4, 'user')
+      user(4, 'mentor')
     ])
     state.access.push(
       { user_id: 3, roadmap_id: 1 },
@@ -461,11 +520,16 @@ describe('admin use cases: users and passwords', () => {
 
     expect(await service.listUsers({ allowedUserIds: [], visibleRoadmapIds: [1] })).toEqual([])
 
-    const scoped = await service.listUsers({ allowedUserIds: [2, 3], visibleRoadmapIds: [1] })
-    expect(scoped).toHaveLength(1)
+    const scoped = await service.listUsers({ allowedUserIds: [1, 3, 4], visibleRoadmapIds: [1] })
+    expect(scoped).toHaveLength(2)
     expect(scoped[0]).toMatchObject({
       id: 3,
       role: 'user',
+      roadmap_access_ids: [1]
+    })
+    expect(scoped[1]).toMatchObject({
+      id: 4,
+      role: 'mentor',
       roadmap_access_ids: [1]
     })
   })

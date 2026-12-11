@@ -19,7 +19,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (actor.role === 'mentor') {
     const scope = await getMentorScope(actor.id, db)
     return res.status(200).json(await adminService.listUserActivity({
-      allowedRoles: ['user'],
+      allowedRoles: ['user', 'mentor'],
       allowedUserIds: scope.studentIds,
       allowedRoadmapIds: scope.roadmapIds
     }))

@@ -38,7 +38,7 @@ export type UserRuleViolation =
   | 'cannot_change_own_role'
   | 'last_active_admin'
   | 'admin_has_full_access'
-  | 'mentor_has_full_access'
+  | 'cannot_enroll_in_managed_roadmap'
   | 'students_require_explicit_access'
   | 'target_not_mentor'
   | 'unknown_roadmaps'
@@ -73,10 +73,17 @@ export function withRoadmapAccess(
   managedRoadmapIds: number[] = [],
   managedStudentIds: number[] = []
 ): UserWithAccess {
+  const managedSet = user.role === 'mentor' ? new Set(managedRoadmapIds) : null
+  const normalizedAccessIds = user.role === 'admin'
+    ? []
+    : managedSet
+      ? roadmapAccessIds.filter(id => !managedSet.has(id))
+      : roadmapAccessIds
+
   return {
     ...user,
     can_view_all_roadmaps: effectiveCanViewAll(user),
-    roadmap_access_ids: user.role === 'user' ? roadmapAccessIds : [],
+    roadmap_access_ids: normalizedAccessIds,
     managed_roadmap_ids: user.role === 'mentor' ? managedRoadmapIds : [],
     managed_student_ids: user.role === 'mentor' ? managedStudentIds : []
   }
@@ -109,11 +116,12 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
     }
 
     if (user.role === 'mentor') {
-      const [managedRoadmaps, managedStudents] = await Promise.all([
+      const [roadmapAccess, managedRoadmaps, managedStudents] = await Promise.all([
+        users.findRoadmapAccessIds(userId),
         users.findMentorRoadmapIds(userId),
         users.findMentorStudentIds(userId)
       ])
-      return withRoadmapAccess(user, [], managedRoadmaps, managedStudents)
+      return withRoadmapAccess(user, roadmapAccess, managedRoadmaps, managedStudents)
     }
 
     return withRoadmapAccess(user, [])
@@ -148,7 +156,7 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
       const visibleRoadmapSet = filter?.visibleRoadmapIds ? new Set(filter.visibleRoadmapIds) : null
 
       const filteredUsers = allowedUserSet
-        ? allUsers.filter(user => user.role === 'user' && allowedUserSet.has(Number(user.id)))
+        ? allUsers.filter(user => (user.role === 'user' || user.role === 'mentor') && allowedUserSet.has(Number(user.id)))
         : allUsers
 
       const accessByUser = groupIdsByOwner(accessRows, row => row.user_id, row => row.roadmap_id)
@@ -281,7 +289,7 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
             await tx.deleteMentorRoadmaps(userId)
             await tx.deleteMentorStudents(userId)
           }
-          if (previousRole === 'user') {
+          if (previousRole === 'user' || nextRole === 'admin') {
             await tx.deleteRoadmapAccess(userId)
             await tx.deleteMentorStudentLinksForStudent(userId)
           }
@@ -313,6 +321,15 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
         await unitOfWork.run(async ({ users: tx }) => {
           await tx.deleteMentorRoadmaps(userId)
           await tx.insertMentorRoadmapsMany(userId, roadmapIds, timestamp)
+          if (roadmapIds.length > 0) {
+            const currentAccessIds = await tx.findRoadmapAccessIds(userId)
+            const roadmapSet = new Set(roadmapIds)
+            const remainingAccessIds = currentAccessIds.filter(id => !roadmapSet.has(id))
+            if (remainingAccessIds.length !== currentAccessIds.length) {
+              await tx.deleteRoadmapAccess(userId)
+              await tx.insertRoadmapAccessMany(userId, remainingAccessIds, timestamp)
+            }
+          }
         })
 
         return {
@@ -329,6 +346,9 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
         if (target.role !== 'mentor') return { status: 'rejected', violation: 'target_not_mentor' }
 
         const studentIds = command.student_ids
+        if (studentIds.includes(userId)) {
+          return { status: 'rejected', violation: 'invalid_students' }
+        }
         if (studentIds.length > 0) {
           const existingStudentIds = await users.findExistingStudentIds(studentIds)
           if (existingStudentIds.length !== studentIds.length) {
@@ -354,8 +374,7 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
 
       // set_roadmap_access
       if (target.role === 'admin') return { status: 'rejected', violation: 'admin_has_full_access' }
-      if (target.role === 'mentor') return { status: 'rejected', violation: 'mentor_has_full_access' }
-      if (command.can_view_all_roadmaps === true) {
+      if (command.can_view_all_roadmaps === true && target.role === 'user') {
         return { status: 'rejected', violation: 'students_require_explicit_access' }
       }
 
@@ -366,6 +385,15 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
         if (existingIds.length !== roadmapIds.length) return { status: 'rejected', violation: 'unknown_roadmaps' }
       }
 
+      if (target.role === 'mentor' && roadmapIds.length > 0) {
+        const managedIds = await users.findMentorRoadmapIds(userId)
+        const managedSet = new Set(managedIds)
+        if (roadmapIds.some(id => managedSet.has(id))) {
+          return { status: 'rejected', violation: 'cannot_enroll_in_managed_roadmap' }
+        }
+      }
+
+      const keepViewAllFlag = target.role === 'mentor'
       const timestamp = now().toISOString()
       if (options?.mentorRoadmapIds !== undefined) {
         const allowedSet = new Set(options.mentorRoadmapIds)
@@ -373,7 +401,7 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
           const currentIds = await tx.findRoadmapAccessIds(userId)
           const preservedIds = currentIds.filter(id => !allowedSet.has(id))
           const mergedIds = Array.from(new Set([...preservedIds, ...roadmapIds]))
-          await tx.updateRoadmapAccessFlag(userId, false, timestamp)
+          await tx.updateRoadmapAccessFlag(userId, keepViewAllFlag, timestamp)
           await tx.deleteRoadmapAccess(userId)
           await tx.insertRoadmapAccessMany(userId, mergedIds, timestamp)
           return mergedIds
@@ -391,7 +419,7 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
             action: 'user.update_roadmap_access',
             details: {
               email: target.email,
-              can_view_all_roadmaps: false,
+              can_view_all_roadmaps: keepViewAllFlag,
               roadmap_ids: nextRoadmapIds
             }
           }
@@ -399,7 +427,7 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
       }
 
       await unitOfWork.run(async ({ users: tx }) => {
-        await tx.updateRoadmapAccessFlag(userId, false, timestamp)
+        await tx.updateRoadmapAccessFlag(userId, keepViewAllFlag, timestamp)
         await tx.deleteRoadmapAccess(userId)
         await tx.insertRoadmapAccessMany(userId, roadmapIds, timestamp)
       })
@@ -411,7 +439,7 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
           action: 'user.update_roadmap_access',
           details: {
             email: target.email,
-            can_view_all_roadmaps: false,
+            can_view_all_roadmaps: keepViewAllFlag,
             roadmap_ids: roadmapIds
           }
         }

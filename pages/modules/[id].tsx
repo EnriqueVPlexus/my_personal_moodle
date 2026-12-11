@@ -188,12 +188,28 @@ function fallbackProgress(lessons: LessonWithProgress[]): ModuleProgress {
   }
 }
 
+function resolveCanParticipate(
+  user: { role?: string | null; enrolled_roadmap_ids?: number[] } | null | undefined,
+  roadmapId: number | null | undefined,
+  canParticipateInRoadmap?: (roadmapId: number | string | null | undefined) => boolean
+) {
+  if (!user) return false
+  if (user.role === 'admin') return true
+  if (user.role === 'mentor') {
+    return Boolean(canParticipateInRoadmap && roadmapId != null && canParticipateInRoadmap(roadmapId))
+  }
+  if (user.enrolled_roadmap_ids !== undefined && roadmapId != null && canParticipateInRoadmap) {
+    return canParticipateInRoadmap(roadmapId)
+  }
+  return true
+}
+
 export default function ModulePage() {
   const router = useRouter()
   const { id, edit } = router.query
   const moduleId = Array.isArray(id) ? id[0] : id
   const shouldAutoEdit = (Array.isArray(edit) ? edit[0] : edit) === '1' || (Array.isArray(edit) ? edit[0] : edit) === 'true'
-  const { isAdmin, user, loading: authLoading, canManageRoadmap } = useAuth()
+  const { isAdmin, user, loading: authLoading, canManageRoadmap, canParticipateInRoadmap } = useAuth()
   const userId = user?.id ?? null
   const routerRef = useRef(router)
   routerRef.current = router
@@ -280,7 +296,8 @@ export default function ModulePage() {
       const data = await res.json()
       setModule(data)
       setLessons(data.lessons || [])
-      if (userId !== null) {
+      const canParticipateForModule = resolveCanParticipate(user, data.roadmap_id, canParticipateInRoadmap)
+      if (userId !== null && canParticipateForModule) {
         const evidenceRes = await fetch(`/api/evidences/modules/${moduleId}`)
         if (evidenceRes.ok) {
           const evidenceData = await evidenceRes.json()
@@ -293,13 +310,13 @@ export default function ModulePage() {
       setQuizResult(null)
       setQuizError('')
       setProgressError('')
-      if (userId !== null) await loadAttemptQuiz()
+      if (userId !== null && canParticipateForModule) await loadAttemptQuiz()
       else setAttemptQuiz(null)
       moduleOpenedAt.current = Date.now()
     } catch {
       setLoadError('No se pudo conectar con el servidor.')
     }
-  }, [moduleId, userId, loadAttemptQuiz])
+  }, [moduleId, userId, user, canParticipateInRoadmap, loadAttemptQuiz])
 
   useEffect(() => {
     setShowModuleGuide(false)
@@ -567,12 +584,13 @@ export default function ModulePage() {
   )
 
   const canManageThisModule = canManageRoadmap ? canManageRoadmap(module.roadmap_id) : isAdmin
-  const progress = user ? module.progress || fallbackProgress(lessons) : null
-  const deliveryStatus = user ? getDeliveryStatusPresentation(Boolean(evidence), evidence?.review_status) : null
-  const quiz = user ? attemptQuiz?.quiz : module.quiz
-  const eligibilityNote = user ? describeEligibility(attemptQuiz?.eligibility ?? null) : ''
-  const canAttempt = !attemptQuiz?.eligibility || attemptQuiz.eligibility.allowed
-  const quizSummary = module.quiz_summary
+  const canParticipateInThisModule = resolveCanParticipate(user, module.roadmap_id, canParticipateInRoadmap)
+  const progress = canParticipateInThisModule ? module.progress || fallbackProgress(lessons) : null
+  const deliveryStatus = canParticipateInThisModule ? getDeliveryStatusPresentation(Boolean(evidence), evidence?.review_status) : null
+  const quiz = canParticipateInThisModule ? attemptQuiz?.quiz : module.quiz
+  const eligibilityNote = canParticipateInThisModule ? describeEligibility(attemptQuiz?.eligibility ?? null) : ''
+  const canAttempt = canParticipateInThisModule && (!attemptQuiz?.eligibility || attemptQuiz.eligibility.allowed)
+  const quizSummary = canParticipateInThisModule ? module.quiz_summary : null
   const quizComplete = Boolean(quiz?.questions.every(question => Number.isInteger(quizAnswers[question.id])))
   const moduleContentsList = asTextList(module.contents)
   const moduleOfficialResources = asLearningLinks(module.official_resources)
@@ -607,7 +625,26 @@ export default function ModulePage() {
               >
                 ← {module.roadmap_id ? 'Volver al roadmap' : 'Volver al catálogo'}
               </Link>
-              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sky-700">Módulo {module.position ?? ''}</p>
+              <div className="mb-1 flex flex-wrap items-center gap-2">
+                <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sky-700">Módulo {module.position ?? ''}</p>
+                {user.role === 'mentor' && (
+                  <span
+                    className={`rounded-md px-2.5 py-0.5 text-xs font-semibold ${
+                      canManageThisModule
+                        ? 'border border-indigo-200 bg-indigo-50 text-indigo-800'
+                        : canParticipateInThisModule
+                          ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                          : 'border border-slate-200 bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    {canManageThisModule
+                      ? 'Modo mentor'
+                      : canParticipateInThisModule
+                        ? 'Cursando como alumno'
+                        : 'Solo lectura'}
+                  </span>
+                )}
+              </div>
               <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">{module.title}</h1>
               {module.objective && <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">{module.objective}</p>}
             </div>
@@ -968,11 +1005,13 @@ export default function ModulePage() {
                             className="min-w-0 flex-1 text-left transition hover:opacity-90"
                           >
                             <div className="mb-1 flex flex-wrap items-center gap-2">
-                              <span className={`inline-flex rounded-md px-2 py-0.5 text-xs font-semibold ${
-                                l.completed ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
-                              }`}>
-                                {l.completed ? 'Completada' : 'Pendiente'}
-                              </span>
+                              {canParticipateInThisModule && (
+                                <span className={`inline-flex rounded-md px-2 py-0.5 text-xs font-semibold ${
+                                  l.completed ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
+                                }`}>
+                                  {l.completed ? 'Completada' : 'Pendiente'}
+                                </span>
+                              )}
                               <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
                                 Lección {lessonIndex + 1}
                               </span>
@@ -982,13 +1021,13 @@ export default function ModulePage() {
                                   : (isExpanded ? 'Ocultar ▴' : 'Ver detalle ▾')}
                               </span>
                             </div>
-                            <div className={`text-sm font-medium ${l.completed ? 'line-through text-slate-500' : 'text-slate-800'}`}>
+                            <div className={`text-sm font-medium ${canParticipateInThisModule && l.completed ? 'line-through text-slate-500' : 'text-slate-800'}`}>
                               {l.title}
                             </div>
                           </button>
-                          {(user || canManageThisModule) && (
+                          {(canParticipateInThisModule || canManageThisModule) && (
                             <div className="flex flex-wrap items-center gap-3 shrink-0">
-                              {user && (
+                              {canParticipateInThisModule && (
                                 <button
                                   type="button"
                                   className="text-sm font-medium text-emerald-700 disabled:cursor-not-allowed disabled:text-slate-400"
@@ -1040,7 +1079,9 @@ export default function ModulePage() {
                         ) : (
                           <div className="flex flex-wrap items-center justify-between gap-3">
                             <p className="text-slate-600">
-                              Sin directrices específicas todavía. Apóyate en la guía y recursos del módulo y marca la lección como completada al terminar.
+                              {canParticipateInThisModule
+                                ? 'Sin directrices específicas todavía. Apóyate en la guía y recursos del módulo y marca la lección como completada al terminar.'
+                                : 'Sin directrices específicas todavía.'}
                             </p>
                             {canManageThisModule && (
                               <button
@@ -1075,12 +1116,21 @@ export default function ModulePage() {
           ) : null}
         </section>
 
-        {user ? (
+        {canParticipateInThisModule ? (
           <ModuleEvidencePanel
             moduleId={Number(module.id)}
             evidence={evidence}
             onChange={setEvidence}
           />
+        ) : user ? (
+          <section className="panel mt-6 p-5">
+            <h2 className="text-lg font-semibold text-slate-950">Evidencia y portfolio</h2>
+            <p className="mt-2 text-sm text-slate-600">
+              {canManageThisModule
+                ? 'Eres mentor de este roadmap: las entregas solo están habilitadas para usuarios matriculados como alumnos.'
+                : 'No estás matriculado como alumno en este roadmap. Un administrador o mentor asignado puede matricularte para realizar entregas.'}
+            </p>
+          </section>
         ) : (
           <section className="panel mt-6 p-5">
             <h2 className="text-lg font-semibold text-slate-950">Evidencia y portfolio</h2>
@@ -1090,7 +1140,7 @@ export default function ModulePage() {
           </section>
         )}
 
-        {user && !quiz && quizError && (
+        {canParticipateInThisModule && !quiz && quizError && (
           <section className="panel mt-6 p-5">
             <h2 className="text-lg font-semibold text-slate-950">Quiz del módulo</h2>
             <p className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{quizError}</p>
@@ -1110,7 +1160,7 @@ export default function ModulePage() {
                 <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sky-700">Evaluación</p>
                 <h2 className="mt-1 text-lg font-semibold text-slate-950">Quiz del módulo</h2>
               </div>
-              {user && (
+              {canParticipateInThisModule && (
                 <div className="grid gap-3 text-sm sm:grid-cols-3 lg:w-[520px]">
                   <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
                     <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Intentos</span>
@@ -1149,7 +1199,7 @@ export default function ModulePage() {
                             <button
                               key={optionIndex}
                               type="button"
-                              disabled={!user || quizSubmitting || Boolean(quizResult)}
+                              disabled={!canParticipateInThisModule || quizSubmitting || Boolean(quizResult)}
                               onClick={() => setQuizAnswers(current => ({ ...current, [question.id]: optionIndex }))}
                               className={`flex-1 rounded-lg border-2 py-3 text-sm font-semibold transition ${
                                 selected
@@ -1170,7 +1220,7 @@ export default function ModulePage() {
                               type="radio"
                               name={`quiz-${question.id}`}
                               checked={quizAnswers[question.id] === optionIndex}
-                              disabled={!user || quizSubmitting || Boolean(quizResult)}
+                              disabled={!canParticipateInThisModule || quizSubmitting || Boolean(quizResult)}
                               onChange={() => setQuizAnswers(current => ({ ...current, [question.id]: optionIndex }))}
                               className="mt-1"
                             />
@@ -1241,7 +1291,7 @@ export default function ModulePage() {
             )}
 
             <div className="mt-5">
-              {user && quizResult ? (
+              {canParticipateInThisModule && quizResult ? (
                 <button
                   onClick={startNewAttempt}
                   disabled={quizSubmitting || !canAttempt}
@@ -1249,7 +1299,7 @@ export default function ModulePage() {
                 >
                   Nuevo intento
                 </button>
-              ) : user ? (
+              ) : canParticipateInThisModule ? (
                 <button
                   onClick={submitQuiz}
                   disabled={quizSubmitting || !quizComplete || !canAttempt}
@@ -1257,6 +1307,12 @@ export default function ModulePage() {
                 >
                   {quizSubmitting ? 'Guardando...' : quizComplete ? 'Enviar quiz' : 'Responde todas las preguntas'}
                 </button>
+              ) : user ? (
+                <p className="text-sm text-slate-500">
+                  {canManageThisModule
+                    ? 'Vista previa del cuestionario en modo mentor.'
+                    : 'Vista previa del cuestionario. Debes estar matriculado como alumno en este roadmap para realizar intentos.'}
+                </p>
               ) : (
                 <p className="text-sm text-slate-500">Inicia sesión para guardar intentos y notas de quiz.</p>
               )}

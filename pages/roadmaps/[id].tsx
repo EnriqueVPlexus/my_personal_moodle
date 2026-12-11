@@ -106,7 +106,7 @@ function formatPublishedAt(value?: string) {
 export default function RoadmapDetailPage() {
   const router = useRouter()
   const { id } = router.query
-  const { isAdmin, user, loading: authLoading, canManageRoadmap } = useAuth()
+  const { isAdmin, user, loading: authLoading, canManageRoadmap, canParticipateInRoadmap } = useAuth()
   const [roadmap, setRoadmap] = useState<RoadmapDetail | null>(null)
   const [openModuleKeys, setOpenModuleKeys] = useState<Set<string>>(new Set())
   const [showRoadmapGuide, setShowRoadmapGuide] = useState(false)
@@ -268,6 +268,17 @@ export default function RoadmapDetailPage() {
   )
 
   const canManageThisRoadmap = canManageRoadmap ? canManageRoadmap(roadmap.id) : isAdmin
+  const canParticipateInThisRoadmap = Boolean(
+    user && (
+      user.role === 'admin'
+        ? true
+        : user.role === 'mentor'
+          ? (canParticipateInRoadmap ? canParticipateInRoadmap(roadmap.id) : false)
+          : (user.enrolled_roadmap_ids !== undefined && canParticipateInRoadmap
+            ? canParticipateInRoadmap(roadmap.id)
+            : true)
+    )
+  )
 
   return (
     <Layout>
@@ -295,6 +306,23 @@ export default function RoadmapDetailPage() {
                 {roadmap.topics?.map(topic => (
                   <span key={topic.key} className="rounded-md bg-white px-2.5 py-1 text-slate-600 shadow-sm">{topic.label}</span>
                 ))}
+                {user.role === 'mentor' && (
+                  <span
+                    className={`rounded-md px-2.5 py-1 font-semibold ${
+                      canManageThisRoadmap
+                        ? 'border border-indigo-200 bg-indigo-50 text-indigo-800'
+                        : canParticipateInThisRoadmap
+                          ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                          : 'border border-slate-200 bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    {canManageThisRoadmap
+                      ? 'Modo mentor'
+                      : canParticipateInThisRoadmap
+                        ? 'Cursando como alumno'
+                        : 'Solo lectura'}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -599,7 +627,7 @@ export default function RoadmapDetailPage() {
                                   {moduleStatusLabel(module.progress.status)}
                                 </span>
                               )}
-                              {user && (() => {
+                              {canParticipateInThisRoadmap && (() => {
                                 const delivery = getDeliveryStatusPresentation(
                                   Boolean(module.has_evidence),
                                   module.evidence_review_status

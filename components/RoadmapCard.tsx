@@ -7,6 +7,7 @@ type Props = {
   category?: string | null
   topics?: string[]
   isManagedByMentor?: boolean
+  isEnrolledAsLearner?: boolean
 }
 
 export default function RoadmapCard({
@@ -15,14 +16,17 @@ export default function RoadmapCard({
   moduleCount,
   category,
   topics = [],
-  isManagedByMentor = false
+  isManagedByMentor = false,
+  isEnrolledAsLearner = false
 }: Props) {
   return (
     <article
       className={`h-full rounded-lg border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
         isManagedByMentor
           ? 'border-indigo-200 hover:border-indigo-400'
-          : 'border-slate-200 hover:border-sky-300'
+          : isEnrolledAsLearner
+            ? 'border-emerald-200 hover:border-emerald-400'
+            : 'border-slate-200 hover:border-sky-300'
       }`}
     >
       <div className="flex items-start justify-between gap-4">
@@ -32,6 +36,11 @@ export default function RoadmapCard({
             {isManagedByMentor && (
               <span className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-800">
                 Mentor
+              </span>
+            )}
+            {!isManagedByMentor && isEnrolledAsLearner && (
+              <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">
+                Cursando
               </span>
             )}
           </div>

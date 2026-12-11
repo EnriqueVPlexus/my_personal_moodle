@@ -779,4 +779,148 @@ describe('admin users page', () => {
     expect(screen.getByText('elena@example.com')).toBeInTheDocument()
     expect(screen.getByText('3 cuentas')).toBeInTheDocument()
   })
+
+  it('lets admins enroll mentors in non-managed roadmaps and assign peer mentors as students', async () => {
+    mockAuth({ user: adminUser, isAdmin: true })
+    const users = [
+      {
+        id: 1,
+        email: 'admin@example.com',
+        name: 'Admin',
+        role: 'admin',
+        is_active: 1,
+        can_view_all_roadmaps: 1,
+        roadmap_access_ids: [],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
+        created_at: '2026-05-30'
+      },
+      {
+        id: 2,
+        email: 'mentor-aws@example.com',
+        name: 'Mentor AWS',
+        role: 'mentor',
+        is_active: 1,
+        can_view_all_roadmaps: 1,
+        roadmap_access_ids: [],
+        managed_roadmap_ids: [1],
+        managed_student_ids: [],
+        created_at: '2026-05-30'
+      },
+      {
+        id: 3,
+        email: 'mentor-k8s@example.com',
+        name: 'Mentor K8s',
+        role: 'mentor',
+        is_active: 1,
+        can_view_all_roadmaps: 1,
+        roadmap_access_ids: [],
+        managed_roadmap_ids: [2],
+        managed_student_ids: [],
+        created_at: '2026-05-30'
+      },
+      {
+        id: 4,
+        email: 'ana@example.com',
+        name: 'Ana García',
+        role: 'user',
+        is_active: 1,
+        can_view_all_roadmaps: 0,
+        roadmap_access_ids: [],
+        managed_roadmap_ids: [],
+        managed_student_ids: [],
+        created_at: '2026-05-30'
+      }
+    ]
+    const roadmaps = [
+      { id: 1, title: 'Roadmap AWS' },
+      { id: 2, title: 'Roadmap Kubernetes' }
+    ]
+    const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init: any) => {
+      if (init?.method === 'PATCH') return jsonResponse({ ok: true })
+      if (url === '/api/roadmaps') return jsonResponse(roadmaps)
+      return jsonResponse(users)
+    })
+
+    const AdminUsersPage = (await import('../pages/admin/users')).default
+    render(<AdminUsersPage />)
+
+    fireEvent.click(await screen.findByText('mentor-aws@example.com'))
+
+    const mentorEnrolledToggle = screen.getByRole('button', { name: /Roadmaps cursados como alumno/i })
+    expect(mentorEnrolledToggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(mentorEnrolledToggle)
+
+    // Excludes Roadmap AWS (already managed by mentor-aws), keeps Roadmap Kubernetes
+    expect(screen.queryByLabelText('Roadmap AWS')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('Roadmap Kubernetes'))
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith('/api/users/2', expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'set_roadmap_access', roadmap_ids: [2] })
+      }))
+    })
+
+    // Collapse enrollment section, open "Alumnos a cargo": includes peer mentor (with hint) and user, excludes self and admin
+    fireEvent.click(mentorEnrolledToggle)
+    fireEvent.click(screen.getByRole('button', { name: /Alumnos a cargo/i }))
+    expect(screen.queryByLabelText(/Mentor AWS/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Admin/)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Ana García (ana@example.com)')).toBeInTheDocument()
+
+    const peerMentorCheckbox = screen.getByLabelText(/Mentor K8s \(mentor-k8s@example\.com\)/)
+    expect(peerMentorCheckbox.closest('label')).toHaveTextContent('mentor')
+    fireEvent.click(peerMentorCheckbox)
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith('/api/users/2', expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'set_mentor_students', student_ids: [3] })
+      }))
+    })
+  })
+
+  it('lets mentors manage roadmap enrollments for assigned peer mentors in Mis alumnos', async () => {
+    mockAuth({ user: mentorUser, isMentor: true, managedRoadmapIds: [1, 2] })
+    const users = [
+      {
+        id: 11,
+        email: 'peer@example.com',
+        name: 'Mentor Compañero',
+        role: 'mentor',
+        is_active: 1,
+        can_view_all_roadmaps: 1,
+        roadmap_access_ids: [],
+        managed_roadmap_ids: [2],
+        managed_student_ids: [],
+        created_at: '2026-05-30'
+      }
+    ]
+    const roadmaps = [
+      { id: 1, title: 'Roadmap AWS' },
+      { id: 2, title: 'Roadmap Kubernetes' }
+    ]
+    const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init: any) => {
+      if (init?.method === 'PATCH') return jsonResponse({ ok: true })
+      if (url === '/api/roadmaps') return jsonResponse(roadmaps)
+      return jsonResponse(users)
+    })
+
+    const AdminUsersPage = (await import('../pages/admin/users')).default
+    render(<AdminUsersPage />)
+
+    fireEvent.click(await screen.findByText('peer@example.com'))
+    expect(screen.queryByLabelText('Rol de peer@example.com')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Roadmaps cursados como alumno/i }))
+    expect(screen.getByLabelText('Roadmap AWS')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Roadmap Kubernetes')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByLabelText('Roadmap AWS'))
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith('/api/users/11', expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'set_roadmap_access', roadmap_ids: [1] })
+      }))
+    })
+  })
 })

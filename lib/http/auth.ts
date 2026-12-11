@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import {
   canUserManageRoadmap,
+  canUserParticipateInRoadmap,
   createAuthService,
   isReadAuthRequired,
   isSetupTokenValid,
@@ -20,7 +21,14 @@ import { getHeaderValue } from './headers'
 import { assertNoPlaceholderSecrets } from '../domains/auth/secrets'
 
 export type { AuthRole, AuthUser, MentorScope, RoadmapReadScope }
-export { canUserManageRoadmap, isReadAuthRequired, isStaffRole, isValidRole, scopeAllowsRoadmap }
+export {
+  canUserManageRoadmap,
+  canUserParticipateInRoadmap,
+  isReadAuthRequired,
+  isStaffRole,
+  isValidRole,
+  scopeAllowsRoadmap
+}
 
 /**
  * HTTP adapter for the auth domain: reads the session cookie and Origin
@@ -169,6 +177,16 @@ export function requireMentorOrAdmin(req: NextApiRequest, res: NextApiResponse, 
 export function requireRoadmapManager(actor: AuthUser, roadmapId: number, res: NextApiResponse): boolean {
   if (canUserManageRoadmap(actor, roadmapId)) return true
   res.status(403).json({ error: 'No tienes permisos para gestionar este roadmap.' })
+  return false
+}
+
+export function requireRoadmapParticipant(
+  user: Pick<AuthUser, 'role' | 'managed_roadmap_ids' | 'enrolled_roadmap_ids'> | null | undefined,
+  roadmapId: unknown,
+  res: NextApiResponse
+): boolean {
+  if (canUserParticipateInRoadmap(user, roadmapId)) return true
+  res.status(403).json({ error: 'No estás matriculado como alumno en este roadmap.' })
   return false
 }
 

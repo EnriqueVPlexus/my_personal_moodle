@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { withApiErrors } from '../../../../lib/http/errors'
 import { createServices } from '../../../../lib/container'
-import { requireUser } from '../../../../lib/http/auth'
+import { requireRoadmapParticipant, requireUser } from '../../../../lib/http/auth'
 import { openDb } from '../../../../lib/persistence'
 import { parseOrRespond } from '../../../../lib/validation/http'
 import { lessonProgressBodySchema, lessonProgressQuerySchema } from '../../../../lib/validation/progress'
@@ -24,8 +24,16 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!body) return
   const { completed } = body
   const timeSpentSeconds = body.time_spent_seconds ?? 0
+  const services = createServices(db)
+  if (user.role !== 'admin') {
+    const roadmapId = await services.content.findLessonRoadmapId(lessonId)
+    if (roadmapId === null) {
+      return res.status(404).json({ error: 'No encontrado.' })
+    }
+    if (!requireRoadmapParticipant(user, roadmapId, res)) return
+  }
 
-  const progress = await createServices(db).progress.setLessonProgress({
+  const progress = await services.progress.setLessonProgress({
     userId: user.id,
     lessonId,
     completed,

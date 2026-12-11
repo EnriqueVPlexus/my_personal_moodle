@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { validateEvidenceInput } from '../lib/domains/progress/evidences'
 import { createRequest, withFakeTransaction, createResponse } from './helpers/api'
 
-const user = { id: 2, email: 'user@example.com', role: 'user' as const }
+const user = { id: 2, email: 'user@example.com', role: 'user' as const, enrolled_roadmap_ids: [4] }
 const admin = { id: 1, email: 'admin@example.com', role: 'admin' as const }
 
 describe('evidence helpers', () => {

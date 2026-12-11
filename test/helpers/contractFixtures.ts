@@ -13,9 +13,16 @@ export const mentor = {
   email: 'mentor@example.com',
   name: 'Mentor',
   role: 'mentor' as const,
-  managed_roadmap_ids: [1]
+  managed_roadmap_ids: [1],
+  enrolled_roadmap_ids: [] as number[]
 }
-export const learner = { id: 2, email: 'ana@example.com', name: 'Ana', role: 'user' as const }
+export const learner = {
+  id: 2,
+  email: 'ana@example.com',
+  name: 'Ana',
+  role: 'user' as const,
+  enrolled_roadmap_ids: [1]
+}
 
 export const roadmapRecord = {
   id: 1,

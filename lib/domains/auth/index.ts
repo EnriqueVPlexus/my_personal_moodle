@@ -17,6 +17,7 @@ export type {
 } from './types'
 export {
   canUserManageRoadmap,
+  canUserParticipateInRoadmap,
   isAdminRole,
   isMentorRole,
   isSetupTokenValid,

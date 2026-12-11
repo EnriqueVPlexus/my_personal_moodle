@@ -9,7 +9,11 @@ export const authUserSchema = z.object({
   managed_roadmap_ids: z
     .array(z.number().int())
     .optional()
-    .meta({ description: 'Roadmaps gestionados cuando `role` es `mentor`.' })
+    .meta({ description: 'Roadmaps gestionados cuando `role` es `mentor`.' }),
+  enrolled_roadmap_ids: z
+    .array(z.number().int())
+    .optional()
+    .meta({ description: 'Roadmaps en los que el usuario o mentor puede participar como alumno.' })
 })
 
 export const meResponseSchema = z.object({

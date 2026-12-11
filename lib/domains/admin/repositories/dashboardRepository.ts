@@ -46,7 +46,7 @@ function buildLearnerProgressCteSqlite(allowedUserIds?: number[] | null, allowed
         FROM user_roadmap_progress urp
         INNER JOIN users AS learner_user
           ON learner_user.id = urp.user_id
-         AND learner_user.role = 'user'
+         AND learner_user.role IN ('user', 'mentor')
         LEFT JOIN modules ON modules.roadmap_id = urp.roadmap_id
         LEFT JOIN lessons ON lessons.module_id = modules.id
         LEFT JOIN user_lesson_progress ulp
@@ -170,7 +170,7 @@ function sqlIn(ids: number[]): RawBuilder<unknown> {
 async function countActiveStudentsSqlite(db: DatabaseClient, allowedUserIds: number[] | null): Promise<number> {
   const row = allowedUserIds && allowedUserIds.length > 0
     ? await db.get<{ count: number | string }>(
-        `SELECT COUNT(*) AS count FROM users WHERE role = 'user' AND is_active = 1 AND id IN (${sqlPlaceholders(allowedUserIds)})`,
+        `SELECT COUNT(*) AS count FROM users WHERE role IN ('user', 'mentor') AND is_active = 1 AND id IN (${sqlPlaceholders(allowedUserIds)})`,
         allowedUserIds
       )
     : await db.get<{ count: number | string }>("SELECT COUNT(*) AS count FROM users WHERE role = 'user' AND is_active = 1")
@@ -179,11 +179,14 @@ async function countActiveStudentsSqlite(db: DatabaseClient, allowedUserIds: num
 
 async function countActiveStudentsPostgres(db: PostgresDb, allowedUserIds: number[] | null): Promise<number> {
   const kdb = getQueryDatabase(pool(db))
-  const userFilter = allowedUserIds && allowedUserIds.length > 0
-    ? sql`AND id IN (${sqlIn(allowedUserIds)})`
-    : sql``
+  if (allowedUserIds && allowedUserIds.length > 0) {
+    const result = await sql<{ count: number | string }>`
+      SELECT COUNT(*) AS count FROM users WHERE role IN ('user', 'mentor') AND is_active = 1 AND id IN (${sqlIn(allowedUserIds)})
+    `.execute(kdb)
+    return Number(result.rows[0]?.count || 0)
+  }
   const result = await sql<{ count: number | string }>`
-    SELECT COUNT(*) AS count FROM users WHERE role = 'user' AND is_active = 1 ${userFilter}
+    SELECT COUNT(*) AS count FROM users WHERE role = 'user' AND is_active = 1
   `.execute(kdb)
   return Number(result.rows[0]?.count || 0)
 }
@@ -210,6 +213,9 @@ async function getAdminDashboardRowsPostgres(db: PostgresDb, window: DashboardQu
   const kdb = getQueryDatabase(pool(db))
   const { generatedAt, activeSince, pausedBefore, allowedUserIds, allowedRoadmapIds } = window
   const cteSql = buildLearnerProgressCteSql(allowedUserIds, allowedRoadmapIds)
+  const totalUsersRoleFilter = allowedUserIds && allowedUserIds.length > 0
+    ? sql`role IN ('user', 'mentor')`
+    : sql`role = 'user'`
   const totalUsersFilter = allowedUserIds && allowedUserIds.length > 0
     ? sql`AND id IN (${sqlIn(allowedUserIds)})`
     : sql``
@@ -237,7 +243,7 @@ async function getAdminDashboardRowsPostgres(db: PostgresDb, window: DashboardQu
   const overviewResult = await sql<any>`
     ${cteSql}
     SELECT
-      (SELECT COUNT(*) FROM users WHERE role = 'user' AND is_active = 1 ${totalUsersFilter}) AS total_users,
+      (SELECT COUNT(*) FROM users WHERE ${totalUsersRoleFilter} AND is_active = 1 ${totalUsersFilter}) AS total_users,
       COUNT(DISTINCT CASE
         WHEN users.is_active = 1 AND learner_progress.last_activity_at >= ${activeSince}
         THEN learner_progress.user_id
@@ -298,7 +304,7 @@ async function getAdminDashboardRowsPostgres(db: PostgresDb, window: DashboardQu
       INNER JOIN user_lesson_progress ulp ON ulp.lesson_id = lessons.id
       INNER JOIN users AS learner_user
         ON learner_user.id = ulp.user_id
-       AND learner_user.role = 'user'
+       AND learner_user.role IN ('user', 'mentor')
       ${moduleProgressWhere}
       GROUP BY modules.id, ulp.user_id
     ),
@@ -393,7 +399,7 @@ function buildLearnerProgressCteSql(allowedUserIds?: number[] | null, allowedRoa
       FROM user_roadmap_progress urp
       INNER JOIN users AS learner_user
         ON learner_user.id = urp.user_id
-       AND learner_user.role = 'user'
+       AND learner_user.role IN ('user', 'mentor')
       LEFT JOIN modules ON modules.roadmap_id = urp.roadmap_id
       LEFT JOIN lessons ON lessons.module_id = modules.id
       LEFT JOIN user_lesson_progress ulp
@@ -443,7 +449,7 @@ async function getAdminDashboardRowsSqlite(db: DatabaseClient, window: Dashboard
     db.get(
       `${cteSql}
        SELECT
-         (SELECT COUNT(*) FROM users WHERE role = 'user' AND is_active = 1 ${totalUsersClause}) AS total_users,
+         (SELECT COUNT(*) FROM users WHERE role ${allowedUserIds && allowedUserIds.length > 0 ? "IN ('user', 'mentor')" : "= 'user'"} AND is_active = 1 ${totalUsersClause}) AS total_users,
          COUNT(DISTINCT CASE
            WHEN users.is_active = 1 AND learner_progress.last_activity_at >= ?
            THEN learner_progress.user_id
@@ -503,7 +509,7 @@ async function getAdminDashboardRowsSqlite(db: DatabaseClient, window: Dashboard
          INNER JOIN user_lesson_progress ulp ON ulp.lesson_id = lessons.id
          INNER JOIN users AS learner_user
            ON learner_user.id = ulp.user_id
-          AND learner_user.role = 'user'
+          AND learner_user.role IN ('user', 'mentor')
          ${modClauses.length > 0 ? `WHERE ${modClauses.join(' AND ')}` : ''}
          GROUP BY modules.id, ulp.user_id
        ),

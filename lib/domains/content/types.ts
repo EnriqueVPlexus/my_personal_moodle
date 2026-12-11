@@ -1,3 +1,4 @@
+import type { AuthRole } from '../auth/types'
 import type { NormalizedRoadmapImport, RoadmapImportStrategy } from './import'
 import type { RoadmapSearchRow } from './search'
 
@@ -103,7 +104,12 @@ export type ModuleCoreUpdate = {
 
 /** What a caller may read: the structural part of the auth read scope. */
 export type ContentReadScope = {
-  user: { id: number } | null
+  user: {
+    id: number
+    role?: AuthRole
+    managed_roadmap_ids?: number[]
+    enrolled_roadmap_ids?: number[]
+  } | null
   allRoadmaps: boolean
   roadmapIds: number[]
 }

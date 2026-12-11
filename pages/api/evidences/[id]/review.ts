@@ -30,6 +30,9 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (!ownership) {
       return res.status(404).json({ error: 'Evidencia no encontrada' })
     }
+    if (ownership.evidence.user_id === actor.id) {
+      return res.status(403).json({ error: 'No puedes revisar tus propias entregas.' })
+    }
     const scope = await getMentorScope(actor.id, db)
     if (
       !scope.studentIds.includes(ownership.evidence.user_id) ||

@@ -1,4 +1,5 @@
-import { scopeAllowsRoadmap } from '../auth/policy'
+import { canUserParticipateInRoadmap, scopeAllowsRoadmap } from '../auth/policy'
+import type { AuthUser } from '../auth/types'
 import type { UnitOfWork } from '../shared/unitOfWork'
 import { toPublicModule } from '../content/publicModule'
 import {
@@ -56,8 +57,34 @@ export type ScopeLoader = () => Promise<ContentReadScope | null>
 
 export type EvidenceInput = { evidenceType: EvidenceType; url: string | null; note: string | null }
 
+export type ParticipantActor = Pick<AuthUser, 'role' | 'managed_roadmap_ids' | 'enrolled_roadmap_ids'>
+
+function resolveScopeParticipant(scope: ContentReadScope, actor?: ParticipantActor): ParticipantActor | null {
+  if (actor) return actor
+  if (!scope.user?.role) return null
+  return {
+    role: scope.user.role,
+    managed_roadmap_ids: scope.user.managed_roadmap_ids,
+    enrolled_roadmap_ids: scope.user.enrolled_roadmap_ids
+  }
+}
+
+function canScopeUserParticipate(user: ContentReadScope['user'], roadmapId: number): boolean {
+  if (!user) return false
+  if (!user.role) return true
+  return canUserParticipateInRoadmap(
+    {
+      role: user.role,
+      managed_roadmap_ids: user.managed_roadmap_ids,
+      enrolled_roadmap_ids: user.enrolled_roadmap_ids
+    },
+    roadmapId
+  )
+}
+
 export type QuizAttemptOutcome =
   | { status: 'not_found' }
+  | { status: 'forbidden' }
   | { status: 'not_eligible'; eligibility: Awaited<ReturnType<QuizAttemptRepository['checkEligibility']>> }
   | { status: 'no_questions' }
   | { status: 'invalid_answers' }
@@ -98,15 +125,17 @@ export function makeProgressService(ports: ProgressPorts) {
       const roadmap = await content.findRoadmap(roadmapId)
       if (!roadmap) return null
       const user = scope.user
+      const canParticipate = canScopeUserParticipate(user, roadmap.id)
+      const participantUserId = canParticipate && user ? user.id : null
 
-      if (user) {
-        await progress.touchRoadmapProgress({ userId: user.id, roadmapId: roadmap.id })
+      if (participantUserId !== null) {
+        await progress.touchRoadmapProgress({ userId: participantUserId, roadmapId: roadmap.id })
       }
 
-      const roadmapProgress = user
-        ? await progress.getRoadmapDetailProgress(user.id, roadmap.id)
+      const roadmapProgress = participantUserId !== null
+        ? await progress.getRoadmapDetailProgress(participantUserId, roadmap.id)
         : null
-      const modules = await learnerViews.listRoadmapModules(roadmapId, user ? user.id : null)
+      const modules = await learnerViews.listRoadmapModules(roadmapId, participantUserId)
       const modulesWithProgress = roadmapProgress
         ? modules.map(module => ({
           ...module,
@@ -132,23 +161,25 @@ export function makeProgressService(ports: ProgressPorts) {
       if (!moduleRow) return null
       if (!scopeAllowsRoadmap(scope, moduleRow.roadmap_id)) return null
       const user = scope.user
+      const canParticipate = canScopeUserParticipate(user, moduleRow.roadmap_id)
+      const participantUserId = canParticipate && user ? user.id : null
 
-      if (user) {
+      if (participantUserId !== null) {
         await progress.touchRoadmapProgress({
-          userId: user.id,
+          userId: participantUserId,
           roadmapId: moduleRow.roadmap_id,
           moduleId: moduleRow.id
         })
       }
 
-      const lessons = await learnerViews.listModuleLessons(moduleId, user ? user.id : null)
+      const lessons = await learnerViews.listModuleLessons(moduleId, participantUserId)
       const quiz = buildModuleQuiz(moduleRow)
-      const quizSummary = user ? await quizAttempts.getSummary(user.id, moduleRow.id) : null
+      const quizSummary = participantUserId !== null ? await quizAttempts.getSummary(participantUserId, moduleRow.id) : null
 
       return {
         ...toPublicModule(moduleRow),
         lessons,
-        progress: user ? buildModuleProgress(lessons, true) : null,
+        progress: participantUserId !== null ? buildModuleProgress(lessons, true) : null,
         quiz: toPublicModuleQuiz(quiz),
         quiz_summary: quizSummary
       }
@@ -163,17 +194,21 @@ export function makeProgressService(ports: ProgressPorts) {
      * random selection. A session is created even when the learner is not
      * eligible: the submit still answers 429 first.
      */
-    async getModuleQuiz(userId: number | null, moduleId: number) {
+    async getModuleQuiz(userId: number | null, moduleId: number, actor?: ParticipantActor | null) {
       const moduleRow = await content.findModuleWithQuizBank(moduleId)
       if (!moduleRow) return null
 
-      if (userId === null) {
+      const effectiveUserId = userId !== null && (!actor || canUserParticipateInRoadmap(actor, moduleRow.roadmap_id))
+        ? userId
+        : null
+
+      if (effectiveUserId === null) {
         return { attempt_id: null, quiz: toPublicModuleQuiz(buildModuleQuiz(moduleRow)), summary: null, eligibility: null }
       }
 
       const now = clock()
       const nowIso = now.toISOString()
-      let session = await quizSessions.findActive(userId, moduleId, nowIso)
+      let session = await quizSessions.findActive(effectiveUserId, moduleId, nowIso)
       if (!session) {
         const fresh = buildAttemptQuiz(moduleRow, random)
         // Nothing to serve (no bank and nothing to generate): no session either.
@@ -181,7 +216,7 @@ export function makeProgressService(ports: ProgressPorts) {
           await quizSessions.deleteExpired(nowIso)
           session = await quizSessions.create({
             id: newId(),
-            userId,
+            userId: effectiveUserId,
             moduleId,
             questions: fresh.questions,
             createdAt: nowIso,
@@ -191,8 +226,8 @@ export function makeProgressService(ports: ProgressPorts) {
       }
 
       const quiz = session ? quizFromQuestions(moduleRow, session.questions) : buildModuleQuiz(moduleRow)
-      const summary = await quizAttempts.getSummary(userId, moduleId)
-      const eligibility = await quizAttempts.checkEligibility(userId, moduleRow)
+      const summary = await quizAttempts.getSummary(effectiveUserId, moduleId)
+      const eligibility = await quizAttempts.checkEligibility(effectiveUserId, moduleRow)
 
       return { attempt_id: session ? session.id : null, quiz: toPublicModuleQuiz(quiz), summary, eligibility }
     },
@@ -207,10 +242,14 @@ export function makeProgressService(ports: ProgressPorts) {
       userId: number,
       moduleId: number,
       answers: Record<string, unknown>,
-      attemptId?: string
+      attemptId?: string,
+      actor?: ParticipantActor
     ): Promise<QuizAttemptOutcome> {
       const moduleRow = await content.findModuleWithQuizBank(moduleId)
       if (!moduleRow) return { status: 'not_found' }
+      if (actor && !canUserParticipateInRoadmap(actor, moduleRow.roadmap_id)) {
+        return { status: 'forbidden' }
+      }
 
       const eligibility = await quizAttempts.checkEligibility(userId, moduleRow)
       if (!eligibility.allowed) return { status: 'not_eligible', eligibility }
@@ -286,12 +325,23 @@ export function makeProgressService(ports: ProgressPorts) {
      * Saves the learner's evidence. The scope is loaded lazily, after the
      * module lookup, to keep the exact order of reads the endpoint always had.
      */
-    async saveModuleEvidence(userId: number, moduleId: number, input: EvidenceInput, loadScope: ScopeLoader) {
+    async saveModuleEvidence(
+      userId: number,
+      moduleId: number,
+      input: EvidenceInput,
+      loadScope: ScopeLoader,
+      actor?: ParticipantActor
+    ) {
       const moduleRow = await content.findModule(moduleId)
       if (!moduleRow) return null
 
       const scope = await loadScope()
       if (!scope || !scopeAllowsRoadmap(scope, moduleRow.roadmap_id)) return null
+
+      const participant = resolveScopeParticipant(scope, actor)
+      if (participant && !canUserParticipateInRoadmap(participant, moduleRow.roadmap_id)) {
+        return { forbidden: 'not_enrolled' as const }
+      }
 
       return unitOfWork.run(async ({ evidences: txEvidences, progress: txProgress }) => {
         const existing = await txEvidences.get(userId, moduleId)
@@ -309,13 +359,23 @@ export function makeProgressService(ports: ProgressPorts) {
       })
     },
 
-    /** Returns false when missing/out of scope, or `'approved'` when already approved. */
-    async deleteModuleEvidence(userId: number, moduleId: number, loadScope: ScopeLoader) {
+    /** Returns false when missing/out of scope, `'forbidden'` when not enrolled, or `'approved'` when already approved. */
+    async deleteModuleEvidence(
+      userId: number,
+      moduleId: number,
+      loadScope: ScopeLoader,
+      actor?: ParticipantActor
+    ) {
       const moduleRow = await content.findModule(moduleId)
       if (!moduleRow) return false
 
       const scope = await loadScope()
       if (!scope || !scopeAllowsRoadmap(scope, moduleRow.roadmap_id)) return false
+
+      const participant = resolveScopeParticipant(scope, actor)
+      if (participant && !canUserParticipateInRoadmap(participant, moduleRow.roadmap_id)) {
+        return 'forbidden' as const
+      }
 
       const existing = await evidences.get(userId, moduleId)
       if (existing?.review_status === 'aprobado') {

@@ -2,7 +2,7 @@ import React from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { canUserManageRoadmap } from '../lib/domains/auth/roles'
+import { canUserManageRoadmap, canUserParticipateInRoadmap } from '../lib/domains/auth/roles'
 
 type AuthState = {
   user: any
@@ -10,7 +10,9 @@ type AuthState = {
   isAdmin: boolean
   isMentor: boolean
   managedRoadmapIds: number[]
+  enrolledRoadmapIds: number[]
   canManageRoadmap: (roadmapId: unknown) => boolean
+  canParticipateInRoadmap: (roadmapId: unknown) => boolean
   refresh: ReturnType<typeof vi.fn>
   logout: ReturnType<typeof vi.fn>
 }
@@ -27,6 +29,7 @@ function mockAuth(overrides: Partial<AuthState> = {}) {
   const user = overrides.user ?? null
   const isAdmin = overrides.isAdmin ?? user?.role === 'admin'
   const managedRoadmapIds = overrides.managedRoadmapIds ?? user?.managed_roadmap_ids ?? []
+  const enrolledRoadmapIds = overrides.enrolledRoadmapIds ?? user?.enrolled_roadmap_ids ?? []
   const effectiveUser = user ?? (isAdmin ? { id: 1, email: 'admin@example.com', role: 'admin' as const } : null)
 
   authState = {
@@ -35,8 +38,19 @@ function mockAuth(overrides: Partial<AuthState> = {}) {
     isAdmin: false,
     isMentor: false,
     managedRoadmapIds: [],
+    enrolledRoadmapIds: [],
     canManageRoadmap: roadmapId => canUserManageRoadmap(
       effectiveUser ? { role: effectiveUser.role, managed_roadmap_ids: managedRoadmapIds } : null,
+      roadmapId
+    ),
+    canParticipateInRoadmap: roadmapId => canUserParticipateInRoadmap(
+      effectiveUser
+        ? {
+            role: effectiveUser.role,
+            managed_roadmap_ids: managedRoadmapIds,
+            enrolled_roadmap_ids: enrolledRoadmapIds
+          }
+        : null,
       roadmapId
     ),
     refresh: vi.fn().mockResolvedValue(undefined),
@@ -341,6 +355,8 @@ describe('Next pages', () => {
     render(<RoadmapDetailPage />)
 
     expect(await screen.findByRole('button', { name: 'Editar roadmap' })).toBeInTheDocument()
+    expect(screen.getByText('Modo mentor')).toBeInTheDocument()
+    expect(screen.queryByText('Pendiente de entrega')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Editar módulo VPC' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Añadir módulo' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Eliminar roadmap' })).not.toBeInTheDocument()
@@ -349,7 +365,7 @@ describe('Next pages', () => {
     cleanup()
     vi.resetModules()
     setRouter('/roadmaps/9', { id: '9' })
-    mockAuth({ user: mentorUser, isAdmin: false, isMentor: true, managedRoadmapIds: [4] })
+    mockAuth({ user: mentorUser, isAdmin: false, isMentor: true, managedRoadmapIds: [4], enrolledRoadmapIds: [] })
     vi.spyOn(global, 'fetch').mockResolvedValue(jsonResponse({
       id: 9,
       title: 'K8s',
@@ -362,8 +378,32 @@ describe('Next pages', () => {
     render(<ReadOnlyRoadmapPage />)
 
     expect(await screen.findByRole('heading', { name: 'K8s' })).toBeInTheDocument()
+    expect(screen.getByText('Solo lectura')).toBeInTheDocument()
+    expect(screen.queryByText('Pendiente de entrega')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Editar roadmap' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Editar módulo Pods' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Añadir módulo' })).not.toBeInTheDocument()
+
+    cleanup()
+    vi.resetModules()
+    setRouter('/roadmaps/12', { id: '12' })
+    const enrolledMentorUser = { ...mentorUser, enrolled_roadmap_ids: [12] }
+    mockAuth({ user: enrolledMentorUser, isAdmin: false, isMentor: true, managedRoadmapIds: [4], enrolledRoadmapIds: [12] })
+    vi.spyOn(global, 'fetch').mockResolvedValue(jsonResponse({
+      id: 12,
+      title: 'Terraform',
+      description: 'Enrolled roadmap',
+      version: 'v1.0.0',
+      modules: [{ id: 18, position: 1, title: 'State', level: 'beginner', has_evidence: false }]
+    }))
+
+    const EnrolledRoadmapPage = (await import('../pages/roadmaps/[id]')).default
+    render(<EnrolledRoadmapPage />)
+
+    expect(await screen.findByRole('heading', { name: 'Terraform' })).toBeInTheDocument()
+    expect(screen.getByText('Cursando como alumno')).toBeInTheDocument()
+    expect(screen.getByText('Pendiente de entrega')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Editar roadmap' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Añadir módulo' })).not.toBeInTheDocument()
   })
 
@@ -732,42 +772,80 @@ describe('Next pages', () => {
     expect(await screen.findByRole('heading', { name: 'Editar módulo' })).toBeInTheDocument()
     expect(screen.getByLabelText('Título')).toHaveValue('EC2')
 
-    // Mentors assigned to the owning roadmap can edit/delete modules & lessons; unassigned mentors cannot.
+    // Mentors assigned to the owning roadmap see mentor mode & edit controls, but NO learner controls/progress.
     cleanup()
     vi.resetModules()
+    fetchMock.mockClear()
     setRouter('/modules/4', { id: '4' })
     mockAuth({
-      user: { id: 3, email: 'mentor@example.com', role: 'mentor', managed_roadmap_ids: [7] },
+      user: { id: 3, email: 'mentor@example.com', role: 'mentor', managed_roadmap_ids: [7], enrolled_roadmap_ids: [12] },
       isAdmin: false,
       isMentor: true,
-      managedRoadmapIds: [7]
+      managedRoadmapIds: [7],
+      enrolledRoadmapIds: [12]
     })
     const AssignedMentorModulePage = (await import('../pages/modules/[id]')).default
     render(<AssignedMentorModulePage />)
 
     expect(await screen.findByRole('button', { name: 'Editar módulo' })).toBeInTheDocument()
+    expect(screen.getByText('Modo mentor')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Eliminar módulo' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Editar lección SSH basics' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Eliminar lección SSH basics' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Añadir lección' })).toBeInTheDocument()
+    expect(screen.queryByText('Progreso del módulo')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Marcar completada' })).not.toBeInTheDocument()
+    expect(screen.getByText(/Eres mentor de este roadmap: las entregas solo están habilitadas/)).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/evidences/modules/4')
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/quizzes/modules/4')
 
+    // Unassigned & non-enrolled mentors see Solo lectura (no edit controls, no learner controls).
     cleanup()
     vi.resetModules()
+    fetchMock.mockClear()
     setRouter('/modules/4', { id: '4' })
     mockAuth({
-      user: { id: 3, email: 'mentor@example.com', role: 'mentor', managed_roadmap_ids: [99] },
+      user: { id: 3, email: 'mentor@example.com', role: 'mentor', managed_roadmap_ids: [99], enrolled_roadmap_ids: [12] },
       isAdmin: false,
       isMentor: true,
-      managedRoadmapIds: [99]
+      managedRoadmapIds: [99],
+      enrolledRoadmapIds: [12]
     })
     const UnassignedMentorModulePage = (await import('../pages/modules/[id]')).default
     render(<UnassignedMentorModulePage />)
 
     expect(await screen.findByRole('heading', { name: 'EC2' })).toBeInTheDocument()
+    expect(screen.getByText('Solo lectura')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Editar módulo' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Eliminar módulo' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Editar lección SSH basics' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Añadir lección' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Progreso del módulo')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Marcar completada' })).not.toBeInTheDocument()
+    expect(screen.getByText(/No estás matriculado como alumno en este roadmap/)).toBeInTheDocument()
+
+    // Mentors enrolled as learners in another roadmap (7) participate normally as learners without edit controls.
+    cleanup()
+    vi.resetModules()
+    fetchMock.mockClear()
+    setRouter('/modules/4', { id: '4' })
+    mockAuth({
+      user: { id: 3, email: 'mentor@example.com', role: 'mentor', managed_roadmap_ids: [99], enrolled_roadmap_ids: [7] },
+      isAdmin: false,
+      isMentor: true,
+      managedRoadmapIds: [99],
+      enrolledRoadmapIds: [7]
+    })
+    const EnrolledMentorModulePage = (await import('../pages/modules/[id]')).default
+    render(<EnrolledMentorModulePage />)
+
+    expect(await screen.findByRole('heading', { name: 'EC2' })).toBeInTheDocument()
+    expect(screen.getByText('Cursando como alumno')).toBeInTheDocument()
+    expect(await screen.findByText('Progreso del módulo')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Marcar completada' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Editar módulo' })).not.toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledWith('/api/evidences/modules/4')
+    expect(fetchMock).toHaveBeenCalledWith('/api/quizzes/modules/4')
   })
 
   it('shows the server error and loads a fresh attempt when the attempt was already sent or expired', async () => {

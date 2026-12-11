@@ -21,7 +21,7 @@ const FORBIDDEN = ['quiz_bank', 'correct_option_index', '"answer"']
 
 type Role = 'admin' | 'user' | null
 const admin = { id: 1, email: 'admin@example.com', name: 'Admin', role: 'admin' as const }
-const learner = { id: 2, email: 'ana@example.com', name: 'Ana', role: 'user' as const }
+const learner = { id: 2, email: 'ana@example.com', name: 'Ana', role: 'user' as const, enrolled_roadmap_ids: [1] }
 
 let db: DatabaseClient
 let role: Role = null

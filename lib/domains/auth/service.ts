@@ -127,10 +127,22 @@ export function makeAuthService(ports: AuthServicePorts, config: AuthServiceConf
 
     await sessions.touch(tokenHash, nowIso)
     if (user.role === 'mentor') {
-      const managedRoadmapIds = await accounts.listManagedRoadmapIds(user.id)
+      const [managedRoadmapIds, accessibleRoadmapIds] = await Promise.all([
+        accounts.listManagedRoadmapIds(user.id),
+        accounts.listAccessibleRoadmapIds(user.id)
+      ])
+      const managedSet = new Set(managedRoadmapIds)
       return {
         ...(user as AuthUser),
-        managed_roadmap_ids: managedRoadmapIds
+        managed_roadmap_ids: managedRoadmapIds,
+        enrolled_roadmap_ids: accessibleRoadmapIds.filter(id => !managedSet.has(id))
+      }
+    }
+    if (user.role === 'user') {
+      const enrolledRoadmapIds = await accounts.listAccessibleRoadmapIds(user.id)
+      return {
+        ...(user as AuthUser),
+        enrolled_roadmap_ids: enrolledRoadmapIds
       }
     }
     return user as AuthUser
@@ -203,7 +215,7 @@ export function makeAuthService(ports: AuthServicePorts, config: AuthServiceConf
       const settings = await accounts.findReadSettings(user.id)
       if (!settings) return { ok: false, reason: 'unauthenticated' }
 
-      const ids = await accounts.listAccessibleRoadmapIds(user.id)
+      const ids = user.enrolled_roadmap_ids ?? await accounts.listAccessibleRoadmapIds(user.id)
       return { ok: true, value: { user, allRoadmaps: false, roadmapIds: ids } }
     },
 

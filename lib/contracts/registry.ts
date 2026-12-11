@@ -574,6 +574,7 @@ export const operations: ApiOperation[] = [
     request: { params: lessonProgressQuerySchema, body: lessonProgressBodySchema },
     responses: {
       200: json('Progreso de la lección y totales del roadmap.', lessonProgressResponseSchema),
+      403: error('El usuario no está matriculado como alumno en este roadmap.'),
       404: notFound('No encontrado.')
     }
   }),
@@ -612,6 +613,7 @@ export const operations: ApiOperation[] = [
       400: error(
         'Cuerpo no válido (`issues`) o respuestas incompletas/inválidas (`Responde a todas las preguntas del cuestionario con una opción válida.`, sin `issues`).'
       ),
+      403: error('El usuario no está matriculado como alumno en este roadmap.'),
       404: notFound('No encontrado.'),
       409: error('El `attempt_id` no existe, es de otro alumno o módulo, ya se envió o ha caducado (`El intento ya se envió o ha caducado. Recarga el cuestionario para empezar uno nuevo.`).'),
       422: error('El módulo no tiene preguntas de cuestionario (`El módulo no tiene preguntas de cuestionario.`).'),
@@ -651,6 +653,7 @@ export const operations: ApiOperation[] = [
     request: { params: evidenceModuleQuerySchema, body: saveEvidenceBodySchema },
     responses: {
       200: json('Evidencia guardada.', moduleEvidenceResponseSchema),
+      403: error('El usuario no está matriculado como alumno en este roadmap.'),
       404: notFound('No encontrado.'),
       409: error('La entrega ya fue aprobada y no se puede modificar (`No puedes modificar una entrega ya aprobada.`).')
     }
@@ -668,6 +671,7 @@ export const operations: ApiOperation[] = [
     request: { params: evidenceModuleQuerySchema },
     responses: {
       204: noContent('Eliminada.'),
+      403: error('El usuario no está matriculado como alumno en este roadmap.'),
       404: notFound('No encontrado.'),
       409: error('La entrega ya fue aprobada y no se puede eliminar (`No puedes eliminar una entrega ya aprobada.`).')
     }
@@ -689,7 +693,7 @@ export const operations: ApiOperation[] = [
     path: '/api/evidences/{id}/review',
     tag: 'Evidencias',
     summary: 'Revisar una evidencia',
-    description: 'Registra `evidence.review` en la auditoría. Los mentores solo pueden revisar evidencias de sus alumnos y roadmaps asignados.',
+    description: 'Registra `evidence.review` en la auditoría. Los mentores solo pueden revisar evidencias de sus alumnos y roadmaps asignados, y nunca sus propias entregas.',
     auth: 'mentor',
     request: { params: evidenceReviewQuerySchema, body: reviewEvidenceBodySchema },
     responses: {

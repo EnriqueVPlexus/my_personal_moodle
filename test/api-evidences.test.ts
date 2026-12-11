@@ -2,8 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRequest, createResponse, withFakeTransaction } from './helpers/api'
 
 const admin = { id: 1, email: 'admin@example.com', role: 'admin' as const }
-const mentor = { id: 10, email: 'mentor@example.com', role: 'mentor' as const, managed_roadmap_ids: [7] }
-const user = { id: 2, email: 'user@example.com', role: 'user' as const }
+const mentor = {
+  id: 10,
+  email: 'mentor@example.com',
+  role: 'mentor' as const,
+  managed_roadmap_ids: [7],
+  enrolled_roadmap_ids: [8]
+}
+const user = { id: 2, email: 'user@example.com', role: 'user' as const, enrolled_roadmap_ids: [4] }
 
 function denyMentorOrAdmin(res: any) {
   res.status(403).json({ error: 'Necesitas permisos de mentor o administrador.' })
@@ -468,6 +474,52 @@ describe('/api/evidences/modules/[id]', () => {
     expect(res.statusCode).toBe(204)
   })
 
+  it('forbids mentors from saving or deleting evidences outside enrolled roadmaps, while allowing enrolled ones', async () => {
+    const dbManaged = { get: vi.fn().mockResolvedValueOnce({ id: 7, roadmap_id: 7 }), run: vi.fn() }
+    await mockModuleIdApi(dbManaged, {
+      user: mentor,
+      scope: { user: mentor, allRoadmaps: true, roadmapIds: [] }
+    })
+    const managedHandler = (await import('../pages/api/evidences/modules/[id]')).default
+
+    const putManaged = createResponse()
+    await managedHandler(createRequest({ method: 'PUT', query: { id: '7' }, body: { evidence_type: 'note', note: 'Propia' } }), putManaged)
+    expect(putManaged.statusCode).toBe(403)
+    expect(putManaged.body.error).toContain('matriculado')
+    expect(dbManaged.run).not.toHaveBeenCalled()
+
+    const dbReadonly = { get: vi.fn().mockResolvedValueOnce({ id: 7, roadmap_id: 99 }), run: vi.fn() }
+    await mockModuleIdApi(dbReadonly, {
+      user: mentor,
+      scope: { user: mentor, allRoadmaps: true, roadmapIds: [] }
+    })
+    const readonlyHandler = (await import('../pages/api/evidences/modules/[id]')).default
+
+    const delReadonly = createResponse()
+    await readonlyHandler(createRequest({ method: 'DELETE', query: { id: '7' } }), delReadonly)
+    expect(delReadonly.statusCode).toBe(403)
+    expect(dbReadonly.run).not.toHaveBeenCalled()
+
+    const saved = { id: 12, user_id: mentor.id, module_id: 8, evidence_type: 'note', url: null, note: 'Alumno', review_status: 'pendiente' }
+    const dbEnrolled = withFakeTransaction({
+      get: vi.fn()
+        .mockResolvedValueOnce({ id: 8, roadmap_id: 8 })
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(saved),
+      run: vi.fn().mockResolvedValue({ changes: 1 })
+    })
+    await mockModuleIdApi(dbEnrolled, {
+      user: mentor,
+      scope: { user: mentor, allRoadmaps: true, roadmapIds: [] }
+    })
+    const enrolledHandler = (await import('../pages/api/evidences/modules/[id]')).default
+
+    const putEnrolled = createResponse()
+    await enrolledHandler(createRequest({ method: 'PUT', query: { id: '8' }, body: { evidence_type: 'note', note: 'Alumno' } }), putEnrolled)
+    expect(putEnrolled.statusCode).toBe(200)
+    expect(putEnrolled.body).toEqual({ evidence: saved })
+  })
+
   it('rejects unsupported methods', async () => {
     const db = { get: vi.fn(), run: vi.fn() }
     await mockModuleIdApi(db)
@@ -681,6 +733,31 @@ describe('PUT /api/evidences/[id]/review', () => {
 
     expect(res.statusCode).toBe(403)
     expect(res.body).toEqual({ error: 'No tienes permisos para revisar esta evidencia.' })
+    expect(db.run).not.toHaveBeenCalled()
+  })
+
+  it('forbids mentors from reviewing their own submission even if in scope', async () => {
+    const db = {
+      get: vi.fn()
+        .mockResolvedValueOnce({ id: 5, user_id: mentor.id, module_id: 9, review_status: 'pendiente' })
+        .mockResolvedValueOnce({ id: 9, roadmap_id: 7 }),
+      run: vi.fn()
+    }
+    await mockReviewApi(db, {
+      actor: mentor,
+      mentorScope: { studentIds: [mentor.id, 2], roadmapIds: [7] }
+    })
+    const handler = (await import('../pages/api/evidences/[id]/review')).default
+
+    const res = createResponse()
+    await handler(createRequest({
+      method: 'PUT',
+      query: { id: '5' },
+      body: { review_status: 'aprobado' }
+    }), res)
+
+    expect(res.statusCode).toBe(403)
+    expect(res.body).toEqual({ error: 'No puedes revisar tus propias entregas.' })
     expect(db.run).not.toHaveBeenCalled()
   })
 
