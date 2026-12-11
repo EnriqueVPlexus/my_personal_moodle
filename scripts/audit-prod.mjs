@@ -18,7 +18,26 @@ try {
   raw = err.stdout
 }
 
-const { vulnerabilities = {} } = JSON.parse(raw)
+if (!raw || typeof raw !== 'string') {
+  console.error('ERROR: npm audit did not produce JSON output.')
+  process.exit(1)
+}
+
+let report
+try {
+  report = JSON.parse(raw)
+} catch (err) {
+  console.error(`ERROR: Failed to parse npm audit JSON output: ${err.message}`)
+  process.exit(1)
+}
+
+if (report.error || !report.vulnerabilities || typeof report.vulnerabilities !== 'object') {
+  const detail = report.error?.summary || report.error?.code || 'missing vulnerabilities field'
+  console.error(`ERROR: npm audit did not return a valid vulnerability report (${detail}).`)
+  process.exit(1)
+}
+
+const { vulnerabilities } = report
 const ignoredOnly = (v) => v.via.every((via) => IGNORED.has(typeof via === 'string' ? via : via.name))
 
 const failing = Object.values(vulnerabilities).filter(

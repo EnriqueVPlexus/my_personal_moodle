@@ -1,5 +1,5 @@
 import type { DatabaseClient } from '../../../persistence/database'
-import type { RateLimitRepository, RateLimitRow } from '../ports'
+import type { RateLimitRepository } from '../ports'
 
 /**
  * Rate limit state lives in the shared database (SQLite locally, PostgreSQL in
@@ -12,27 +12,17 @@ export function createRateLimitRepository(db: DatabaseClient): RateLimitReposito
       await db.run('DELETE FROM rate_limits WHERE reset_at <= ?', [nowIso])
     },
 
-    find(key) {
-      return db.get<RateLimitRow | undefined>(
-        'SELECT attempt_count, reset_at FROM rate_limits WHERE rate_key = ?',
-        [key]
+    async increment(key, nowIso, resetAt) {
+      const row = await db.get<{ attempt_count: number | string } | undefined>(
+        `INSERT INTO rate_limits (rate_key, attempt_count, reset_at)
+         VALUES (?, 1, ?)
+         ON CONFLICT (rate_key) DO UPDATE SET
+           attempt_count = CASE WHEN rate_limits.reset_at <= ? THEN 1 ELSE rate_limits.attempt_count + 1 END,
+           reset_at = CASE WHEN rate_limits.reset_at <= ? THEN excluded.reset_at ELSE rate_limits.reset_at END
+         RETURNING attempt_count`,
+        [key, resetAt, nowIso, nowIso]
       )
-    },
-
-    async update(key, attemptCount, resetAt) {
-      await db.run('UPDATE rate_limits SET attempt_count = ?, reset_at = ? WHERE rate_key = ?', [
-        attemptCount,
-        resetAt,
-        key
-      ])
-    },
-
-    async insert(key, attemptCount, resetAt) {
-      await db.run('INSERT INTO rate_limits (rate_key, attempt_count, reset_at) VALUES (?, ?, ?)', [
-        key,
-        attemptCount,
-        resetAt
-      ])
+      return Number(row?.attempt_count ?? 1)
     },
 
     async remove(key) {

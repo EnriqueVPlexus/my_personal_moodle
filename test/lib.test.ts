@@ -326,6 +326,20 @@ describe('auth helper', () => {
     expect(userRes.statusCode).toBe(403)
   })
 
+  it('handles malformed percent-encoded cookies without throwing URIError', async () => {
+    const { getUserFromRequest, clearSession } = await import('../lib/http/auth')
+    const req = createRequest({ headers: { cookie: 'moodle_session=%ZZ; bad=%E0%A4%A' } })
+    const db = {
+      get: vi.fn().mockResolvedValue(undefined),
+      run: vi.fn().mockResolvedValue({ changes: 0 })
+    }
+
+    await expect(getUserFromRequest(req, db)).resolves.toBeNull()
+    const logoutRes = createResponse()
+    await expect(clearSession(req, logoutRes, db)).resolves.toBeUndefined()
+    expect(logoutRes.setHeader).toHaveBeenCalledWith('Set-Cookie', expect.stringContaining('Max-Age=0'))
+  })
+
   it('enforces admin and same-origin rules', async () => {
     const { requireAdmin, requireSameOrigin } = await import('../lib/http/auth')
     const forbidden = createResponse()
@@ -412,7 +426,79 @@ describe('auth helper', () => {
     }), spoofed)).toBe(false)
     expect(spoofed.body.error).toBe('Origen de la petición no permitido.')
 
+    process.env.ALLOWED_ORIGIN = 'http://localhost:3000, https://app.example.com'
+    expect(requireSameOrigin(createRequest({
+      method: 'POST',
+      headers: { origin: 'https://app.example.com', host: 'internal:3000' }
+    }), createResponse())).toBe(true)
+    expect(requireSameOrigin(createRequest({
+      method: 'POST',
+      headers: { origin: 'http://localhost:3000', host: 'internal:3000' }
+    }), createResponse())).toBe(true)
+
+    const wrongScheme = createResponse()
+    expect(requireSameOrigin(createRequest({
+      method: 'POST',
+      headers: { origin: 'http://app.example.com', host: 'internal:3000' }
+    }), wrongScheme)).toBe(false)
+    expect(wrongScheme.statusCode).toBe(403)
+
     delete process.env.ALLOWED_ORIGIN
+
+    expect(requireSameOrigin(createRequest({
+      method: 'POST',
+      headers: { referer: 'https://cantera.local/modules/1', host: 'cantera.local' }
+    }), createResponse())).toBe(true)
+
+    const crossOriginReferer = createResponse()
+    expect(requireSameOrigin(createRequest({
+      method: 'POST',
+      headers: { referer: 'https://evil.example/phish', host: 'cantera.local' }
+    }), crossOriginReferer)).toBe(false)
+    expect(crossOriginReferer.statusCode).toBe(403)
+  })
+
+  it('validates post-login next redirect paths against open redirects', async () => {
+    const { resolveSafeNextPath } = await import('../lib/http/safeRedirect')
+
+    expect(resolveSafeNextPath('/roadmaps')).toBe('/roadmaps')
+    expect(resolveSafeNextPath('  /modules/4?tab=quiz#q1  ')).toBe('/modules/4?tab=quiz#q1')
+    expect(resolveSafeNextPath('https://evil.example')).toBe('/my-roadmaps')
+    expect(resolveSafeNextPath('//evil.example')).toBe('/my-roadmaps')
+    expect(resolveSafeNextPath('/\\evil.example')).toBe('/my-roadmaps')
+    expect(resolveSafeNextPath('javascript:alert(1)')).toBe('/my-roadmaps')
+    expect(resolveSafeNextPath('/ok\r\nHeader: bad')).toBe('/my-roadmaps')
+    expect(resolveSafeNextPath('')).toBe('/my-roadmaps')
+    expect(resolveSafeNextPath(undefined)).toBe('/my-roadmaps')
+    expect(resolveSafeNextPath(['/roadmaps'])).toBe('/my-roadmaps')
+  })
+
+  it('emits baseline HTTP security headers from next.config.js', async () => {
+    const nextConfig = require('../next.config.js')
+    expect(nextConfig.poweredByHeader).toBe(false)
+
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('COOKIE_SECURE', '')
+    try {
+      const prodRules = await nextConfig.headers()
+      expect(prodRules).toHaveLength(1)
+      expect(prodRules[0].source).toBe('/(.*)')
+      const prodHeaders = Object.fromEntries(prodRules[0].headers.map((h: { key: string; value: string }) => [h.key, h.value]))
+      expect(prodHeaders['X-Frame-Options']).toBe('DENY')
+      expect(prodHeaders['X-Content-Type-Options']).toBe('nosniff')
+      expect(prodHeaders['Referrer-Policy']).toBe('strict-origin-when-cross-origin')
+      expect(prodHeaders['Permissions-Policy']).toContain('camera=()')
+      expect(prodHeaders['Content-Security-Policy']).toContain("frame-ancestors 'none'")
+      expect(prodHeaders['Content-Security-Policy']).not.toContain('unsafe-eval')
+      expect(prodHeaders['Strict-Transport-Security']).toContain('max-age=31536000')
+
+      vi.stubEnv('COOKIE_SECURE', 'false')
+      const httpProdRules = await nextConfig.headers()
+      const httpProdKeys = httpProdRules[0].headers.map((h: { key: string }) => h.key)
+      expect(httpProdKeys).not.toContain('Strict-Transport-Security')
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('supports setup token and defaults reads to requiring auth', async () => {

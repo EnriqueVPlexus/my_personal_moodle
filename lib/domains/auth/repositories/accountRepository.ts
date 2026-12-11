@@ -1,4 +1,5 @@
 import type { DatabaseClient } from '../../../persistence/database'
+import { ADMIN_SEED_LOCK, withBootstrapLock } from '../../../persistence/bootstrap/bootstrapLock'
 import type { AccountRepository, LoginUserRow } from '../ports'
 
 export function createAccountRepository(db: DatabaseClient): AccountRepository {
@@ -46,13 +47,19 @@ export function createAccountRepository(db: DatabaseClient): AccountRepository {
       return Number(row.count)
     },
 
-    async insertAdmin({ email, name, passwordHash, nowIso }) {
-      const result = await db.run(
-        `INSERT INTO users (email, name, role, password_hash, is_active, created_at, updated_at)
-         VALUES (?, ?, ?, ?, 1, ?, ?)`,
-        [email, name, 'admin', passwordHash, nowIso, nowIso]
-      )
-      return result.lastID
+    async insertFirstAdmin({ email, name, passwordHash, nowIso }) {
+      return withBootstrapLock(db, ADMIN_SEED_LOCK, async (tx) => {
+        const row = await tx.get<{ count: number | string } | undefined>('SELECT COUNT(*) AS count FROM users')
+        if (Number(row?.count ?? 0) > 0) return { status: 'already_configured' as const }
+
+        const result = await tx.run(
+          `INSERT INTO users (email, name, role, password_hash, is_active, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 1, ?, ?)`,
+          [email, name, 'admin', passwordHash, nowIso, nowIso]
+        )
+        if (!result.lastID) return { status: 'failed' as const }
+        return { status: 'created' as const, userId: Number(result.lastID) }
+      })
     }
   }
 }

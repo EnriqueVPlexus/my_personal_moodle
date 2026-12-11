@@ -125,12 +125,13 @@ function createFakes(now: () => Date) {
     async countUsers() {
       return state.users.length
     },
-    async insertAdmin({ email, name, passwordHash }) {
+    async insertFirstAdmin({ email, name, passwordHash }) {
+      if (state.users.length > 0) return { status: 'already_configured' }
       const id = state.users.length + 1
       state.users.push({
         id, email, name, role: 'admin', password_hash: passwordHash, is_active: 1, can_view_all_roadmaps: 1
       })
-      return id
+      return { status: 'created', userId: id }
     }
   }
 
@@ -140,14 +141,12 @@ function createFakes(now: () => Date) {
         if (row.reset_at <= nowIso) state.limits.delete(key)
       }
     },
-    async find(key) {
-      return state.limits.get(key)
-    },
-    async update(key, attemptCount, resetAt) {
-      state.limits.set(key, { attempt_count: attemptCount, reset_at: resetAt })
-    },
-    async insert(key, attemptCount, resetAt) {
-      state.limits.set(key, { attempt_count: attemptCount, reset_at: resetAt })
+    async increment(key, nowIso, resetAt) {
+      const existing = state.limits.get(key)
+      const nextCount = !existing || existing.reset_at <= nowIso ? 1 : existing.attempt_count + 1
+      const nextResetAt = !existing || existing.reset_at <= nowIso ? resetAt : existing.reset_at
+      state.limits.set(key, { attempt_count: nextCount, reset_at: nextResetAt })
+      return nextCount
     },
     async remove(key) {
       state.limits.delete(key)

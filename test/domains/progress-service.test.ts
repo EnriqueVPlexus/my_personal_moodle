@@ -722,4 +722,47 @@ describe('mentor learner enrollment isolation', () => {
     expect(saveEvidence).not.toHaveBeenCalled()
     expect(deleteEvidence).not.toHaveBeenCalled()
   })
+
+  it('blocks getModuleQuiz when the module roadmap is outside the caller read scope', async () => {
+    const sessions = fakeSessions()
+    const service = setup({
+      content: { findModuleWithQuizBank: async () => moduleRecord({ roadmap_id: 4 }) },
+      quizSessions: sessions.repo,
+      quizAttempts: {
+        getSummary: async () => ({
+          attempts_count: 0,
+          passed_attempts_count: 0,
+          best_score_percentage: null,
+          latest_score_percentage: null,
+          latest_passed: false,
+          last_attempt_at: null
+        }),
+        checkEligibility: async () => ({
+          allowed: true,
+          remaining_attempts: null,
+          cooldown_ends_at: null,
+          pass_percentage: 70
+        })
+      }
+    })
+
+    const restrictedLearner = { id: 2, role: 'user' as const, enrolled_roadmap_ids: [99] }
+    const blocked = await service.getModuleQuiz(2, 7, restrictedLearner, {
+      user: restrictedLearner,
+      allRoadmaps: false,
+      roadmapIds: [99]
+    })
+    expect(blocked).toBeNull()
+    expect(sessions.rows.size).toBe(0)
+
+    const enrolledLearner = { id: 2, role: 'user' as const, enrolled_roadmap_ids: [4] }
+    const allowed = await service.getModuleQuiz(2, 7, enrolledLearner, {
+      user: enrolledLearner,
+      allRoadmaps: false,
+      roadmapIds: [4]
+    })
+    expect(allowed).not.toBeNull()
+    expect(allowed?.attempt_id).toEqual(expect.any(String))
+    expect(sessions.rows.size).toBe(1)
+  })
 })

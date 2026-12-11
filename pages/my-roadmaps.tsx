@@ -3,6 +3,7 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import Layout from '../components/Layout'
+import { useAuth } from '../components/AuthProvider'
 import { branding } from '../lib/branding'
 import type { UserRoadmapProgress } from '../lib/contracts'
 
@@ -40,6 +41,7 @@ export default function MyRoadmapsPage() {
   const router = useRouter()
   const routerRef = useRef(router)
   routerRef.current = router
+  const { user, loading: authLoading } = useAuth()
   const [loading, setLoading] = useState(true)
   const [roadmaps, setRoadmaps] = useState<UserRoadmapProgress[]>([])
   const [error, setError] = useState('')
@@ -66,8 +68,13 @@ export default function MyRoadmapsPage() {
   }, [])
 
   useEffect(() => {
+    if (authLoading) return
+    if (!user) {
+      routerRef.current.push(`/login?next=${encodeURIComponent(routerRef.current.asPath)}`)
+      return
+    }
     load()
-  }, [load])
+  }, [authLoading, user, load])
 
   const startedCount = roadmaps.length
   const completedCount = roadmaps.filter(roadmap => roadmap.status === 'completed').length

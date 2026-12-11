@@ -13,12 +13,21 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     return methodNotAllowed(res, 'POST')
   }
 
+  if (!requireSameOrigin(req, res)) return
+
   const db = await openDb()
 
-  // Apply rate limiting to prevent brute force attacks
-  if (!(await rateLimit(db, req, res, { maxAttempts: 5, windowMs: 60 * 1000, scope: 'login' }))) return
+  const rawEmail = req.body && typeof req.body === 'object' && typeof (req.body as { email?: unknown }).email === 'string'
+    ? (req.body as { email: string }).email.trim().toLowerCase()
+    : undefined
 
-  if (!requireSameOrigin(req, res)) return
+  // Apply rate limiting to prevent brute force attacks
+  if (!(await rateLimit(db, req, res, {
+    maxAttempts: 5,
+    windowMs: 60 * 1000,
+    scope: 'login',
+    identifier: rawEmail || undefined
+  }))) return
 
   const body = parseOrRespond(loginBodySchema, req.body, res)
   if (!body) return
@@ -30,7 +39,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   // Clear rate limit after successful login
-  await clearRateLimit(db, req, 'login')
+  await clearRateLimit(db, req, 'login', email)
 
   await createSession(res, result.user.id, db)
   return res.status(200).json({ user: result.user })
