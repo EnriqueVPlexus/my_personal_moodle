@@ -41,9 +41,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     const body = parseOrRespond(saveEvidenceBodySchema, req.body, res)
     if (!body) return
 
-    const result = await progress.saveModuleEvidence(user.id, moduleId, body, loadScope)
+    const result = await progress.saveModuleEvidence(user.id, moduleId, body, loadScope, user)
     if (scopeRejected) return
     if (!result) return res.status(404).json({ error: 'No encontrado.' })
+    if ('forbidden' in result) {
+      return res.status(403).json({ error: 'No estás matriculado como alumno en este roadmap.' })
+    }
     if ('locked' in result) {
       return res.status(409).json({ error: 'No puedes modificar una entrega ya aprobada.' })
     }
@@ -55,8 +58,11 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     const user = await requireUser(req, res, db)
     if (!user) return
 
-    const outcome = await progress.deleteModuleEvidence(user.id, moduleId, loadScope)
+    const outcome = await progress.deleteModuleEvidence(user.id, moduleId, loadScope, user)
     if (scopeRejected) return
+    if (outcome === 'forbidden') {
+      return res.status(403).json({ error: 'No estás matriculado como alumno en este roadmap.' })
+    }
     if (outcome === 'approved') {
       return res.status(409).json({ error: 'No puedes eliminar una entrega ya aprobada.' })
     }

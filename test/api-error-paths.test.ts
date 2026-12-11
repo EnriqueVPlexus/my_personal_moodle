@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRequest, withFakeTransaction, createResponse } from './helpers/api'
 
 const admin = { id: 1, email: 'admin@example.com', role: 'admin' as const }
-const normalUser = { id: 2, email: 'user@example.com', role: 'user' as const, is_active: 1 }
+const normalUser = { id: 2, email: 'user@example.com', role: 'user' as const, is_active: 1, enrolled_roadmap_ids: [7] }
 
 function denyAdmin(res: any) {
   res.status(403).json({ error: 'Necesitas permisos de administrador.' })
@@ -28,6 +28,7 @@ async function mockContentApi(
       return null
     }),
     requireRoadmapManager: vi.fn(() => true),
+    requireRoadmapParticipant: vi.fn(() => true),
     requireReadAccess: vi.fn((_req: any, res: any) => {
       if (options.read === false) {
         res.status(401).json({ error: 'Debes iniciar sesión.' })

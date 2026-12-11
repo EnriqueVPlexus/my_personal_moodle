@@ -1,10 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { canUserManageRoadmap } from '../lib/domains/auth/roles'
+import { canUserManageRoadmap, canUserParticipateInRoadmap } from '../lib/domains/auth/roles'
 import { createRequest, withFakeTransaction, createResponse } from './helpers/api'
 
 const admin = { id: 1, email: 'admin@example.com', role: 'admin' as const }
-const user = { id: 2, email: 'user@example.com', role: 'user' as const }
-const mentor = { id: 3, email: 'mentor@example.com', role: 'mentor' as const, managed_roadmap_ids: [1] }
+const user = { id: 2, email: 'user@example.com', role: 'user' as const, enrolled_roadmap_ids: [7] }
+const mentor = {
+  id: 3,
+  email: 'mentor@example.com',
+  role: 'mentor' as const,
+  managed_roadmap_ids: [1],
+  enrolled_roadmap_ids: [7]
+}
 
 async function mockApi(
   db: any,
@@ -22,6 +28,11 @@ async function mockApi(
     requireRoadmapManager: vi.fn((actor: any, roadmapId: number, res: any) => {
       if (canUserManageRoadmap(actor, roadmapId)) return true
       res.status(403).json({ error: 'No tienes permisos para gestionar este roadmap.' })
+      return false
+    }),
+    requireRoadmapParticipant: vi.fn((actor: any, roadmapId: number, res: any) => {
+      if (canUserParticipateInRoadmap(actor, roadmapId)) return true
+      res.status(403).json({ error: 'No estás matriculado como alumno en este roadmap.' })
       return false
     }),
     requireReadAccess: vi.fn().mockResolvedValue(options.read !== false),
@@ -683,6 +694,7 @@ describe('content API handlers', () => {
   it('writes lesson progress for authenticated users', async () => {
     const db = {
       get: vi.fn()
+        .mockResolvedValueOnce({ id: 1, module_id: 4, roadmap_id: 7, title: 'SSH', completed: 0 })
         .mockResolvedValueOnce({ lesson_id: 1, title: 'SSH', module_id: 4, roadmap_id: 7 })
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce({ time_spent_seconds: 900, completed_lessons_count: 1 })
@@ -709,6 +721,59 @@ describe('content API handlers', () => {
       roadmap_completed_lessons_count: 1,
       roadmap_time_spent_seconds: 900
     })
+  })
+
+  it('blocks mentors from lesson progress and quiz attempts outside enrolled roadmaps while allowing enrolled ones', async () => {
+    const blockedDb = {
+      get: vi.fn()
+        .mockResolvedValueOnce({ id: 1, module_id: 4, roadmap_id: 1, title: 'VPC', completed: 0 })
+        .mockResolvedValueOnce({ id: 4, roadmap_id: 1, title: 'EC2', contents: '["AMI"]', practical_activity: '["Crear"]' }),
+      run: vi.fn()
+    }
+    await mockApi(blockedDb, { user: mentor })
+    const lessonHandler = (await import('../pages/api/progress/lessons/[id]')).default
+    const quizHandler = (await import('../pages/api/quizzes/modules/[id]')).default
+
+    const blockedLessonRes = createResponse()
+    await lessonHandler(createRequest({
+      method: 'PUT',
+      query: { id: '1' },
+      body: { completed: true }
+    }), blockedLessonRes)
+    expect(blockedLessonRes.statusCode).toBe(403)
+    expect(blockedLessonRes.body.error).toContain('matriculado')
+    expect(blockedDb.run).not.toHaveBeenCalled()
+
+    const blockedQuizRes = createResponse()
+    await quizHandler(createRequest({
+      method: 'POST',
+      query: { id: '4' },
+      body: { answers: { 'module-content': 1, 'module-practice': 2 } }
+    }), blockedQuizRes)
+    expect(blockedQuizRes.statusCode).toBe(403)
+    expect(blockedQuizRes.body.error).toContain('matriculado')
+    expect(blockedDb.run).not.toHaveBeenCalled()
+
+    const enrolledDb = {
+      get: vi.fn()
+        .mockResolvedValueOnce({ id: 1, module_id: 4, roadmap_id: 7, title: 'SSH', completed: 0 })
+        .mockResolvedValueOnce({ lesson_id: 1, title: 'SSH', module_id: 4, roadmap_id: 7 })
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ time_spent_seconds: 60, completed_lessons_count: 1 })
+        .mockResolvedValueOnce({ count: 3 })
+        .mockResolvedValueOnce(null),
+      run: vi.fn()
+    }
+    await mockApi(enrolledDb, { user: mentor })
+    const enrolledLessonHandler = (await import('../pages/api/progress/lessons/[id]')).default
+
+    const enrolledRes = createResponse()
+    await enrolledLessonHandler(createRequest({
+      method: 'PUT',
+      query: { id: '1' },
+      body: { completed: true, time_spent_seconds: 60 }
+    }), enrolledRes)
+    expect(enrolledRes.statusCode).toBe(200)
   })
 
   it('returns roadmap progress summaries for authenticated users', async () => {

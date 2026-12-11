@@ -632,3 +632,84 @@ describe('student quiz results export', () => {
     expect(service.quizResultsFilename(new Date(data.exported_at), 'json')).toBe('quiz-results-2026-10-26.json')
   })
 })
+
+describe('mentor learner enrollment isolation', () => {
+  const mentorActor = {
+    role: 'mentor' as const,
+    managed_roadmap_ids: [4],
+    enrolled_roadmap_ids: [9]
+  }
+  const enrolledMentorActor = {
+    role: 'mentor' as const,
+    managed_roadmap_ids: [4],
+    enrolled_roadmap_ids: [4, 9] // defense in depth: 4 is still blocked because managed
+  }
+
+  it('does not touch progress or return personal progress when a non-enrolled mentor views roadmap/module details', async () => {
+    const touch = vi.fn().mockResolvedValue(undefined)
+    const getRoadmapDetailProgress = vi.fn()
+    const listRoadmapModules = vi.fn().mockResolvedValue([{ id: 7, title: 'Docker' }])
+    const listModuleLessons = vi.fn().mockResolvedValue([{ id: 1, title: 'A', completed: 0 }])
+    const getSummary = vi.fn()
+
+    const service = setup({
+      content: {
+        findRoadmap: async id => ({ id, title: 'Docker' } as RoadmapWithCategory),
+        getRoadmapTopics: async () => [],
+        findModuleWithQuizBank: async () => moduleRecord({ roadmap_id: 4 })
+      },
+      progress: { touchRoadmapProgress: touch, getRoadmapDetailProgress },
+      learnerViews: { listRoadmapModules, listModuleLessons },
+      quizAttempts: { getSummary }
+    })
+
+    const mentorScope = { user: { id: 10, ...mentorActor }, allRoadmaps: true, roadmapIds: [] }
+    const roadmapDetail = await service.getRoadmapDetail(mentorScope, 4)
+    expect(roadmapDetail?.progress).toBeNull()
+    expect(touch).not.toHaveBeenCalled()
+    expect(getRoadmapDetailProgress).not.toHaveBeenCalled()
+    expect(listRoadmapModules).toHaveBeenCalledWith(4, null)
+
+    const moduleDetail = await service.getModuleDetail(mentorScope, 7)
+    expect(moduleDetail?.progress).toBeNull()
+    expect(moduleDetail?.quiz_summary).toBeNull()
+    expect(touch).not.toHaveBeenCalled()
+    expect(getSummary).not.toHaveBeenCalled()
+    expect(listModuleLessons).toHaveBeenCalledWith(7, null)
+
+    // When enrolled in another roadmap (9), the mentor participates normally as a learner.
+    getRoadmapDetailProgress.mockResolvedValue({ roadmap_id: 9, modules: [] })
+    const enrolledScope = { user: { id: 10, ...mentorActor }, allRoadmaps: true, roadmapIds: [] }
+    const enrolledRoadmapDetail = await service.getRoadmapDetail(enrolledScope, 9)
+    expect(enrolledRoadmapDetail?.progress).toEqual({ roadmap_id: 9, modules: [] })
+    expect(touch).toHaveBeenCalledWith({ userId: 10, roadmapId: 9 })
+  })
+
+  it('serves preview-only quizzes and blocks quiz/evidence mutations for non-enrolled mentors', async () => {
+    const sessions = fakeSessions()
+    const saveEvidence = vi.fn()
+    const deleteEvidence = vi.fn()
+    const service = setup({
+      content: {
+        findModuleWithQuizBank: async () => moduleRecord({ roadmap_id: 4 }),
+        findModule: async () => moduleRecord({ roadmap_id: 4 })
+      },
+      quizSessions: sessions.repo,
+      evidences: { save: saveEvidence, delete: deleteEvidence }
+    })
+
+    const preview = await service.getModuleQuiz(10, 7, enrolledMentorActor)
+    expect(preview).toMatchObject({ attempt_id: null, summary: null, eligibility: null })
+    expect(sessions.rows.size).toBe(0)
+
+    expect(await service.submitQuizAttempt(10, 7, {}, undefined, enrolledMentorActor))
+      .toEqual({ status: 'forbidden' })
+
+    const mentorScope = async () => ({ user: { id: 10, ...mentorActor }, allRoadmaps: true, roadmapIds: [] })
+    expect(await service.saveModuleEvidence(10, 7, { evidenceType: 'note', url: null, note: 'Test' }, mentorScope, mentorActor))
+      .toEqual({ forbidden: 'not_enrolled' })
+    expect(await service.deleteModuleEvidence(10, 7, mentorScope, mentorActor)).toBe('forbidden')
+    expect(saveEvidence).not.toHaveBeenCalled()
+    expect(deleteEvidence).not.toHaveBeenCalled()
+  })
+})

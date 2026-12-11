@@ -18,7 +18,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (!(await requireReadAccess(req, res, db))) return
 
     const user = await getUserFromRequest(req, db)
-    const result = await progress.getModuleQuiz(user ? user.id : null, moduleId)
+    const result = await progress.getModuleQuiz(user ? user.id : null, moduleId, user)
     if (!result) return res.status(404).json({ error: 'No encontrado.' })
 
     return res.status(200).json(result)
@@ -31,9 +31,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     const body = parseOrRespond(quizAttemptBodySchema, req.body, res)
     if (!body) return
 
-    const outcome = await progress.submitQuizAttempt(user.id, moduleId, body.answers, body.attempt_id)
+    const outcome = await progress.submitQuizAttempt(user.id, moduleId, body.answers, body.attempt_id, user)
 
     if (outcome.status === 'not_found') return res.status(404).json({ error: 'No encontrado.' })
+    if (outcome.status === 'forbidden') {
+      return res.status(403).json({ error: 'No estás matriculado como alumno en este roadmap.' })
+    }
     if (outcome.status === 'not_eligible') {
       return res.status(429).json({
         error: outcome.eligibility.cooldown_ends_at

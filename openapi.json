@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Cantera Hub API",
-    "version": "3.17.0",
+    "version": "3.18.0",
     "description": "Contrato de la API HTTP de Cantera Hub. Generado desde `lib/contracts` (`npm run contracts:generate`); no editar a mano. Describe el comportamiento actual: los mensajes de error son texto en español salvo los de autenticación, origen y límite de intentos, que están en inglés. Reglas de versionado y compatibilidad: `API_CONTRACTS.md`."
   },
   "servers": [
@@ -3629,7 +3629,7 @@
             }
           },
           "403": {
-            "description": "Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "El usuario no está matriculado como alumno en este roadmap.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3951,7 +3951,7 @@
             }
           },
           "403": {
-            "description": "Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "El usuario no está matriculado como alumno en este roadmap.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4254,7 +4254,7 @@
             }
           },
           "403": {
-            "description": "Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "El usuario no está matriculado como alumno en este roadmap.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4363,7 +4363,7 @@
             }
           },
           "403": {
-            "description": "Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "description": "El usuario no está matriculado como alumno en este roadmap.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4571,7 +4571,7 @@
           "Evidencias"
         ],
         "summary": "Revisar una evidencia",
-        "description": "Registra `evidence.review` en la auditoría. Los mentores solo pueden revisar evidencias de sus alumnos y roadmaps asignados.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
+        "description": "Registra `evidence.review` en la auditoría. Los mentores solo pueden revisar evidencias de sus alumnos y roadmaps asignados, y nunca sus propias entregas.\n\nRequiere sesión de mentor (en sus roadmaps asignados) o administrador.",
         "parameters": [
           {
             "name": "id",

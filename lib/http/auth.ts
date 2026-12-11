@@ -180,6 +180,16 @@ export function requireRoadmapManager(actor: AuthUser, roadmapId: number, res: N
   return false
 }
 
+export function requireRoadmapParticipant(
+  user: Pick<AuthUser, 'role' | 'managed_roadmap_ids' | 'enrolled_roadmap_ids'> | null | undefined,
+  roadmapId: unknown,
+  res: NextApiResponse
+): boolean {
+  if (canUserParticipateInRoadmap(user, roadmapId)) return true
+  res.status(403).json({ error: 'No estás matriculado como alumno en este roadmap.' })
+  return false
+}
+
 export function requireUser(req: NextApiRequest, res: NextApiResponse, db?: DatabaseClient) {
   return requireRole(req, res, 'user', db)
 }
