@@ -129,6 +129,24 @@ export const eligibility = { allowed: true, remaining_attempts: null, cooldown_e
 
 export const publicQuiz = toPublicModuleQuiz(buildModuleQuiz(moduleRecord))
 
+export const moduleQuizBank = {
+  module_id: 3,
+  roadmap_id: 1,
+  title: 'Redes',
+  pass_percentage: 70,
+  max_attempts: 3,
+  cooldown_minutes: 15,
+  questions: [
+    {
+      type: 'multiple_choice' as const,
+      question: '¿Qué es una VPC?',
+      options: ['Red virtual', 'Disco'],
+      answer: 'Red virtual',
+      explanation: 'Aisla recursos en AWS.'
+    }
+  ]
+}
+
 export const moduleDetail = {
   ...moduleRecord,
   lessons: lessonsWithProgress,
