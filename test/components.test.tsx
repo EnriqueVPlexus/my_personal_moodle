@@ -39,7 +39,7 @@ describe('cards and layout components', () => {
     )
 
     expect(screen.getByText('CanteraHub')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Avisos' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Avisos e incidencias' })).not.toBeInTheDocument()
     expect(screen.getByText('AWS Roadmap')).toBeInTheDocument()
     expect(screen.getByText('11 módulos')).toBeInTheDocument()
     expect(screen.getByText('1 módulo')).toBeInTheDocument()
@@ -283,10 +283,14 @@ describe('auth provider and header', () => {
       </AuthProvider>
     )
 
-    const profileLink = await screen.findByRole('link', { name: 'admin' })
-    expect(profileLink).toHaveAttribute('href', '/profile')
+    const userToggle = await screen.findByRole('button', { name: 'admin ▼' })
     expect(screen.getByText('Mi progreso')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Avisos' })).toHaveAttribute('href', '/issues')
+    expect(screen.queryByRole('link', { name: 'Avisos' })).not.toBeInTheDocument()
+
+    fireEvent.click(userToggle)
+    const profileLink = screen.getByRole('link', { name: 'Mi perfil' })
+    expect(profileLink).toHaveAttribute('href', '/profile')
+    expect(screen.getByRole('link', { name: 'Avisos e incidencias' })).toHaveAttribute('href', '/issues')
 
     fireEvent.click(profileLink)
     expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/logout', expect.anything())
@@ -297,8 +301,10 @@ describe('auth provider and header', () => {
     expect(screen.getByText('Evidencias')).toBeInTheDocument()
     expect(screen.getByText('Importar JSON')).toBeInTheDocument()
     expect(screen.getByText('Auditoría')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Incidencias' })).toHaveAttribute('href', '/admin/issues')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
+    fireEvent.click(screen.getByRole('button', { name: 'admin ▼' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' }))
   })
 
@@ -388,6 +394,27 @@ describe('auth provider and header', () => {
     expect(screen.getByText('Evidencias')).toBeInTheDocument()
     expect(screen.queryByText('Importar JSON')).not.toBeInTheDocument()
     expect(screen.queryByText('Auditoría')).not.toBeInTheDocument()
+    expect(screen.queryByText('Incidencias')).not.toBeInTheDocument()
+  })
+
+  it('prefills ?from= on the user dropdown issues link when browsing a nested page', async () => {
+    const routerMock = (globalThis as any).__NEXT_ROUTER_MOCK__
+    routerMock.pathname = '/modules/[id]'
+    routerMock.asPath = '/modules/4'
+
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      json: vi.fn().mockResolvedValue({ user: { id: 2, email: 'ana@example.com', role: 'user' } })
+    } as any)
+
+    render(
+      <AuthProvider>
+        <Header />
+      </AuthProvider>
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: 'ana ▼' }))
+    expect(screen.getByRole('link', { name: 'Avisos e incidencias' })).toHaveAttribute('href', '/issues?from=%2Fmodules%2F4')
   })
 
   it('sends lightweight heartbeat only when authenticated and tab is visible', async () => {

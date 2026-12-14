@@ -57,6 +57,7 @@ function AdminDropdown({ isAdmin, isMentor }: { isAdmin: boolean; isMentor: bool
               <NavLink href="/admin/evidences">Evidencias</NavLink>
               <NavLink href="/admin/import-roadmap">Importar JSON</NavLink>
               <NavLink href="/admin/audit">Auditoría</NavLink>
+              <NavLink href="/admin/issues">Incidencias</NavLink>
             </>
           ) : (
             <>
@@ -65,6 +66,95 @@ function AdminDropdown({ isAdmin, isMentor }: { isAdmin: boolean; isMentor: bool
               <NavLink href="/admin/evidences">Evidencias</NavLink>
             </>
           )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function UserDropdown({ username, onLogout }: { username: string; onLogout: () => Promise<void> }) {
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const dropdownRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpen(false)
+      }
+    }
+    if (open) {
+      document.addEventListener('mousedown', handleClickOutside)
+      document.addEventListener('keydown', handleKeyDown)
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [open])
+
+  const isProfileActive = router.pathname === '/profile'
+  const isIssuesActive = router.pathname === '/issues'
+  const isActive = isProfileActive || isIssuesActive
+  const issuesHref =
+    router.pathname !== '/' && router.pathname !== '/issues' && router.asPath
+      ? `/issues?from=${encodeURIComponent(router.asPath)}`
+      : '/issues'
+
+  return (
+    <div ref={dropdownRef} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(current => !current)}
+        className={`rounded-md px-2 py-1 text-sm font-medium transition ${
+          isActive
+            ? 'bg-slate-900 text-white shadow-sm'
+            : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
+        }`}
+      >
+        {username} ▼
+      </button>
+      {open && (
+        <div className="absolute right-0 z-50 mt-1 flex w-52 flex-col gap-0.5 rounded-md border border-slate-200 bg-white p-1 shadow-lg">
+          <Link
+            href="/profile"
+            onClick={() => setOpen(false)}
+            className={`rounded-md px-2 py-1.5 text-sm font-medium transition ${
+              isProfileActive
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
+            }`}
+          >
+            Mi perfil
+          </Link>
+          <Link
+            href={issuesHref}
+            onClick={() => setOpen(false)}
+            className={`rounded-md px-2 py-1.5 text-sm font-medium transition ${
+              isIssuesActive
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
+            }`}
+          >
+            Avisos e incidencias
+          </Link>
+          <div className="my-1 border-t border-slate-100" />
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false)
+              void onLogout()
+            }}
+            className="w-full rounded-md px-2 py-1.5 text-left text-sm font-medium text-red-700 transition hover:bg-red-50"
+          >
+            Cerrar sesión
+          </button>
         </div>
       )}
     </div>
@@ -102,32 +192,11 @@ export default function Header() {
               <NavLink href="/roadmaps">Roadmaps</NavLink>
               <NavLink href="/my-roadmaps">Mi progreso</NavLink>
               <NavLink href="/portfolio">Mi Portfolio</NavLink>
-              <NavLink href="/issues">Avisos</NavLink>
             </>
           )}
           <AdminDropdown isAdmin={isAdmin} isMentor={isMentor} />
           {user ? (
-            <div className="flex items-center gap-1.5 text-xs">
-              <Link
-                href="/profile"
-                title="Mi perfil"
-                className={`rounded-md px-2 py-1 font-medium transition ${
-                  router.pathname === '/profile'
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
-                }`}
-              >
-                {user.email.split('@')[0]}
-              </Link>
-              <span aria-hidden="true" className="text-slate-300">·</span>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="rounded-md px-1.5 py-1 text-slate-600 underline transition hover:bg-slate-100 hover:text-slate-950"
-              >
-                Log out
-              </button>
-            </div>
+            <UserDropdown username={user.email.split('@')[0]} onLogout={handleLogout} />
           ) : (
             <Link href="/login" className="rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700">Entrar</Link>
           )}
