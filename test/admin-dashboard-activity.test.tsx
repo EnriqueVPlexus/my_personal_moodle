@@ -379,9 +379,15 @@ describe('AdminDashboardPage user activity section', () => {
     expect(within(section).getByText('Ana')).toBeInTheDocument()
     expect(within(section).queryByText('Luis')).not.toBeInTheDocument()
 
-    // Expand Ana's detail lazily
+    // Expand Ana's detail lazily by clicking anywhere on the user card
     const anaRow = within(section).getByTestId('activity-user-row-2')
-    fireEvent.click(within(anaRow).getByRole('button', { name: 'Ver detalle' }))
+    const toggleButton = within(anaRow).getByRole('button', { name: /Ana/i })
+    expect(toggleButton).toHaveAttribute('aria-expanded', 'false')
+    expect(within(anaRow).getByText('Ver detalle')).toBeInTheDocument()
+
+    fireEvent.click(within(anaRow).getByText('Ana'))
+    expect(toggleButton).toHaveAttribute('aria-expanded', 'true')
+    expect(within(anaRow).getByText('Ocultar detalle')).toBeInTheDocument()
 
     const detail = await within(anaRow).findByTestId('user-activity-detail-2')
     expect(within(detail).getByText('Sesiones recientes')).toBeInTheDocument()
@@ -394,16 +400,21 @@ describe('AdminDashboardPage user activity section', () => {
     const detailCallsAfterOpen = fetchSpy.mock.calls.filter(c => String(c[0]) === '/api/admin/users/2/activity').length
     expect(detailCallsAfterOpen).toBe(1)
 
-    // Collapse and re-expand reuses cache
-    fireEvent.click(within(anaRow).getByRole('button', { name: 'Ocultar detalle' }))
-    fireEvent.click(within(anaRow).getByRole('button', { name: 'Ver detalle' }))
+    // Collapse via the full-card button and re-expand via the indicator text, reusing cache
+    fireEvent.click(toggleButton)
+    expect(toggleButton).toHaveAttribute('aria-expanded', 'false')
+    expect(within(anaRow).queryByTestId('user-activity-detail-2')).not.toBeInTheDocument()
+
+    fireEvent.click(within(anaRow).getByText('Ver detalle'))
+    expect(toggleButton).toHaveAttribute('aria-expanded', 'true')
     expect(fetchSpy.mock.calls.filter(c => String(c[0]) === '/api/admin/users/2/activity').length).toBe(1)
 
-    // Manual refresh triggers fresh fetch
+    // Manual refresh triggers fresh fetch without collapsing the card
     fireEvent.click(within(anaRow).getByRole('button', { name: 'Actualizar detalle' }))
     await waitFor(() => {
       expect(fetchSpy.mock.calls.filter(c => String(c[0]) === '/api/admin/users/2/activity').length).toBe(2)
     })
+    expect(toggleButton).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('adapts UI for mentors by hiding the role filter and showing student-scoped heading', async () => {
@@ -461,7 +472,7 @@ describe('AdminDashboardPage user activity section', () => {
 
     // Expand detail fails then recovers on retry
     const anaRow = within(section).getByTestId('activity-user-row-2')
-    fireEvent.click(within(anaRow).getByRole('button', { name: 'Ver detalle' }))
+    fireEvent.click(within(anaRow).getByRole('button', { name: /Ana/i }))
     expect(await within(anaRow).findByText('No se pudo cargar el usuario.')).toBeInTheDocument()
 
     failDetail = false
@@ -570,7 +581,7 @@ describe('AdminDashboardPage user activity section', () => {
 
     const section = await screen.findByRole('region', { name: 'Actividad y conexiones de usuarios' })
     const anaRow = within(section).getByTestId('activity-user-row-2')
-    fireEvent.click(within(anaRow).getByRole('button', { name: 'Ver detalle' }))
+    fireEvent.click(within(anaRow).getByRole('button', { name: /Ana/i }))
 
     const detail = await within(anaRow).findByTestId('user-activity-detail-2')
     expect(within(detail).getByText('3 lecciones completadas')).toBeInTheDocument()
