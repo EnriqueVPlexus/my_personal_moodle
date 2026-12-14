@@ -40,6 +40,8 @@ const handlers: Record<string, () => Promise<{ default: (req: any, res: any) => 
   '/api/evidences': () => import('../pages/api/evidences/index'),
   '/api/evidences/{id}/review': () => import('../pages/api/evidences/[id]/review'),
   '/api/evidences/modules/{id}': () => import('../pages/api/evidences/modules/[id]'),
+  '/api/issues': () => import('../pages/api/issues/index'),
+  '/api/issues/{id}': () => import('../pages/api/issues/[id]'),
   '/api/lessons': () => import('../pages/api/lessons/index'),
   '/api/lessons/{id}': () => import('../pages/api/lessons/[id]'),
   '/api/modules': () => import('../pages/api/modules/index'),
@@ -195,6 +197,21 @@ function arrangeServices() {
         status: 'ok',
         user: fx.adminUserWithAccess,
         audit: { action: 'user.deactivate', details: { email: 'ana@example.com' } }
+      }))
+    },
+    issues: {
+      listIssues: vi.fn(async () => [fx.issueReport]),
+      createIssue: vi.fn(async () => fx.issueReport),
+      getIssueById: vi.fn(async () => fx.issueReport),
+      updateIssue: vi.fn(async () => ({
+        ...fx.issueReport,
+        status: 'resolved',
+        admin_note: 'Corregido',
+        reviewed_by_user_id: 1,
+        reviewed_by_name: 'Admin',
+        reviewed_by_email: 'admin@example.com',
+        reviewed_at: '2026-10-26T09:00:00.000Z',
+        updated_at: '2026-10-26T09:00:00.000Z'
       }))
     }
   }
@@ -457,6 +474,21 @@ const calls: Array<[string, Call]> = [
   ['update user with unknown roadmaps', { operationId: 'updateUser', status: 400, arrange: () => { state.services.admin.updateUser = vi.fn(async () => ({ status: 'rejected', violation: 'unknown_roadmaps' })) }, req: { body: { action: 'set_roadmap_access', can_view_all_roadmaps: false, roadmap_ids: [99] } } }],
   ['update mentor with invalid students', { operationId: 'updateUser', status: 400, arrange: () => { state.services.admin.updateUser = vi.fn(async () => ({ status: 'rejected', violation: 'invalid_students' })) }, req: { body: { action: 'set_mentor_students', student_ids: [99] } } }],
   ['update user missing', { operationId: 'updateUser', status: 404, arrange: () => { state.services.admin.updateUser = vi.fn(async () => ({ status: 'not_found' })) }, req: { body: { action: 'set_active', is_active: true } } }],
+
+  // Incidencias
+  ['list issues', { operationId: 'listIssues', status: 200, role: 'user' }],
+  ['list issues with filters', { operationId: 'listIssues', status: 200, role: 'admin', req: { query: { status: 'open', category: 'bug', search: 'quiz', mine: '1', limit: '20', offset: '0' } } }],
+  ['list issues invalid query', { operationId: 'listIssues', status: 400, role: 'user', req: { query: { status: 'invalid' } } }],
+  ['list issues without session', { operationId: 'listIssues', status: 401, role: null }],
+  ['create issue', { operationId: 'createIssue', status: 201, role: 'user', req: { body: { category: 'bug', title: 'Error', description: 'Detalle', page_path: '/modules/3' } } }],
+  ['create issue invalid body', { operationId: 'createIssue', status: 400, role: 'user', req: { body: {} } }],
+  ['create issue without session', { operationId: 'createIssue', status: 401, role: null, req: { body: { category: 'bug', title: 'Error', description: 'Detalle' } } }],
+  ['update issue', { operationId: 'updateIssue', status: 200, req: { body: { status: 'resolved', admin_note: 'Corregido' } } }],
+  ['update issue invalid body', { operationId: 'updateIssue', status: 400, req: { body: {} } }],
+  ['update issue without session', { operationId: 'updateIssue', status: 401, role: null, req: { body: { status: 'resolved' } } }],
+  ['update issue as mentor', { operationId: 'updateIssue', status: 403, role: 'mentor', req: { body: { status: 'resolved' } } }],
+  ['update issue as learner', { operationId: 'updateIssue', status: 403, role: 'user', req: { body: { status: 'resolved' } } }],
+  ['update issue missing', { operationId: 'updateIssue', status: 404, arrange: () => { state.services.issues.getIssueById = vi.fn(async () => null) }, req: { body: { status: 'resolved' } } }],
 
   // Unexpected failures: a throwing service must still answer the JSON 500 contract.
   ['dashboard throws', { operationId: 'getAdminDashboard', status: 500, arrange: () => throwFrom(state.services.admin, 'getDashboard') }],
