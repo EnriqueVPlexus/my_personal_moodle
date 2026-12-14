@@ -2,12 +2,15 @@ import { z } from 'zod'
 import {
   auditLogsQuerySchema,
   createLessonBodySchema,
+  createIssueBodySchema,
   createModuleBodySchema,
   createRoadmapBodySchema,
   createUserBodySchema,
   evidenceListQuerySchema,
   evidenceModuleQuerySchema,
   evidenceReviewQuerySchema,
+  issueIdQuerySchema,
+  issueListQuerySchema,
   lessonIdQuerySchema,
   lessonListQuerySchema,
   lessonProgressBodySchema,
@@ -25,6 +28,7 @@ import {
   saveEvidenceBodySchema,
   setupBodySchema,
   updateLessonBodySchema,
+  updateIssueBodySchema,
   updateModuleBodySchema,
   updateModuleQuizBankBodySchema,
   updateRoadmapBodySchema,
@@ -48,6 +52,7 @@ import {
   setupResponseSchema,
   setupStatusResponseSchema
 } from './auth'
+import { issueListResponseSchema, issueReportSchema } from './issues'
 import {
   errorBodySchema,
   messageBodySchema,
@@ -862,6 +867,45 @@ export const operations: ApiOperation[] = [
           'roadmaps inexistentes o alumnos inválidos (estos dos últimos incluyen `issues`).'
       ),
       404: notFound('Usuario no encontrado.')
+    }
+  }),
+
+  // --- Incidencias -----------------------------------------------------------
+  operation({
+    operationId: 'listIssues',
+    method: 'get',
+    path: '/api/issues',
+    tag: 'Incidencias',
+    summary: 'Listar incidencias y avisos',
+    description:
+      'Los usuarios autenticados ven únicamente los tickets que han abierto. Los administradores pueden ver todos, filtrar por estado/categoría/búsqueda o pasar `mine=1` para ver solo los propios.',
+    auth: 'user',
+    request: { query: issueListQuerySchema },
+    responses: { 200: json('Listado de incidencias visibles para el usuario.', issueListResponseSchema) }
+  }),
+  operation({
+    operationId: 'createIssue',
+    method: 'post',
+    path: '/api/issues',
+    tag: 'Incidencias',
+    summary: 'Reportar una incidencia o mejora',
+    description: 'Permite a cualquier usuario autenticado abrir un ticket (`bug`, `content_errata` o `improvement`). Registra `issue.create` en la auditoría.',
+    auth: 'user',
+    request: { body: createIssueBodySchema },
+    responses: { 201: json('Incidencia creada.', issueReportSchema) }
+  }),
+  operation({
+    operationId: 'updateIssue',
+    method: 'patch',
+    path: '/api/issues/{id}',
+    tag: 'Incidencias',
+    summary: 'Revisar o cambiar el estado de una incidencia',
+    description: 'Exclusivo para administradores. Actualiza estado (`open`, `in_review`, `resolved`, `dismissed`) y/o nota de revisión, registrando `issue.update` en la auditoría.',
+    auth: 'admin',
+    request: { params: issueIdQuerySchema, body: updateIssueBodySchema },
+    responses: {
+      200: json('Incidencia actualizada.', issueReportSchema),
+      404: notFound('Incidencia no encontrada.')
     }
   }),
 

@@ -184,6 +184,21 @@ export interface UserModuleEvidencesTable {
   updated_at: OptionalOnInsert<Date | string>
 }
 
+export interface IssueReportsTable {
+  id: Generated<number>
+  reporter_user_id: number
+  category: string
+  title: string
+  description: string
+  page_path: string | null
+  status: OptionalOnInsert<string>
+  admin_note: string | null
+  reviewed_by_user_id: number | null
+  reviewed_at: string | Date | null
+  created_at: OptionalOnInsert<Date | string>
+  updated_at: OptionalOnInsert<Date | string>
+}
+
 export interface Database {
   roadmaps: RoadmapsTable
   roadmap_categories: RoadmapCategoriesTable
@@ -201,6 +216,7 @@ export interface Database {
   user_quiz_attempts: UserQuizAttemptsTable
   quiz_attempt_sessions: QuizAttemptSessionsTable
   user_module_evidences: UserModuleEvidencesTable
+  issue_reports: IssueReportsTable
 }
 
 const kyselyByPool = new WeakMap<Pool, Kysely<Database>>()

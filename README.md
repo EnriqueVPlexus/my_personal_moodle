@@ -231,6 +231,14 @@ comprueba que esta tabla incluye todas las rutas. El detalle completo está en
 | `POST /api/users` | Admin | Crear un usuario |
 | `PATCH /api/users/{id}` | Admin | Activar/desactivar, cambiar contraseña o acceso a roadmaps de un usuario |
 
+#### Incidencias
+
+| Método y ruta | Acceso | Qué hace |
+| --- | --- | --- |
+| `GET /api/issues` | Sesión | Listar incidencias propias (o todas con filtros para admin) |
+| `POST /api/issues` | Sesión | Crear un nuevo aviso de error, errata o mejora |
+| `PATCH /api/issues/{id}` | Admin | Actualizar estado y nota interna de una incidencia |
+
 #### Contrato
 
 | Método y ruta | Acceso | Qué hace |

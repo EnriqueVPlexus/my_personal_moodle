@@ -1,6 +1,7 @@
 import type { DatabaseClient } from './persistence/database'
 import { createAuditService } from './domains/audit'
 import { createAuthService } from './domains/auth'
+import { createIssueService } from './domains/issues'
 import { makeContentService } from './domains/content'
 import { createCatalogRepository } from './domains/content/repositories/catalogRepository'
 import { createImportRepository } from './domains/content/repositories/importRepository'
@@ -92,7 +93,8 @@ export function createServices(db: DatabaseClient) {
     audit: createAuditService(db),
     content,
     progress: learning,
-    admin
+    admin,
+    issues: createIssueService(db)
   }
 }
 

@@ -400,3 +400,22 @@ export const userActivityDetail = {
     review_status: null
   }]
 }
+
+export const issueReport = {
+  id: 10,
+  reporter_user_id: 2,
+  reporter_name: 'Ana',
+  reporter_email: 'ana@example.com',
+  category: 'bug' as const,
+  title: 'Error en quiz de Redes',
+  description: 'No carga la segunda pregunta.',
+  page_path: '/modules/3',
+  status: 'open' as const,
+  admin_note: null,
+  reviewed_by_user_id: null,
+  reviewed_by_name: null,
+  reviewed_by_email: null,
+  reviewed_at: null,
+  created_at: '2026-10-25T16:00:00.000Z',
+  updated_at: '2026-10-25T16:00:00.000Z'
+}

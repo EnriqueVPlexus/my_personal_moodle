@@ -31,7 +31,8 @@ export const ENTITY_LABELS: Record<string, string> = {
   roadmap: 'Roadmaps',
   module: 'Módulos',
   lesson: 'Lecciones',
-  evidence: 'Evidencias'
+  evidence: 'Evidencias',
+  issue: 'Incidencias'
 }
 
 export const ENTITY_SINGULAR_LABELS: Record<string, string> = {
@@ -39,7 +40,8 @@ export const ENTITY_SINGULAR_LABELS: Record<string, string> = {
   roadmap: 'Roadmap',
   module: 'Módulo',
   lesson: 'Lección',
-  evidence: 'Evidencia'
+  evidence: 'Evidencia',
+  issue: 'Incidencia'
 }
 
 export const ACTION_LABELS: Record<string, string> = {
@@ -64,7 +66,9 @@ export const ACTION_LABELS: Record<string, string> = {
   'lesson.create': 'Lección creada',
   'lesson.update': 'Lección editada',
   'lesson.delete': 'Lección eliminada',
-  'evidence.review': 'Evidencia revisada'
+  'evidence.review': 'Evidencia revisada',
+  'issue.create': 'Incidencia reportada',
+  'issue.update': 'Incidencia actualizada'
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -110,7 +114,11 @@ const FIELD_LABELS: Record<string, string> = {
   cleared_open_sessions: 'Sesiones abiertas reiniciadas',
   previous_review_status: 'Estado anterior',
   review_status: 'Veredicto',
-  admin_comment: 'Comentario'
+  admin_comment: 'Comentario',
+  page_path: 'Página',
+  previous_status: 'Estado anterior',
+  status: 'Estado',
+  admin_note: 'Nota'
 }
 
 const FIELD_ORDER = Object.keys(FIELD_LABELS)
