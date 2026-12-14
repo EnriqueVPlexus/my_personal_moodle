@@ -708,9 +708,13 @@ export default function AdminUserActivitySection({
                       <article
                         key={user.user_id}
                         data-testid={`activity-user-row-${user.user_id}`}
-                        className="px-4 py-3"
                       >
-                        <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1.15fr)_minmax(0,1.15fr)_auto] lg:items-center lg:gap-4">
+                        <button
+                          type="button"
+                          aria-expanded={isExpanded}
+                          onClick={() => toggleDetail(user.user_id)}
+                          className="grid w-full cursor-pointer gap-2.5 px-4 py-3 text-left transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1.15fr)_minmax(0,1.15fr)_auto] lg:items-center lg:gap-4"
+                        >
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <span
@@ -758,26 +762,22 @@ export default function AdminUserActivitySection({
                             </p>
                           </div>
 
-                          <div className="shrink-0 lg:text-right">
-                            <button
-                              type="button"
-                              aria-expanded={isExpanded}
-                              onClick={() => toggleDetail(user.user_id)}
-                              className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                            >
-                              {isExpanded ? 'Ocultar detalle' : 'Ver detalle'}
-                            </button>
+                          <div className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-slate-500 lg:justify-end">
+                            <span>{isExpanded ? 'Ocultar detalle' : 'Ver detalle'}</span>
+                            <span aria-hidden="true" className="text-[11px]">{isExpanded ? '▲' : '▼'}</span>
                           </div>
-                        </div>
+                        </button>
 
                         {isExpanded && (
-                          <UserActivityDetailDrawer
-                            userId={user.user_id}
-                            detail={detailsByUserId[user.user_id]}
-                            loading={Boolean(detailLoadingByUserId[user.user_id])}
-                            error={detailErrorByUserId[user.user_id]}
-                            onRefresh={() => { void fetchUserDetail(user.user_id) }}
-                          />
+                          <div className="px-4 pb-3">
+                            <UserActivityDetailDrawer
+                              userId={user.user_id}
+                              detail={detailsByUserId[user.user_id]}
+                              loading={Boolean(detailLoadingByUserId[user.user_id])}
+                              error={detailErrorByUserId[user.user_id]}
+                              onRefresh={() => { void fetchUserDetail(user.user_id) }}
+                            />
+                          </div>
                         )}
                       </article>
                     )
