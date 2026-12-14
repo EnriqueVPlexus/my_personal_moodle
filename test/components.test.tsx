@@ -39,6 +39,7 @@ describe('cards and layout components', () => {
     )
 
     expect(screen.getByText('CanteraHub')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Avisos' })).not.toBeInTheDocument()
     expect(screen.getByText('AWS Roadmap')).toBeInTheDocument()
     expect(screen.getByText('11 módulos')).toBeInTheDocument()
     expect(screen.getByText('1 módulo')).toBeInTheDocument()
@@ -285,6 +286,7 @@ describe('auth provider and header', () => {
     const profileLink = await screen.findByRole('link', { name: 'admin' })
     expect(profileLink).toHaveAttribute('href', '/profile')
     expect(screen.getByText('Mi progreso')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Avisos' })).toHaveAttribute('href', '/issues')
 
     fireEvent.click(profileLink)
     expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/logout', expect.anything())

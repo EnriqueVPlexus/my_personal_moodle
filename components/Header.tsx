@@ -102,6 +102,7 @@ export default function Header() {
               <NavLink href="/roadmaps">Roadmaps</NavLink>
               <NavLink href="/my-roadmaps">Mi progreso</NavLink>
               <NavLink href="/portfolio">Mi Portfolio</NavLink>
+              <NavLink href="/issues">Avisos</NavLink>
             </>
           )}
           <AdminDropdown isAdmin={isAdmin} isMentor={isMentor} />
