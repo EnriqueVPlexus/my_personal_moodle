@@ -377,7 +377,7 @@ export default function AdminIssuesPage() {
                           {issue.page_path && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-slate-700">
+                              <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
                                 {issue.page_path}
                               </span>
                             </>

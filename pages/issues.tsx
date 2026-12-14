@@ -1,7 +1,11 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
 import Layout from '../components/Layout'
+import IssueLocationCombobox, {
+  CUSTOM_LOCATION_KEY,
+  type IssueLocationOption
+} from '../components/IssueLocationCombobox'
 import { useAuth } from '../components/AuthProvider'
 import { branding } from '../lib/branding'
 import {
@@ -22,20 +26,62 @@ const MAX_TITLE_LENGTH = 150
 const MAX_PAGE_PATH_LENGTH = 300
 const MAX_DESCRIPTION_LENGTH = 3000
 
+type CatalogRoadmapSummary = {
+  id: number
+  title: string
+}
+
+type CatalogModuleSummary = {
+  id: number
+  roadmap_id: number
+  position?: number | null
+  title: string
+}
+
+function buildSectionOptions(isAdmin: boolean, isMentor: boolean): IssueLocationOption[] {
+  const options: IssueLocationOption[] = [
+    { key: 'section:home', path: '/', label: 'Inicio', group: 'section', storedValue: 'Inicio (/)' },
+    { key: 'section:roadmaps', path: '/roadmaps', label: 'Catálogo de Roadmaps', group: 'section', storedValue: 'Catálogo de Roadmaps (/roadmaps)' },
+    { key: 'section:my-roadmaps', path: '/my-roadmaps', label: 'Mi progreso', group: 'section', storedValue: 'Mi progreso (/my-roadmaps)' },
+    { key: 'section:portfolio', path: '/portfolio', label: 'Mi Portfolio', group: 'section', storedValue: 'Mi Portfolio (/portfolio)' },
+    { key: 'section:profile', path: '/profile', label: 'Mi perfil', group: 'section', storedValue: 'Mi perfil (/profile)' }
+  ]
+
+  if (isAdmin || isMentor) {
+    options.push(
+      { key: 'section:admin-dashboard', path: '/admin', label: 'Dashboard de administración', group: 'section', storedValue: 'Dashboard (/admin)' },
+      { key: 'section:admin-users', path: '/admin/users', label: isAdmin ? 'Gestión de usuarios' : 'Mis alumnos', group: 'section', storedValue: 'Usuarios (/admin/users)' },
+      { key: 'section:admin-evidences', path: '/admin/evidences', label: 'Revisión de evidencias', group: 'section', storedValue: 'Evidencias (/admin/evidences)' }
+    )
+  }
+
+  if (isAdmin) {
+    options.push(
+      { key: 'section:admin-import', path: '/admin/import-roadmap', label: 'Importar roadmap JSON', group: 'section', storedValue: 'Importar JSON (/admin/import-roadmap)' },
+      { key: 'section:admin-audit', path: '/admin/audit', label: 'Registro de auditoría', group: 'section', storedValue: 'Auditoría (/admin/audit)' }
+    )
+  }
+
+  return options
+}
+
 export default function IssuesPage() {
   const router = useRouter()
   const routerRef = useRef(router)
   routerRef.current = router
-  const prefilledFromRef = useRef(false)
-  const { user, loading: authLoading } = useAuth()
+  const userTouchedLocationRef = useRef(false)
+  const { user, isAdmin, isMentor, loading: authLoading } = useAuth()
 
   const [issues, setIssues] = useState<IssueReport[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  const [catalogRoadmaps, setCatalogRoadmaps] = useState<CatalogRoadmapSummary[]>([])
+  const [catalogModules, setCatalogModules] = useState<CatalogModuleSummary[]>([])
 
   const [category, setCategory] = useState<IssueCategory>('bug')
   const [title, setTitle] = useState('')
-  const [pagePath, setPagePath] = useState('')
+  const [selectedLocationKey, setSelectedLocationKey] = useState('')
+  const [customLocation, setCustomLocation] = useState('')
   const [description, setDescription] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
@@ -68,6 +114,29 @@ export default function IssuesPage() {
     }
   }, [redirectToLogin])
 
+  const loadLocations = useCallback(async () => {
+    try {
+      const [roadmapsRes, modulesRes] = await Promise.all([
+        fetch('/api/roadmaps'),
+        fetch('/api/modules')
+      ])
+      if (roadmapsRes.ok) {
+        const data = await roadmapsRes.json().catch(() => null)
+        if (Array.isArray(data)) {
+          setCatalogRoadmaps(data)
+        }
+      }
+      if (modulesRes.ok) {
+        const data = await modulesRes.json().catch(() => null)
+        if (Array.isArray(data)) {
+          setCatalogModules(data)
+        }
+      }
+    } catch {
+      // Non-blocking: sections and manual entry remain available even if catalog lookup fails.
+    }
+  }, [])
+
   useEffect(() => {
     if (authLoading) return
     if (!user) {
@@ -75,19 +144,59 @@ export default function IssuesPage() {
       return
     }
     load()
-  }, [authLoading, user, load, redirectToLogin])
+    loadLocations()
+  }, [authLoading, user, load, loadLocations, redirectToLogin])
+
+  const locationOptions = useMemo<IssueLocationOption[]>(() => {
+    const sections = buildSectionOptions(isAdmin, isMentor)
+    const roadmapTitleById = new Map<number, string>()
+    const roadmapOptions: IssueLocationOption[] = catalogRoadmaps.map(roadmap => {
+      roadmapTitleById.set(roadmap.id, roadmap.title)
+      const path = `/roadmaps/${roadmap.id}`
+      return {
+        key: `roadmap:${roadmap.id}`,
+        path,
+        label: roadmap.title,
+        group: 'roadmap',
+        storedValue: `Roadmap: ${roadmap.title} (${path})`.slice(0, MAX_PAGE_PATH_LENGTH)
+      }
+    })
+    const moduleOptions: IssueLocationOption[] = [...catalogModules]
+      .sort((a, b) => (a.position ?? a.id) - (b.position ?? b.id) || a.id - b.id)
+      .map(mod => {
+        const path = `/modules/${mod.id}`
+        const roadmapTitle = roadmapTitleById.get(mod.roadmap_id)
+        return {
+          key: `module:${mod.id}`,
+          path,
+          label: mod.title,
+          sublabel: roadmapTitle,
+          group: 'module',
+          parentKey: `roadmap:${mod.roadmap_id}`,
+          storedValue: `${roadmapTitle ? `${roadmapTitle} · ` : ''}${mod.title} (${path})`.slice(0, MAX_PAGE_PATH_LENGTH)
+        }
+      })
+    return [...sections, ...roadmapOptions, ...moduleOptions]
+  }, [isAdmin, isMentor, catalogRoadmaps, catalogModules])
 
   useEffect(() => {
-    if (prefilledFromRef.current || !router.isReady) return
+    if (userTouchedLocationRef.current || !router.isReady) return
     const rawFrom = router.query.from
-    if (typeof rawFrom === 'string') {
-      const trimmed = rawFrom.trim()
-      if (trimmed) {
-        setPagePath(trimmed.slice(0, MAX_PAGE_PATH_LENGTH))
-        prefilledFromRef.current = true
-      }
+    if (typeof rawFrom !== 'string') return
+
+    const trimmedFrom = rawFrom.trim()
+    if (!trimmedFrom) return
+
+    const basePath = trimmedFrom.split(/[?#]/)[0] || trimmedFrom
+    const matched = locationOptions.find(option => option.path === basePath)
+    if (matched) {
+      setSelectedLocationKey(matched.key)
+      setCustomLocation('')
+    } else {
+      setSelectedLocationKey(CUSTOM_LOCATION_KEY)
+      setCustomLocation(trimmedFrom.slice(0, MAX_PAGE_PATH_LENGTH))
     }
-  }, [router.isReady, router.query.from])
+  }, [router.isReady, router.query.from, locationOptions])
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -96,7 +205,12 @@ export default function IssuesPage() {
 
     const trimmedTitle = title.trim()
     const trimmedDescription = description.trim()
-    const trimmedPagePath = pagePath.trim()
+    const selectedOption = selectedLocationKey && selectedLocationKey !== CUSTOM_LOCATION_KEY
+      ? locationOptions.find(option => option.key === selectedLocationKey) ?? null
+      : null
+    const resolvedPagePath = selectedLocationKey === CUSTOM_LOCATION_KEY
+      ? (customLocation.trim() || null)
+      : (selectedOption?.storedValue ?? null)
 
     if (!trimmedTitle) {
       setSubmitError('El título es obligatorio.')
@@ -116,7 +230,7 @@ export default function IssuesPage() {
           category,
           title: trimmedTitle,
           description: trimmedDescription,
-          page_path: trimmedPagePath || null
+          page_path: resolvedPagePath
         })
       })
       if (res.status === 401) {
@@ -133,7 +247,9 @@ export default function IssuesPage() {
       }
       setCategory('bug')
       setTitle('')
-      setPagePath('')
+      setSelectedLocationKey('')
+      setCustomLocation('')
+      userTouchedLocationRef.current = false
       setDescription('')
       setSubmitSuccess('Aviso enviado correctamente. El equipo de administración lo revisará.')
     } catch {
@@ -196,20 +312,20 @@ export default function IssuesPage() {
                   <p className="mt-1 text-xs text-slate-500">{ISSUE_CATEGORY_DESCRIPTIONS[category]}</p>
                 </div>
 
-                <div>
-                  <label htmlFor="issue-page-path" className="block text-sm font-medium text-slate-800">
-                    Página o módulo afectado (opcional)
-                  </label>
-                  <input
-                    id="issue-page-path"
-                    type="text"
-                    maxLength={MAX_PAGE_PATH_LENGTH}
-                    value={pagePath}
-                    onChange={e => setPagePath(e.target.value)}
-                    placeholder="Ej. /modules/4 o /roadmaps/1"
-                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-sky-600 focus:outline-none focus:ring-1 focus:ring-sky-600"
-                  />
-                </div>
+                <IssueLocationCombobox
+                  options={locationOptions}
+                  selectedKey={selectedLocationKey}
+                  customValue={customLocation}
+                  maxLength={MAX_PAGE_PATH_LENGTH}
+                  onSelectKey={key => {
+                    userTouchedLocationRef.current = true
+                    setSelectedLocationKey(key)
+                  }}
+                  onCustomValueChange={value => {
+                    userTouchedLocationRef.current = true
+                    setCustomLocation(value)
+                  }}
+                />
               </div>
 
               <div>
@@ -323,7 +439,7 @@ export default function IssuesPage() {
                         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                           <span>{formatIssueDate(issue.created_at)}</span>
                           {issue.page_path && (
-                            <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-slate-700">
+                            <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
                               {issue.page_path}
                             </span>
                           )}
