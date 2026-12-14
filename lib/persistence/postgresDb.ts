@@ -6,7 +6,7 @@ import { NestedTransactionError, TransactionClosedError, runInTransaction } from
 const ID_TABLES = new Set([
   'roadmaps', 'modules', 'lessons', 'users', 'sessions', 'audit_logs',
   'roadmap_categories', 'topics', 'user_lesson_progress', 'user_roadmap_progress',
-  'user_quiz_attempts', 'user_module_evidences'
+  'user_quiz_attempts', 'user_module_evidences', 'issue_reports'
 ])
 
 const POSTGRES_SCHEMA = `
@@ -124,6 +124,22 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_actor_user_id ON audit_logs(actor_user_id);
+CREATE TABLE IF NOT EXISTS issue_reports (
+  id SERIAL PRIMARY KEY,
+  reporter_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  category TEXT NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL,
+  page_path TEXT,
+  status TEXT NOT NULL DEFAULT 'open',
+  admin_note TEXT,
+  reviewed_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  reviewed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_issue_reports_reporter ON issue_reports(reporter_user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_issue_reports_status ON issue_reports(status, created_at);
 CREATE TABLE IF NOT EXISTS topics (
   id SERIAL PRIMARY KEY,
   key TEXT NOT NULL UNIQUE,

@@ -49,6 +49,7 @@ const EXPECTED_TABLES = [
   'user_quiz_attempts',
   'quiz_attempt_sessions',
   'user_module_evidences',
+  'issue_reports',
   'rate_limits'
 ].sort()
 
