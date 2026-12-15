@@ -125,6 +125,7 @@ export const userRoadmapActivitySchema = z.object({
   roadmap_id: z.number().int(),
   roadmap_title: z.string(),
   status: z.string(),
+  has_access: z.boolean(),
   completed_lessons_count: z.number().int(),
   total_lessons_count: z.number().int(),
   progress_percentage: z.number().int(),

@@ -109,6 +109,7 @@ export type UserRoadmapActivityEntry = {
   roadmap_id: number
   roadmap_title: string
   status: string
+  has_access: boolean
   completed_lessons_count: number
   total_lessons_count: number
   progress_percentage: number

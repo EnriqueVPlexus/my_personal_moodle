@@ -72,7 +72,7 @@ function formatStudyTime(totalSeconds: number) {
 
 function roadmapStatusLabel(status: RoadmapProgress['status']) {
   if (status === 'completed') return 'Completado'
-  if (status === 'paused') return 'Pausado'
+  if (status === 'paused') return 'Sin actividad (+14 días)'
   if (status === 'in_progress') return 'En curso'
   return 'Iniciado'
 }

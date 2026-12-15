@@ -298,6 +298,32 @@ async function buildSummaries(
     lastLearningByUser.set(uid, maxIso(lastLearningByUser.get(uid) ?? null, ts))
   }
 
+  const roleByUser = new Map<number, UserRole>()
+  for (const user of userRows) {
+    roleByUser.set(Number(user.id), normalizeRole(user.role))
+  }
+
+  const accessRows = hasEmptyRoadmapScope
+    ? []
+    : await db.all<{ user_id: number | string; roadmap_id: number | string }>(
+      `SELECT user_id, roadmap_id
+       FROM user_roadmap_access
+       WHERE user_id IN (${placeholders(userIds)})`,
+      userIds
+    )
+
+  const accessByUser = new Map<number, Set<number>>()
+  for (const row of accessRows) {
+    const uid = Number(row.user_id)
+    const rid = Number(row.roadmap_id)
+    let set = accessByUser.get(uid)
+    if (!set) {
+      set = new Set<number>()
+      accessByUser.set(uid, set)
+    }
+    set.add(rid)
+  }
+
   const roadmapsByUser = new Map<number, UserRoadmapActivityEntry[]>()
   for (const row of urpRows) {
     const uid = Number(row.user_id)
@@ -308,6 +334,8 @@ async function buildSummaries(
     const lastActivityAt = toIso(row.last_activity_at as Date | string | null) || startedAt
     const completedAt = toIso(row.completed_at as Date | string | null)
     const currentModuleId = row.current_module_id == null ? null : Number(row.current_module_id)
+    const role = roleByUser.get(uid) ?? 'user'
+    const hasAccess = role === 'admin' || role === 'mentor' || Boolean(accessByUser.get(uid)?.has(rid))
 
     const status = resolveRoadmapStatusAt({
       now,
@@ -323,6 +351,7 @@ async function buildSummaries(
       roadmap_id: rid,
       roadmap_title: String(row.roadmap_title || ''),
       status,
+      has_access: hasAccess,
       completed_lessons_count: completedLessonsCount,
       total_lessons_count: totalLessonsCount,
       progress_percentage: progressPercentage(completedLessonsCount, totalLessonsCount),

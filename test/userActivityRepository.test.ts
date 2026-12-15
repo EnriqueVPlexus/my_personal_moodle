@@ -94,7 +94,13 @@ async function seedCatalogAndActivity(db: any) {
     [mentorId, anaId, anaId, anaId]
   )
 
-  // Ana's learning progress across AWS (in progress: 1/2) and Kubernetes (completed: 1/1)
+  // Ana's learning progress across AWS (enrolled, in progress: 1/2) and Kubernetes (no longer enrolled, completed: 1/1)
+  await db.run(
+    `INSERT INTO user_roadmap_access (user_id, roadmap_id, created_at)
+     VALUES (?, ?, ?)`,
+    [anaId, awsId, ts]
+  )
+
   await db.run(
     `INSERT INTO user_roadmap_progress
        (user_id, roadmap_id, current_module_id, started_at, last_activity_at, completed_at, completed_lessons_count, time_spent_seconds, created_at, updated_at)
@@ -225,6 +231,8 @@ describe('userActivityRepository (sqlite backend)', () => {
       expect(globalDetail!.recent_sessions).toHaveLength(3)
       expect(globalDetail!.recent_sessions[0].is_open).toBe(true)
       expect(globalDetail!.roadmaps).toHaveLength(2)
+      expect(globalDetail!.roadmaps.find(item => item.roadmap_id === seeded.awsId)?.has_access).toBe(true)
+      expect(globalDetail!.roadmaps.find(item => item.roadmap_id === seeded.k8sId)?.has_access).toBe(false)
       expect(globalDetail!.recent_advances.map(a => a.kind)).toEqual([
         'evidence_submitted',
         'quiz_attempt',

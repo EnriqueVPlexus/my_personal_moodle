@@ -28,7 +28,7 @@ function formatActivityDate(value: string) {
 
 function statusLabel(status: UserRoadmapProgress['status']) {
   if (status === 'completed') return 'Completado'
-  if (status === 'paused') return 'Pausado'
+  if (status === 'paused') return 'Sin actividad (+14 días)'
   if (status === 'in_progress') return 'En curso'
   return 'Iniciado'
 }
@@ -122,7 +122,7 @@ export default function MyRoadmapsPage() {
               </div>
               <div className="rounded-lg border border-amber-100 bg-amber-50 p-4">
                 <span className="block text-2xl font-bold text-amber-700">{pausedCount}</span>
-                <span className="text-amber-900">pausados</span>
+                <span className="text-amber-900">sin actividad (+14 días)</span>
               </div>
               <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
                 <span className="block text-2xl font-bold text-slate-950">{totalCompletedLessons}</span>

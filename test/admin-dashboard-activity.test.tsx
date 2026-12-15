@@ -154,6 +154,7 @@ const anaDetailFixture = {
       roadmap_id: 11,
       roadmap_title: 'AWS Cloud',
       status: 'in_progress',
+      has_access: true,
       completed_lessons_count: 5,
       total_lessons_count: 8,
       progress_percentage: 63,
@@ -603,5 +604,51 @@ describe('AdminDashboardPage user activity section', () => {
     fireEvent.click(within(detail).getByRole('button', { name: 'Todos (3)' }))
     expect(within(detail).getByText('3 lecciones completadas')).toBeInTheDocument()
     expect(within(detail).getByText('Estado: Aprobada')).toBeInTheDocument()
+  })
+
+  it('shows Sin actividad (+14 días) and Sin acceso badge for unenrolled historical roadmaps', async () => {
+    mockAuth({ user: { id: 1, email: 'admin@example.com', role: 'admin' }, isAdmin: true })
+    const detailWithRevokedAccess = {
+      ...anaDetailFixture,
+      roadmaps: [
+        {
+          ...anaDetailFixture.roadmaps[0],
+          has_access: true
+        },
+        {
+          roadmap_id: 12,
+          roadmap_title: 'Azure Antiguo',
+          status: 'paused',
+          has_access: false,
+          completed_lessons_count: 2,
+          total_lessons_count: 6,
+          progress_percentage: 33,
+          started_at: '2026-09-01T10:00:00.000Z',
+          last_activity_at: '2026-09-10T10:00:00.000Z',
+          completed_at: null
+        }
+      ]
+    }
+
+    vi.spyOn(global, 'fetch').mockImplementation(async input => {
+      const url = String(input)
+      if (url === '/api/admin/dashboard') return jsonResponse(dashboardFixture)
+      if (url === '/api/admin/activity') return jsonResponse({ ...activityFixture, users: [activityFixture.users[0]] })
+      if (url === '/api/admin/users/2/activity') return jsonResponse(detailWithRevokedAccess)
+      return jsonResponse({}, 404)
+    })
+
+    const DashboardPage = (await import('../pages/admin/index')).default
+    render(<DashboardPage />)
+
+    const section = await screen.findByRole('region', { name: 'Actividad y conexiones de usuarios' })
+    const anaRow = within(section).getByTestId('activity-user-row-2')
+    fireEvent.click(within(anaRow).getByRole('button', { name: /Ana/i }))
+
+    const detail = await within(anaRow).findByTestId('user-activity-detail-2')
+    expect(within(detail).getByRole('link', { name: 'AWS Cloud' })).toBeInTheDocument()
+    expect(within(detail).getByRole('link', { name: 'Azure Antiguo' })).toBeInTheDocument()
+    expect(within(detail).getByText('Sin actividad (+14 días)')).toBeInTheDocument()
+    expect(within(detail).getAllByText('Sin acceso')).toHaveLength(1)
   })
 })
