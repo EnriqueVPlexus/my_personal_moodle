@@ -213,6 +213,7 @@ describe('roadmap catalog search experience', () => {
     })
 
     expect(await screen.findByText('AWS práctico')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Filtros/i }))
     expect(screen.getByRole('checkbox', { name: /Cloud y DevOps/ })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: /AWS/ })).toBeChecked()
     expect(screen.queryByRole('group', { name: 'Nivel' })).not.toBeInTheDocument()
@@ -257,6 +258,8 @@ describe('roadmap catalog search experience', () => {
       }
     })
 
+    expect(await screen.findByText('Plataforma')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Filtros/i }))
     expect(await screen.findByRole('checkbox', { name: new RegExp(longTopic) })).toBeInTheDocument()
     await waitFor(() => expect(nextRouterMock.replace).toHaveBeenCalledWith(
       { pathname: '/roadmaps', query: { category: ['cloud-y-devops'] } },
@@ -300,6 +303,8 @@ describe('roadmap catalog search experience', () => {
       user: { id: 2, email: 'ana@plexus.es', role: 'user' }
     })
 
+    expect(await screen.findByText('AWS práctico')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Filtros/i }))
     expect(await screen.findByText('Estado mi progreso')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('checkbox', { name: /En curso/ }))
     expect(nextRouterMock.replace).toHaveBeenCalledWith(
@@ -375,6 +380,7 @@ describe('roadmap catalog search experience', () => {
 
     const { RoadmapsPage, rerender } = await renderCatalog()
     expect(await screen.findByText('Roadmap de ejemplo')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Filtros/i }))
     expect(await screen.findByRole('checkbox', { name: /Hasta 4 semanas\s*\(2\)/ })).toBeInTheDocument()
 
     // Search "AWS" -> duration "Hasta 4 semanas" updates from (2) to (1)
@@ -449,6 +455,7 @@ describe('roadmap catalog search experience', () => {
 
     await renderCatalog({ isAdmin: true })
     expect(await screen.findByText('Roadmap inicial')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Filtros/i }))
     expect(screen.queryByRole('checkbox', { name: /Cloud/ })).not.toBeInTheDocument()
 
     fireEvent.change(screen.getByPlaceholderText('Título del roadmap'), {
@@ -535,5 +542,37 @@ describe('roadmap catalog search experience', () => {
 
     const headings = screen.getAllByRole('heading', { level: 3 }).map(node => node.textContent)
     expect(headings).toEqual(['AWS DevOps', 'Kubernetes Platform', 'Azure Fundamentals'])
+  })
+
+  it('keeps catalog filters collapsed by default, toggles them on click, and retains active count and chips while collapsed', async () => {
+    vi.spyOn(global, 'fetch').mockImplementation(async url => {
+      if (String(url).startsWith('/api/roadmaps/metadata')) {
+        return jsonResponse({
+          categories: [{ key: 'cloud-y-devops', label: 'Cloud y DevOps', roadmap_count: 1 }],
+          topics: [{ key: 'aws', label: 'AWS', roadmap_count: 1 }],
+          levels: [{ key: 'beginner', roadmap_count: 1 }],
+          duration_ranges: [{ key: 'up-to-4', label: 'Hasta 4 semanas', roadmap_count: 1 }]
+        })
+      }
+      return jsonResponse([{ id: 1, title: 'AWS práctico', module_count: 4 }])
+    })
+
+    await renderCatalog({ routeQuery: { category: 'cloud-y-devops' } })
+
+    expect(await screen.findByText('AWS práctico')).toBeInTheDocument()
+    const toggle = screen.getByRole('button', { name: /^Filtros/i })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveTextContent('1')
+    expect(screen.getByRole('combobox', { name: 'Orden' })).toHaveValue('relevance')
+    expect(screen.getByRole('button', { name: 'Quitar filtro Cloud y DevOps' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /Cloud y DevOps/ })).not.toBeInTheDocument()
+
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('checkbox', { name: /Cloud y DevOps/ })).toBeChecked()
+
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('checkbox', { name: /Cloud y DevOps/ })).not.toBeInTheDocument()
   })
 })
