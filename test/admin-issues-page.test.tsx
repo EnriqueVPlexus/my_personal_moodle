@@ -233,4 +233,61 @@ describe('AdminIssuesPage (/admin/issues)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo actualizar.')
     expect(fetchMock).toHaveBeenCalledTimes(3)
   })
+
+  it('filters by Desde/Hasta date range, warns on invalid range, and sorts by date', async () => {
+    mockAuth({ user: adminUser, isAdmin: true })
+    const datedIssues: IssueReport[] = [
+      {
+        ...sampleIssues[0],
+        id: 10,
+        title: 'Incidencia antigua',
+        created_at: '2026-12-10T10:00:00.000Z',
+        updated_at: '2026-12-10T10:00:00.000Z'
+      },
+      {
+        ...sampleIssues[1],
+        id: 11,
+        title: 'Incidencia reciente',
+        created_at: '2026-12-14T10:00:00.000Z',
+        updated_at: '2026-12-14T10:00:00.000Z'
+      }
+    ]
+
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce(jsonResponse(datedIssues))
+
+    const AdminIssuesPage = (await import('../pages/admin/issues')).default
+    render(<AdminIssuesPage />)
+
+    const recentButton = await screen.findByRole('button', { name: /Incidencia reciente/i })
+    const olderButton = screen.getByRole('button', { name: /Incidencia antigua/i })
+    expect(recentButton.compareDocumentPosition(olderButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    const sortSelect = screen.getByLabelText('Ordenar por fecha')
+    fireEvent.change(sortSelect, { target: { value: 'oldest' } })
+
+    const olderFirst = screen.getByRole('button', { name: /Incidencia antigua/i })
+    const recentSecond = screen.getByRole('button', { name: /Incidencia reciente/i })
+    expect(olderFirst.compareDocumentPosition(recentSecond) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    const fromInput = screen.getByLabelText('Desde')
+    const toInput = screen.getByLabelText('Hasta')
+
+    fireEvent.change(fromInput, { target: { value: '2026-12-12' } })
+    expect(screen.queryByText('Incidencia antigua')).not.toBeInTheDocument()
+    expect(screen.getByText('Incidencia reciente')).toBeInTheDocument()
+
+    fireEvent.change(fromInput, { target: { value: '2026-12-09' } })
+    fireEvent.change(toInput, { target: { value: '2026-12-11' } })
+    expect(screen.getByText('Incidencia antigua')).toBeInTheDocument()
+    expect(screen.queryByText('Incidencia reciente')).not.toBeInTheDocument()
+
+    fireEvent.change(fromInput, { target: { value: '2026-12-15' } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('La fecha «Desde» no puede ser posterior a «Hasta».')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+    expect(fromInput).toHaveValue('')
+    expect(toInput).toHaveValue('')
+    expect(sortSelect).toHaveValue('newest')
+    expect(screen.getByText('Mostrando 2 de 2 incidencias')).toBeInTheDocument()
+  })
 })
