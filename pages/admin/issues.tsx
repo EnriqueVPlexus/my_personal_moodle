@@ -24,6 +24,22 @@ function normalizeSearchText(value: string): string {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 }
 
+function toLocalDateKey(value: string): string | null {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return null
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function parseTimestamp(value: string): number {
+  const time = Date.parse(value)
+  return Number.isFinite(time) ? time : 0
+}
+
+type IssueSortOrder = 'newest' | 'oldest'
+
 type IssueDraft = {
   status: IssueStatus
   admin_note: string
@@ -39,6 +55,9 @@ export default function AdminIssuesPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | IssueStatus>('all')
   const [categoryFilter, setCategoryFilter] = useState<'all' | IssueCategory>('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
+  const [sortOrder, setSortOrder] = useState<IssueSortOrder>('newest')
 
   const [expandedIds, setExpandedIds] = useState<Record<number, boolean>>({})
   const [drafts, setDrafts] = useState<Record<number, IssueDraft>>({})
@@ -91,15 +110,30 @@ export default function AdminIssuesPage() {
     return counts
   }, [issues])
 
+  const isDateRangeInvalid = Boolean(dateFrom && dateTo && dateFrom > dateTo)
+
   const hasActiveFilters = Boolean(
-    statusFilter !== 'all' || categoryFilter !== 'all' || searchQuery.trim()
+    statusFilter !== 'all' ||
+      categoryFilter !== 'all' ||
+      searchQuery.trim() ||
+      dateFrom ||
+      dateTo ||
+      sortOrder !== 'newest'
   )
 
   const filteredIssues = useMemo(() => {
+    if (isDateRangeInvalid) return []
+
     const normalized = normalizeSearchText(searchQuery)
-    return issues.filter(item => {
+    const matching = issues.filter(item => {
       if (statusFilter !== 'all' && item.status !== statusFilter) return false
       if (categoryFilter !== 'all' && item.category !== categoryFilter) return false
+      if (dateFrom || dateTo) {
+        const createdKey = toLocalDateKey(item.created_at)
+        if (!createdKey) return false
+        if (dateFrom && createdKey < dateFrom) return false
+        if (dateTo && createdKey > dateTo) return false
+      }
       if (normalized) {
         const haystack = [
           item.title,
@@ -115,12 +149,23 @@ export default function AdminIssuesPage() {
       }
       return true
     })
-  }, [issues, statusFilter, categoryFilter, searchQuery])
+
+    return [...matching].sort((a, b) => {
+      const diff = parseTimestamp(a.created_at) - parseTimestamp(b.created_at)
+      if (diff !== 0) {
+        return sortOrder === 'newest' ? -diff : diff
+      }
+      return sortOrder === 'newest' ? b.id - a.id : a.id - b.id
+    })
+  }, [issues, statusFilter, categoryFilter, searchQuery, dateFrom, dateTo, sortOrder, isDateRangeInvalid])
 
   function clearFilters() {
     setStatusFilter('all')
     setCategoryFilter('all')
     setSearchQuery('')
+    setDateFrom('')
+    setDateTo('')
+    setSortOrder('newest')
   }
 
   function toggleExpanded(issueId: number) {
@@ -309,6 +354,57 @@ export default function AdminIssuesPage() {
               </div>
             </div>
 
+            <div className="grid gap-3 md:grid-cols-3">
+              <div>
+                <label htmlFor="admin-issues-date-from" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                  Desde
+                </label>
+                <input
+                  id="admin-issues-date-from"
+                  type="date"
+                  value={dateFrom}
+                  max={dateTo || undefined}
+                  onChange={e => setDateFrom(e.target.value)}
+                  className="mt-1 form-field bg-white"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="admin-issues-date-to" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                  Hasta
+                </label>
+                <input
+                  id="admin-issues-date-to"
+                  type="date"
+                  value={dateTo}
+                  min={dateFrom || undefined}
+                  onChange={e => setDateTo(e.target.value)}
+                  className="mt-1 form-field bg-white"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="admin-issues-sort" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                  Ordenar por fecha
+                </label>
+                <select
+                  id="admin-issues-sort"
+                  value={sortOrder}
+                  onChange={e => setSortOrder(e.target.value as IssueSortOrder)}
+                  className="mt-1 form-field bg-white"
+                >
+                  <option value="newest">Más recientes primero</option>
+                  <option value="oldest">Más antiguas primero</option>
+                </select>
+              </div>
+            </div>
+
+            {isDateRangeInvalid && (
+              <p role="alert" className="rounded-md bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+                La fecha «Desde» no puede ser posterior a «Hasta».
+              </p>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
               <span>
                 Mostrando {filteredIssues.length} de {issues.length} incidencias
@@ -353,17 +449,27 @@ export default function AdminIssuesPage() {
                 const draft = drafts[issue.id] ?? { status: issue.status, admin_note: issue.admin_note || '' }
                 const feedback = cardFeedback[issue.id]
                 const isSaving = savingId === issue.id
+                const hasUnsavedChanges =
+                  draft.status !== issue.status ||
+                  draft.admin_note.trim() !== (issue.admin_note || '').trim()
                 const reporterLabel = issue.reporter_name
                   ? `${issue.reporter_name} (${issue.reporter_email})`
                   : issue.reporter_email
 
                 return (
-                  <div key={issue.id} className="rounded-lg border border-slate-200 bg-white shadow-sm">
+                  <div
+                    key={issue.id}
+                    className={`overflow-hidden rounded-lg border bg-white transition ${
+                      isExpanded ? 'border-sky-200 shadow-md' : 'border-slate-200 shadow-sm'
+                    }`}
+                  >
                     <button
                       type="button"
                       aria-expanded={isExpanded}
                       onClick={() => toggleExpanded(issue.id)}
-                      className="flex w-full items-start justify-between gap-4 rounded-lg p-4 text-left transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      className={`flex w-full items-start justify-between gap-4 p-4 text-left transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500 ${
+                        isExpanded ? 'rounded-t-lg' : 'rounded-lg'
+                      }`}
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -377,7 +483,7 @@ export default function AdminIssuesPage() {
                           {issue.page_path && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
+                              <span className="max-w-xs truncate rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
                                 {issue.page_path}
                               </span>
                             </>
@@ -403,89 +509,128 @@ export default function AdminIssuesPage() {
                     </button>
 
                     {isExpanded && (
-                      <div className="space-y-4 border-t border-slate-200 bg-slate-50/70 p-4 text-sm">
-                        <div>
-                          <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                            Descripción del aviso
-                          </h2>
-                          <p className="mt-1 whitespace-pre-wrap leading-6 text-slate-800">{issue.description}</p>
+                      <div className="space-y-4 border-t border-slate-200 bg-slate-50/80 p-5 text-sm">
+                        <div className="rounded-lg border border-slate-200 bg-white p-4">
+                          <dl className="grid gap-3 border-b border-slate-100 pb-3 text-xs sm:grid-cols-3">
+                            <div>
+                              <dt className="font-semibold uppercase tracking-wider text-slate-500">Reportado por</dt>
+                              <dd className="mt-1 font-medium text-slate-900">
+                                {issue.reporter_name || 'Sin nombre'}
+                              </dd>
+                              <dd className="truncate text-slate-500">{issue.reporter_email}</dd>
+                            </div>
+                            <div>
+                              <dt className="font-semibold uppercase tracking-wider text-slate-500">Fecha de envío</dt>
+                              <dd className="mt-1 font-medium text-slate-900">{formatIssueDate(issue.created_at)}</dd>
+                            </div>
+                            <div>
+                              <dt className="font-semibold uppercase tracking-wider text-slate-500">Lugar afectado</dt>
+                              <dd className="mt-1">
+                                {issue.page_path ? (
+                                  <span className="inline-block break-words rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-800">
+                                    {issue.page_path}
+                                  </span>
+                                ) : (
+                                  <span className="italic text-slate-400">No especificado</span>
+                                )}
+                              </dd>
+                            </div>
+                          </dl>
+
+                          <div className="pt-3">
+                            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                              Descripción del aviso
+                            </h2>
+                            <p className="mt-1.5 whitespace-pre-wrap leading-6 text-slate-800">{issue.description}</p>
+                          </div>
                         </div>
 
-                        {issue.reviewed_at && (
-                          <p className="text-xs text-slate-500">
-                            Última revisión: {formatIssueDate(issue.reviewed_at)}
-                            {issue.reviewed_by_email ? ` · por ${issue.reviewed_by_name || issue.reviewed_by_email}` : ''}
-                          </p>
-                        )}
-
-                        <div className="grid gap-4 md:grid-cols-[220px_1fr]">
-                          <div>
-                            <label
-                              htmlFor={`issue-status-${issue.id}`}
-                              className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
-                            >
-                              Estado
-                            </label>
-                            <select
-                              id={`issue-status-${issue.id}`}
-                              value={draft.status}
-                              onChange={e => updateDraft(issue, { status: e.target.value as IssueStatus })}
-                              className="mt-1 form-field bg-white"
-                            >
-                              {ISSUE_STATUSES.map(status => (
-                                <option key={status} value={status}>
-                                  {ISSUE_STATUS_LABELS[status]}
-                                </option>
-                              ))}
-                            </select>
+                        <div className="rounded-lg border border-slate-200 bg-white p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+                              Gestión y respuesta
+                            </h3>
+                            {issue.reviewed_at && (
+                              <span className="text-xs text-slate-500">
+                                Última revisión: {formatIssueDate(issue.reviewed_at)}
+                                {issue.reviewed_by_email ? ` · por ${issue.reviewed_by_name || issue.reviewed_by_email}` : ''}
+                              </span>
+                            )}
                           </div>
 
-                          <div>
-                            <div className="flex items-center justify-between gap-2">
+                          <div className="mt-3 space-y-4">
+                            <div className="sm:max-w-xs">
                               <label
-                                htmlFor={`issue-note-${issue.id}`}
+                                htmlFor={`issue-status-${issue.id}`}
                                 className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
                               >
-                                Nota de administración
+                                Estado
                               </label>
-                              <span className="text-xs text-slate-500">
-                                {draft.admin_note.length}/{MAX_ADMIN_NOTE_LENGTH}
-                              </span>
+                              <select
+                                id={`issue-status-${issue.id}`}
+                                value={draft.status}
+                                onChange={e => updateDraft(issue, { status: e.target.value as IssueStatus })}
+                                className="mt-1 form-field bg-white"
+                              >
+                                {ISSUE_STATUSES.map(status => (
+                                  <option key={status} value={status}>
+                                    {ISSUE_STATUS_LABELS[status]}
+                                  </option>
+                                ))}
+                              </select>
                             </div>
-                            <textarea
-                              id={`issue-note-${issue.id}`}
-                              rows={3}
-                              maxLength={MAX_ADMIN_NOTE_LENGTH}
-                              value={draft.admin_note}
-                              onChange={e => updateDraft(issue, { admin_note: e.target.value })}
-                              placeholder="Respuesta visible para el autor o notas internas de resolución..."
-                              className="mt-1 form-field bg-white"
-                            />
+
+                            <div>
+                              <div className="flex items-center justify-between gap-2">
+                                <label
+                                  htmlFor={`issue-note-${issue.id}`}
+                                  className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
+                                >
+                                  Nota de administración
+                                </label>
+                                <span className="text-xs text-slate-500">
+                                  {draft.admin_note.length}/{MAX_ADMIN_NOTE_LENGTH}
+                                </span>
+                              </div>
+                              <textarea
+                                id={`issue-note-${issue.id}`}
+                                rows={3}
+                                maxLength={MAX_ADMIN_NOTE_LENGTH}
+                                value={draft.admin_note}
+                                onChange={e => updateDraft(issue, { admin_note: e.target.value })}
+                                placeholder="Respuesta visible para el autor o notas internas de resolución..."
+                                className="mt-1 form-field bg-white"
+                              />
+                            </div>
                           </div>
-                        </div>
 
-                        {feedback && (
-                          <p
-                            role={feedback.type === 'error' ? 'alert' : 'status'}
-                            className={`rounded-md p-2.5 text-sm ${
-                              feedback.type === 'error'
-                                ? 'bg-red-50 text-red-700'
-                                : 'bg-emerald-50 text-emerald-800'
-                            }`}
-                          >
-                            {feedback.message}
-                          </p>
-                        )}
+                          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <div className="min-w-0 flex-1">
+                              {feedback ? (
+                                <p
+                                  role={feedback.type === 'error' ? 'alert' : 'status'}
+                                  className={`rounded-md p-2.5 text-sm ${
+                                    feedback.type === 'error'
+                                      ? 'bg-red-50 text-red-700'
+                                      : 'bg-emerald-50 text-emerald-800'
+                                  }`}
+                                >
+                                  {feedback.message}
+                                </p>
+                              ) : hasUnsavedChanges ? (
+                                <span className="text-xs font-medium text-amber-700">Cambios sin guardar</span>
+                              ) : null}
+                            </div>
 
-                        <div className="flex justify-end">
-                          <button
-                            type="button"
-                            disabled={isSaving}
-                            onClick={() => handleSaveIssue(issue)}
-                            className="rounded-md bg-slate-950 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-                          >
-                            {isSaving ? 'Guardando...' : 'Guardar cambios'}
-                          </button>
+                            <button
+                              type="button"
+                              disabled={isSaving}
+                              onClick={() => handleSaveIssue(issue)}
+                              className="shrink-0 rounded-md bg-slate-950 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              {isSaving ? 'Guardando...' : 'Guardar cambios'}
+                            </button>
+                          </div>
                         </div>
                       </div>
                     )}
