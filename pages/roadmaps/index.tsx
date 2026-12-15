@@ -84,6 +84,7 @@ export default function RoadmapsPage() {
   const [catalogVersion, setCatalogVersion] = useState(0)
   const [baseMetadata, setBaseMetadata] = useState<CatalogMetadata | null>(null)
   const [filteredMetadata, setFilteredMetadata] = useState<CatalogMetadata | null>(null)
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const requestId = useRef(0)
   const routerRef = useRef(router)
   routerRef.current = router
@@ -389,105 +390,160 @@ export default function RoadmapsPage() {
         </section>
 
         <section className="container grid gap-4 py-8">
-          <form role="search" className="panel p-4" onSubmit={submittedSearch}>
-            <label htmlFor="roadmap-search" className="block text-sm font-semibold text-slate-900">
-              Buscar roadmaps
-            </label>
-            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-              <input
-                id="roadmap-search"
-                type="search"
-                value={searchInput}
-                maxLength={100}
-                autoComplete="off"
-                placeholder="Título, tecnología, objetivo o contenido"
-                onChange={event => setSearchInput(event.target.value)}
-                className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-950 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
-              />
-              <button
-                type="submit"
-                className="rounded-md bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
-              >
-                Buscar
-              </button>
-              {searchInput || appliedQuery ? (
+          <section className="panel overflow-hidden" aria-label="Búsqueda y filtros del catálogo">
+            <form role="search" className="flex flex-col gap-2.5 p-4 lg:flex-row lg:items-center" onSubmit={submittedSearch}>
+              <label htmlFor="roadmap-search" className="sr-only">
+                Buscar roadmaps
+              </label>
+              <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="relative min-w-0 flex-1">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                  <input
+                    id="roadmap-search"
+                    type="search"
+                    value={searchInput}
+                    maxLength={100}
+                    autoComplete="off"
+                    placeholder="Buscar roadmaps por título, tecnología o contenido..."
+                    onChange={event => setSearchInput(event.target.value)}
+                    className="w-full rounded-md border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-950 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="shrink-0 rounded-md bg-sky-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-sky-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
+                >
+                  Buscar
+                </button>
+                {searchInput || appliedQuery ? (
+                  <button
+                    type="button"
+                    onClick={clearSearch}
+                    className="shrink-0 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
+                  >
+                    Limpiar búsqueda
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+                <span aria-hidden="true" className="hidden h-6 w-px bg-slate-200 lg:block" />
                 <button
                   type="button"
-                  onClick={clearSearch}
-                  className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
+                  aria-expanded={filtersOpen}
+                  aria-controls="catalog-filters-panel"
+                  onClick={() => setFiltersOpen(current => !current)}
+                  className={`inline-flex items-center gap-2 rounded-md border px-3.5 py-2 text-sm font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 ${
+                    filtersOpen || activeFilterCount > 0
+                      ? 'border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-100/70'
+                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
                 >
-                  Limpiar búsqueda
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    className="h-4 w-4 shrink-0"
+                  >
+                    <path d="M2.628 1.601C5.028 1.206 7.49 1 10 1s4.973.206 7.372.601a.75.75 0 0 1 .628.74v2.288a2.25 2.25 0 0 1-.659 1.59l-4.682 4.683a2.25 2.25 0 0 0-.659 1.59v3.037c0 .684-.31 1.33-.844 1.757l-1.937 1.55A.75.75 0 0 1 8 18.25v-5.757a2.25 2.25 0 0 0-.659-1.591L2.659 6.22A2.25 2.25 0 0 1 2 4.629V2.34a.75.75 0 0 1 .628-.74Z" />
+                  </svg>
+                  <span>Filtros</span>
+                  {activeFilterCount > 0 && (
+                    <span className="rounded-full bg-sky-700 px-1.5 py-0.5 text-[11px] leading-none text-white">
+                      {activeFilterCount}
+                    </span>
+                  )}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    className={`h-4 w-4 shrink-0 transition-transform ${filtersOpen ? 'rotate-180' : ''}`}
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
                 </button>
-              ) : null}
-            </div>
-          </form>
 
-          <section className="panel p-4" aria-labelledby="catalog-filters-title">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 id="catalog-filters-title" className="text-sm font-semibold text-slate-900">Filtrar y ordenar</h2>
-                <p className="mt-1 text-xs text-slate-500">Puedes combinar familias; dentro de cada una se acepta cualquier opción marcada.</p>
-              </div>
-              <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
-                Orden
+                <label htmlFor="roadmap-sort" className="sr-only">
+                  Orden
+                </label>
                 <select
+                  id="roadmap-sort"
                   value={filters.sort}
                   onChange={event => updateFilters({ ...filters, sort: event.target.value as RoadmapCatalogFilters['sort'] })}
-                  className="rounded-md border border-slate-300 bg-white px-3 py-2"
+                  className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
                 >
-                  <option value="relevance">Relevancia</option>
-                  <option value="title">Título</option>
-                  <option value="duration">Duración</option>
+                  <option value="relevance">Orden: Relevancia</option>
+                  <option value="title">Orden: Título</option>
+                  <option value="duration">Orden: Duración</option>
                 </select>
-              </label>
-            </div>
+              </div>
+            </form>
 
-            <div className={`mt-4 grid gap-4 md:grid-cols-2 ${showProgressStatusFilter ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}`}>
-              <FilterGroup
-                title="Categoría"
-                options={activeMetadata?.categories ?? []}
-                selected={filters.categories}
-                onToggle={value => toggleFilter('categories', value)}
-              />
-              <FilterGroup
-                title="Temas"
-                options={activeMetadata?.topics ?? []}
-                selected={filters.topics}
-                onToggle={value => toggleFilter('topics', value)}
-              />
-              <FilterGroup
-                title="Duración"
-                options={activeMetadata?.duration_ranges ?? ROADMAP_DURATION_FILTERS.map(item => ({ key: item.key, label: item.label, roadmap_count: 0 }))}
-                selected={filters.durations}
-                onToggle={value => toggleFilter('durations', value)}
-                hideCounts={!activeMetadata?.duration_ranges}
-              />
-              {showProgressStatusFilter && activeMetadata?.progress_statuses ? (
-                <FilterGroup
-                  title="Estado mi progreso"
-                  options={activeMetadata.progress_statuses}
-                  selected={effectiveProgressStatuses}
-                  onToggle={value => toggleFilter('progressStatuses', value)}
-                />
-              ) : null}
-            </div>
+            {filtersOpen && (
+              <div id="catalog-filters-panel" className="border-t border-slate-200 bg-slate-50/70 p-4">
+                <p className="text-xs text-slate-500">
+                  Combina familias para acotar el catálogo; dentro de cada familia se acepta cualquier opción marcada.
+                </p>
 
-            <div aria-live="polite" className="mt-4 flex min-h-[44px] flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
-              {hasActiveCriteria ? (
-                <>
-                  {filters.categories.map(value => <FilterChip key={`category-${value}`} label={baseMetadata?.categories.find(item => item.key === value)?.label ?? value} onRemove={() => toggleFilter('categories', value)} />)}
-                  {filters.topics.map(value => <FilterChip key={`topic-${value}`} label={baseMetadata?.topics.find(item => item.key === value)?.label ?? value} onRemove={() => toggleFilter('topics', value)} />)}
-                  {filters.levels.map(value => <FilterChip key={`level-${value}`} label={levelLabel(value)} onRemove={() => toggleFilter('levels', value)} />)}
-                  {filters.durations.map(value => <FilterChip key={`duration-${value}`} label={ROADMAP_DURATION_FILTERS.find(item => item.key === value)?.label ?? value} onRemove={() => toggleFilter('durations', value)} />)}
-                  {effectiveProgressStatuses.map(value => <FilterChip key={`progress_status-${value}`} label={ROADMAP_PROGRESS_STATUS_FILTERS.find(item => item.key === value)?.label ?? value} onRemove={() => toggleFilter('progressStatuses', value)} />)}
-                  <button type="button" onClick={clearAll} className="ml-auto rounded-sm text-sm font-semibold text-sky-700 hover:text-sky-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2">
-                    Limpiar todo
-                  </button>
-                </>
-              ) : (
-                <span className="text-xs text-slate-400">Sin filtros activos</span>
-              )}
-            </div>
+                <div className={`mt-3 grid gap-4 md:grid-cols-2 ${showProgressStatusFilter ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}`}>
+                  <FilterGroup
+                    title="Categoría"
+                    options={activeMetadata?.categories ?? []}
+                    selected={filters.categories}
+                    onToggle={value => toggleFilter('categories', value)}
+                  />
+                  <FilterGroup
+                    title="Temas"
+                    options={activeMetadata?.topics ?? []}
+                    selected={filters.topics}
+                    onToggle={value => toggleFilter('topics', value)}
+                  />
+                  <FilterGroup
+                    title="Duración"
+                    options={activeMetadata?.duration_ranges ?? ROADMAP_DURATION_FILTERS.map(item => ({ key: item.key, label: item.label, roadmap_count: 0 }))}
+                    selected={filters.durations}
+                    onToggle={value => toggleFilter('durations', value)}
+                    hideCounts={!activeMetadata?.duration_ranges}
+                  />
+                  {showProgressStatusFilter && activeMetadata?.progress_statuses ? (
+                    <FilterGroup
+                      title="Estado mi progreso"
+                      options={activeMetadata.progress_statuses}
+                      selected={effectiveProgressStatuses}
+                      onToggle={value => toggleFilter('progressStatuses', value)}
+                    />
+                  ) : null}
+                </div>
+              </div>
+            )}
+
+            {hasActiveCriteria && (
+              <div aria-live="polite" className="flex flex-wrap items-center gap-2 border-t border-slate-100 bg-white px-4 py-2.5">
+                {filters.categories.map(value => <FilterChip key={`category-${value}`} label={baseMetadata?.categories.find(item => item.key === value)?.label ?? value} onRemove={() => toggleFilter('categories', value)} />)}
+                {filters.topics.map(value => <FilterChip key={`topic-${value}`} label={baseMetadata?.topics.find(item => item.key === value)?.label ?? value} onRemove={() => toggleFilter('topics', value)} />)}
+                {filters.levels.map(value => <FilterChip key={`level-${value}`} label={levelLabel(value)} onRemove={() => toggleFilter('levels', value)} />)}
+                {filters.durations.map(value => <FilterChip key={`duration-${value}`} label={ROADMAP_DURATION_FILTERS.find(item => item.key === value)?.label ?? value} onRemove={() => toggleFilter('durations', value)} />)}
+                {effectiveProgressStatuses.map(value => <FilterChip key={`progress_status-${value}`} label={ROADMAP_PROGRESS_STATUS_FILTERS.find(item => item.key === value)?.label ?? value} onRemove={() => toggleFilter('progressStatuses', value)} />)}
+                <button type="button" onClick={clearAll} className="ml-auto rounded-sm text-sm font-semibold text-sky-700 hover:text-sky-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2">
+                  Limpiar todo
+                </button>
+              </div>
+            )}
           </section>
 
           <div aria-live="polite" aria-atomic="true" className="min-h-6 text-sm text-slate-600">
