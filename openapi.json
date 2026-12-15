@@ -5920,6 +5920,9 @@
                           "status": {
                             "type": "string"
                           },
+                          "has_access": {
+                            "type": "boolean"
+                          },
                           "completed_lessons_count": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -5959,6 +5962,7 @@
                           "roadmap_id",
                           "roadmap_title",
                           "status",
+                          "has_access",
                           "completed_lessons_count",
                           "total_lessons_count",
                           "progress_percentage",

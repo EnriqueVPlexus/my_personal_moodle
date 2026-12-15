@@ -378,6 +378,7 @@ export const userActivityDetail = {
     roadmap_id: 1,
     roadmap_title: 'AWS',
     status: 'in_progress',
+    has_access: true,
     completed_lessons_count: 2,
     total_lessons_count: 5,
     progress_percentage: 40,

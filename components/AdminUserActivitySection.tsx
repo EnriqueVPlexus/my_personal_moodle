@@ -123,7 +123,7 @@ function formatAdvanceSummary(user: UserActivitySummaryContract): string {
 const ROADMAP_STATUS_BADGE: Record<string, { label: string; className: string }> = {
   completed: { label: 'Completado', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   in_progress: { label: 'En curso', className: 'bg-sky-50 text-sky-700 border-sky-200' },
-  paused: { label: 'Pausado', className: 'bg-amber-50 text-amber-800 border-amber-200' },
+  paused: { label: 'Sin actividad (+14 días)', className: 'bg-amber-50 text-amber-800 border-amber-200' },
   started: { label: 'Iniciado', className: 'bg-slate-100 text-slate-700 border-slate-200' }
 }
 
@@ -312,9 +312,16 @@ function UserActivityDetailDrawer({ userId, detail, loading, error, onRefresh }:
                       <Link href={`/roadmaps/${roadmap.roadmap_id}`} className="font-semibold text-slate-900 hover:text-sky-700">
                         {roadmap.roadmap_title}
                       </Link>
-                      <span className={`shrink-0 rounded-full border px-2 py-0.5 font-semibold ${statusBadge.className}`}>
-                        {statusBadge.label}
-                      </span>
+                      <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                        {roadmap.has_access === false && (
+                          <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 font-semibold text-rose-700">
+                            Sin acceso
+                          </span>
+                        )}
+                        <span className={`rounded-full border px-2 py-0.5 font-semibold ${statusBadge.className}`}>
+                          {statusBadge.label}
+                        </span>
+                      </div>
                     </div>
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
                       <div

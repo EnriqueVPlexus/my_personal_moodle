@@ -1120,7 +1120,7 @@ describe('Next pages', () => {
     expect(screen.getByText('IA para DevOps')).toBeInTheDocument()
     expect(screen.getByText('AWS')).toBeInTheDocument()
     expect(screen.getByText('Kubernetes')).toBeInTheDocument()
-    expect(screen.getByText('pausados')).toBeInTheDocument()
+    expect(screen.getByText('sin actividad (+14 días)')).toBeInTheDocument()
     expect(screen.getByText('media quiz')).toBeInTheDocument()
     expect(screen.getByText('83%')).toBeInTheDocument()
     expect(screen.getByText('3 h 15 min')).toBeInTheDocument()
