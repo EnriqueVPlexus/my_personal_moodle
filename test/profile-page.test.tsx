@@ -20,7 +20,7 @@ function jsonResponse(body: unknown, status = 200) {
 }
 
 async function renderProfilePage(options: {
-  user?: { id: number; email: string; name?: string | null; role: 'admin' | 'user' } | null
+  user?: { id: number; email: string; name?: string | null; role: 'admin' | 'mentor' | 'user' } | null
   authLoading?: boolean
 } = {}) {
   nextRouterMock.pathname = '/profile'
@@ -32,6 +32,7 @@ async function renderProfilePage(options: {
     useAuth: () => ({
       user: options.user ?? null,
       isAdmin: options.user?.role === 'admin',
+      isMentor: options.user?.role === 'mentor',
       loading: Boolean(options.authLoading),
       refresh: vi.fn().mockResolvedValue(undefined),
       logout: vi.fn().mockResolvedValue(undefined)
@@ -108,5 +109,37 @@ describe('profile page', () => {
     expect(screen.getByText('2/3')).toBeInTheDocument()
 
     expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Panel (Admin|Mentor)/i })).not.toBeInTheDocument()
+  })
+
+  it('shows role-appropriate label and panel link for mentors and admins', async () => {
+    vi.spyOn(global, 'fetch').mockImplementation(async input => {
+      const url = String(input)
+      if (url === '/api/progress/roadmaps') return jsonResponse([])
+      if (url === '/api/portfolio') return jsonResponse({ total_evidences: 0, approved_evidences: 0, roadmaps: [] })
+      return jsonResponse({})
+    })
+
+    const { unmount } = await renderProfilePage({
+      user: { id: 9, email: 'mentor.aws@plexus.es', name: 'Mentor AWS', role: 'mentor' }
+    })
+
+    expect(await screen.findByText('Información de la cuenta')).toBeInTheDocument()
+    expect(screen.getAllByText('Mentor').length).toBeGreaterThanOrEqual(2)
+    expect(screen.queryByText('Alumno')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Panel Mentor' })).toHaveAttribute('href', '/admin')
+    expect(screen.queryByRole('link', { name: 'Panel Admin' })).not.toBeInTheDocument()
+
+    unmount()
+    vi.resetModules()
+
+    await renderProfilePage({
+      user: { id: 1, email: 'admin@plexus.es', name: 'Admin', role: 'admin' }
+    })
+
+    expect(await screen.findByText('Información de la cuenta')).toBeInTheDocument()
+    expect(screen.getAllByText('Administrador').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByRole('link', { name: 'Panel Admin' })).toHaveAttribute('href', '/admin')
+    expect(screen.queryByRole('link', { name: 'Panel Mentor' })).not.toBeInTheDocument()
   })
 })

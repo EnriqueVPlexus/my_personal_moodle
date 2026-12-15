@@ -20,9 +20,10 @@ type MigrationResult = {
 const SKIPPED_TABLES = ['sessions', 'rate_limits', 'quiz_attempt_sessions']
 const IMPORT_TABLES = [
   'roadmap_categories', 'topics', 'roadmaps', 'modules', 'lessons',
-  'roadmap_topics', 'users', 'user_roadmap_access', 'user_lesson_progress',
+  'roadmap_topics', 'users', 'user_roadmap_access', 'mentor_roadmaps',
+  'mentor_students', 'user_connection_sessions', 'user_lesson_progress',
   'user_roadmap_progress', 'user_quiz_attempts', 'user_module_evidences',
-  'audit_logs'
+  'issue_reports', 'audit_logs'
 ]
 
 function quoteIdentifier(value: string) {
@@ -73,6 +74,15 @@ function parseOptions(): MigrationOptions {
 
 async function rows(source: any, table: string) {
   return source.all(`SELECT * FROM ${quoteIdentifier(table)}`) as Promise<Row[]>
+}
+
+async function optionalRows(source: any, table: string): Promise<Row[]> {
+  const present = await source.get(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+    [table]
+  )
+  if (!present) return []
+  return rows(source, table)
 }
 
 async function copyContent(source: any, target: DatabaseClient, result: MigrationResult) {
@@ -183,8 +193,8 @@ async function copyContent(source: any, target: DatabaseClient, result: Migratio
       addCount(result.preserved, 'lessons')
     } else if (result.applied) {
       const created = await target.run(
-        'INSERT INTO lessons (module_id, title, completed) VALUES (?, ?, ?)',
-        [moduleId, row.title, row.completed || 0]
+        'INSERT INTO lessons (module_id, title, description, completed) VALUES (?, ?, ?, ?)',
+        [moduleId, row.title, row.description ?? null, row.completed || 0]
       )
       mapCreatedId(Number(row.id), lessonIds, result, 'lessons', Number(created.lastID))
     } else {
@@ -216,7 +226,7 @@ async function copyUsers(source: any, target: DatabaseClient, result: MigrationR
   for (const row of await rows(source, 'users')) {
     if (typeof row.email !== 'string' || !row.email.trim() ||
         typeof row.password_hash !== 'string' || !row.password_hash.trim() ||
-        !['admin', 'user'].includes(String(row.role))) {
+        !['admin', 'mentor', 'user'].includes(String(row.role))) {
       throw new Error('La SQLite contiene un usuario inválido: email, password_hash o role no cumplen el contrato.')
     }
     const email = normalized(row.email)
@@ -366,6 +376,99 @@ async function copyUserData(source: any, target: DatabaseClient, result: Migrati
       addCount(result.migrated, 'user_module_evidences')
     } else {
       addCount(result.unmapped, 'user_module_evidences')
+    }
+  }
+
+  for (const row of await optionalRows(source, 'mentor_roadmaps')) {
+    const mentorUserId = userIds.get(Number(row.mentor_user_id))
+    const roadmapId = roadmapIds.get(Number(row.roadmap_id))
+    if (mentorUserId && roadmapId) {
+      if (result.applied) {
+        await target.run(
+          'INSERT INTO mentor_roadmaps (mentor_user_id, roadmap_id, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
+          [mentorUserId, roadmapId, row.created_at]
+        )
+      }
+      addCount(result.migrated, 'mentor_roadmaps')
+    } else {
+      addCount(result.unmapped, 'mentor_roadmaps')
+    }
+  }
+
+  for (const row of await optionalRows(source, 'mentor_students')) {
+    const mentorUserId = userIds.get(Number(row.mentor_user_id))
+    const studentUserId = userIds.get(Number(row.student_user_id))
+    if (mentorUserId && studentUserId) {
+      if (result.applied) {
+        await target.run(
+          'INSERT INTO mentor_students (mentor_user_id, student_user_id, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
+          [mentorUserId, studentUserId, row.created_at]
+        )
+      }
+      addCount(result.migrated, 'mentor_students')
+    } else {
+      addCount(result.unmapped, 'mentor_students')
+    }
+  }
+
+  for (const row of await optionalRows(source, 'user_connection_sessions')) {
+    const userId = userIds.get(Number(row.user_id))
+    if (userId) {
+      if (result.applied) {
+        const existing = await target.get(
+          'SELECT id FROM user_connection_sessions WHERE user_id = ? AND started_at = ?',
+          [userId, row.started_at]
+        )
+        if (!existing) {
+          await target.run(
+            `INSERT INTO user_connection_sessions (
+              user_id, started_at, last_seen_at, ended_at, duration_seconds
+            ) VALUES (?, ?, ?, ?, ?)`,
+            [userId, row.started_at, row.last_seen_at, row.ended_at ?? null, Number(row.duration_seconds ?? 0)]
+          )
+        }
+      }
+      addCount(result.migrated, 'user_connection_sessions')
+    } else {
+      addCount(result.unmapped, 'user_connection_sessions')
+    }
+  }
+
+  for (const row of await optionalRows(source, 'issue_reports')) {
+    const reporterUserId = userIds.get(Number(row.reporter_user_id))
+    if (reporterUserId) {
+      const reviewerId = row.reviewed_by_user_id ? userIds.get(Number(row.reviewed_by_user_id)) : null
+      if (row.reviewed_by_user_id && !reviewerId) addCount(result.unmapped, 'issue_reports.reviewer')
+      if (result.applied) {
+        const existing = await target.get(
+          'SELECT id FROM issue_reports WHERE reporter_user_id = ? AND title = ? AND created_at = ?',
+          [reporterUserId, row.title, row.created_at]
+        )
+        if (!existing) {
+          await target.run(
+            `INSERT INTO issue_reports (
+              reporter_user_id, category, title, description, page_path, status,
+              admin_note, reviewed_by_user_id, reviewed_at, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              reporterUserId,
+              row.category,
+              row.title,
+              row.description,
+              row.page_path ?? null,
+              row.status ?? 'open',
+              row.admin_note ?? null,
+              reviewerId ?? null,
+              row.reviewed_at ?? null,
+              row.created_at,
+              row.updated_at
+            ]
+          )
+        }
+      }
+      addCount(result.migrated, 'issue_reports')
+    } else {
+      addCount(result.unmapped, 'issue_reports')
     }
   }
 }
