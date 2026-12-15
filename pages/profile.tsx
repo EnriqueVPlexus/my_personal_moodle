@@ -28,7 +28,7 @@ export default function ProfilePage() {
   const router = useRouter()
   const routerRef = useRef(router)
   routerRef.current = router
-  const { user, isAdmin, loading: authLoading } = useAuth()
+  const { user, isAdmin, isMentor, loading: authLoading } = useAuth()
   const [roadmaps, setRoadmaps] = useState<UserRoadmapProgress[]>([])
   const [portfolio, setPortfolio] = useState<PortfolioResponse | null>(null)
   const [loadingStats, setLoadingStats] = useState(true)
@@ -88,7 +88,12 @@ export default function ProfilePage() {
 
   const username = user.email.split('@')[0]
   const displayName = user.name?.trim() || username
-  const roleLabel = isAdmin ? 'Administrador' : 'Alumno'
+  const roleLabel = isAdmin ? 'Administrador' : isMentor ? 'Mentor' : 'Alumno'
+  const roleBadgeClass = isAdmin
+    ? 'border-sky-200 bg-sky-50 text-sky-800'
+    : isMentor
+      ? 'border-indigo-200 bg-indigo-50 text-indigo-800'
+      : 'border-slate-200 bg-white text-slate-700'
 
   const startedCount = roadmaps.length
   const completedCount = roadmaps.filter(roadmap => roadmap.status === 'completed').length
@@ -120,11 +125,7 @@ export default function ProfilePage() {
               <div className="mt-2 flex flex-wrap items-center gap-3">
                 <h1 className="text-3xl font-bold tracking-tight text-slate-950">Mi perfil</h1>
                 <span
-                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                    isAdmin
-                      ? 'border-sky-200 bg-sky-50 text-sky-800'
-                      : 'border-slate-200 bg-white text-slate-700'
-                  }`}
+                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${roleBadgeClass}`}
                 >
                   {roleLabel}
                 </span>
@@ -144,9 +145,9 @@ export default function ProfilePage() {
               <Link href="/roadmaps" className="secondary-action">
                 Explorar roadmaps
               </Link>
-              {isAdmin && (
+              {(isAdmin || isMentor) && (
                 <Link href="/admin" className="primary-action">
-                  Panel Admin
+                  {isAdmin ? 'Panel Admin' : 'Panel Mentor'}
                 </Link>
               )}
             </div>
