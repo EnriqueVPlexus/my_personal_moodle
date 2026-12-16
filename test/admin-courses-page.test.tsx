@@ -299,4 +299,63 @@ describe('/admin/courses management page', () => {
       expect(screen.queryByText('Compliance interno')).not.toBeInTheDocument()
     })
   })
+
+  it('supports selecting Otros (personalizada) and filling a custom category on import and edit', async () => {
+    mockAuth({ id: 1, email: 'admin@example.com', name: 'Admin', role: 'admin' })
+
+    const customCourse = {
+      ...sampleAdminCourses[0],
+      id: 9,
+      title: 'Curso ESG',
+      category: 'Sostenibilidad ESG'
+    }
+
+    const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+      if (url === '/api/admin/courses') return jsonResponse([])
+      if (url === '/api/users') return jsonResponse(sampleUsers)
+      if (url === '/api/courses/import' && init?.method === 'POST') return jsonResponse(customCourse, 201)
+      if (url === '/api/courses/9' && init?.method === 'PATCH') {
+        return jsonResponse({ ...customCourse, category: 'Idiomas' })
+      }
+      return jsonResponse({}, 404)
+    })
+
+    const AdminCoursesPage = (await import('../pages/admin/courses')).default
+    render(<AdminCoursesPage />)
+
+    const fileInput = await screen.findByLabelText(/Paquete SCORM/i)
+    const validZip = new File(['PK-demo'], 'esg.zip', { type: 'application/zip' })
+    fireEvent.change(fileInput, { target: { files: [validZip] } })
+
+    fireEvent.change(screen.getByLabelText('Categoría'), { target: { value: '__other__' } })
+    const customInput = screen.getByLabelText('Categoría personalizada')
+
+    // Missing custom category text fails client-side before fetch
+    fireEvent.click(screen.getByRole('button', { name: 'Importar curso SCORM' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('categoría personalizada')
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/courses/import', expect.anything())
+
+    fireEvent.change(customInput, { target: { value: 'Sostenibilidad ESG' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Importar curso SCORM' }))
+
+    expect(await screen.findByText('Curso ESG')).toBeInTheDocument()
+    expect(screen.getAllByText('Sostenibilidad ESG').length).toBeGreaterThanOrEqual(1)
+
+    // Edit pre-fills Otros + Sostenibilidad ESG cleanly
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    const customEditInputs = screen.getAllByLabelText('Categoría personalizada')
+    expect(customEditInputs[customEditInputs.length - 1]).toHaveValue('Sostenibilidad ESG')
+    fireEvent.change(customEditInputs[customEditInputs.length - 1], { target: { value: 'Idiomas' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/courses/9',
+        expect.objectContaining({
+          method: 'PATCH',
+          body: expect.stringContaining('"category":"Idiomas"')
+        })
+      )
+    })
+  })
 })

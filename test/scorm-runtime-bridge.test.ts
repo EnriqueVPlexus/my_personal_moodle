@@ -141,4 +141,62 @@ describe('SCORM time helpers & runtime bridge', () => {
     })
     expect(onStateChange).toHaveBeenCalled()
   })
+
+  it('locks SCORM bridge in review read-only mode once completed with 100/100', () => {
+    const onCommit = vi.fn()
+
+    const activeBridge = createScormRuntimeBridge({
+      scormVersion: '1.2',
+      learner: { id: 2, name: 'Ana', email: 'ana@example.com' },
+      initialProgress: null,
+      onCommit
+    })
+
+    expect(activeBridge.api12.LMSInitialize('')).toBe('true')
+    expect(activeBridge.api12.LMSSetValue('cmi.core.score.min', '0')).toBe('true')
+    expect(activeBridge.api12.LMSSetValue('cmi.core.score.max', '100')).toBe('true')
+    expect(activeBridge.api12.LMSSetValue('cmi.core.score.raw', '100')).toBe('true')
+    expect(activeBridge.api12.LMSSetValue('cmi.core.lesson_status', 'passed')).toBe('true')
+    expect(activeBridge.api12.LMSCommit('')).toBe('true')
+
+    expect(onCommit).toHaveBeenCalledTimes(1)
+    expect(activeBridge.getSnapshot().locked).toBe(true)
+    expect(activeBridge.api12.LMSGetValue('cmi.core.lesson_mode')).toBe('review')
+    expect(activeBridge.api12.LMSSetValue('cmi.core.score.raw', '30')).toBe('false')
+    expect(activeBridge.api12.LMSGetLastError()).toBe('403')
+    expect(activeBridge.api12.LMSCommit('')).toBe('true')
+    expect(onCommit).toHaveBeenCalledTimes(1)
+
+    // Resuming an already 100/100 course starts immediately locked
+    const resumedCommit = vi.fn()
+    const resumedBridge = createScormRuntimeBridge({
+      scormVersion: '1.2',
+      learner: { id: 2, name: 'Ana', email: 'ana@example.com' },
+      initialProgress: {
+        id: 5,
+        user_id: 2,
+        course_id: 1,
+        status: 'passed',
+        completion_percent: 100,
+        score_raw: 100,
+        score_min: 0,
+        score_max: 100,
+        score_scaled: 1,
+        lesson_location: '3',
+        suspend_data: 'done',
+        cmi_data: {},
+        total_time_seconds: 240,
+        started_at: '2026-03-01T10:00:00.000Z',
+        completed_at: '2026-03-01T10:04:00.000Z',
+        last_accessed_at: '2026-03-01T10:04:00.000Z',
+        updated_at: '2026-03-01T10:04:00.000Z'
+      },
+      onCommit: resumedCommit
+    })
+    expect(resumedBridge.api12.LMSInitialize('')).toBe('true')
+    expect(resumedBridge.api12.LMSGetValue('cmi.core.lesson_mode')).toBe('review')
+    expect(resumedBridge.api12.LMSSetValue('cmi.core.lesson_status', 'failed')).toBe('false')
+    expect(resumedBridge.api12.LMSFinish('')).toBe('true')
+    expect(resumedCommit).not.toHaveBeenCalled()
+  })
 })

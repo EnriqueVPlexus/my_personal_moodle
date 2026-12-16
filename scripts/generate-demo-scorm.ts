@@ -99,6 +99,11 @@ const DEMO_INDEX_HTML = `<!doctype html>
       var currentSlide = 0;
       var answers = {};
       var quizSubmitted = false;
+      var submissionCount = 0;
+      var lastSubmittedAt = '';
+      var validationError = '';
+      var quizLocked = false;
+      var finished = false;
 
       if (api) {
         api.LMSInitialize('');
@@ -107,6 +112,10 @@ const DEMO_INDEX_HTML = `<!doctype html>
 
         var savedLocation = api.LMSGetValue('cmi.core.lesson_location');
         var savedSuspend = api.LMSGetValue('cmi.suspend_data');
+        var savedMode = api.LMSGetValue('cmi.core.lesson_mode');
+        var savedStatus = api.LMSGetValue('cmi.core.lesson_status');
+        var savedScore = Number(api.LMSGetValue('cmi.core.score.raw'));
+
         if (savedLocation && !isNaN(Number(savedLocation))) {
           currentSlide = Math.max(0, Math.min(3, Number(savedLocation)));
         }
@@ -115,11 +124,29 @@ const DEMO_INDEX_HTML = `<!doctype html>
             var parsed = JSON.parse(savedSuspend);
             if (parsed && parsed.answers) answers = parsed.answers;
             if (parsed && parsed.quizSubmitted) quizSubmitted = Boolean(parsed.quizSubmitted);
+            if (parsed && typeof parsed.submissionCount === 'number') submissionCount = parsed.submissionCount;
+            if (parsed && typeof parsed.lastSubmittedAt === 'string') lastSubmittedAt = parsed.lastSubmittedAt;
+            if (parsed && parsed.quizLocked) quizLocked = true;
           } catch (e) {}
+        }
+        if (savedMode === 'review' || ((savedStatus === 'passed' || savedStatus === 'completed') && !isNaN(savedScore) && savedScore >= 100)) {
+          quizLocked = true;
+          quizSubmitted = true;
+        }
+        if (quizLocked) {
+          document.getElementById('scorm-badge').textContent = 'Completado 100/100 · Solo lectura';
         }
       } else {
         document.getElementById('scorm-badge').textContent = 'Modo vista local (sin LMS)';
       }
+
+      function finishSessionOnce() {
+        if (!api || finished) return;
+        finished = true;
+        api.LMSFinish('');
+      }
+      window.addEventListener('pagehide', finishSessionOnce);
+      window.addEventListener('beforeunload', finishSessionOnce);
 
       function formatSessionTime(ms) {
         var total = Math.max(1, Math.round(ms / 1000));
@@ -129,10 +156,17 @@ const DEMO_INDEX_HTML = `<!doctype html>
         return String(h).padStart(4, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + '.00';
       }
 
-      function saveProgress(status, rawScore) {
-        if (!api) return;
+      function saveProgress(status, rawScore, allowFinalLockedCommit) {
+        if (!api || finished) return;
+        if (quizLocked && !allowFinalLockedCommit) return;
         api.LMSSetValue('cmi.core.lesson_location', String(currentSlide));
-        api.LMSSetValue('cmi.suspend_data', JSON.stringify({ answers: answers, quizSubmitted: quizSubmitted }));
+        api.LMSSetValue('cmi.suspend_data', JSON.stringify({
+          answers: answers,
+          quizSubmitted: quizSubmitted,
+          submissionCount: submissionCount,
+          lastSubmittedAt: lastSubmittedAt,
+          quizLocked: quizLocked
+        }));
         api.LMSSetValue('cmi.progress_measure', String(Number(((currentSlide + 1) / 4).toFixed(2))));
         if (status) api.LMSSetValue('cmi.core.lesson_status', status);
         if (typeof rawScore === 'number') {
@@ -244,43 +278,61 @@ const DEMO_INDEX_HTML = `<!doctype html>
             html += '<div class="question"><p>' + q.prompt + '</p>';
             q.options.forEach(function (opt) {
               var checked = answers[q.id] === opt.value ? ' checked' : '';
+              var disabledAttr = quizLocked ? ' disabled' : '';
               html +=
                 '<label class="opt">' +
-                  '<input type="radio" name="' + q.id + '" value="' + opt.value + '"' + checked + ' /> ' +
+                  '<input type="radio" name="' + q.id + '" value="' + opt.value + '"' + checked + disabledAttr + ' /> ' +
                   '<span>' + opt.label + '</span>' +
                 '</label>';
             });
             html += '</div>';
           });
 
+          if (validationError) {
+            html += '<div class="result ko">' + validationError + '</div>';
+          }
+
           if (quizSubmitted) {
             var score = computeScore();
             var passed = score >= 67;
+            var metaLine = submissionCount > 0
+              ? '<div style="margin-top:6px;font-size:0.85rem;opacity:0.9;">Intento #' + submissionCount + (lastSubmittedAt ? ' · Enviado a las ' + lastSubmittedAt : '') + '</div>'
+              : '';
             html +=
               '<div class="result ' + (passed ? 'ok' : 'ko') + '">' +
-                (passed
-                  ? '¡Enhorabuena! Has superado el curso con ' + score + ' / 100 puntos. Tu progreso ya está guardado.'
-                  : 'Has obtenido ' + score + ' / 100 puntos. Revisa las respuestas y vuelve a intentarlo para superar el 67%.') +
+                (quizLocked
+                  ? '¡Enhorabuena! Has completado la evaluación con 100 / 100 puntos. La entrega está finalizada y bloqueada en modo solo lectura.'
+                  : passed
+                    ? '¡Enhorabuena! Has superado el curso con ' + score + ' / 100 puntos. Puedes mejorar tu puntuación o finalizar.'
+                    : 'Has obtenido ' + score + ' / 100 puntos. Revisa las respuestas y vuelve a intentarlo para superar el 67%.') +
+                metaLine +
               '</div>';
           }
 
           content.innerHTML = html;
-          questions.forEach(function (q) {
-            var radios = content.querySelectorAll('input[name="' + q.id + '"]');
-            radios.forEach(function (radio) {
-              radio.addEventListener('change', function (ev) {
-                answers[q.id] = ev.target.value;
+          if (!quizLocked) {
+            questions.forEach(function (q) {
+              var radios = content.querySelectorAll('input[name="' + q.id + '"]');
+              radios.forEach(function (radio) {
+                radio.addEventListener('change', function (ev) {
+                  answers[q.id] = ev.target.value;
+                });
               });
             });
-          });
+          }
 
-          nextBtn.textContent = quizSubmitted ? 'Reenviar evaluación' : 'Finalizar evaluación';
-          nextBtn.style.display = 'inline-block';
+          if (quizLocked) {
+            nextBtn.style.display = 'none';
+          } else {
+            nextBtn.textContent = quizSubmitted ? 'Reenviar evaluación' : 'Finalizar evaluación';
+            nextBtn.style.display = 'inline-block';
+          }
         }
       }
 
       document.getElementById('prev-btn').addEventListener('click', function () {
         if (currentSlide > 0) {
+          validationError = '';
           currentSlide--;
           render();
         }
@@ -292,13 +344,28 @@ const DEMO_INDEX_HTML = `<!doctype html>
           render();
           return;
         }
+        if (quizLocked) {
+          return;
+        }
+        var missing = questions.some(function (q) { return !answers[q.id]; });
+        if (missing) {
+          validationError = 'Responde a todas las preguntas antes de enviar la evaluación.';
+          render();
+          return;
+        }
+        validationError = '';
         quizSubmitted = true;
+        submissionCount++;
+        var now = new Date();
+        lastSubmittedAt = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
         var score = computeScore();
         var passed = score >= 67;
-        saveProgress(passed ? 'passed' : 'failed', score);
-        if (passed && api) {
-          api.LMSFinish('');
+        var lockedNow = passed && score >= 100;
+        if (lockedNow) {
+          quizLocked = true;
+          document.getElementById('scorm-badge').textContent = 'Completado 100/100 · Solo lectura';
         }
+        saveProgress(passed ? 'passed' : 'failed', score, lockedNow);
         render();
       });
 

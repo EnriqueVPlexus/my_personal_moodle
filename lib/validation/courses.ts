@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import {
-  COURSE_CATEGORIES,
+  COURSE_OTHER_CATEGORY_VALUE,
   COURSE_PROGRESS_STATUSES,
   COURSE_VISIBILITIES,
+  MAX_COURSE_CATEGORY_LENGTH,
   SCORM_VERSIONS
 } from '../domains/courses/types'
 import { bodyObject, optionalText, positiveInt, queryObject, text } from './primitives'
@@ -11,9 +12,17 @@ export const scormVersionSchema = z.enum(SCORM_VERSIONS, {
   error: 'La versión SCORM no es válida.'
 })
 
-export const courseCategorySchema = z.enum(COURSE_CATEGORIES, {
-  error: 'La categoría del curso no es válida.'
-})
+export const courseCategorySchema = z
+  .string({ error: 'La categoría del curso debe ser un texto.' })
+  .trim()
+  .min(1, 'La categoría del curso no puede estar vacía.')
+  .max(MAX_COURSE_CATEGORY_LENGTH, `La categoría del curso no puede superar ${MAX_COURSE_CATEGORY_LENGTH} caracteres.`)
+  .refine((val) => val !== COURSE_OTHER_CATEGORY_VALUE, {
+    message: 'Debes indicar el nombre de la categoría personalizada.'
+  })
+  .refine((val) => !/[\u0000-\u001F\u007F]/.test(val), {
+    message: 'La categoría contiene caracteres no válidos.'
+  })
 
 export const courseVisibilitySchema = z.enum(COURSE_VISIBILITIES, {
   error: 'La visibilidad del curso no es válida.'

@@ -2,9 +2,11 @@ import crypto from 'node:crypto'
 import { parseScormPackage } from './manifest'
 import type { CourseRepository, CourseStoragePort, CourseUnitOfWork } from './ports'
 import {
-  COURSE_CATEGORIES,
+  COURSE_OTHER_CATEGORY_VALUE,
   COURSE_PROGRESS_STATUSES,
   COURSE_VISIBILITIES,
+  MAX_COURSE_CATEGORY_LENGTH,
+  isCourseProgressPerfectlyCompleted,
   type CourseCategory,
   type CourseProgressStatus,
   type CourseVisibility,
@@ -28,7 +30,10 @@ function normalizeOptionalText(value: string | null | undefined): string | null 
 }
 
 function normalizeCategory(value: CourseCategory | undefined): CourseCategory {
-  return value && COURSE_CATEGORIES.includes(value) ? value : 'general'
+  if (typeof value !== 'string') return 'general'
+  const trimmed = value.trim()
+  if (!trimmed || trimmed === COURSE_OTHER_CATEGORY_VALUE) return 'general'
+  return trimmed.slice(0, MAX_COURSE_CATEGORY_LENGTH)
 }
 
 function normalizeVisibility(value: CourseVisibility | undefined): CourseVisibility {
@@ -262,6 +267,9 @@ export function makeCourseService(ports: CourseServicePorts, config: CourseServi
       if (!allowed) return null
 
       const existing = await courses.getProgress(userId, courseId)
+      if (isCourseProgressPerfectlyCompleted(existing)) {
+        return existing
+      }
       const nowIso = now().toISOString()
 
       const nextStatus: CourseProgressStatus =

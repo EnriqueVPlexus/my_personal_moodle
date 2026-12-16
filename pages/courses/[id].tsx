@@ -10,10 +10,10 @@ import type {
   UserCourseProgressContract
 } from '../../lib/contracts/courses'
 import {
-  COURSE_CATEGORY_BADGE_CLASSES,
-  COURSE_CATEGORY_LABELS,
   SCORM_VERSION_LABELS,
-  formatCourseDuration
+  formatCourseDuration,
+  getCourseCategoryBadgeClass,
+  getCourseCategoryLabel
 } from '../../lib/domains/courses/presentation'
 import { branding } from '../../lib/branding'
 
@@ -128,11 +128,11 @@ export default function CoursePlayerPage() {
               <section className="panel p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold ${
-                      COURSE_CATEGORY_BADGE_CLASSES[course.category]
-                    }`}
+                    className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold ${getCourseCategoryBadgeClass(
+                      course.category
+                    )}`}
                   >
-                    {COURSE_CATEGORY_LABELS[course.category]}
+                    {getCourseCategoryLabel(course.category)}
                   </span>
                   {course.is_mandatory && (
                     <span className="inline-flex items-center rounded-md border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">

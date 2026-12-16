@@ -7,14 +7,18 @@ export type { CourseService } from './service'
 export type { CourseRepository, CourseStoragePort, CourseUnitOfWork } from './ports'
 export {
   COURSE_CATEGORIES,
+  COURSE_OTHER_CATEGORY_VALUE,
   COURSE_PROGRESS_STATUSES,
   COURSE_VISIBILITIES,
+  MAX_COURSE_CATEGORY_LENGTH,
   SCORM_VERSIONS,
   ScormPackageError,
+  isCourseProgressPerfectlyCompleted,
   type CourseCategory,
   type CourseProgressStatus,
   type CourseVisibility,
   type ImportCourseInput,
+  type PredefinedCourseCategory,
   type SaveCourseProgressInput,
   type ScormManifestInfo,
   type ScormPackageErrorCode,
@@ -33,9 +37,13 @@ export {
   COURSE_VISIBILITY_BADGE_CLASSES,
   COURSE_VISIBILITY_LABELS,
   SCORM_VERSION_LABELS,
+  buildCourseCategoryFilterOptions,
   formatCourseDuration,
   formatFileSize,
-  formatTimeSpent
+  formatTimeSpent,
+  getCourseCategoryBadgeClass,
+  getCourseCategoryLabel,
+  isPredefinedCourseCategory
 } from './presentation'
 export {
   MAX_ZIP_ARCHIVE_BYTES,

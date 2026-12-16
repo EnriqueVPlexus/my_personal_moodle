@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Cantera Hub API",
-    "version": "3.20.0",
+    "version": "3.21.0",
     "description": "Contrato de la API HTTP de Cantera Hub. Generado desde `lib/contracts` (`npm run contracts:generate`); no editar a mano. Describe el comportamiento actual: los mensajes de error son texto en español salvo los de autenticación, origen y límite de intentos, que están en inglés. Reglas de versionado y compatibilidad: `API_CONTRACTS.md`."
   },
   "servers": [
@@ -7401,16 +7401,8 @@
                   },
                   "category": {
                     "type": "string",
-                    "enum": [
-                      "general",
-                      "igualdad",
-                      "ciberseguridad",
-                      "compliance",
-                      "prevencion",
-                      "habilidades",
-                      "tecnica",
-                      "onboarding"
-                    ]
+                    "minLength": 1,
+                    "maxLength": 60
                   },
                   "estimated_minutes": {
                     "anyOf": [
@@ -7687,16 +7679,8 @@
                   },
                   "category": {
                     "type": "string",
-                    "enum": [
-                      "general",
-                      "igualdad",
-                      "ciberseguridad",
-                      "compliance",
-                      "prevencion",
-                      "habilidades",
-                      "tecnica",
-                      "onboarding"
-                    ]
+                    "minLength": 1,
+                    "maxLength": 60
                   },
                   "estimated_minutes": {
                     "anyOf": [
@@ -11920,16 +11904,8 @@
           },
           "category": {
             "type": "string",
-            "enum": [
-              "general",
-              "igualdad",
-              "ciberseguridad",
-              "compliance",
-              "prevencion",
-              "habilidades",
-              "tecnica",
-              "onboarding"
-            ]
+            "minLength": 1,
+            "maxLength": 60
           },
           "scorm_version": {
             "type": "string",
@@ -12081,16 +12057,8 @@
           },
           "category": {
             "type": "string",
-            "enum": [
-              "general",
-              "igualdad",
-              "ciberseguridad",
-              "compliance",
-              "prevencion",
-              "habilidades",
-              "tecnica",
-              "onboarding"
-            ]
+            "minLength": 1,
+            "maxLength": 60
           },
           "scorm_version": {
             "type": "string",

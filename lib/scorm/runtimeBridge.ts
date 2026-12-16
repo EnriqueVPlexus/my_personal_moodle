@@ -1,5 +1,9 @@
 import type { UserCourseProgressContract } from '../contracts/courses'
-import type { CourseProgressStatus, ScormVersion } from '../domains/courses/types'
+import {
+  isCourseProgressPerfectlyCompleted,
+  type CourseProgressStatus,
+  type ScormVersion
+} from '../domains/courses/types'
 
 export type ScormRuntimeSnapshot = {
   status: CourseProgressStatus
@@ -13,6 +17,7 @@ export type ScormRuntimeSnapshot = {
   total_time_seconds: number
   initialized: boolean
   terminated: boolean
+  locked: boolean
 }
 
 export type ScormProgressPayload = {
@@ -219,6 +224,7 @@ export function createScormRuntimeBridge(options: ScormRuntimeBridgeOptions) {
   const pair2004 = statusTo2004Pair(initialStatus)
   const hasPriorResume = Boolean(initial && initial.status !== 'not_started')
   const baseTotalSeconds = Math.max(0, initial?.total_time_seconds ?? 0)
+  let locked = isCourseProgressPerfectlyCompleted(initial)
 
   cmi.set('cmi._version', options.scormVersion === '2004' ? '1.0' : '3.4')
   cmi.set('cmi.core._children', 'student_id,student_name,lesson_location,credit,lesson_status,entry,score,total_time,lesson_mode,exit,session_time')
@@ -230,8 +236,8 @@ export function createScormRuntimeBridge(options: ScormRuntimeBridgeOptions) {
   cmi.set('cmi.learner_name', learnerName)
   cmi.set('cmi.core.credit', 'credit')
   cmi.set('cmi.credit', 'credit')
-  cmi.set('cmi.core.lesson_mode', 'normal')
-  cmi.set('cmi.mode', 'normal')
+  cmi.set('cmi.core.lesson_mode', locked ? 'review' : 'normal')
+  cmi.set('cmi.mode', locked ? 'review' : 'normal')
   cmi.set('cmi.core.entry', hasPriorResume ? 'resume' : 'ab-initio')
   cmi.set('cmi.entry', hasPriorResume ? 'resume' : 'ab-initio')
   cmi.set('cmi.core.total_time', formatScorm12TotalTime(baseTotalSeconds))
@@ -333,7 +339,8 @@ export function createScormRuntimeBridge(options: ScormRuntimeBridgeOptions) {
       suspend_data: cmi.get('cmi.suspend_data') ?? initial?.suspend_data ?? null,
       total_time_seconds: baseTotalSeconds + liveElapsed,
       initialized,
-      terminated
+      terminated,
+      locked
     }
   }
 
@@ -470,7 +477,7 @@ export function createScormRuntimeBridge(options: ScormRuntimeBridgeOptions) {
       lastError = '201'
       return 'false'
     }
-    if (READ_ONLY_PREFIXES.has(element)) {
+    if (locked || READ_ONLY_PREFIXES.has(element)) {
       lastError = '403'
       return 'false'
     }
@@ -485,6 +492,7 @@ export function createScormRuntimeBridge(options: ScormRuntimeBridgeOptions) {
   }
 
   function flush(opts: { keepalive?: boolean; force?: boolean } = {}) {
+    if (locked) return undefined
     if (!initialized && !opts.force) return undefined
     const wallElapsed = Math.floor((now() - lastWallCommitAt) / 1000)
     if (!dirty && !opts.force && wallElapsed < 5) {
@@ -494,6 +502,11 @@ export function createScormRuntimeBridge(options: ScormRuntimeBridgeOptions) {
     const payload = buildCommitPayload()
     cmi.set('cmi.core.total_time', formatScorm12TotalTime(payload.total_time_seconds))
     cmi.set('cmi.total_time', formatScorm2004TotalTime(payload.total_time_seconds))
+    if (isCourseProgressPerfectlyCompleted(payload)) {
+      locked = true
+      cmi.set('cmi.core.lesson_mode', 'review')
+      cmi.set('cmi.mode', 'review')
+    }
     notifyChange()
     return options.onCommit(payload, { keepalive: opts.keepalive })
   }

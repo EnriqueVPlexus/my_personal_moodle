@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import type {
   TrainingCourseWithProgressContract,
   UserCourseProgressContract
@@ -8,6 +9,7 @@ import {
   COURSE_PROGRESS_STATUS_LABELS,
   formatTimeSpent
 } from '../lib/domains/courses/presentation'
+import { isCourseProgressPerfectlyCompleted } from '../lib/domains/courses/types'
 import {
   createScormRuntimeBridge,
   type Scorm12Api,
@@ -60,7 +62,8 @@ function initialSnapshotFromProgress(
     suspend_data: progress?.suspend_data ?? null,
     total_time_seconds: progress?.total_time_seconds ?? 0,
     initialized: false,
-    terminated: false
+    terminated: false,
+    locked: isCourseProgressPerfectlyCompleted(progress)
   }
 }
 
@@ -238,6 +241,11 @@ export default function ScormPlayer({ course, learner, onProgressSaved }: ScormP
           <span className="text-xs text-slate-500">
             Tiempo: {formatTimeSpent(snapshot.total_time_seconds)}
           </span>
+          {snapshot.locked && (
+            <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+              Completado 100/100 · Solo lectura
+            </span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -252,45 +260,100 @@ export default function ScormPlayer({ course, learner, onProgressSaved }: ScormP
               {saveError || 'Error al guardar'}
             </span>
           )}
-          <button
-            type="button"
-            onClick={handleManualSave}
-            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-          >
-            Guardar progreso
-          </button>
-          <button
-            type="button"
-            onClick={() => setIframeKey((k) => k + 1)}
-            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-          >
-            Recargar visor
-          </button>
-          <button
-            type="button"
-            onClick={() => void toggleFullscreen()}
-            className="rounded-md bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-slate-700"
-          >
-            {isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
-          </button>
+          {!snapshot.locked && (
+            <>
+              <button
+                type="button"
+                onClick={handleManualSave}
+                className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+              >
+                Guardar progreso
+              </button>
+              <button
+                type="button"
+                onClick={() => setIframeKey((k) => k + 1)}
+                className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+              >
+                Recargar visor
+              </button>
+              <button
+                type="button"
+                onClick={() => void toggleFullscreen()}
+                className="rounded-md bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-slate-700"
+              >
+                {isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+              </button>
+            </>
+          )}
         </div>
       </div>
 
-      <div className={`relative w-full bg-white ${isFullscreen ? 'flex-1' : 'h-[72vh] min-h-[540px]'}`}>
-        {bridgeReady ? (
-          <iframe
-            key={`${course.id}-${iframeKey}`}
-            src={launchUrl}
-            title={course.title}
-            className="h-full w-full border-0 bg-white"
-            allowFullScreen
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-sm text-slate-500">
-            Inicializando entorno SCORM {course.scorm_version}…
+      {snapshot.locked ? (
+        <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-lg font-bold text-emerald-700">
+            ✓
           </div>
-        )}
-      </div>
+          <h2 className="mt-4 text-xl font-bold text-slate-950">
+            Curso completado con puntuación máxima (100/100)
+          </h2>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">
+            Tu evaluación ha quedado registrada y bloqueada. No es posible repetir el cuestionario,
+            modificar respuestas ni reenviar la entrega.
+          </p>
+
+          <dl className="mt-6 grid w-full max-w-xl gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-left sm:grid-cols-2">
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Estado</dt>
+              <dd className="mt-0.5 text-sm font-semibold text-emerald-700">
+                {COURSE_PROGRESS_STATUS_LABELS[snapshot.status]}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Puntuación</dt>
+              <dd className="mt-0.5 text-sm font-semibold text-slate-900">{scoreLabel || '100 / 100'}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Tiempo dedicado</dt>
+              <dd className="mt-0.5 text-sm font-medium text-slate-800">
+                {formatTimeSpent(snapshot.total_time_seconds)}
+              </dd>
+            </div>
+            {course.progress?.completed_at && (
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Fecha de finalización
+                </dt>
+                <dd className="mt-0.5 text-sm font-medium text-slate-800">
+                  {new Date(course.progress.completed_at).toLocaleString('es-ES')}
+                </dd>
+              </div>
+            )}
+          </dl>
+
+          <Link
+            href="/courses"
+            className="mt-6 inline-flex items-center rounded-md bg-slate-950 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700"
+          >
+            Volver a Cursos de formación
+          </Link>
+        </div>
+      ) : (
+        <div className={`relative w-full bg-white ${isFullscreen ? 'flex-1' : 'h-[72vh] min-h-[540px]'}`}>
+          {bridgeReady ? (
+            <iframe
+              key={`${course.id}-${iframeKey}`}
+              src={launchUrl}
+              title={course.title}
+              className="h-full w-full border-0 bg-white"
+              allowFullScreen
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center text-sm text-slate-500">
+              Inicializando entorno SCORM {course.scorm_version}…
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

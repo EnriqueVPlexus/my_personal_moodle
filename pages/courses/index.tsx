@@ -7,15 +7,19 @@ import Layout from '../../components/Layout'
 import ProgressBar from '../../components/ProgressBar'
 import type { TrainingCourseWithProgressContract } from '../../lib/contracts/courses'
 import {
-  COURSE_CATEGORY_BADGE_CLASSES,
-  COURSE_CATEGORY_LABELS,
   COURSE_PROGRESS_STATUS_BADGE_CLASSES,
   COURSE_PROGRESS_STATUS_LABELS,
   SCORM_VERSION_LABELS,
+  buildCourseCategoryFilterOptions,
   formatCourseDuration,
-  formatTimeSpent
+  formatTimeSpent,
+  getCourseCategoryBadgeClass,
+  getCourseCategoryLabel
 } from '../../lib/domains/courses/presentation'
-import { COURSE_CATEGORIES, type CourseProgressStatus } from '../../lib/domains/courses/types'
+import {
+  isCourseProgressPerfectlyCompleted,
+  type CourseProgressStatus
+} from '../../lib/domains/courses/types'
 import { branding } from '../../lib/branding'
 
 type StatusFilter = 'all' | 'mandatory' | 'pending' | 'in_progress' | 'completed'
@@ -87,6 +91,8 @@ export default function CoursesCatalogPage() {
     }
   }, [courses])
 
+  const categoryFilterOptions = useMemo(() => buildCourseCategoryFilterOptions(courses), [courses])
+
   const filteredCourses = useMemo(() => {
     const query = search.trim().toLowerCase()
     return courses.filter((course) => {
@@ -102,7 +108,7 @@ export default function CoursesCatalogPage() {
       if (query) {
         const titleMatch = course.title.toLowerCase().includes(query)
         const descMatch = (course.description ?? '').toLowerCase().includes(query)
-        const catLabel = COURSE_CATEGORY_LABELS[course.category].toLowerCase()
+        const catLabel = getCourseCategoryLabel(course.category).toLowerCase()
         if (!titleMatch && !descMatch && !catLabel.includes(query)) {
           return false
         }
@@ -176,9 +182,9 @@ export default function CoursesCatalogPage() {
                 className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
               >
                 <option value="all">Todas las categorías</option>
-                {COURSE_CATEGORIES.map((category) => (
-                  <option key={category} value={category}>
-                    {COURSE_CATEGORY_LABELS[category]}
+                {categoryFilterOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
                   </option>
                 ))}
               </select>
@@ -244,22 +250,25 @@ export default function CoursesCatalogPage() {
                 const status = course.progress?.status ?? 'not_started'
                 const percent = course.progress?.completion_percent ?? 0
                 const durationLabel = formatCourseDuration(course.estimated_minutes)
-                const ctaLabel = isCompletedStatus(status)
-                  ? 'Repasar curso'
-                  : status === 'not_started'
-                    ? 'Empezar curso'
-                    : 'Continuar curso'
+                const isPerfect = isCourseProgressPerfectlyCompleted(course.progress)
+                const ctaLabel = isPerfect
+                  ? 'Ver resultado'
+                  : isCompletedStatus(status)
+                    ? 'Repasar curso'
+                    : status === 'not_started'
+                      ? 'Empezar curso'
+                      : 'Continuar curso'
 
                 return (
                   <article key={course.id} className="panel flex flex-col justify-between p-5">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${
-                            COURSE_CATEGORY_BADGE_CLASSES[course.category]
-                          }`}
+                          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${getCourseCategoryBadgeClass(
+                            course.category
+                          )}`}
                         >
-                          {COURSE_CATEGORY_LABELS[course.category]}
+                          {getCourseCategoryLabel(course.category)}
                         </span>
                         {course.is_mandatory && (
                           <span className="inline-flex items-center rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">

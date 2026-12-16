@@ -1,11 +1,12 @@
-import type {
-  CourseCategory,
-  CourseProgressStatus,
-  CourseVisibility,
-  ScormVersion
+import {
+  COURSE_CATEGORIES,
+  type CourseProgressStatus,
+  type CourseVisibility,
+  type PredefinedCourseCategory,
+  type ScormVersion
 } from './types'
 
-export const COURSE_CATEGORY_LABELS: Record<CourseCategory, string> = {
+export const COURSE_CATEGORY_LABELS: Record<PredefinedCourseCategory, string> = {
   general: 'General',
   igualdad: 'Igualdad y Diversidad',
   ciberseguridad: 'Ciberseguridad',
@@ -16,7 +17,7 @@ export const COURSE_CATEGORY_LABELS: Record<CourseCategory, string> = {
   onboarding: 'Onboarding'
 }
 
-export const COURSE_CATEGORY_BADGE_CLASSES: Record<CourseCategory, string> = {
+export const COURSE_CATEGORY_BADGE_CLASSES: Record<PredefinedCourseCategory, string> = {
   general: 'border-slate-200 bg-slate-100 text-slate-700',
   igualdad: 'border-fuchsia-200 bg-fuchsia-50 text-fuchsia-800',
   ciberseguridad: 'border-cyan-200 bg-cyan-50 text-cyan-800',
@@ -25,6 +26,50 @@ export const COURSE_CATEGORY_BADGE_CLASSES: Record<CourseCategory, string> = {
   habilidades: 'border-emerald-200 bg-emerald-50 text-emerald-800',
   tecnica: 'border-sky-200 bg-sky-50 text-sky-800',
   onboarding: 'border-violet-200 bg-violet-50 text-violet-800'
+}
+
+const CUSTOM_CATEGORY_BADGE_CLASS = 'border-teal-200 bg-teal-50 text-teal-800'
+
+/** Returns true when a category key belongs to the predefined corporate list. */
+export function isPredefinedCourseCategory(category: string): category is PredefinedCourseCategory {
+  return (COURSE_CATEGORIES as readonly string[]).includes(category)
+}
+
+/** Resolves the display label for either a predefined or a custom course category. */
+export function getCourseCategoryLabel(category: string): string {
+  if (isPredefinedCourseCategory(category)) {
+    return COURSE_CATEGORY_LABELS[category]
+  }
+  const trimmed = category.trim()
+  return trimmed || COURSE_CATEGORY_LABELS.general
+}
+
+/** Resolves the Tailwind badge classes for predefined or custom course categories. */
+export function getCourseCategoryBadgeClass(category: string): string {
+  if (isPredefinedCourseCategory(category)) {
+    return COURSE_CATEGORY_BADGE_CLASSES[category]
+  }
+  return CUSTOM_CATEGORY_BADGE_CLASS
+}
+
+/** Builds select options containing all predefined categories plus any custom ones in `courses`. */
+export function buildCourseCategoryFilterOptions(
+  courses: ReadonlyArray<{ category: string }>
+): Array<{ value: string; label: string }> {
+  const options: Array<{ value: string; label: string }> = COURSE_CATEGORIES.map((category) => ({
+    value: category,
+    label: COURSE_CATEGORY_LABELS[category]
+  }))
+  const seen = new Set<string>(COURSE_CATEGORIES)
+  const customOptions: Array<{ value: string; label: string }> = []
+  for (const course of courses) {
+    const trimmed = course.category.trim()
+    if (!trimmed || seen.has(trimmed)) continue
+    seen.add(trimmed)
+    customOptions.push({ value: trimmed, label: trimmed })
+  }
+  customOptions.sort((a, b) => a.label.localeCompare(b.label, 'es'))
+  return [...options, ...customOptions]
 }
 
 export const COURSE_VISIBILITY_LABELS: Record<CourseVisibility, string> = {

@@ -8,17 +8,22 @@ import Layout from '../../components/Layout'
 import type { AdminUserWithAccess } from '../../lib/contracts/admin'
 import type { TrainingCourseAdminSummaryContract } from '../../lib/contracts/courses'
 import {
-  COURSE_CATEGORY_BADGE_CLASSES,
   COURSE_CATEGORY_LABELS,
   COURSE_VISIBILITY_BADGE_CLASSES,
   COURSE_VISIBILITY_LABELS,
   SCORM_VERSION_LABELS,
+  buildCourseCategoryFilterOptions,
   formatCourseDuration,
-  formatFileSize
+  formatFileSize,
+  getCourseCategoryBadgeClass,
+  getCourseCategoryLabel,
+  isPredefinedCourseCategory
 } from '../../lib/domains/courses/presentation'
 import {
   COURSE_CATEGORIES,
+  COURSE_OTHER_CATEGORY_VALUE,
   COURSE_VISIBILITIES,
+  MAX_COURSE_CATEGORY_LENGTH,
   type CourseCategory,
   type CourseVisibility
 } from '../../lib/domains/courses/types'
@@ -32,11 +37,20 @@ type CourseEditDraft = {
   title: string
   description: string
   category: CourseCategory
+  customCategory: string
   estimatedMinutes: string
   isMandatory: boolean
   isPublished: boolean
   visibility: CourseVisibility
   assignedUserIds: number[]
+}
+
+function resolveCategorySubmission(selected: string, custom: string): string | null {
+  if (selected !== COURSE_OTHER_CATEGORY_VALUE) {
+    return selected
+  }
+  const trimmed = custom.trim()
+  return trimmed ? trimmed.slice(0, MAX_COURSE_CATEGORY_LENGTH) : null
 }
 
 function normalizeSearchText(value: string): string {
@@ -68,6 +82,7 @@ export default function AdminCoursesPage() {
   const [importTitle, setImportTitle] = useState('')
   const [importDescription, setImportDescription] = useState('')
   const [importCategory, setImportCategory] = useState<CourseCategory>('general')
+  const [importCustomCategory, setImportCustomCategory] = useState('')
   const [importEstimatedMinutes, setImportEstimatedMinutes] = useState('')
   const [importVisibility, setImportVisibility] = useState<CourseVisibility>('all')
   const [importMandatory, setImportMandatory] = useState(false)
@@ -151,6 +166,8 @@ export default function AdminCoursesPage() {
     }
   }, [courses])
 
+  const categoryFilterOptions = useMemo(() => buildCourseCategoryFilterOptions(courses), [courses])
+
   const filteredCourses = useMemo(() => {
     const query = normalizeSearchText(searchQuery)
     return courses.filter((course) => {
@@ -161,7 +178,7 @@ export default function AdminCoursesPage() {
       if (query) {
         const titleHit = normalizeSearchText(course.title).includes(query)
         const descHit = normalizeSearchText(course.description ?? '').includes(query)
-        const catHit = normalizeSearchText(COURSE_CATEGORY_LABELS[course.category]).includes(query)
+        const catHit = normalizeSearchText(getCourseCategoryLabel(course.category)).includes(query)
         if (!titleHit && !descHit && !catHit) return false
       }
       return true
@@ -222,11 +239,17 @@ export default function AdminCoursesPage() {
       }
     }
 
+    const resolvedCategory = resolveCategorySubmission(importCategory, importCustomCategory)
+    if (!resolvedCategory) {
+      setImportError('Indica el nombre de la categoría personalizada.')
+      return
+    }
+
     const formData = new FormData()
     formData.append('file', selectedFile)
     if (importTitle.trim()) formData.append('title', importTitle.trim())
     if (importDescription.trim()) formData.append('description', importDescription.trim())
-    formData.append('category', importCategory)
+    formData.append('category', resolvedCategory)
     if (trimmedMinutes) formData.append('estimated_minutes', trimmedMinutes)
     formData.append('is_mandatory', String(importMandatory))
     formData.append('is_published', String(importPublished))
@@ -253,6 +276,7 @@ export default function AdminCoursesPage() {
       setImportTitle('')
       setImportDescription('')
       setImportCategory('general')
+      setImportCustomCategory('')
       setImportEstimatedMinutes('')
       setImportVisibility('all')
       setImportMandatory(false)
@@ -274,11 +298,13 @@ export default function AdminCoursesPage() {
       setEditDraft(null)
       return
     }
+    const predefined = isPredefinedCourseCategory(course.category)
     setEditingId(course.id)
     setEditDraft({
       title: course.title,
       description: course.description ?? '',
-      category: course.category,
+      category: predefined ? course.category : COURSE_OTHER_CATEGORY_VALUE,
+      customCategory: predefined ? '' : course.category,
       estimatedMinutes: course.estimated_minutes !== null ? String(course.estimated_minutes) : '',
       isMandatory: course.is_mandatory,
       isPublished: course.is_published,
@@ -295,6 +321,15 @@ export default function AdminCoursesPage() {
       setCardFeedback((prev) => ({
         ...prev,
         [courseId]: { type: 'error', message: 'El título no puede estar vacío.' }
+      }))
+      return
+    }
+
+    const resolvedCategory = resolveCategorySubmission(editDraft.category, editDraft.customCategory)
+    if (!resolvedCategory) {
+      setCardFeedback((prev) => ({
+        ...prev,
+        [courseId]: { type: 'error', message: 'Indica el nombre de la categoría personalizada.' }
       }))
       return
     }
@@ -322,7 +357,7 @@ export default function AdminCoursesPage() {
         body: JSON.stringify({
           title: trimmedTitle,
           description: editDraft.description.trim() || null,
-          category: editDraft.category,
+          category: resolvedCategory,
           estimated_minutes: estimatedMinutes,
           is_mandatory: editDraft.isMandatory,
           is_published: editDraft.isPublished,
@@ -493,7 +528,24 @@ export default function AdminCoursesPage() {
                             {COURSE_CATEGORY_LABELS[category]}
                           </option>
                         ))}
+                        <option value={COURSE_OTHER_CATEGORY_VALUE}>Otros (personalizada)</option>
                       </select>
+                      {importCategory === COURSE_OTHER_CATEGORY_VALUE && (
+                        <div className="mt-2">
+                          <label htmlFor="import-custom-category" className="block text-xs font-medium text-slate-700">
+                            Categoría personalizada
+                          </label>
+                          <input
+                            id="import-custom-category"
+                            type="text"
+                            value={importCustomCategory}
+                            onChange={(e) => setImportCustomCategory(e.target.value)}
+                            maxLength={MAX_COURSE_CATEGORY_LENGTH}
+                            placeholder="Ej. Sostenibilidad ESG, Idiomas, Liderazgo…"
+                            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                          />
+                        </div>
+                      )}
                     </div>
 
                     <div className="md:col-span-2">
@@ -620,9 +672,9 @@ export default function AdminCoursesPage() {
                       className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
                     >
                       <option value="all">Todas las categorías</option>
-                      {COURSE_CATEGORIES.map((category) => (
-                        <option key={category} value={category}>
-                          {COURSE_CATEGORY_LABELS[category]}
+                      {categoryFilterOptions.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
                         </option>
                       ))}
                     </select>
@@ -678,11 +730,11 @@ export default function AdminCoursesPage() {
                             <div className="min-w-0 flex-1 space-y-2">
                               <div className="flex flex-wrap items-center gap-2">
                                 <span
-                                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${
-                                    COURSE_CATEGORY_BADGE_CLASSES[course.category]
-                                  }`}
+                                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${getCourseCategoryBadgeClass(
+                                    course.category
+                                  )}`}
                                 >
-                                  {COURSE_CATEGORY_LABELS[course.category]}
+                                  {getCourseCategoryLabel(course.category)}
                                 </span>
                                 <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700">
                                   {SCORM_VERSION_LABELS[course.scorm_version]}
@@ -810,7 +862,31 @@ export default function AdminCoursesPage() {
                                         {COURSE_CATEGORY_LABELS[category]}
                                       </option>
                                     ))}
+                                    <option value={COURSE_OTHER_CATEGORY_VALUE}>Otros (personalizada)</option>
                                   </select>
+                                  {editDraft.category === COURSE_OTHER_CATEGORY_VALUE && (
+                                    <div className="mt-2">
+                                      <label
+                                        htmlFor={`edit-custom-category-${course.id}`}
+                                        className="block text-xs font-medium text-slate-700"
+                                      >
+                                        Categoría personalizada
+                                      </label>
+                                      <input
+                                        id={`edit-custom-category-${course.id}`}
+                                        type="text"
+                                        value={editDraft.customCategory}
+                                        onChange={(e) =>
+                                          setEditDraft((prev) =>
+                                            prev ? { ...prev, customCategory: e.target.value } : prev
+                                          )
+                                        }
+                                        maxLength={MAX_COURSE_CATEGORY_LENGTH}
+                                        placeholder="Ej. Sostenibilidad ESG, Idiomas…"
+                                        className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-900"
+                                      />
+                                    </div>
+                                  )}
                                 </div>
 
                                 <div className="md:col-span-2">

@@ -287,4 +287,51 @@ describe('makeCourseService', () => {
       }
     })
   })
+
+  it('supports custom categories and keeps 100/100 completed progress immutable', async () => {
+    const { repo, storage } = makeFakeDeps()
+    const service = makeCourseService(
+      {
+        courses: repo,
+        storage,
+        unitOfWork: { run: (work) => work({ courses: repo }) }
+      },
+      {
+        now: () => new Date('2026-03-11T10:00:00.000Z'),
+        generateStorageKey: () => 'scorm-lock-key'
+      }
+    )
+
+    const course = await service.importScormPackage({
+      zipBuffer: makeValidZip(),
+      category: '  Sostenibilidad ESG  ',
+      createdByUserId: 1
+    })
+    expect(course.category).toBe('Sostenibilidad ESG')
+
+    const updated = await service.updateCourse(course.id, { category: 'Liderazgo' })
+    expect(updated?.category).toBe('Liderazgo')
+
+    const perfect = await service.saveUserProgress(course.id, 2, {
+      status: 'passed',
+      scoreRaw: 100,
+      scoreMin: 0,
+      scoreMax: 100,
+      lessonLocation: '3',
+      suspendData: 'locked=true',
+      sessionTimeSeconds: 180
+    })
+    expect(perfect?.score_raw).toBe(100)
+    expect(perfect?.status).toBe('passed')
+
+    // Subsequent attempts to downgrade or mutate must leave the 100/100 progress intact
+    const attemptAfterLock = await service.saveUserProgress(course.id, 2, {
+      status: 'failed',
+      scoreRaw: 33,
+      lessonLocation: '0',
+      suspendData: 'tampered',
+      sessionTimeSeconds: 500
+    })
+    expect(attemptAfterLock).toEqual(perfect)
+  })
 })

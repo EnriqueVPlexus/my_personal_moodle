@@ -23,7 +23,11 @@ export const COURSE_CATEGORIES = [
   'tecnica',
   'onboarding'
 ] as const
-export type CourseCategory = (typeof COURSE_CATEGORIES)[number]
+export type PredefinedCourseCategory = (typeof COURSE_CATEGORIES)[number]
+export type CourseCategory = PredefinedCourseCategory | (string & {})
+
+export const MAX_COURSE_CATEGORY_LENGTH = 60
+export const COURSE_OTHER_CATEGORY_VALUE = '__other__'
 
 export type ScormPackageErrorCode =
   | 'INVALID_ZIP'
@@ -140,4 +144,34 @@ export type SaveCourseProgressInput = {
   cmiData?: Record<string, string>
   sessionTimeSeconds?: number
   totalTimeSeconds?: number
+}
+
+/**
+ * Returns true when a course attempt is already completed/passed with a 100%
+ * score (`100/100`, `score_raw >= score_max`, or `score_scaled >= 1`), so it
+ * should remain immutable in read-only review mode.
+ */
+export function isCourseProgressPerfectlyCompleted(
+  progress: Pick<UserCourseProgress, 'status' | 'score_raw' | 'score_max' | 'score_scaled'> | null | undefined
+): boolean {
+  if (!progress) return false
+  if (progress.status !== 'passed' && progress.status !== 'completed') {
+    return false
+  }
+  if (
+    progress.score_scaled !== null &&
+    progress.score_scaled !== undefined &&
+    Number.isFinite(progress.score_scaled) &&
+    progress.score_scaled >= 1
+  ) {
+    return true
+  }
+  if (progress.score_raw !== null && progress.score_raw !== undefined && Number.isFinite(progress.score_raw)) {
+    const max =
+      progress.score_max !== null && progress.score_max !== undefined && Number.isFinite(progress.score_max) && progress.score_max > 0
+        ? progress.score_max
+        : 100
+    return progress.score_raw >= max
+  }
+  return false
 }

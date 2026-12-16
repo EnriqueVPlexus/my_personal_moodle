@@ -219,11 +219,56 @@ describe('/courses & /courses/[id] pages', () => {
       )
     })
     expect(await screen.findByText('Progreso guardado')).toBeInTheDocument()
-    expect(screen.getByText('Completado')).toBeInTheDocument()
+    expect(screen.getAllByText('Completado').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText('Completado 100/100 · Solo lectura')).toBeInTheDocument()
     expect(screen.getByText('100%')).toBeInTheDocument()
 
     unmount()
     expect(window.API).toBeUndefined()
     expect(window.API_1484_11).toBeUndefined()
+  })
+
+  it('locks ScormPlayer in read-only review mode when progress is 100/100', async () => {
+    nextRouterMock.pathname = '/courses/[id]'
+    nextRouterMock.asPath = '/courses/1'
+    nextRouterMock.isReady = true
+    nextRouterMock.query = { id: '1' }
+    mockAuth({ id: 2, email: 'ana@example.com', name: 'Ana García', role: 'user' })
+
+    const perfectCourse = {
+      ...sampleCourses[0],
+      progress: {
+        id: 12,
+        user_id: 2,
+        course_id: 1,
+        status: 'passed' as const,
+        completion_percent: 100,
+        score_raw: 100,
+        score_min: 0,
+        score_max: 100,
+        score_scaled: 1,
+        lesson_location: '3',
+        suspend_data: 'locked',
+        cmi_data: {},
+        total_time_seconds: 180,
+        started_at: '2026-03-10T10:00:00.000Z',
+        completed_at: '2026-03-10T10:03:00.000Z',
+        last_accessed_at: '2026-03-10T10:03:00.000Z',
+        updated_at: '2026-03-10T10:03:00.000Z'
+      }
+    }
+
+    vi.spyOn(global, 'fetch').mockResolvedValue(jsonResponse(perfectCourse))
+
+    const CoursePlayerPage = (await import('../pages/courses/[id]')).default
+    render(<CoursePlayerPage />)
+
+    expect(await screen.findByText('Completado 100/100 · Solo lectura')).toBeInTheDocument()
+    expect(screen.getByText('Curso completado con puntuación máxima (100/100)')).toBeInTheDocument()
+    expect(screen.queryByTitle('Igualdad en la empresa')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Guardar progreso' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Recargar visor' })).not.toBeInTheDocument()
+    expect(window.API!.LMSInitialize('')).toBe('true')
+    expect(window.API!.LMSSetValue('cmi.core.score.raw', '20')).toBe('false')
   })
 })

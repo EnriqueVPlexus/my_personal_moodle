@@ -1,9 +1,10 @@
 import type { DatabaseClient } from '../../../persistence/database'
 import type { CourseRepository } from '../ports'
 import {
-  COURSE_CATEGORIES,
+  COURSE_OTHER_CATEGORY_VALUE,
   COURSE_PROGRESS_STATUSES,
   COURSE_VISIBILITIES,
+  MAX_COURSE_CATEGORY_LENGTH,
   SCORM_VERSIONS,
   type CourseCategory,
   type CourseProgressStatus,
@@ -61,7 +62,10 @@ function normalizeScormVersion(value: unknown): ScormVersion {
 }
 
 function normalizeCategory(value: unknown): CourseCategory {
-  return COURSE_CATEGORIES.includes(value as CourseCategory) ? (value as CourseCategory) : 'general'
+  if (typeof value !== 'string') return 'general'
+  const trimmed = value.trim()
+  if (!trimmed || trimmed === COURSE_OTHER_CATEGORY_VALUE) return 'general'
+  return trimmed.slice(0, MAX_COURSE_CATEGORY_LENGTH)
 }
 
 function normalizeVisibility(value: unknown): CourseVisibility {
