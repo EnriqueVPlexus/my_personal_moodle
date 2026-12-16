@@ -50,6 +50,7 @@ function makeFakeDeps(options: { failCreate?: boolean } = {}) {
     resolveFilePath(storageKey, segments) {
       return savedPackages.has(storageKey) ? `/tmp/${storageKey}/${segments.join('/')}` : null
     },
+    readPackageFile: async () => null,
     deletePackageFiles: deleteSpy
   }
 

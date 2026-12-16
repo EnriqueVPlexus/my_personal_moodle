@@ -188,6 +188,13 @@ export function makeCourseService(ports: CourseServicePorts, config: CourseServi
       return storage.resolveFilePath(course.storage_key, relativeSegments)
     },
 
+    readContentFile(
+      course: Pick<TrainingCourse, 'storage_key'>,
+      relativeSegments: string[]
+    ): Promise<{ buffer: Buffer; resolvedPath: string } | null> {
+      return storage.readPackageFile(course.storage_key, relativeSegments)
+    },
+
     async updateCourse(courseId: number, input: UpdateCourseInput): Promise<TrainingCourseAdminSummary | null> {
       const existing = await courses.findById(courseId)
       if (!existing) return null

@@ -420,3 +420,57 @@ export const issueReport = {
   created_at: '2026-10-25T16:00:00.000Z',
   updated_at: '2026-10-25T16:00:00.000Z'
 }
+
+export const userCourseProgress = {
+  id: 1,
+  user_id: 2,
+  course_id: 1,
+  status: 'incomplete' as const,
+  completion_percent: 50,
+  score_raw: 80,
+  score_min: 0,
+  score_max: 100,
+  score_scaled: 0.8,
+  lesson_location: 'slide-3',
+  suspend_data: 'slide=3',
+  cmi_data: { 'cmi.core.lesson_location': 'slide-3' },
+  total_time_seconds: 180,
+  started_at: '2026-10-25T10:00:00.000Z',
+  completed_at: null,
+  last_accessed_at: '2026-10-25T10:03:00.000Z',
+  updated_at: '2026-10-25T10:03:00.000Z'
+}
+
+export const trainingCourse = {
+  id: 1,
+  title: 'Igualdad en la empresa',
+  description: 'Curso obligatorio de igualdad corporativa.',
+  category: 'igualdad' as const,
+  scorm_version: '1.2' as const,
+  manifest_identifier: 'org-igualdad',
+  launch_path: 'index.html',
+  launch_parameters: null,
+  storage_key: 'scorm-11111111-1111-4111-8111-111111111111',
+  package_size_bytes: 4096,
+  estimated_minutes: 30,
+  is_mandatory: true,
+  is_published: true,
+  visibility: 'all' as const,
+  created_by_user_id: 1,
+  created_by_name: 'Admin',
+  created_by_email: 'admin@example.com',
+  created_at: '2026-10-20T09:00:00.000Z',
+  updated_at: '2026-10-20T09:00:00.000Z'
+}
+
+export const trainingCourseWithProgress = {
+  ...trainingCourse,
+  progress: userCourseProgress
+}
+
+export const trainingCourseAdminSummary = {
+  ...trainingCourse,
+  assigned_user_ids: [] as number[],
+  learners_started: 1,
+  learners_completed: 0
+}

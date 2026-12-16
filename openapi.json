@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Cantera Hub API",
-    "version": "3.19.0",
+    "version": "3.20.0",
     "description": "Contrato de la API HTTP de Cantera Hub. Generado desde `lib/contracts` (`npm run contracts:generate`); no editar a mano. Describe el comportamiento actual: los mensajes de error son texto en español salvo los de autenticación, origen y límite de intentos, que están en inglés. Reglas de versionado y compatibilidad: `API_CONTRACTS.md`."
   },
   "servers": [
@@ -34,7 +34,11 @@
     },
     {
       "name": "Incidencias",
-      "description": ""
+      "description": "Avisos internos de errores, erratas y mejoras."
+    },
+    {
+      "name": "Cursos de formación",
+      "description": "Cursos corporativos SCORM (1.2 y 2004), contenidos y seguimiento de avance."
     },
     {
       "name": "Contrato",
@@ -7210,6 +7214,1152 @@
         "x-auth": "admin"
       }
     },
+    "/api/courses": {
+      "get": {
+        "operationId": "listCourses",
+        "tags": [
+          "Cursos de formación"
+        ],
+        "summary": "Listar cursos SCORM accesibles para el usuario",
+        "description": "Devuelve los cursos publicados visibles para el usuario (`visibility=all` o asignados explícitamente) junto con su progreso SCORM.\n\nRequiere sesión (cualquier usuario activo).",
+        "responses": {
+          "200": {
+            "description": "Catálogo de cursos SCORM visibles para el usuario.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TrainingCourseWithProgress"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión válida (`Debes iniciar sesión.`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método no admitido (`Método no permitido.`). Cuerpo JSON `{ error }`; la cabecera `Allow` lista los métodos válidos. En esta ruta: GET.",
+            "headers": {
+              "Allow": {
+                "description": "Métodos admitidos en esta ruta, separados por comas.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Fallo inesperado (`Error interno del servidor.`). Cuerpo JSON `{ error }` con un texto genérico: el detalle solo se registra en el servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-auth": "user"
+      }
+    },
+    "/api/admin/courses": {
+      "get": {
+        "operationId": "listAdminCourses",
+        "tags": [
+          "Cursos de formación"
+        ],
+        "summary": "Listar todos los cursos SCORM para administración",
+        "description": "Exclusivo para administradores. Incluye borradores, usuarios asignados y métricas básicas de inicio y finalización.\n\nRequiere sesión de administrador.",
+        "responses": {
+          "200": {
+            "description": "Listado completo de cursos SCORM para administración.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TrainingCourseAdminSummary"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión válida (`Debes iniciar sesión.`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método no admitido (`Método no permitido.`). Cuerpo JSON `{ error }`; la cabecera `Allow` lista los métodos válidos. En esta ruta: GET.",
+            "headers": {
+              "Allow": {
+                "description": "Métodos admitidos en esta ruta, separados por comas.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Fallo inesperado (`Error interno del servidor.`). Cuerpo JSON `{ error }` con un texto genérico: el detalle solo se registra en el servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-auth": "admin"
+      }
+    },
+    "/api/courses/import": {
+      "post": {
+        "operationId": "importCourse",
+        "tags": [
+          "Cursos de formación"
+        ],
+        "summary": "Importar un paquete SCORM 1.2 o 2004 (.zip)",
+        "description": "Exclusivo para administradores. Acepta `multipart/form-data` (campo `file`) o JSON (`zip_base64`), valida el ZIP contra Zip Slip / Zip Bombs, parsea `imsmanifest.xml` y registra `course.import`.\n\nRequiere sesión de administrador.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 180
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "general",
+                      "igualdad",
+                      "ciberseguridad",
+                      "compliance",
+                      "prevencion",
+                      "habilidades",
+                      "tecnica",
+                      "onboarding"
+                    ]
+                  },
+                  "estimated_minutes": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "is_mandatory": {
+                    "type": "boolean"
+                  },
+                  "is_published": {
+                    "type": "boolean"
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "assigned"
+                    ]
+                  },
+                  "assigned_user_ids": {
+                    "maxItems": 5000,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "Identificador numérico positivo."
+                    }
+                  },
+                  "zip_base64": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "zip_base64"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Curso SCORM importado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingCourseAdminSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos de entrada no válidos. `error` resume el problema y `issues` lista cada campo con su `path` y `message` (máximo 20).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión válida (`Debes iniciar sesión.`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método no admitido (`Método no permitido.`). Cuerpo JSON `{ error }`; la cabecera `Allow` lista los métodos válidos. En esta ruta: POST.",
+            "headers": {
+              "Allow": {
+                "description": "Métodos admitidos en esta ruta, separados por comas.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "El paquete ZIP supera el límite máximo permitido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Fallo inesperado (`Error interno del servidor.`). Cuerpo JSON `{ error }` con un texto genérico: el detalle solo se registra en el servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-auth": "admin"
+      }
+    },
+    "/api/courses/{id}": {
+      "get": {
+        "operationId": "getCourse",
+        "tags": [
+          "Cursos de formación"
+        ],
+        "summary": "Obtener detalle de un curso SCORM y progreso del usuario",
+        "description": "Devuelve los metadatos del curso y el último estado SCORM del usuario autenticado.\n\nRequiere sesión (cualquier usuario activo).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador numérico positivo.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detalle del curso SCORM.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingCourseWithProgress"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos de entrada no válidos. `error` resume el problema y `issues` lista cada campo con su `path` y `message` (máximo 20).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión válida (`Debes iniciar sesión.`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe o no es visible para el usuario. Mensaje: `Curso no encontrado.`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método no admitido (`Método no permitido.`). Cuerpo JSON `{ error }`; la cabecera `Allow` lista los métodos válidos. En esta ruta: GET, PATCH, DELETE.",
+            "headers": {
+              "Allow": {
+                "description": "Métodos admitidos en esta ruta, separados por comas.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Fallo inesperado (`Error interno del servidor.`). Cuerpo JSON `{ error }` con un texto genérico: el detalle solo se registra en el servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-auth": "user"
+      },
+      "patch": {
+        "operationId": "updateCourse",
+        "tags": [
+          "Cursos de formación"
+        ],
+        "summary": "Actualizar metadatos, visibilidad o usuarios asignados de un curso",
+        "description": "Exclusivo para administradores. Registra `course.update` en la auditoría.\n\nRequiere sesión de administrador.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador numérico positivo.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 180
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "general",
+                      "igualdad",
+                      "ciberseguridad",
+                      "compliance",
+                      "prevencion",
+                      "habilidades",
+                      "tecnica",
+                      "onboarding"
+                    ]
+                  },
+                  "estimated_minutes": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "is_mandatory": {
+                    "type": "boolean"
+                  },
+                  "is_published": {
+                    "type": "boolean"
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "assigned"
+                    ]
+                  },
+                  "assigned_user_ids": {
+                    "maxItems": 5000,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "Identificador numérico positivo."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Curso actualizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingCourseAdminSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos de entrada no válidos. `error` resume el problema y `issues` lista cada campo con su `path` y `message` (máximo 20).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión válida (`Debes iniciar sesión.`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe o no es visible para el usuario. Mensaje: `Curso no encontrado.`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método no admitido (`Método no permitido.`). Cuerpo JSON `{ error }`; la cabecera `Allow` lista los métodos válidos. En esta ruta: GET, PATCH, DELETE.",
+            "headers": {
+              "Allow": {
+                "description": "Métodos admitidos en esta ruta, separados por comas.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Fallo inesperado (`Error interno del servidor.`). Cuerpo JSON `{ error }` con un texto genérico: el detalle solo se registra en el servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-auth": "admin"
+      },
+      "delete": {
+        "operationId": "deleteCourse",
+        "tags": [
+          "Cursos de formación"
+        ],
+        "summary": "Eliminar un curso SCORM y sus archivos extraídos",
+        "description": "Exclusivo para administradores. Elimina el curso, su historial y su carpeta en disco, registrando `course.delete`.\n\nRequiere sesión de administrador.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador numérico positivo.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Curso eliminado."
+          },
+          "400": {
+            "description": "Datos de entrada no válidos. `error` resume el problema y `issues` lista cada campo con su `path` y `message` (máximo 20).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión válida (`Debes iniciar sesión.`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`Necesitas permisos de administrador.`: el usuario no es administrador. Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe o no es visible para el usuario. Mensaje: `Curso no encontrado.`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método no admitido (`Método no permitido.`). Cuerpo JSON `{ error }`; la cabecera `Allow` lista los métodos válidos. En esta ruta: GET, PATCH, DELETE.",
+            "headers": {
+              "Allow": {
+                "description": "Métodos admitidos en esta ruta, separados por comas.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Fallo inesperado (`Error interno del servidor.`). Cuerpo JSON `{ error }` con un texto genérico: el detalle solo se registra en el servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-auth": "admin"
+      }
+    },
+    "/api/courses/{id}/progress": {
+      "get": {
+        "operationId": "getCourseProgress",
+        "tags": [
+          "Cursos de formación"
+        ],
+        "summary": "Consultar el progreso SCORM del usuario en un curso",
+        "description": "Devuelve el estado CMI guardado (`status`, `lesson_location`, `suspend_data`, puntuaciones y tiempo total).\n\nRequiere sesión (cualquier usuario activo).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador numérico positivo.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Progreso del usuario en el curso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseProgressResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos de entrada no válidos. `error` resume el problema y `issues` lista cada campo con su `path` y `message` (máximo 20).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión válida (`Debes iniciar sesión.`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe o no es visible para el usuario. Mensaje: `Curso no encontrado.`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método no admitido (`Método no permitido.`). Cuerpo JSON `{ error }`; la cabecera `Allow` lista los métodos válidos. En esta ruta: GET, PUT.",
+            "headers": {
+              "Allow": {
+                "description": "Métodos admitidos en esta ruta, separados por comas.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Fallo inesperado (`Error interno del servidor.`). Cuerpo JSON `{ error }` con un texto genérico: el detalle solo se registra en el servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-auth": "user"
+      },
+      "put": {
+        "operationId": "saveCourseProgress",
+        "tags": [
+          "Cursos de formación"
+        ],
+        "summary": "Guardar avance SCORM 1.2 / 2004 del usuario",
+        "description": "Fusiona las claves CMI enviadas por el reproductor SCORM y actualiza estado, porcentaje, puntuación y tiempo dedicado.\n\nRequiere sesión (cualquier usuario activo).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador numérico positivo.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "not_started",
+                      "incomplete",
+                      "completed",
+                      "passed",
+                      "failed"
+                    ]
+                  },
+                  "completion_percent": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "score_raw": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -10000,
+                        "maximum": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "score_min": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -10000,
+                        "maximum": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "score_max": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -10000,
+                        "maximum": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "score_scaled": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -1,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "lesson_location": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "suspend_data": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 65536
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cmi_data": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "session_time_seconds": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 86400
+                  },
+                  "total_time_seconds": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Progreso guardado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseProgressResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos de entrada no válidos. `error` resume el problema y `issues` lista cada campo con su `path` y `message` (máximo 20).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión válida (`Debes iniciar sesión.`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Comprobación de origen: `El origen de la petición no es válido.`, `Origen de la petición no permitido.` o `No se pudo comprobar el origen de la petición.` cuando la cabecera `Origin` no coincide con el servidor (o con `ALLOWED_ORIGIN`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe o no es visible para el usuario. Mensaje: `Curso no encontrado.`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método no admitido (`Método no permitido.`). Cuerpo JSON `{ error }`; la cabecera `Allow` lista los métodos válidos. En esta ruta: GET, PUT.",
+            "headers": {
+              "Allow": {
+                "description": "Métodos admitidos en esta ruta, separados por comas.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Fallo inesperado (`Error interno del servidor.`). Cuerpo JSON `{ error }` con un texto genérico: el detalle solo se registra en el servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-auth": "user"
+      }
+    },
+    "/api/courses/{id}/content/{file}": {
+      "get": {
+        "operationId": "getCourseContentFile",
+        "tags": [
+          "Cursos de formación"
+        ],
+        "summary": "Servir un archivo del paquete SCORM dentro del visor iframe",
+        "description": "Entrega HTML, scripts, CSS o multimedia del paquete SCORM con cabeceras `X-Frame-Options: SAMEORIGIN` y CSP `frame-ancestors 'self'`.\n\nRequiere sesión (cualquier usuario activo).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador numérico positivo.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "description": "Ruta relativa del archivo dentro del paquete SCORM.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Archivo estático del paquete SCORM.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "Contenido binario o textual del recurso SCORM."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos de entrada no válidos. `error` resume el problema y `issues` lista cada campo con su `path` y `message` (máximo 20).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión válida (`Debes iniciar sesión.`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe o no es visible para el usuario. Mensaje: `Archivo o curso no encontrado.`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método no admitido (`Método no permitido.`). Cuerpo JSON `{ error }`; la cabecera `Allow` lista los métodos válidos. En esta ruta: GET.",
+            "headers": {
+              "Allow": {
+                "description": "Métodos admitidos en esta ruta, separados por comas.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Fallo inesperado (`Error interno del servidor.`). Cuerpo JSON `{ error }` con un texto genérico: el detalle solo se registra en el servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-auth": "user"
+      }
+    },
     "/api/openapi.json": {
       "get": {
         "operationId": "getOpenApiDocument",
@@ -7800,6 +8950,24 @@
         "required": [
           "key",
           "label"
+        ]
+      },
+      "CourseProgressResponse": {
+        "type": "object",
+        "properties": {
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserCourseProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "progress"
         ]
       },
       "Dashboard": {
@@ -10731,6 +11899,452 @@
         "required": [
           "key",
           "label"
+        ]
+      },
+      "TrainingCourseAdminSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "general",
+              "igualdad",
+              "ciberseguridad",
+              "compliance",
+              "prevencion",
+              "habilidades",
+              "tecnica",
+              "onboarding"
+            ]
+          },
+          "scorm_version": {
+            "type": "string",
+            "enum": [
+              "2004",
+              "1.2"
+            ]
+          },
+          "manifest_identifier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "launch_path": {
+            "type": "string"
+          },
+          "launch_parameters": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "storage_key": {
+            "type": "string"
+          },
+          "package_size_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "estimated_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_mandatory": {
+            "type": "boolean"
+          },
+          "is_published": {
+            "type": "boolean"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "all",
+              "assigned"
+            ]
+          },
+          "created_by_user_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_by_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_by_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+          },
+          "assigned_user_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "learners_started": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "learners_completed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "category",
+          "scorm_version",
+          "manifest_identifier",
+          "launch_path",
+          "launch_parameters",
+          "storage_key",
+          "package_size_bytes",
+          "estimated_minutes",
+          "is_mandatory",
+          "is_published",
+          "visibility",
+          "created_by_user_id",
+          "created_by_name",
+          "created_by_email",
+          "created_at",
+          "updated_at",
+          "assigned_user_ids",
+          "learners_started",
+          "learners_completed"
+        ]
+      },
+      "TrainingCourseWithProgress": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "general",
+              "igualdad",
+              "ciberseguridad",
+              "compliance",
+              "prevencion",
+              "habilidades",
+              "tecnica",
+              "onboarding"
+            ]
+          },
+          "scorm_version": {
+            "type": "string",
+            "enum": [
+              "2004",
+              "1.2"
+            ]
+          },
+          "manifest_identifier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "launch_path": {
+            "type": "string"
+          },
+          "launch_parameters": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "storage_key": {
+            "type": "string"
+          },
+          "package_size_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "estimated_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_mandatory": {
+            "type": "boolean"
+          },
+          "is_published": {
+            "type": "boolean"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "all",
+              "assigned"
+            ]
+          },
+          "created_by_user_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_by_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_by_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserCourseProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "category",
+          "scorm_version",
+          "manifest_identifier",
+          "launch_path",
+          "launch_parameters",
+          "storage_key",
+          "package_size_bytes",
+          "estimated_minutes",
+          "is_mandatory",
+          "is_published",
+          "visibility",
+          "created_by_user_id",
+          "created_by_name",
+          "created_by_email",
+          "created_at",
+          "updated_at",
+          "progress"
+        ]
+      },
+      "UserCourseProgress": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "user_id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "course_id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "incomplete",
+              "completed",
+              "passed",
+              "failed"
+            ]
+          },
+          "completion_percent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "score_raw": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "score_min": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "score_max": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "score_scaled": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lesson_location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "suspend_data": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cmi_data": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "total_time_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_accessed_at": {
+            "type": "string",
+            "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Fecha y hora como texto (normalmente ISO 8601; en SQLite puede ser `YYYY-MM-DD HH:MM:SS`)."
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "course_id",
+          "status",
+          "completion_percent",
+          "score_raw",
+          "score_min",
+          "score_max",
+          "score_scaled",
+          "lesson_location",
+          "suspend_data",
+          "cmi_data",
+          "total_time_seconds",
+          "started_at",
+          "completed_at",
+          "last_accessed_at",
+          "updated_at"
         ]
       },
       "UserRoadmapProgress": {

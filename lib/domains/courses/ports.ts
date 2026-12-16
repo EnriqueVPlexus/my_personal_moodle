@@ -60,6 +60,10 @@ export type UpsertCourseProgressRecord = {
 export interface CourseStoragePort {
   savePackageFiles(storageKey: string, entries: ZipExtractedEntry[]): Promise<void>
   resolveFilePath(storageKey: string, relativeSegments: string[]): string | null
+  readPackageFile(
+    storageKey: string,
+    relativeSegments: string[]
+  ): Promise<{ buffer: Buffer; resolvedPath: string } | null>
   deletePackageFiles(storageKey: string): Promise<void>
 }
 

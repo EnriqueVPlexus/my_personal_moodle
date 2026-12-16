@@ -239,6 +239,20 @@ comprueba que esta tabla incluye todas las rutas. El detalle completo está en
 | `POST /api/issues` | Sesión | Crear un nuevo aviso de error, errata o mejora |
 | `PATCH /api/issues/{id}` | Admin | Actualizar estado y nota interna de una incidencia |
 
+#### Cursos de formación
+
+| Método y ruta | Acceso | Qué hace |
+| --- | --- | --- |
+| `GET /api/courses` | Sesión | Listar cursos SCORM accesibles para el usuario con su avance |
+| `GET /api/admin/courses` | Admin | Listar todos los cursos SCORM con métricas y asignaciones |
+| `POST /api/courses/import` | Admin | Importar un paquete SCORM 1.2 o 2004 (`.zip` multipart o JSON `zip_base64`) |
+| `GET /api/courses/{id}` | Sesión | Obtener detalle y progreso de un curso SCORM |
+| `PATCH /api/courses/{id}` | Admin | Editar metadatos, visibilidad, publicación o usuarios asignados de un curso |
+| `DELETE /api/courses/{id}` | Admin | Eliminar un curso SCORM y sus archivos extraídos |
+| `GET /api/courses/{id}/progress` | Sesión | Consultar el estado SCORM guardado del usuario |
+| `PUT /api/courses/{id}/progress` | Sesión | Guardar avance CMI, puntuación y tiempo dedicado del reproductor SCORM |
+| `GET /api/courses/{id}/content/{file}` | Sesión | Servir archivos del paquete SCORM con `X-Frame-Options: SAMEORIGIN` |
+
 #### Contrato
 
 | Método y ruta | Acceso | Qué hace |

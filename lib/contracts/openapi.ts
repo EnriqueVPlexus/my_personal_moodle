@@ -20,7 +20,7 @@ import {
  */
 
 /** Bump on every contract change (semver). See API_CONTRACTS.md, "Versionado". */
-export const API_CONTRACT_VERSION = '3.19.0'
+export const API_CONTRACT_VERSION = '3.20.0'
 
 const JSON_SCHEMA_OPTIONS = {
   target: 'draft-2020-12',
@@ -151,6 +151,8 @@ const TAG_DESCRIPTIONS: Record<string, string> = {
   'Progreso': 'Avance del alumno y cuestionarios.',
   'Evidencias': 'Entregas de los alumnos, revisión y portfolio.',
   'Administración': 'Usuarios, auditoría y métricas.',
+  'Incidencias': 'Avisos internos de errores, erratas y mejoras.',
+  'Cursos de formación': 'Cursos corporativos SCORM (1.2 y 2004), contenidos y seguimiento de avance.',
   'Contrato': 'Descripción de la propia API.'
 }
 

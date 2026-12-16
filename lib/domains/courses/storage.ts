@@ -81,6 +81,26 @@ export function createLocalCourseStorage(rootDir = getScormStorageRoot()): Cours
       return targetPath
     },
 
+    async readPackageFile(storageKey: string, relativeSegments: string[]) {
+      const targetPath = this.resolveFilePath(storageKey, relativeSegments)
+      if (!targetPath) return null
+
+      try {
+        const stats = await fs.lstat(targetPath)
+        if (!stats.isFile() || stats.isSymbolicLink()) {
+          return null
+        }
+        const buffer = await fs.readFile(targetPath)
+        return { buffer, resolvedPath: targetPath }
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException)?.code
+        if (code === 'ENOENT' || code === 'ENOTDIR') {
+          return null
+        }
+        throw error
+      }
+    },
+
     async deletePackageFiles(storageKey: string) {
       assertValidStorageKey(storageKey)
       const packageDir = path.resolve(resolvedRoot, storageKey)
