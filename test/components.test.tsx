@@ -287,6 +287,12 @@ describe('auth provider and header', () => {
     expect(screen.getByText('Mi progreso')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Avisos' })).not.toBeInTheDocument()
 
+    const trainingToggle = screen.getByRole('button', { name: 'Formación ▼' })
+    fireEvent.click(trainingToggle)
+    expect(screen.getByRole('link', { name: 'Roadmaps' })).toHaveAttribute('href', '/roadmaps')
+    expect(screen.getByRole('link', { name: 'Cursos de formación' })).toHaveAttribute('href', '/courses')
+    fireEvent.click(trainingToggle)
+
     fireEvent.click(userToggle)
     const profileLink = screen.getByRole('link', { name: 'Mi perfil' })
     expect(profileLink).toHaveAttribute('href', '/profile')
@@ -299,6 +305,7 @@ describe('auth provider and header', () => {
     expect(screen.getByText('Dashboard')).toBeInTheDocument()
     expect(screen.getByText('Usuarios')).toBeInTheDocument()
     expect(screen.getByText('Evidencias')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Cursos de formación' })).toHaveAttribute('href', '/admin/courses')
     expect(screen.getByText('Importar JSON')).toBeInTheDocument()
     expect(screen.getByText('Auditoría')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Incidencias' })).toHaveAttribute('href', '/admin/issues')
@@ -393,6 +400,7 @@ describe('auth provider and header', () => {
     expect(screen.getByText('Mis alumnos')).toBeInTheDocument()
     expect(screen.getByText('Evidencias')).toBeInTheDocument()
     expect(screen.queryByText('Importar JSON')).not.toBeInTheDocument()
+    expect(screen.queryByText('Cursos de formación')).not.toBeInTheDocument()
     expect(screen.queryByText('Auditoría')).not.toBeInTheDocument()
     expect(screen.queryByText('Incidencias')).not.toBeInTheDocument()
   })

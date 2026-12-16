@@ -52,12 +52,20 @@ export default function Home() {
 
               <div className="mt-7 flex flex-wrap gap-3">
                 {user ? (
-                  <Link
-                    href="/roadmaps"
-                    className="inline-flex items-center rounded-md bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700"
-                  >
-                    Explorar roadmaps
-                  </Link>
+                  <>
+                    <Link
+                      href="/roadmaps"
+                      className="inline-flex items-center rounded-md bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700"
+                    >
+                      Explorar roadmaps
+                    </Link>
+                    <Link
+                      href="/courses"
+                      className="inline-flex items-center rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-100"
+                    >
+                      Cursos de formación
+                    </Link>
+                  </>
                 ) : (
                   <Link
                     href="/login"

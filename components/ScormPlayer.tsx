@@ -1,0 +1,296 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import type {
+  TrainingCourseWithProgressContract,
+  UserCourseProgressContract
+} from '../lib/contracts/courses'
+import {
+  COURSE_PROGRESS_STATUS_BADGE_CLASSES,
+  COURSE_PROGRESS_STATUS_LABELS,
+  formatTimeSpent
+} from '../lib/domains/courses/presentation'
+import {
+  createScormRuntimeBridge,
+  type Scorm12Api,
+  type Scorm2004Api,
+  type ScormProgressPayload,
+  type ScormRuntimeSnapshot
+} from '../lib/scorm/runtimeBridge'
+import ProgressBar from './ProgressBar'
+
+declare global {
+  interface Window {
+    API?: Scorm12Api
+    API_1484_11?: Scorm2004Api
+  }
+}
+
+type ScormPlayerProps = {
+  course: TrainingCourseWithProgressContract
+  learner: {
+    id: number
+    name?: string | null
+    email: string
+  }
+  onProgressSaved?: (progress: UserCourseProgressContract) => void
+}
+
+type SaveState = 'idle' | 'saving' | 'saved' | 'error'
+
+function buildLaunchUrl(id: number, launchPath: string, launchParameters: string | null): string {
+  const encodedPath = launchPath
+    .split('/')
+    .filter(Boolean)
+    .map((segment) => encodeURIComponent(segment))
+    .join('/')
+  const params = launchParameters || ''
+  return `/api/courses/${id}/content/${encodedPath}${params}`
+}
+
+function initialSnapshotFromProgress(
+  progress: UserCourseProgressContract | null
+): ScormRuntimeSnapshot {
+  return {
+    status: progress?.status ?? 'not_started',
+    completion_percent: progress?.completion_percent ?? 0,
+    score_raw: progress?.score_raw ?? null,
+    score_min: progress?.score_min ?? null,
+    score_max: progress?.score_max ?? null,
+    score_scaled: progress?.score_scaled ?? null,
+    lesson_location: progress?.lesson_location ?? null,
+    suspend_data: progress?.suspend_data ?? null,
+    total_time_seconds: progress?.total_time_seconds ?? 0,
+    initialized: false,
+    terminated: false
+  }
+}
+
+export default function ScormPlayer({ course, learner, onProgressSaved }: ScormPlayerProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const bridgeRef = useRef<ReturnType<typeof createScormRuntimeBridge> | null>(null)
+  const initialProgressRef = useRef<UserCourseProgressContract | null>(course.progress)
+  const onProgressSavedRef = useRef(onProgressSaved)
+  onProgressSavedRef.current = onProgressSaved
+
+  const [bridgeReady, setBridgeReady] = useState(false)
+  const [iframeKey, setIframeKey] = useState(0)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [saveState, setSaveState] = useState<SaveState>('idle')
+  const [saveError, setSaveError] = useState('')
+  const [snapshot, setSnapshot] = useState<ScormRuntimeSnapshot>(() =>
+    initialSnapshotFromProgress(course.progress)
+  )
+
+  const launchUrl = useMemo(
+    () => buildLaunchUrl(course.id, course.launch_path, course.launch_parameters),
+    [course.id, course.launch_path, course.launch_parameters]
+  )
+
+  useEffect(() => {
+    initialProgressRef.current = course.progress
+    setSnapshot(initialSnapshotFromProgress(course.progress))
+  }, [course.id, course.progress])
+
+  useEffect(() => {
+    let active = true
+
+    async function persistPayload(
+      payload: ScormProgressPayload,
+      opts: { keepalive?: boolean }
+    ) {
+      if (active) {
+        setSaveState('saving')
+        setSaveError('')
+      }
+      try {
+        const res = await fetch(`/api/courses/${course.id}/progress`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          keepalive: Boolean(opts.keepalive)
+        })
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}))
+          throw new Error(data.error || 'No se pudo guardar el progreso del curso.')
+        }
+        const data = (await res.json()) as { progress: UserCourseProgressContract }
+        if (active) {
+          setSaveState('saved')
+          setSaveError('')
+          if (data.progress) {
+            onProgressSavedRef.current?.(data.progress)
+          }
+        }
+      } catch (err) {
+        if (active) {
+          setSaveState('error')
+          setSaveError(err instanceof Error ? err.message : 'Error al guardar el progreso.')
+        }
+      }
+    }
+
+    const bridge = createScormRuntimeBridge({
+      scormVersion: course.scorm_version,
+      learner: {
+        id: learner.id,
+        name: learner.name,
+        email: learner.email
+      },
+      initialProgress: initialProgressRef.current,
+      onCommit: persistPayload,
+      onStateChange: (next) => {
+        if (active) setSnapshot(next)
+      }
+    })
+
+    bridgeRef.current = bridge
+    window.API = bridge.api12
+    window.API_1484_11 = bridge.api2004
+    setBridgeReady(true)
+
+    const periodicFlush = window.setInterval(() => {
+      void bridge.flush()
+    }, 30_000)
+
+    const handlePageHide = () => {
+      void bridge.flush({ keepalive: true })
+    }
+    window.addEventListener('pagehide', handlePageHide)
+
+    return () => {
+      active = false
+      window.clearInterval(periodicFlush)
+      window.removeEventListener('pagehide', handlePageHide)
+      bridge.dispose()
+      if (window.API === bridge.api12) {
+        delete window.API
+      }
+      if (window.API_1484_11 === bridge.api2004) {
+        delete window.API_1484_11
+      }
+      bridgeRef.current = null
+      setBridgeReady(false)
+    }
+  }, [course.id, course.scorm_version, learner.id, learner.name, learner.email])
+
+  useEffect(() => {
+    function handleFullscreenChange() {
+      setIsFullscreen(Boolean(document.fullscreenElement && document.fullscreenElement === containerRef.current))
+    }
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange)
+  }, [])
+
+  async function toggleFullscreen() {
+    const node = containerRef.current
+    if (!node) return
+    try {
+      if (document.fullscreenElement === node) {
+        await document.exitFullscreen()
+      } else if (typeof node.requestFullscreen === 'function') {
+        await node.requestFullscreen()
+      }
+    } catch {
+      // Ignore fullscreen denial in restricted browsers/headless environments
+    }
+  }
+
+  function handleManualSave() {
+    void bridgeRef.current?.flush({ force: true })
+  }
+
+  const scoreLabel = useMemo(() => {
+    if (snapshot.score_raw !== null && snapshot.score_raw !== undefined) {
+      return snapshot.score_max !== null && snapshot.score_max !== undefined
+        ? `${snapshot.score_raw} / ${snapshot.score_max}`
+        : `${snapshot.score_raw}`
+    }
+    if (snapshot.score_scaled !== null && snapshot.score_scaled !== undefined) {
+      return `${Math.round(snapshot.score_scaled * 100)}%`
+    }
+    return null
+  }, [snapshot.score_raw, snapshot.score_max, snapshot.score_scaled])
+
+  return (
+    <div
+      ref={containerRef}
+      className={`flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm ${
+        isFullscreen ? 'h-screen w-screen rounded-none' : ''
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-slate-50 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <span
+            className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold ${
+              COURSE_PROGRESS_STATUS_BADGE_CLASSES[snapshot.status]
+            }`}
+          >
+            {COURSE_PROGRESS_STATUS_LABELS[snapshot.status]}
+          </span>
+          <div className="w-36">
+            <ProgressBar value={snapshot.completion_percent} />
+          </div>
+          <span className="text-xs font-semibold text-slate-700">{snapshot.completion_percent}%</span>
+          {scoreLabel && (
+            <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-700">
+              Nota: {scoreLabel}
+            </span>
+          )}
+          <span className="text-xs text-slate-500">
+            Tiempo: {formatTimeSpent(snapshot.total_time_seconds)}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {saveState === 'saving' && (
+            <span className="text-xs font-medium text-sky-700">Guardando progreso…</span>
+          )}
+          {saveState === 'saved' && (
+            <span className="text-xs font-medium text-emerald-700">Progreso guardado</span>
+          )}
+          {saveState === 'error' && (
+            <span role="alert" className="text-xs font-medium text-rose-700">
+              {saveError || 'Error al guardar'}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={handleManualSave}
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+          >
+            Guardar progreso
+          </button>
+          <button
+            type="button"
+            onClick={() => setIframeKey((k) => k + 1)}
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+          >
+            Recargar visor
+          </button>
+          <button
+            type="button"
+            onClick={() => void toggleFullscreen()}
+            className="rounded-md bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-slate-700"
+          >
+            {isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+          </button>
+        </div>
+      </div>
+
+      <div className={`relative w-full bg-white ${isFullscreen ? 'flex-1' : 'h-[72vh] min-h-[540px]'}`}>
+        {bridgeReady ? (
+          <iframe
+            key={`${course.id}-${iframeKey}`}
+            src={launchUrl}
+            title={course.title}
+            className="h-full w-full border-0 bg-white"
+            allowFullScreen
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-sm text-slate-500">
+            Inicializando entorno SCORM {course.scorm_version}…
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

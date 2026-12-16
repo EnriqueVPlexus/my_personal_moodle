@@ -124,7 +124,10 @@ describe('Next pages', () => {
     render(<HomePage />)
 
     expect(screen.getByRole('link', { name: /explorar roadmaps/i })).toHaveAttribute('href', '/roadmaps')
+    expect(screen.getByRole('link', { name: 'Cursos de formación' })).toHaveAttribute('href', '/courses')
+    fireEvent.click(screen.getByRole('button', { name: 'Formación ▼' }))
     expect(screen.getByRole('link', { name: 'Roadmaps' })).toHaveAttribute('href', '/roadmaps')
+    expect(screen.getAllByRole('link', { name: 'Cursos de formación' })[0]).toHaveAttribute('href', '/courses')
     expect(screen.getByRole('link', { name: /Ver roadmaps de AWS/i })).toHaveAttribute('href', '/roadmaps?topic=aws')
     expect(screen.getByRole('link', { name: /Ver roadmaps de DevOps/i })).toHaveAttribute('href', '/roadmaps?topic=devops')
     expect(screen.getByRole('link', { name: /Ver roadmaps de SRE/i })).toHaveAttribute('href', '/roadmaps?topic=sre')

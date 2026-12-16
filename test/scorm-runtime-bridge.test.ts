@@ -1,0 +1,144 @@
+import { describe, expect, it, vi } from 'vitest'
+import {
+  createScormRuntimeBridge,
+  formatScorm12TotalTime,
+  formatScorm2004TotalTime,
+  parseScorm12TimeToSeconds,
+  parseScorm2004TimeToSeconds
+} from '../lib/scorm/runtimeBridge'
+
+describe('SCORM time helpers & runtime bridge', () => {
+  it('parses and formats SCORM 1.2 and SCORM 2004 durations', () => {
+    expect(parseScorm12TimeToSeconds('0001:02:03.50')).toBe(3724)
+    expect(parseScorm12TimeToSeconds('00:05:10')).toBe(310)
+    expect(parseScorm12TimeToSeconds('invalid')).toBe(0)
+    expect(formatScorm12TotalTime(3723)).toBe('0001:02:03.00')
+
+    expect(parseScorm2004TimeToSeconds('PT1H2M30S')).toBe(3750)
+    expect(parseScorm2004TimeToSeconds('P1DT30M')).toBe(88200)
+    expect(parseScorm2004TimeToSeconds('PT')).toBe(0)
+    expect(formatScorm2004TotalTime(3750)).toBe('PT1H2M30S')
+  })
+
+  it('handles full SCORM 1.2 lifecycle and resumes saved CMI state', () => {
+    const commits: any[] = []
+    let nowMs = 1_000_000
+
+    const bridge = createScormRuntimeBridge({
+      scormVersion: '1.2',
+      learner: { id: 2, name: 'Ana García', email: 'ana@example.com' },
+      initialProgress: {
+        id: 1,
+        user_id: 2,
+        course_id: 5,
+        status: 'incomplete',
+        completion_percent: 40,
+        score_raw: null,
+        score_min: 0,
+        score_max: 100,
+        score_scaled: null,
+        lesson_location: 'slide-4',
+        suspend_data: 'saved-state',
+        cmi_data: { 'cmi.core.lesson_location': 'slide-4' },
+        total_time_seconds: 120,
+        started_at: '2026-03-01T10:00:00.000Z',
+        completed_at: null,
+        last_accessed_at: '2026-03-01T10:02:00.000Z',
+        updated_at: '2026-03-01T10:02:00.000Z'
+      },
+      onCommit: (payload, opts) => {
+        commits.push({ payload, opts })
+      },
+      now: () => nowMs
+    })
+
+    // Cannot get/set before LMSInitialize
+    expect(bridge.api12.LMSGetValue('cmi.core.student_name')).toBe('')
+    expect(bridge.api12.LMSGetLastError()).toBe('301')
+
+    expect(bridge.api12.LMSInitialize('')).toBe('true')
+    expect(bridge.api12.LMSGetValue('cmi.core.student_name')).toBe('Ana García')
+    expect(bridge.api12.LMSGetValue('cmi.core.entry')).toBe('resume')
+    expect(bridge.api12.LMSGetValue('cmi.core.lesson_location')).toBe('slide-4')
+    expect(bridge.api12.LMSGetValue('cmi.suspend_data')).toBe('saved-state')
+    expect(bridge.api12.LMSGetValue('cmi.core.total_time')).toBe('0000:02:00.00')
+
+    // Read-only protection
+    expect(bridge.api12.LMSSetValue('cmi.core.student_id', '999')).toBe('false')
+    expect(bridge.api12.LMSGetLastError()).toBe('403')
+
+    nowMs += 45_000
+    expect(bridge.api12.LMSSetValue('cmi.core.lesson_location', 'slide-10')).toBe('true')
+    expect(bridge.api12.LMSSetValue('cmi.core.score.min', '0')).toBe('true')
+    expect(bridge.api12.LMSSetValue('cmi.core.score.max', '100')).toBe('true')
+    expect(bridge.api12.LMSSetValue('cmi.core.score.raw', '95')).toBe('true')
+    expect(bridge.api12.LMSSetValue('cmi.core.lesson_status', 'passed')).toBe('true')
+    expect(bridge.api12.LMSSetValue('cmi.core.session_time', '00:01:30')).toBe('true')
+    expect(bridge.api12.LMSCommit('')).toBe('true')
+
+    expect(commits).toHaveLength(1)
+    expect(commits[0].payload).toMatchObject({
+      status: 'passed',
+      completion_percent: 100,
+      score_raw: 95,
+      score_scaled: 0.95,
+      lesson_location: 'slide-10',
+      session_time_seconds: 90,
+      total_time_seconds: 210
+    })
+
+    expect(bridge.api12.LMSFinish('')).toBe('true')
+    expect(commits).toHaveLength(2)
+    expect(commits[1].opts.keepalive).toBe(true)
+  })
+
+  it('handles SCORM 2004 API_1484_11 lifecycle and wall-clock time fallback', () => {
+    const onCommit = vi.fn()
+    const onStateChange = vi.fn()
+    let nowMs = 500_000
+
+    const bridge = createScormRuntimeBridge({
+      scormVersion: '2004',
+      learner: { id: 4, name: null, email: 'luis@example.com' },
+      initialProgress: null,
+      onCommit,
+      onStateChange,
+      now: () => nowMs
+    })
+
+    expect(bridge.api2004.Initialize('')).toBe('true')
+    expect(bridge.api2004.GetValue('cmi.learner_name')).toBe('luis@example.com')
+    expect(bridge.api2004.GetValue('cmi.entry')).toBe('ab-initio')
+
+    nowMs += 30_000
+    expect(bridge.api2004.SetValue('cmi.progress_measure', '0.65')).toBe('true')
+    expect(bridge.api2004.SetValue('cmi.completion_status', 'incomplete')).toBe('true')
+    expect(bridge.api2004.SetValue('cmi.location', 'cap-3')).toBe('true')
+    expect(bridge.api2004.Commit('')).toBe('true')
+
+    expect(onCommit).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        status: 'incomplete',
+        completion_percent: 65,
+        lesson_location: 'cap-3',
+        session_time_seconds: 30,
+        total_time_seconds: 30
+      }),
+      expect.any(Object)
+    )
+
+    expect(bridge.api2004.SetValue('cmi.session_time', 'PT1M10S')).toBe('true')
+    expect(bridge.api2004.SetValue('cmi.completion_status', 'completed')).toBe('true')
+    expect(bridge.api2004.SetValue('cmi.success_status', 'passed')).toBe('true')
+    expect(bridge.api2004.SetValue('cmi.score.scaled', '0.88')).toBe('true')
+    expect(bridge.api2004.Terminate('')).toBe('true')
+
+    expect(bridge.getSnapshot()).toMatchObject({
+      status: 'passed',
+      completion_percent: 100,
+      score_scaled: 0.88,
+      terminated: true
+    })
+    expect(onStateChange).toHaveBeenCalled()
+  })
+})
