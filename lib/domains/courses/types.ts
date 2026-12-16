@@ -92,6 +92,7 @@ export type UserCourseProgress = {
 
 export type TrainingCourseWithProgress = TrainingCourse & {
   progress: UserCourseProgress | null
+  mastery_score?: number | null
 }
 
 export type TrainingCourseAdminSummary = TrainingCourse & {
@@ -106,6 +107,7 @@ export type ScormManifestInfo = {
   title: string | null
   launchPath: string
   launchParameters: string | null
+  masteryScore: number | null
 }
 
 export type ImportCourseInput = {

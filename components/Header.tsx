@@ -246,7 +246,7 @@ export default function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-30 shrink-0 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="container flex flex-col gap-0 py-0 md:flex-row md:items-center md:justify-between">
         <Link href="/" className="flex min-w-0 items-center gap-3">
           <Image

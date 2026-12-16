@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { parseScormPackage } from './manifest'
+import { extractMasteryScoreFromManifestXml, parseScormPackage } from './manifest'
 import type { CourseRepository, CourseStoragePort, CourseUnitOfWork } from './ports'
 import {
   COURSE_OTHER_CATEGORY_VALUE,
@@ -165,12 +165,27 @@ export function makeCourseService(ports: CourseServicePorts, config: CourseServi
       return courses.listVisibleForUser(userId, { includeUnpublished: Boolean(options.isAdmin) })
     },
 
-    getCourseForUser(
+    async getCourseForUser(
       courseId: number,
       userId: number,
       options: { isAdmin?: boolean } = {}
     ): Promise<TrainingCourseWithProgress | null> {
-      return courses.findVisibleForUser(courseId, userId, { includeUnpublished: Boolean(options.isAdmin) })
+      const course = await courses.findVisibleForUser(courseId, userId, {
+        includeUnpublished: Boolean(options.isAdmin)
+      })
+      if (!course) return null
+
+      const manifestFile = await storage
+        .readPackageFile(course.storage_key, ['imsmanifest.xml'])
+        .catch(() => null)
+      const masteryScore = manifestFile
+        ? extractMasteryScoreFromManifestXml(manifestFile.buffer.toString('utf8'))
+        : null
+
+      return {
+        ...course,
+        mastery_score: masteryScore
+      }
     },
 
     listCoursesForAdmin(): Promise<TrainingCourseAdminSummary[]> {

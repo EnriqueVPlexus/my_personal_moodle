@@ -55,7 +55,8 @@ export const trainingCourseSchema = z
 
 export const trainingCourseWithProgressSchema = trainingCourseSchema
   .extend({
-    progress: userCourseProgressSchema.nullable()
+    progress: userCourseProgressSchema.nullable(),
+    mastery_score: z.number().min(0).max(100).nullable().optional()
   })
   .meta({ id: 'TrainingCourseWithProgress' })
 

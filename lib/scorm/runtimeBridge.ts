@@ -58,6 +58,7 @@ export type Scorm2004Api = {
 
 export type ScormRuntimeBridgeOptions = {
   scormVersion: ScormVersion
+  masteryScore?: number | null
   learner: {
     id: number
     name?: string | null
@@ -92,6 +93,8 @@ const READ_ONLY_PREFIXES = new Set([
   'cmi.core.credit',
   'cmi.core.lesson_mode',
   'cmi.core.entry',
+  'cmi.student_data.mastery_score',
+  'cmi.scaled_passing_score',
   'cmi._version',
   'cmi.learner_id',
   'cmi.learner_name',
@@ -100,6 +103,53 @@ const READ_ONLY_PREFIXES = new Set([
   'cmi.mode',
   'cmi.entry'
 ])
+
+function isReadOnlyElement(element: string): boolean {
+  return (
+    READ_ONLY_PREFIXES.has(element) ||
+    element.endsWith('._count') ||
+    element.endsWith('._children')
+  )
+}
+
+function countCollectionEntries(cmi: Map<string, string>, prefix: string): string {
+  let maxIndex = -1
+  for (const key of cmi.keys()) {
+    if (!key.startsWith(prefix)) continue
+    const rest = key.slice(prefix.length)
+    const match = /^(\d+)\./.exec(rest)
+    if (!match) continue
+    const index = Number.parseInt(match[1], 10)
+    if (Number.isInteger(index) && index > maxIndex) {
+      maxIndex = index
+    }
+  }
+  return String(maxIndex + 1)
+}
+
+function resolveDynamicCount(cmi: Map<string, string>, element: string): string | null {
+  if (element === 'cmi.interactions._count') {
+    return countCollectionEntries(cmi, 'cmi.interactions.')
+  }
+  if (element === 'cmi.objectives._count') {
+    return countCollectionEntries(cmi, 'cmi.objectives.')
+  }
+
+  const interactionObjectivesMatch = /^cmi\.interactions\.(\d+)\.objectives\._count$/.exec(element)
+  if (interactionObjectivesMatch) {
+    return countCollectionEntries(cmi, `cmi.interactions.${interactionObjectivesMatch[1]}.objectives.`)
+  }
+
+  const interactionCorrectMatch = /^cmi\.interactions\.(\d+)\.correct_responses\._count$/.exec(element)
+  if (interactionCorrectMatch) {
+    return countCollectionEntries(
+      cmi,
+      `cmi.interactions.${interactionCorrectMatch[1]}.correct_responses.`
+    )
+  }
+
+  return null
+}
 
 /** Parses SCORM 1.2 `HHHH:MM:SS.ss` / `HH:MM:SS` timespan into whole seconds. */
 export function parseScorm12TimeToSeconds(raw: string): number {
@@ -224,12 +274,36 @@ export function createScormRuntimeBridge(options: ScormRuntimeBridgeOptions) {
   const pair2004 = statusTo2004Pair(initialStatus)
   const hasPriorResume = Boolean(initial && initial.status !== 'not_started')
   const baseTotalSeconds = Math.max(0, initial?.total_time_seconds ?? 0)
+  const masteryScore =
+    typeof options.masteryScore === 'number' &&
+    Number.isFinite(options.masteryScore) &&
+    options.masteryScore >= 0 &&
+    options.masteryScore <= 100
+      ? options.masteryScore
+      : null
   let locked = isCourseProgressPerfectlyCompleted(initial)
 
   cmi.set('cmi._version', options.scormVersion === '2004' ? '1.0' : '3.4')
   cmi.set('cmi.core._children', 'student_id,student_name,lesson_location,credit,lesson_status,entry,score,total_time,lesson_mode,exit,session_time')
   cmi.set('cmi.core.score._children', 'raw,min,max')
   cmi.set('cmi.score._children', 'scaled,raw,min,max')
+  cmi.set(
+    'cmi.interactions._children',
+    options.scormVersion === '2004'
+      ? 'id,type,objectives,timestamp,correct_responses,weighting,learner_response,result,latency,description'
+      : 'id,objectives,time,type,correct_responses,weighting,student_response,result,latency'
+  )
+  cmi.set(
+    'cmi.objectives._children',
+    options.scormVersion === '2004'
+      ? 'id,score,success_status,completion_status,progress_measure,description'
+      : 'id,score,status'
+  )
+  cmi.set('cmi.student_data._children', 'mastery_score,max_time_allowed,time_limit_action')
+  if (masteryScore !== null) {
+    cmi.set('cmi.student_data.mastery_score', String(masteryScore))
+    cmi.set('cmi.scaled_passing_score', String(Number((masteryScore / 100).toFixed(4))))
+  }
   cmi.set('cmi.core.student_id', learnerId)
   cmi.set('cmi.core.student_name', learnerName)
   cmi.set('cmi.learner_id', learnerId)
@@ -447,6 +521,7 @@ export function createScormRuntimeBridge(options: ScormRuntimeBridgeOptions) {
       cmi.set('cmi.completion_status', 'incomplete')
       dirty = true
     }
+    applyScorm12MasteryScoreRule()
     notifyChange()
     return 'true'
   }
@@ -464,6 +539,11 @@ export function createScormRuntimeBridge(options: ScormRuntimeBridgeOptions) {
       lastError = '403'
       return ''
     }
+    const dynamicCount = resolveDynamicCount(cmi, element)
+    if (dynamicCount !== null) {
+      lastError = '0'
+      return dynamicCount
+    }
     lastError = '0'
     return cmi.get(element) ?? ''
   }
@@ -477,7 +557,7 @@ export function createScormRuntimeBridge(options: ScormRuntimeBridgeOptions) {
       lastError = '201'
       return 'false'
     }
-    if (locked || READ_ONLY_PREFIXES.has(element)) {
+    if (locked || isReadOnlyElement(element)) {
       lastError = '403'
       return 'false'
     }
@@ -486,14 +566,41 @@ export function createScormRuntimeBridge(options: ScormRuntimeBridgeOptions) {
     cmi.set(element, strValue)
     syncMirroredFields(element, strValue)
     dirty = true
+    applyScorm12MasteryScoreRule()
     lastError = '0'
     notifyChange()
     return 'true'
   }
 
+  function applyScorm12MasteryScoreRule() {
+    if (options.scormVersion !== '1.2' || masteryScore === null || locked) {
+      return
+    }
+    const currentStatus = resolveStatusFromCmi(cmi, initialStatus)
+    if (currentStatus === 'passed' || currentStatus === 'failed') {
+      return
+    }
+    const scoreRaw = toFiniteNumber(cmi.get('cmi.core.score.raw') ?? cmi.get('cmi.score.raw'))
+    if (scoreRaw === null) {
+      return
+    }
+
+    if (currentStatus === 'completed') {
+      const resolved = scoreRaw >= masteryScore ? 'passed' : 'failed'
+      cmi.set('cmi.core.lesson_status', resolved)
+      syncMirroredFields('cmi.core.lesson_status', resolved)
+      dirty = true
+    } else if (scoreRaw >= masteryScore) {
+      cmi.set('cmi.core.lesson_status', 'passed')
+      syncMirroredFields('cmi.core.lesson_status', 'passed')
+      dirty = true
+    }
+  }
+
   function flush(opts: { keepalive?: boolean; force?: boolean } = {}) {
     if (locked) return undefined
     if (!initialized && !opts.force) return undefined
+    applyScorm12MasteryScoreRule()
     const wallElapsed = Math.floor((now() - lastWallCommitAt) / 1000)
     if (!dirty && !opts.force && wallElapsed < 5) {
       return undefined

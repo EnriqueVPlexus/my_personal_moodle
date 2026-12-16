@@ -158,7 +158,8 @@ describe('SCORM ZIP extractor, manifest parser & storage', () => {
       identifier: 'course-igualdad-12',
       title: 'Igualdad y Prevención del Acoso',
       launchPath: 'content/index.html',
-      launchParameters: '?mode=player&lang=es'
+      launchParameters: '?mode=player&lang=es',
+      masteryScore: null
     })
 
     // Wrapped inside a single top-level folder + SCORM 2004 + xml:base
@@ -173,9 +174,34 @@ describe('SCORM ZIP extractor, manifest parser & storage', () => {
       identifier: 'course-cyber-2004',
       title: 'Ciberseguridad & Phishing',
       launchPath: 'scorm/launch.html',
-      launchParameters: '#start'
+      launchParameters: '#start',
+      masteryScore: null
     })
     expect(parsed2004.entries.map((e) => e.path)).toEqual(['imsmanifest.xml', 'scorm/launch.html'])
+
+    const scorm12MasteryXml = SCORM_12_MANIFEST.replace(
+      '</item>',
+      '<adlcp:masteryscore>80</adlcp:masteryscore></item>'
+    )
+    const parsedMastery12 = parseScormPackage(
+      buildZipBuffer([
+        { path: 'imsmanifest.xml', data: scorm12MasteryXml },
+        { path: 'content/index.html', data: '<html></html>' }
+      ])
+    )
+    expect(parsedMastery12.manifest.masteryScore).toBe(80)
+
+    const scorm2004MasteryXml = SCORM_2004_MANIFEST.replace(
+      '</item>',
+      '<imsss:objectives><imsss:primaryObjective><imsss:minNormalizedMeasure>0.75</imsss:minNormalizedMeasure></imsss:primaryObjective></imsss:objectives></item>'
+    )
+    const parsedMastery2004 = parseScormPackage(
+      buildZipBuffer([
+        { path: 'imsmanifest.xml', data: scorm2004MasteryXml },
+        { path: 'scorm/launch.html', data: '<html></html>' }
+      ])
+    )
+    expect(parsedMastery2004.manifest.masteryScore).toBe(75)
   })
 
   it('throws INVALID_MANIFEST or MISSING_LAUNCH_FILE when manifest or launch HTML is missing', () => {

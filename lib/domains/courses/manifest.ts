@@ -240,6 +240,31 @@ function unwrapSingleRootDirectory(entries: ZipExtractedEntry[]): ZipExtractedEn
 }
 
 /**
+ * Extracts `<adlcp:masteryscore>` (SCORM 1.2) or `<imsss:minNormalizedMeasure>`
+ * (SCORM 2004, normalized to 0-100) from an `imsmanifest.xml` document.
+ */
+export function extractMasteryScoreFromManifestXml(rawXml: string): number | null {
+  const cleanXml = stripXmlNoise(rawXml)
+  const rawMastery = extractTagInnerText(cleanXml, 'masteryscore')
+  if (rawMastery !== null) {
+    const parsed = Number(rawMastery)
+    if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 100) {
+      return parsed
+    }
+  }
+
+  const rawMinNormalized = extractTagInnerText(cleanXml, 'minNormalizedMeasure')
+  if (rawMinNormalized !== null) {
+    const parsed = Number(rawMinNormalized)
+    if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1) {
+      return Math.round(parsed * 10000) / 100
+    }
+  }
+
+  return null
+}
+
+/**
  * Extracts and validates a SCORM 1.2 or SCORM 2004 `.zip` package, normalizing
  * optional wrapper directories and resolving its launch HTML + metadata.
  */
@@ -351,7 +376,8 @@ export function parseScormPackage(
       identifier,
       title,
       launchPath: matchedEntry.path,
-      launchParameters: params
+      launchParameters: params,
+      masteryScore: extractMasteryScoreFromManifestXml(cleanXml)
     },
     entries
   }

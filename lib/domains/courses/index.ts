@@ -58,7 +58,7 @@ export {
   type ZipExtractedEntry,
   type ZipLimits
 } from './zip'
-export { parseScormPackage } from './manifest'
+export { extractMasteryScoreFromManifestXml, parseScormPackage } from './manifest'
 export { assertValidStorageKey, createLocalCourseStorage, getScormStorageRoot } from './storage'
 export { createCourseRepository } from './repositories/courseRepository'
 export { makeCourseService } from './service'

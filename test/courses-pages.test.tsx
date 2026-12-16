@@ -222,6 +222,14 @@ describe('/courses & /courses/[id] pages', () => {
     expect(screen.getAllByText('Completado').length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText('Completado 100/100 · Solo lectura')).toBeInTheDocument()
     expect(screen.getByText('100%')).toBeInTheDocument()
+    // Iframe remains open during the active session so the learner can finish viewing the final slide
+    expect(screen.getByTitle('Igualdad en la empresa')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Finalizar y ver resumen' })).toBeInTheDocument()
+
+    // Terminating the SCORM session switches the active view to the locked summary card
+    expect(window.API!.LMSFinish('')).toBe('true')
+    expect(await screen.findByText('Curso completado con puntuación máxima (100/100)')).toBeInTheDocument()
+    expect(screen.queryByTitle('Igualdad en la empresa')).not.toBeInTheDocument()
 
     unmount()
     expect(window.API).toBeUndefined()
@@ -270,5 +278,34 @@ describe('/courses & /courses/[id] pages', () => {
     expect(screen.queryByRole('button', { name: 'Recargar visor' })).not.toBeInTheDocument()
     expect(window.API!.LMSInitialize('')).toBe('true')
     expect(window.API!.LMSSetValue('cmi.core.score.raw', '20')).toBe('false')
+  })
+
+  it('uses a single-viewport flex layout without double scroll and toggles course details', async () => {
+    nextRouterMock.pathname = '/courses/[id]'
+    nextRouterMock.asPath = '/courses/1'
+    nextRouterMock.isReady = true
+    nextRouterMock.query = { id: '1' }
+    mockAuth({ id: 2, email: 'ana@example.com', name: 'Ana García', role: 'user' })
+    vi.spyOn(global, 'fetch').mockResolvedValue(jsonResponse(sampleCourses[0]))
+
+    const CoursePlayerPage = (await import('../pages/courses/[id]')).default
+    const { container } = render(<CoursePlayerPage />)
+
+    const iframe = (await screen.findByTitle('Igualdad en la empresa')) as HTMLIFrameElement
+    const rootShell = container.firstElementChild as HTMLElement
+    expect(rootShell.className).toContain('h-dvh')
+    expect(rootShell.className).toContain('overflow-hidden')
+
+    const iframeWrapper = iframe.parentElement as HTMLElement
+    expect(iframeWrapper.className).toContain('flex-1')
+    expect(iframeWrapper.className).toContain('min-h-0')
+    expect(iframeWrapper.className).not.toContain('h-[72vh]')
+    expect(iframeWrapper.className).not.toContain('min-h-[540px]')
+
+    expect(screen.queryByText('Formación anual obligatoria en igualdad.')).not.toBeInTheDocument()
+    const detailsBtn = screen.getByRole('button', { name: 'Detalles' })
+    fireEvent.click(detailsBtn)
+    expect(screen.getByText('Formación anual obligatoria en igualdad.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ocultar detalles' })).toHaveAttribute('aria-expanded', 'true')
   })
 })

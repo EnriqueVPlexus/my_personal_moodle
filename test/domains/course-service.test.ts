@@ -43,14 +43,28 @@ function makeFakeDeps(options: { failCreate?: boolean } = {}) {
     savedPackages.delete(storageKey)
   })
 
+  const savedManifestXmls = new Map<string, string>()
+
   const storage: CourseStoragePort = {
     async savePackageFiles(storageKey, entries) {
       savedPackages.set(storageKey, entries.length)
+      const manifestEntry = entries.find((e) => e.path.toLowerCase() === 'imsmanifest.xml')
+      if (manifestEntry) {
+        savedManifestXmls.set(storageKey, manifestEntry.data.toString('utf8'))
+      }
     },
     resolveFilePath(storageKey, segments) {
       return savedPackages.has(storageKey) ? `/tmp/${storageKey}/${segments.join('/')}` : null
     },
-    readPackageFile: async () => null,
+    readPackageFile: async (storageKey, segments) => {
+      if (segments.length === 1 && segments[0] === 'imsmanifest.xml') {
+        const xml = savedManifestXmls.get(storageKey)
+        if (xml !== undefined) {
+          return { buffer: Buffer.from(xml, 'utf8'), resolvedPath: `/tmp/${storageKey}/imsmanifest.xml` }
+        }
+      }
+      return null
+    },
     deletePackageFiles: deleteSpy
   }
 
@@ -333,5 +347,43 @@ describe('makeCourseService', () => {
       sessionTimeSeconds: 500
     })
     expect(attemptAfterLock).toEqual(perfect)
+  })
+
+  it('attaches mastery_score parsed from stored imsmanifest.xml on getCourseForUser', async () => {
+    const { repo, storage } = makeFakeDeps()
+    const service = makeCourseService(
+      {
+        courses: repo,
+        storage,
+        unitOfWork: { run: (work) => work({ courses: repo }) }
+      },
+      {
+        now: () => new Date('2026-03-12T10:00:00.000Z'),
+        generateStorageKey: () => 'scorm-mastery-key'
+      }
+    )
+
+    const manifestWithMastery = SAMPLE_MANIFEST.replace(
+      '<item identifier="I1" identifierref="R1" />',
+      '<item identifier="I1" identifierref="R1"><adlcp:masteryscore>80</adlcp:masteryscore></item>'
+    )
+    const zipWithMastery = buildZipBuffer([
+      { path: 'imsmanifest.xml', data: manifestWithMastery },
+      { path: 'index.html', data: '<html><body>PRL</body></html>' }
+    ])
+
+    const withMastery = await service.importScormPackage({
+      zipBuffer: zipWithMastery,
+      createdByUserId: 1
+    })
+    const loadedWithMastery = await service.getCourseForUser(withMastery.id, 1, { isAdmin: true })
+    expect(loadedWithMastery?.mastery_score).toBe(80)
+
+    const withoutMastery = await service.importScormPackage({
+      zipBuffer: makeValidZip(),
+      createdByUserId: 1
+    })
+    const loadedWithoutMastery = await service.getCourseForUser(withoutMastery.id, 1, { isAdmin: true })
+    expect(loadedWithoutMastery?.mastery_score).toBeNull()
   })
 })

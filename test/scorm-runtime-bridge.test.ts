@@ -199,4 +199,125 @@ describe('SCORM time helpers & runtime bridge', () => {
     expect(resumedBridge.api12.LMSFinish('')).toBe('true')
     expect(resumedCommit).not.toHaveBeenCalled()
   })
+
+  it('computes dynamic _count collection values, enforces read-only _count/_children, and continues indices on resume', () => {
+    const bridge = createScormRuntimeBridge({
+      scormVersion: '1.2',
+      learner: { id: 3, name: 'Carlos', email: 'carlos@example.com' },
+      initialProgress: {
+        id: 7,
+        user_id: 3,
+        course_id: 2,
+        status: 'incomplete',
+        completion_percent: 25,
+        score_raw: null,
+        score_min: null,
+        score_max: null,
+        score_scaled: null,
+        lesson_location: null,
+        suspend_data: null,
+        cmi_data: {
+          'cmi.interactions.0.id': 'q1',
+          'cmi.interactions.0.correct_responses.0.pattern': 'a',
+          'cmi.interactions.0.objectives.0.id': 'obj-1',
+          'cmi.objectives.0.id': 'obj-1'
+        },
+        total_time_seconds: 15,
+        started_at: '2026-03-01T10:00:00.000Z',
+        completed_at: null,
+        last_accessed_at: '2026-03-01T10:01:00.000Z',
+        updated_at: '2026-03-01T10:01:00.000Z'
+      },
+      onCommit: vi.fn()
+    })
+
+    expect(bridge.api12.LMSInitialize('')).toBe('true')
+    expect(bridge.api12.LMSGetValue('cmi.interactions._count')).toBe('1')
+    expect(bridge.api12.LMSGetValue('cmi.objectives._count')).toBe('1')
+    expect(bridge.api12.LMSGetValue('cmi.interactions.0.correct_responses._count')).toBe('1')
+    expect(bridge.api12.LMSGetValue('cmi.interactions.0.objectives._count')).toBe('1')
+
+    expect(bridge.api12.LMSSetValue('cmi.interactions.1.id', 'q2')).toBe('true')
+    expect(bridge.api12.LMSGetValue('cmi.interactions._count')).toBe('2')
+
+    expect(bridge.api12.LMSSetValue('cmi.interactions._count', '99')).toBe('false')
+    expect(bridge.api12.LMSGetLastError()).toBe('403')
+    expect(bridge.api12.LMSSetValue('cmi.interactions._children', 'id')).toBe('false')
+    expect(bridge.api12.LMSGetLastError()).toBe('403')
+  })
+
+  it('exposes mastery_score and applies SCORM 1.2 mastery rules on commit/finish', () => {
+    const midCommits: any[] = []
+    const midQuizBridge = createScormRuntimeBridge({
+      scormVersion: '1.2',
+      masteryScore: 80,
+      learner: { id: 8, name: 'Lucía', email: 'lucia@example.com' },
+      initialProgress: null,
+      onCommit: (payload) => {
+        midCommits.push(payload)
+      }
+    })
+
+    expect(midQuizBridge.api12.LMSInitialize('')).toBe('true')
+    expect(midQuizBridge.api12.LMSGetValue('cmi.student_data.mastery_score')).toBe('80')
+    expect(midQuizBridge.api12.LMSGetValue('cmi.scaled_passing_score')).toBe('0.8')
+    expect(midQuizBridge.api12.LMSSetValue('cmi.student_data.mastery_score', '10')).toBe('false')
+    expect(midQuizBridge.api12.LMSGetLastError()).toBe('403')
+
+    // Mid-quiz suspend below mastery score remains incomplete
+    expect(midQuizBridge.api12.LMSSetValue('cmi.core.score.min', '0')).toBe('true')
+    expect(midQuizBridge.api12.LMSSetValue('cmi.core.score.max', '100')).toBe('true')
+    expect(midQuizBridge.api12.LMSSetValue('cmi.core.score.raw', '50')).toBe('true')
+    expect(midQuizBridge.api12.LMSSetValue('cmi.core.exit', 'suspend')).toBe('true')
+    expect(midQuizBridge.api12.LMSFinish('')).toBe('true')
+    expect(midCommits[0].status).toBe('incomplete')
+
+    // Completed status with score < masteryScore resolves to failed
+    const failCommits: any[] = []
+    const failedBridge = createScormRuntimeBridge({
+      scormVersion: '1.2',
+      masteryScore: 80,
+      learner: { id: 8, name: 'Lucía', email: 'lucia@example.com' },
+      initialProgress: null,
+      onCommit: (payload) => {
+        failCommits.push(payload)
+      }
+    })
+    expect(failedBridge.api12.LMSInitialize('')).toBe('true')
+    expect(failedBridge.api12.LMSSetValue('cmi.core.score.raw', '60')).toBe('true')
+    expect(failedBridge.api12.LMSSetValue('cmi.core.lesson_status', 'completed')).toBe('true')
+    expect(failedBridge.api12.LMSCommit('')).toBe('true')
+    expect(failCommits[0].status).toBe('failed')
+
+    // Storyline-style incomplete + score >= masteryScore updates snapshot & promotes live to passed + locks on LMSCommit
+    const passCommits: any[] = []
+    const passBridge = createScormRuntimeBridge({
+      scormVersion: '1.2',
+      masteryScore: 80,
+      learner: { id: 8, name: 'Lucía', email: 'lucia@example.com' },
+      initialProgress: null,
+      onCommit: (payload) => {
+        passCommits.push(payload)
+      }
+    })
+    expect(passBridge.api12.LMSInitialize('')).toBe('true')
+    expect(passBridge.api12.LMSSetValue('cmi.core.score.min', '0')).toBe('true')
+    expect(passBridge.api12.LMSSetValue('cmi.core.score.max', '100')).toBe('true')
+    expect(passBridge.api12.LMSSetValue('cmi.core.score.raw', '100')).toBe('true')
+    expect(passBridge.getSnapshot()).toMatchObject({
+      status: 'passed',
+      completion_percent: 100,
+      score_raw: 100
+    })
+
+    expect(passBridge.api12.LMSCommit('')).toBe('true')
+    expect(passCommits[0]).toMatchObject({
+      status: 'passed',
+      completion_percent: 100,
+      score_raw: 100
+    })
+    expect(passBridge.getSnapshot().locked).toBe(true)
+    expect(passBridge.api12.LMSFinish('')).toBe('true')
+    expect(passBridge.getSnapshot().terminated).toBe(true)
+  })
 })
