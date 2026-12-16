@@ -50,6 +50,9 @@ const EXPECTED_TABLES = [
   'quiz_attempt_sessions',
   'user_module_evidences',
   'issue_reports',
+  'training_courses',
+  'training_course_access',
+  'user_training_course_progress',
   'rate_limits'
 ].sort()
 
