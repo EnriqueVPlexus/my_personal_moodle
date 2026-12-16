@@ -49,9 +49,12 @@ services:
     env_file: .env.docker
     ports:
       - '${APP_PORT:-3000}:3000'
+    volumes:
+      - cantera_scorm_data:/app/data/scorm
     depends_on:
       migrate:
         condition: service_completed_successfully
 
 volumes:
   cantera_pgdata:
+  cantera_scorm_data:
