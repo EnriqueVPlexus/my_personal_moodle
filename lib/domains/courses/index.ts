@@ -34,6 +34,7 @@ export {
   COURSE_VISIBILITY_LABELS,
   SCORM_VERSION_LABELS,
   formatCourseDuration,
+  formatFileSize,
   formatTimeSpent
 } from './presentation'
 export {

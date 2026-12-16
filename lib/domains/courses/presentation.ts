@@ -86,3 +86,11 @@ export function formatTimeSpent(seconds: number | null | undefined): string {
   }
   return `${secs} s`
 }
+
+/** Formats package size in bytes into human-readable B / KB / MB text. */
+export function formatFileSize(bytes: number | null | undefined): string {
+  const safe = Math.max(0, Math.round(bytes ?? 0))
+  if (safe < 1024) return `${safe} B`
+  if (safe < 1024 * 1024) return `${(safe / 1024).toFixed(1)} KB`
+  return `${(safe / (1024 * 1024)).toFixed(1)} MB`
+}
