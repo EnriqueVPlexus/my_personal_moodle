@@ -427,8 +427,7 @@ export default function AdminCoursesPage() {
         <div className="container space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700">Administración · RRHH</p>
-              <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">Gestión de cursos SCORM</h1>
+              <h1 className="text-3xl font-bold tracking-tight text-slate-950">Gestión de cursos SCORM</h1>
               <p className="mt-1 max-w-2xl text-sm text-slate-600">
                 Importa paquetes SCORM 1.2 o SCORM 2004 (.zip), configura obligatoriedad y asigna cursos a toda la empresa
                 o a usuarios concretos.
