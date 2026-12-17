@@ -123,13 +123,13 @@ function AdminDropdown({ isAdmin, isMentor }: { isAdmin: boolean; isMentor: bool
         {isAdmin ? 'Admin ▼' : 'Mentor ▼'}
       </button>
       {open && (
-        <div className="absolute right-0 mt-1 w-56 rounded-md bg-white border border-slate-200 shadow-lg z-50 flex flex-col">
+        <div className="absolute right-0 mt-1 w-60 rounded-md bg-white border border-slate-200 shadow-lg z-50 flex flex-col">
           {isAdmin ? (
             <>
               <NavLink href="/admin">Dashboard</NavLink>
               <NavLink href="/admin/users">Usuarios</NavLink>
               <NavLink href="/admin/evidences">Evidencias</NavLink>
-              <NavLink href="/admin/courses">Cursos de formación</NavLink>
+              <NavLink href="/admin/courses">Importar / Gestionar SCORM</NavLink>
               <NavLink href="/admin/import-roadmap">Importar JSON</NavLink>
               <NavLink href="/admin/audit">Auditoría</NavLink>
               <NavLink href="/admin/issues">Incidencias</NavLink>
