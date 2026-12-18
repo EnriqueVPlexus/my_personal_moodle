@@ -16,6 +16,7 @@ export type SourceGroupOption = {
 
 type Props = {
   users: GroupCandidateUser[]
+  selectedFallbackUsers?: GroupCandidateUser[]
   sourceGroups: SourceGroupOption[]
   selectedIds: number[]
   onChange: (ids: number[]) => void
@@ -35,6 +36,7 @@ const ROLE_LABELS: Record<string, string> = {
 
 export default function GroupMemberPicker({
   users,
+  selectedFallbackUsers = [],
   sourceGroups,
   selectedIds,
   onChange,
@@ -45,6 +47,17 @@ export default function GroupMemberPicker({
   const [sourceGroupFilter, setSourceGroupFilter] = useState<string>('all')
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
+
+  const { mergedUsers, outOfScopeUserIds } = useMemo(() => {
+    const candidateIdSet = new Set(users.map((u) => u.id))
+    const fallbackOutOfScope = selectedFallbackUsers.filter(
+      (u) => selectedSet.has(u.id) && !candidateIdSet.has(u.id)
+    )
+    return {
+      mergedUsers: [...fallbackOutOfScope, ...users],
+      outOfScopeUserIds: new Set(fallbackOutOfScope.map((u) => u.id))
+    }
+  }, [users, selectedFallbackUsers, selectedSet])
 
   const groupNamesByUser = useMemo(() => {
     const map = new Map<number, string[]>()
@@ -67,7 +80,7 @@ export default function GroupMemberPicker({
 
   const filteredUsers = useMemo(() => {
     const query = normalizeSearch(search)
-    return users.filter((u) => {
+    return mergedUsers.filter((u) => {
       if (activeSourceGroupMemberSet && !activeSourceGroupMemberSet.has(u.id)) {
         return false
       }
@@ -76,7 +89,7 @@ export default function GroupMemberPicker({
       const emailMatch = normalizeSearch(u.email).includes(query)
       return nameMatch || emailMatch
     })
-  }, [users, activeSourceGroupMemberSet, search])
+  }, [mergedUsers, activeSourceGroupMemberSet, search])
 
   function toggleUser(userId: number) {
     if (selectedSet.has(userId)) {
@@ -156,7 +169,7 @@ export default function GroupMemberPicker({
       </div>
 
       <div className="max-h-52 divide-y divide-slate-100 overflow-y-auto rounded-md border border-slate-200 bg-white">
-        {users.length === 0 ? (
+        {mergedUsers.length === 0 ? (
           <p className="p-3 text-center text-xs text-slate-500">{emptyMessage}</p>
         ) : filteredUsers.length === 0 ? (
           <p className="p-3 text-center text-xs text-slate-500">
@@ -167,6 +180,7 @@ export default function GroupMemberPicker({
             const checkboxId = `${idPrefix}-member-${user.id}`
             const checked = selectedSet.has(user.id)
             const originGroups = groupNamesByUser.get(user.id) ?? []
+            const isOutOfScope = outOfScopeUserIds.has(user.id)
 
             return (
               <label
@@ -193,6 +207,11 @@ export default function GroupMemberPicker({
                 </span>
 
                 <span className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                  {isOutOfScope && (
+                    <span className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
+                      Fuera de ámbito
+                    </span>
+                  )}
                   {originGroups.map((groupName) => (
                     <span
                       key={groupName}

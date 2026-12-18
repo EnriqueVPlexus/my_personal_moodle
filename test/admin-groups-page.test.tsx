@@ -317,4 +317,80 @@ describe('/admin/groups management page', () => {
     expect(within(subgroupCard).getByRole('button', { name: 'Editar' })).toBeInTheDocument()
     expect(within(subgroupCard).getByRole('button', { name: 'Eliminar' })).toBeInTheDocument()
   })
+
+  it('shows clarity hint for all-visibility SCORM courses and allows unchecking out-of-scope fallback members', async () => {
+    mockAuth({ id: 2, email: 'mentor1@example.com', name: 'Mentor 1', role: 'mentor' }, [10])
+
+    const subgroupWithOrphan = {
+      id: 12,
+      name: 'Subgrupo Legacy',
+      description: null,
+      scope: 'mentor' as const,
+      created_by_user_id: 2,
+      created_by_name: 'Mentor 1',
+      created_by_email: 'mentor1@example.com',
+      created_at: '2026-12-18T10:00:00.000Z',
+      updated_at: '2026-12-18T10:00:00.000Z',
+      member_ids: [10, 99],
+      members: [
+        { id: 10, email: 'aws1@example.com', name: 'Ana AWS', role: 'user', is_active: true },
+        { id: 99, email: 'orphan@example.com', name: 'Alumno Retirado', role: 'user', is_active: true }
+      ],
+      mentor_ids: [2],
+      mentors: awsGroup.mentors,
+      roadmap_ids: [10],
+      roadmaps: [{ id: 10, title: 'Cloud AWS' }],
+      course_ids: [],
+      courses: [],
+      can_edit: true
+    }
+
+    vi.spyOn(global, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString()
+      if (url === '/api/admin/groups') return jsonResponse([subgroupWithOrphan])
+      if (url === '/api/users') return jsonResponse([sampleUsers[2]])
+      if (url === '/api/roadmaps') return jsonResponse(sampleRoadmaps)
+      return jsonResponse({}, 404)
+    })
+
+    const GroupsPage = (await import('../pages/admin/groups')).default
+    render(<GroupsPage />)
+
+    const card = (await screen.findByRole('heading', { name: 'Subgrupo Legacy' })).closest('article')!
+    fireEvent.click(within(card).getByRole('button', { name: 'Editar' }))
+
+    expect(within(card).getByText('Alumno Retirado')).toBeInTheDocument()
+    expect(within(card).getByText('Fuera de ámbito')).toBeInTheDocument()
+
+    const orphanCheckbox = within(card).getByLabelText(/Alumno Retirado/i) as HTMLInputElement
+    expect(orphanCheckbox.checked).toBe(true)
+    fireEvent.click(orphanCheckbox)
+    expect(within(card).queryByText('Alumno Retirado')).not.toBeInTheDocument()
+  })
+
+  it('marks visibility=all SCORM courses as already visible to everyone in Admin form', async () => {
+    mockAuth({ id: 1, email: 'admin@example.com', name: 'Admin Root', role: 'admin' })
+
+    vi.spyOn(global, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString()
+      if (url === '/api/admin/groups') return jsonResponse([])
+      if (url === '/api/users') return jsonResponse(sampleUsers)
+      if (url === '/api/roadmaps') return jsonResponse(sampleRoadmaps)
+      if (url === '/api/admin/courses') {
+        return jsonResponse([
+          { id: 50, title: 'Seguridad Cloud', visibility: 'assigned' },
+          { id: 51, title: 'Igualdad Global', visibility: 'all' }
+        ])
+      }
+      return jsonResponse({}, 404)
+    })
+
+    const AdminGroupsPage = (await import('../pages/admin/groups')).default
+    render(<AdminGroupsPage />)
+
+    fireEvent.click(await screen.findByRole('button', { name: '+ Nuevo grupo' }))
+    expect(screen.getByText('Igualdad Global')).toBeInTheDocument()
+    expect(screen.getByText('Todos (ya visible)')).toBeInTheDocument()
+    expect(screen.getByText(/Los grupos conceden acceso adicional a cursos con visibilidad «Solo usuarios asignados»/i)).toBeInTheDocument()
+  })
 })

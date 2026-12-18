@@ -358,4 +358,33 @@ describe('/admin/courses management page', () => {
       )
     })
   })
+
+  it('displays assigned_groups count, group links, and edit notice for group-assigned restricted courses', async () => {
+    mockAuth({ id: 1, email: 'admin@example.com', name: 'Admin', role: 'admin' })
+
+    const groupAssignedCourse = {
+      ...sampleAdminCourses[1],
+      id: 15,
+      title: 'Ciberseguridad Cloud',
+      assigned_user_ids: [],
+      assigned_groups: [{ id: 1, name: 'Grupo AWS', member_count: 4 }]
+    }
+
+    vi.spyOn(global, 'fetch').mockImplementation(async (url) => {
+      if (url === '/api/admin/courses') return jsonResponse([groupAssignedCourse])
+      if (url === '/api/users') return jsonResponse(sampleUsers)
+      return jsonResponse({}, 404)
+    })
+
+    const AdminCoursesPage = (await import('../pages/admin/courses')).default
+    render(<AdminCoursesPage />)
+
+    expect(await screen.findByText('Ciberseguridad Cloud')).toBeInTheDocument()
+    expect(screen.getByText('Asignado (1 grupo)')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Grupo AWS (4)' })).toHaveAttribute('href', '/admin/groups')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    expect(screen.getByText(/Además de los usuarios individuales seleccionados abajo, tienen acceso por grupo:/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Gestionar en Grupos' })).toHaveAttribute('href', '/admin/groups')
+  })
 })

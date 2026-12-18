@@ -53,6 +53,7 @@ type GroupFormFieldsProps = {
   onChange: (next: GroupFormState) => void
   isAdmin: boolean
   candidateMembers: GroupCandidateUser[]
+  selectedFallbackMembers?: GroupCandidateUser[]
   candidateMentors: GroupCandidateUser[]
   candidateRoadmaps: RoadmapOption[]
   candidateCourses: TrainingCourseAdminSummaryContract[]
@@ -69,6 +70,7 @@ function GroupFormFields({
   onChange,
   isAdmin,
   candidateMembers,
+  selectedFallbackMembers,
   candidateMentors,
   candidateRoadmaps,
   candidateCourses,
@@ -141,6 +143,7 @@ function GroupFormFields({
         <GroupMemberPicker
           idPrefix={idPrefix}
           users={availableMemberUsers}
+          selectedFallbackUsers={selectedFallbackMembers}
           sourceGroups={sourceGroups}
           selectedIds={state.memberIds}
           onChange={(memberIds) => onChange({ ...state, memberIds })}
@@ -250,6 +253,11 @@ function GroupFormFields({
               })
             )}
           </div>
+          {isAdmin && candidateMembers.some((u) => memberSet.has(u.id) && u.role === 'mentor') && (
+            <p className="mt-1.5 text-xs text-slate-500">
+              Si un mentor incluido como alumno también gestiona alguno de estos roadmaps, mantendrá su rol de mentor en ese roadmap (sin entregas).
+            </p>
+          )}
         </div>
 
         {isAdmin && (
@@ -289,13 +297,16 @@ function GroupFormFields({
                             : 'border-slate-200 bg-slate-50 text-slate-600'
                         }`}
                       >
-                        {course.visibility === 'assigned' ? 'Restringido' : 'Todos'}
+                        {course.visibility === 'assigned' ? 'Restringido' : 'Todos (ya visible)'}
                       </span>
                     </label>
                   )
                 })
               )}
             </div>
+            <p className="mt-1.5 text-xs text-slate-500">
+              Los grupos conceden acceso adicional a cursos con visibilidad «Solo usuarios asignados».
+            </p>
           </div>
         )}
       </div>
@@ -932,6 +943,7 @@ export default function AdminGroupsPage() {
                               onChange={setEditForm}
                               isAdmin={isAdmin}
                               candidateMembers={candidateMembers}
+                              selectedFallbackMembers={group.members}
                               candidateMentors={candidateMentors}
                               candidateRoadmaps={candidateRoadmaps}
                               candidateCourses={courses}
