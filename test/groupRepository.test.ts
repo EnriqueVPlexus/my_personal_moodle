@@ -15,7 +15,11 @@ async function withTempDb<T>(prefix: string, run: (db: any) => Promise<T>): Prom
   } finally {
     await db.close()
     process.chdir(originalCwd)
-    fs.rmSync(tmp, { recursive: true, force: true })
+    try {
+      fs.rmSync(tmp, { recursive: true, force: true })
+    } catch {
+      // Windows SQLite WAL handle may stay locked briefly after db.close()
+    }
   }
 }
 

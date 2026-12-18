@@ -1,0 +1,117 @@
+import type { NextApiRequest, NextApiResponse } from 'next'
+import { createServices } from '../../../../lib/container'
+import { GroupDomainError } from '../../../../lib/domains/groups'
+import { writeAuditLog } from '../../../../lib/http/audit'
+import { requireMentorOrAdmin } from '../../../../lib/http/auth'
+import { withApiErrors } from '../../../../lib/http/errors'
+import { methodNotAllowed } from '../../../../lib/http/methods'
+import { openDb } from '../../../../lib/persistence'
+import { groupIdQuerySchema, updateGroupBodySchema } from '../../../../lib/validation/groups'
+import { parseOrRespond } from '../../../../lib/validation/http'
+
+function groupStatusFromError(error: GroupDomainError): number {
+  if (error.code === 'FORBIDDEN') return 403
+  if (error.code === 'NOT_FOUND') return 404
+  return 400
+}
+
+async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== 'GET' && req.method !== 'PATCH' && req.method !== 'DELETE') {
+    return methodNotAllowed(res, 'GET, PATCH, DELETE')
+  }
+
+  const db = await openDb()
+  const actor = await requireMentorOrAdmin(req, res, db)
+  if (!actor) return
+
+  const params = parseOrRespond(groupIdQuerySchema, req.query, res)
+  if (!params) return
+
+  const groupActor = {
+    id: actor.id,
+    role: actor.role === 'admin' ? ('admin' as const) : ('mentor' as const)
+  }
+  const { groups } = createServices(db)
+
+  if (req.method === 'GET') {
+    const group = await groups.getGroup(groupActor, params.id)
+    if (!group) {
+      return res.status(404).json({ error: 'Grupo no encontrado.' })
+    }
+    return res.status(200).json(group)
+  }
+
+  if (req.method === 'PATCH') {
+    const body = parseOrRespond(updateGroupBodySchema, req.body, res)
+    if (!body) return
+
+    try {
+      const updated = await groups.updateGroup(groupActor, params.id, {
+        name: body.name,
+        description: body.description,
+        memberIds: body.member_ids,
+        mentorIds: body.mentor_ids,
+        roadmapIds: body.roadmap_ids,
+        courseIds: body.course_ids
+      })
+      if (!updated) {
+        return res.status(404).json({ error: 'Grupo no encontrado.' })
+      }
+
+      await writeAuditLog({
+        db,
+        req,
+        user: actor,
+        action: 'group.update',
+        entityType: 'group',
+        entityId: updated.id,
+        details: {
+          name: updated.name,
+          scope: updated.scope,
+          member_ids: updated.member_ids,
+          mentor_ids: updated.mentor_ids,
+          roadmap_ids: updated.roadmap_ids,
+          course_ids: updated.course_ids
+        }
+      })
+
+      return res.status(200).json(updated)
+    } catch (error) {
+      if (error instanceof GroupDomainError) {
+        return res.status(groupStatusFromError(error)).json({ error: error.message })
+      }
+      throw error
+    }
+  }
+
+  try {
+    const deleted = await groups.deleteGroup(groupActor, params.id)
+    if (!deleted) {
+      return res.status(404).json({ error: 'Grupo no encontrado.' })
+    }
+
+    await writeAuditLog({
+      db,
+      req,
+      user: actor,
+      action: 'group.delete',
+      entityType: 'group',
+      entityId: deleted.id,
+      details: {
+        name: deleted.name,
+        scope: deleted.scope,
+        member_ids: deleted.member_ids,
+        mentor_ids: deleted.mentor_ids
+      }
+    })
+
+    return res.status(204).end()
+  } catch (error) {
+    if (error instanceof GroupDomainError) {
+      return res.status(groupStatusFromError(error)).json({ error: error.message })
+    }
+    throw error
+  }
+}
+
+export default withApiErrors(handler)

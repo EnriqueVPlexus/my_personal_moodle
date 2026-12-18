@@ -3,6 +3,7 @@ import {
   auditLogsQuerySchema,
   courseContentQuerySchema,
   courseIdQuerySchema,
+  createGroupBodySchema,
   createLessonBodySchema,
   createIssueBodySchema,
   createModuleBodySchema,
@@ -11,6 +12,7 @@ import {
   evidenceListQuerySchema,
   evidenceModuleQuerySchema,
   evidenceReviewQuerySchema,
+  groupIdQuerySchema,
   importCourseBodySchema,
   issueIdQuerySchema,
   issueListQuerySchema,
@@ -32,6 +34,7 @@ import {
   saveEvidenceBodySchema,
   setupBodySchema,
   updateCourseBodySchema,
+  updateGroupBodySchema,
   updateLessonBodySchema,
   updateIssueBodySchema,
   updateModuleBodySchema,
@@ -66,6 +69,7 @@ import {
   trainingCourseAdminSummarySchema,
   trainingCourseWithProgressSchema
 } from './courses'
+import { userGroupDetailSchema, userGroupListResponseSchema } from './groups'
 import {
   errorBodySchema,
   messageBodySchema,
@@ -1044,6 +1048,79 @@ export const operations: ApiOperation[] = [
         schema: scormContentBinarySchema
       },
       404: notFound('Archivo o curso no encontrado.')
+    }
+  }),
+
+  // --- Grupos ----------------------------------------------------------------
+  operation({
+    operationId: 'listGroups',
+    method: 'get',
+    path: '/api/admin/groups',
+    tag: 'Grupos',
+    summary: 'Listar grupos visibles para administración o mentoría',
+    description:
+      'Los administradores ven todos los grupos. Los mentores ven los grupos asignados por administración (`can_edit: false`) y sus propios subgrupos (`can_edit: true`).',
+    auth: 'mentor',
+    responses: { 200: json('Listado de grupos con miembros, mentores y accesos heredados.', userGroupListResponseSchema) }
+  }),
+  operation({
+    operationId: 'createGroup',
+    method: 'post',
+    path: '/api/admin/groups',
+    tag: 'Grupos',
+    summary: 'Crear un nuevo grupo de usuarios',
+    description:
+      'Los administradores crean grupos base (`admin`) asignando alumnos, mentores, roadmaps y cursos SCORM. Los mentores crean grupos propios (`mentor`) seleccionando únicamente alumnos bajo su supervisión y roadmaps que gestionan. Registra `group.create`.',
+    auth: 'mentor',
+    request: { body: createGroupBodySchema },
+    responses: {
+      201: json('Grupo creado.', userGroupDetailSchema),
+      400: error('Datos o referencias del grupo no válidas.')
+    }
+  }),
+  operation({
+    operationId: 'getGroup',
+    method: 'get',
+    path: '/api/admin/groups/{id}',
+    tag: 'Grupos',
+    summary: 'Consultar el detalle completo de un grupo',
+    description: 'Devuelve miembros, mentores, roadmaps y cursos SCORM asociados al grupo.',
+    auth: 'mentor',
+    request: { params: groupIdQuerySchema },
+    responses: {
+      200: json('Detalle del grupo.', userGroupDetailSchema),
+      404: notFound('Grupo no encontrado.')
+    }
+  }),
+  operation({
+    operationId: 'updateGroup',
+    method: 'patch',
+    path: '/api/admin/groups/{id}',
+    tag: 'Grupos',
+    summary: 'Actualizar nombre, descripción o asignaciones de un grupo',
+    description:
+      'Los administradores pueden editar cualquier grupo; los mentores solo los grupos propios que crearon. Registra `group.update`.',
+    auth: 'mentor',
+    request: { params: groupIdQuerySchema, body: updateGroupBodySchema },
+    responses: {
+      200: json('Grupo actualizado.', userGroupDetailSchema),
+      400: error('Datos o referencias del grupo no válidas.'),
+      404: notFound('Grupo no encontrado.')
+    }
+  }),
+  operation({
+    operationId: 'deleteGroup',
+    method: 'delete',
+    path: '/api/admin/groups/{id}',
+    tag: 'Grupos',
+    summary: 'Eliminar un grupo de usuarios',
+    description:
+      'Los administradores pueden eliminar cualquier grupo; los mentores solo los propios. Registra `group.delete`.',
+    auth: 'mentor',
+    request: { params: groupIdQuerySchema },
+    responses: {
+      204: noContent('Grupo eliminado.'),
+      404: notFound('Grupo no encontrado.')
     }
   }),
 

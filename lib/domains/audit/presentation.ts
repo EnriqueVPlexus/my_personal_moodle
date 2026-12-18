@@ -33,7 +33,8 @@ export const ENTITY_LABELS: Record<string, string> = {
   lesson: 'Lecciones',
   evidence: 'Evidencias',
   issue: 'Incidencias',
-  course: 'Cursos de formación'
+  course: 'Cursos de formación',
+  group: 'Grupos'
 }
 
 export const ENTITY_SINGULAR_LABELS: Record<string, string> = {
@@ -43,7 +44,8 @@ export const ENTITY_SINGULAR_LABELS: Record<string, string> = {
   lesson: 'Lección',
   evidence: 'Evidencia',
   issue: 'Incidencia',
-  course: 'Curso'
+  course: 'Curso',
+  group: 'Grupo'
 }
 
 export const ACTION_LABELS: Record<string, string> = {
@@ -73,7 +75,10 @@ export const ACTION_LABELS: Record<string, string> = {
   'issue.update': 'Incidencia actualizada',
   'course.import': 'Curso SCORM importado',
   'course.update': 'Curso SCORM actualizado',
-  'course.delete': 'Curso SCORM eliminado'
+  'course.delete': 'Curso SCORM eliminado',
+  'group.create': 'Grupo creado',
+  'group.update': 'Grupo actualizado',
+  'group.delete': 'Grupo eliminado'
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -128,7 +133,12 @@ const FIELD_LABELS: Record<string, string> = {
   visibility: 'Visibilidad',
   is_mandatory: 'Obligatorio',
   is_published: 'Publicado',
-  assigned_user_ids: 'Usuarios asignados'
+  assigned_user_ids: 'Usuarios asignados',
+  name: 'Nombre',
+  scope: 'Tipo de grupo',
+  member_ids: 'Alumnos',
+  mentor_ids: 'Mentores',
+  course_ids: 'Cursos SCORM'
 }
 
 const FIELD_ORDER = Object.keys(FIELD_LABELS)
@@ -238,12 +248,14 @@ function resolveEntityHref(entityType: string, entityId: string | null, action: 
   if (entityType === 'roadmap') return `/roadmaps/${entityId}`
   if (entityType === 'module') return `/modules/${entityId}`
   if (entityType === 'course') return `/courses/${entityId}`
+  if (entityType === 'group') return '/admin/groups'
   return null
 }
 
 function buildSummary(action: string, record: JsonRecord | null): string | null {
   const email = asString(record?.email)
   const title = asString(record?.title)
+  const name = asString(record?.name)
 
   const builders: Record<string, () => string | null> = {
     'auth.setup_admin': () =>
@@ -343,7 +355,10 @@ function buildSummary(action: string, record: JsonRecord | null): string | null 
       return title ? `Se importó el curso «${title}».` : 'Se importó un nuevo curso SCORM.'
     },
     'course.update': () => (title ? `Se actualizó la configuración del curso «${title}».` : 'Se actualizó un curso SCORM.'),
-    'course.delete': () => (title ? `Se eliminó el curso SCORM «${title}».` : 'Se eliminó un curso SCORM.')
+    'course.delete': () => (title ? `Se eliminó el curso SCORM «${title}».` : 'Se eliminó un curso SCORM.'),
+    'group.create': () => (name ? `Se creó el grupo «${name}».` : 'Se creó un nuevo grupo.'),
+    'group.update': () => (name ? `Se actualizó el grupo «${name}».` : 'Se actualizó un grupo.'),
+    'group.delete': () => (name ? `Se eliminó el grupo «${name}».` : 'Se eliminó un grupo.')
   }
 
   return builders[action]?.() ?? null

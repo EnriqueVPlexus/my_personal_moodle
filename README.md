@@ -253,6 +253,16 @@ comprueba que esta tabla incluye todas las rutas. El detalle completo está en
 | `PUT /api/courses/{id}/progress` | Sesión | Guardar avance CMI, puntuación y tiempo dedicado del reproductor SCORM |
 | `GET /api/courses/{id}/content/{file}` | Sesión | Servir archivos del paquete SCORM con `X-Frame-Options: SAMEORIGIN` |
 
+#### Grupos
+
+| Método y ruta | Acceso | Qué hace |
+| --- | --- | --- |
+| `GET /api/admin/groups` | Mentor / Admin | Listar grupos visibles (admin ve todos; mentor ve asignados y propios) |
+| `POST /api/admin/groups` | Mentor / Admin | Crear un grupo con miembros, mentores y roadmaps/cursos heredados |
+| `GET /api/admin/groups/{id}` | Mentor / Admin | Consultar el detalle completo de un grupo |
+| `PATCH /api/admin/groups/{id}` | Mentor / Admin | Actualizar metadatos o miembros/accesos del grupo según permisos |
+| `DELETE /api/admin/groups/{id}` | Mentor / Admin | Eliminar un grupo (admin cualquiera; mentor solo los creados por él) |
+
 #### Contrato
 
 | Método y ruta | Acceso | Qué hace |

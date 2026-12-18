@@ -474,3 +474,24 @@ export const trainingCourseAdminSummary = {
   learners_started: 1,
   learners_completed: 0
 }
+
+export const userGroupDetail = {
+  id: 1,
+  name: 'Grupo AWS',
+  description: 'Cohorte cloud AWS',
+  scope: 'admin' as const,
+  created_by_user_id: 1,
+  created_by_name: 'Admin',
+  created_by_email: 'admin@example.com',
+  created_at: '2026-12-18T09:00:00.000Z',
+  updated_at: '2026-12-18T09:00:00.000Z',
+  member_ids: [2],
+  members: [{ id: 2, email: 'ana@example.com', name: 'Ana', role: 'user', is_active: true }],
+  mentor_ids: [3],
+  mentors: [{ id: 3, email: 'mentor@example.com', name: 'Mentor', role: 'mentor', is_active: true }],
+  roadmap_ids: [1],
+  roadmaps: [{ id: 1, title: 'AWS' }],
+  course_ids: [1],
+  courses: [{ id: 1, title: 'Igualdad en la empresa', visibility: 'all' }],
+  can_edit: true
+}
