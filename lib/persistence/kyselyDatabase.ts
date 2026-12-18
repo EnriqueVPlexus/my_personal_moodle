@@ -199,6 +199,52 @@ export interface IssueReportsTable {
   updated_at: OptionalOnInsert<Date | string>
 }
 
+export interface TrainingCoursesTable {
+  id: Generated<number>
+  title: string
+  description: string | null
+  category: OptionalOnInsert<string>
+  scorm_version: string
+  manifest_identifier: string | null
+  launch_path: string
+  launch_parameters: string | null
+  storage_key: string
+  package_size_bytes: OptionalOnInsert<number>
+  estimated_minutes: number | null
+  is_mandatory: OptionalOnInsert<number>
+  is_published: OptionalOnInsert<number>
+  visibility: OptionalOnInsert<string>
+  created_by_user_id: number | null
+  created_at: OptionalOnInsert<Date | string>
+  updated_at: OptionalOnInsert<Date | string>
+}
+
+export interface TrainingCourseAccessTable {
+  course_id: number
+  user_id: number
+  assigned_at: OptionalOnInsert<Date | string>
+}
+
+export interface UserTrainingCourseProgressTable {
+  id: Generated<number>
+  user_id: number
+  course_id: number
+  status: OptionalOnInsert<string>
+  completion_percent: OptionalOnInsert<number>
+  score_raw: number | null
+  score_min: number | null
+  score_max: number | null
+  score_scaled: number | null
+  lesson_location: string | null
+  suspend_data: string | null
+  cmi_data: string | null
+  total_time_seconds: OptionalOnInsert<number>
+  started_at: string | Date | null
+  completed_at: string | Date | null
+  last_accessed_at: OptionalOnInsert<Date | string>
+  updated_at: OptionalOnInsert<Date | string>
+}
+
 export interface Database {
   roadmaps: RoadmapsTable
   roadmap_categories: RoadmapCategoriesTable
@@ -217,6 +263,9 @@ export interface Database {
   quiz_attempt_sessions: QuizAttemptSessionsTable
   user_module_evidences: UserModuleEvidencesTable
   issue_reports: IssueReportsTable
+  training_courses: TrainingCoursesTable
+  training_course_access: TrainingCourseAccessTable
+  user_training_course_progress: UserTrainingCourseProgressTable
 }
 
 const kyselyByPool = new WeakMap<Pool, Kysely<Database>>()

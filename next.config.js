@@ -5,6 +5,20 @@ const BASE_SECURITY_HEADERS = [
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' }
 ]
 
+const SCORM_CONTENT_CSP = [
+  "default-src 'self' data: blob:",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' data: blob:",
+  "font-src 'self' data: blob:",
+  "style-src 'self' 'unsafe-inline' blob:",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
+  "connect-src 'self' blob:"
+].join('; ')
+
 function buildSecurityHeaders() {
   const isProd = process.env.NODE_ENV === 'production'
   const cookieSecureDisabled = (process.env.COOKIE_SECURE || '').trim().toLowerCase() === 'false'
@@ -60,6 +74,15 @@ const nextConfig = {
       {
         source: '/(.*)',
         headers: buildSecurityHeaders()
+      },
+      {
+        source: '/api/courses/:id/content/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Content-Security-Policy', value: SCORM_CONTENT_CSP }
+        ]
       }
     ]
   }

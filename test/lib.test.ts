@@ -481,7 +481,7 @@ describe('auth helper', () => {
     vi.stubEnv('COOKIE_SECURE', '')
     try {
       const prodRules = await nextConfig.headers()
-      expect(prodRules).toHaveLength(1)
+      expect(prodRules).toHaveLength(2)
       expect(prodRules[0].source).toBe('/(.*)')
       const prodHeaders = Object.fromEntries(prodRules[0].headers.map((h: { key: string; value: string }) => [h.key, h.value]))
       expect(prodHeaders['X-Frame-Options']).toBe('DENY')
@@ -491,6 +491,11 @@ describe('auth helper', () => {
       expect(prodHeaders['Content-Security-Policy']).toContain("frame-ancestors 'none'")
       expect(prodHeaders['Content-Security-Policy']).not.toContain('unsafe-eval')
       expect(prodHeaders['Strict-Transport-Security']).toContain('max-age=31536000')
+
+      expect(prodRules[1].source).toBe('/api/courses/:id/content/:path*')
+      const scormHeaders = Object.fromEntries(prodRules[1].headers.map((h: { key: string; value: string }) => [h.key, h.value]))
+      expect(scormHeaders['X-Frame-Options']).toBe('SAMEORIGIN')
+      expect(scormHeaders['Content-Security-Policy']).toContain("frame-ancestors 'self'")
 
       vi.stubEnv('COOKIE_SECURE', 'false')
       const httpProdRules = await nextConfig.headers()

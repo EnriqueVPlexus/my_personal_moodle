@@ -137,6 +137,68 @@ export async function migrateSqliteSchema(db: any) {
     CREATE INDEX IF NOT EXISTS idx_issue_reports_reporter ON issue_reports(reporter_user_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_issue_reports_status ON issue_reports(status, created_at);
 
+    CREATE TABLE IF NOT EXISTS training_courses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      description TEXT,
+      category TEXT NOT NULL DEFAULT 'general',
+      scorm_version TEXT NOT NULL,
+      manifest_identifier TEXT,
+      launch_path TEXT NOT NULL,
+      launch_parameters TEXT,
+      storage_key TEXT NOT NULL UNIQUE,
+      package_size_bytes INTEGER NOT NULL DEFAULT 0,
+      estimated_minutes INTEGER,
+      is_mandatory INTEGER NOT NULL DEFAULT 0,
+      is_published INTEGER NOT NULL DEFAULT 1,
+      visibility TEXT NOT NULL DEFAULT 'all',
+      created_by_user_id INTEGER,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_training_courses_published_visibility ON training_courses(is_published, visibility);
+    CREATE INDEX IF NOT EXISTS idx_training_courses_category ON training_courses(category);
+
+    CREATE TABLE IF NOT EXISTS training_course_access (
+      course_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      assigned_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (course_id, user_id),
+      FOREIGN KEY (course_id) REFERENCES training_courses(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_training_course_access_user_id ON training_course_access(user_id);
+
+    CREATE TABLE IF NOT EXISTS user_training_course_progress (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      course_id INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'not_started',
+      completion_percent INTEGER NOT NULL DEFAULT 0,
+      score_raw REAL,
+      score_min REAL,
+      score_max REAL,
+      score_scaled REAL,
+      lesson_location TEXT,
+      suspend_data TEXT,
+      cmi_data TEXT,
+      total_time_seconds INTEGER NOT NULL DEFAULT 0,
+      started_at TEXT,
+      completed_at TEXT,
+      last_accessed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (course_id) REFERENCES training_courses(id) ON DELETE CASCADE,
+      UNIQUE (user_id, course_id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_user_training_course_progress_user ON user_training_course_progress(user_id);
+    CREATE INDEX IF NOT EXISTS idx_user_training_course_progress_course ON user_training_course_progress(course_id);
+    CREATE INDEX IF NOT EXISTS idx_user_training_course_progress_status ON user_training_course_progress(status);
+
     CREATE TABLE IF NOT EXISTS roadmap_categories (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       key TEXT NOT NULL UNIQUE,

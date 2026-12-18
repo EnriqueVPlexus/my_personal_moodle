@@ -24,6 +24,80 @@ function NavLink({ href, children, exact = false }: { href: string; children: Re
   )
 }
 
+function TrainingDropdown() {
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const dropdownRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpen(false)
+      }
+    }
+    if (open) {
+      document.addEventListener('mousedown', handleClickOutside)
+      document.addEventListener('keydown', handleKeyDown)
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [open])
+
+  const isRoadmapsActive = router.pathname === '/roadmaps' || router.pathname.startsWith('/roadmaps/') || router.pathname.startsWith('/modules/')
+  const isCoursesActive = router.pathname === '/courses' || router.pathname.startsWith('/courses/')
+  const isActive = isRoadmapsActive || isCoursesActive
+
+  return (
+    <div ref={dropdownRef} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(current => !current)}
+        className={`rounded-md px-2 py-1 text-sm font-medium transition ${
+          isActive
+            ? 'bg-slate-900 text-white shadow-sm'
+            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
+        }`}
+      >
+        Formación ▼
+      </button>
+      {open && (
+        <div className="absolute left-0 z-50 mt-1 flex w-56 flex-col gap-0.5 rounded-md border border-slate-200 bg-white p-1 shadow-lg">
+          <Link
+            href="/roadmaps"
+            onClick={() => setOpen(false)}
+            className={`rounded-md px-2 py-1.5 text-sm font-medium transition ${
+              isRoadmapsActive
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
+            }`}
+          >
+            Roadmaps
+          </Link>
+          <Link
+            href="/courses"
+            onClick={() => setOpen(false)}
+            className={`rounded-md px-2 py-1.5 text-sm font-medium transition ${
+              isCoursesActive
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
+            }`}
+          >
+            Cursos de formación
+          </Link>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function AdminDropdown({ isAdmin, isMentor }: { isAdmin: boolean; isMentor: boolean }) {
   const [open, setOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -49,12 +123,13 @@ function AdminDropdown({ isAdmin, isMentor }: { isAdmin: boolean; isMentor: bool
         {isAdmin ? 'Admin ▼' : 'Mentor ▼'}
       </button>
       {open && (
-        <div className="absolute right-0 mt-1 w-56 rounded-md bg-white border border-slate-200 shadow-lg z-50 flex flex-col">
+        <div className="absolute right-0 mt-1 w-60 rounded-md bg-white border border-slate-200 shadow-lg z-50 flex flex-col">
           {isAdmin ? (
             <>
               <NavLink href="/admin">Dashboard</NavLink>
               <NavLink href="/admin/users">Usuarios</NavLink>
               <NavLink href="/admin/evidences">Evidencias</NavLink>
+              <NavLink href="/admin/courses">Importar / Gestionar SCORM</NavLink>
               <NavLink href="/admin/import-roadmap">Importar JSON</NavLink>
               <NavLink href="/admin/audit">Auditoría</NavLink>
               <NavLink href="/admin/issues">Incidencias</NavLink>
@@ -171,7 +246,7 @@ export default function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-30 shrink-0 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="container flex flex-col gap-0 py-0 md:flex-row md:items-center md:justify-between">
         <Link href="/" className="flex min-w-0 items-center gap-3">
           <Image
@@ -189,7 +264,7 @@ export default function Header() {
         <nav className="flex flex-wrap items-center gap-2">
           {user && (
             <>
-              <NavLink href="/roadmaps">Roadmaps</NavLink>
+              <TrainingDropdown />
               <NavLink href="/my-roadmaps">Mi progreso</NavLink>
               <NavLink href="/portfolio">Mi Portfolio</NavLink>
             </>

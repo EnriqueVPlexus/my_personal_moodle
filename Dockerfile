@@ -49,6 +49,7 @@ COPY --chown=node:node migrations ./migrations
 COPY --chown=node:node scripts/migrate.ts ./scripts/migrate.ts
 COPY --chown=node:node lib/persistence/pgSsl.ts ./lib/persistence/pgSsl.ts
 COPY --chown=node:node tsconfig.json ./tsconfig.json
+RUN mkdir -p /app/data/scorm && chown -R node:node /app/data
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

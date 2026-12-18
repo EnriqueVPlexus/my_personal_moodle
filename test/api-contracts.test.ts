@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ScormPackageError } from '../lib/domains/courses/types'
 import { methodsByPath, operations } from '../lib/contracts'
 import { createRequest, createResponse } from './helpers/api'
 import * as fx from './helpers/contractFixtures'
@@ -28,6 +29,7 @@ vi.mock('../lib/domains/audit', async importOriginal => ({
 
 const handlers: Record<string, () => Promise<{ default: (req: any, res: any) => unknown }>> = {
   '/api/admin/activity': () => import('../pages/api/admin/activity'),
+  '/api/admin/courses': () => import('../pages/api/admin/courses'),
   '/api/admin/dashboard': () => import('../pages/api/admin/dashboard'),
   '/api/admin/users/{id}/activity': () => import('../pages/api/admin/users/[id]/activity'),
   '/api/audit-logs': () => import('../pages/api/audit-logs/index'),
@@ -37,6 +39,11 @@ const handlers: Record<string, () => Promise<{ default: (req: any, res: any) => 
   '/api/auth/heartbeat': () => import('../pages/api/auth/heartbeat'),
   '/api/auth/setup-status': () => import('../pages/api/auth/setup-status'),
   '/api/auth/setup': () => import('../pages/api/auth/setup'),
+  '/api/courses': () => import('../pages/api/courses/index'),
+  '/api/courses/import': () => import('../pages/api/courses/import'),
+  '/api/courses/{id}': () => import('../pages/api/courses/[id]/index'),
+  '/api/courses/{id}/progress': () => import('../pages/api/courses/[id]/progress'),
+  '/api/courses/{id}/content/{file}': () => import('../pages/api/courses/[id]/content/[...file]'),
   '/api/evidences': () => import('../pages/api/evidences/index'),
   '/api/evidences/{id}/review': () => import('../pages/api/evidences/[id]/review'),
   '/api/evidences/modules/{id}': () => import('../pages/api/evidences/modules/[id]'),
@@ -213,6 +220,18 @@ function arrangeServices() {
         reviewed_at: '2026-10-26T09:00:00.000Z',
         updated_at: '2026-10-26T09:00:00.000Z'
       }))
+    },
+    courses: {
+      listCoursesForUser: vi.fn(async () => [fx.trainingCourseWithProgress]),
+      listCoursesForAdmin: vi.fn(async () => [fx.trainingCourseAdminSummary]),
+      importScormPackage: vi.fn(async () => fx.trainingCourseAdminSummary),
+      getCourseForUser: vi.fn(async () => fx.trainingCourseWithProgress),
+      updateCourse: vi.fn(async () => fx.trainingCourseAdminSummary),
+      deleteCourse: vi.fn(async () => fx.trainingCourse),
+      hasCourseAccess: vi.fn(async () => true),
+      getUserProgress: vi.fn(async () => fx.userCourseProgress),
+      saveUserProgress: vi.fn(async () => fx.userCourseProgress),
+      readContentFile: vi.fn(async () => ({ buffer: Buffer.from('<h1>SCORM</h1>'), resolvedPath: 'index.html' }))
     }
   }
 }
@@ -489,6 +508,33 @@ const calls: Array<[string, Call]> = [
   ['update issue as mentor', { operationId: 'updateIssue', status: 403, role: 'mentor', req: { body: { status: 'resolved' } } }],
   ['update issue as learner', { operationId: 'updateIssue', status: 403, role: 'user', req: { body: { status: 'resolved' } } }],
   ['update issue missing', { operationId: 'updateIssue', status: 404, arrange: () => { state.services.issues.getIssueById = vi.fn(async () => null) }, req: { body: { status: 'resolved' } } }],
+
+  // Cursos de formación (SCORM)
+  ['list courses', { operationId: 'listCourses', status: 200, role: 'user' }],
+  ['list courses without session', { operationId: 'listCourses', status: 401, role: null }],
+  ['list admin courses', { operationId: 'listAdminCourses', status: 200 }],
+  ['list admin courses as learner', { operationId: 'listAdminCourses', status: 403, role: 'user' }],
+  ['import course', { operationId: 'importCourse', status: 201, req: { body: { title: 'Igualdad', category: 'igualdad', zip_base64: Buffer.from('PK').toString('base64') } } }],
+  ['import course invalid body', { operationId: 'importCourse', status: 400, req: { body: {} } }],
+  ['import course bad scorm package', { operationId: 'importCourse', status: 400, arrange: () => { state.services.courses.importScormPackage = vi.fn(async () => { throw new ScormPackageError('INVALID_MANIFEST', 'Manifiesto inválido.') }) }, req: { body: { zip_base64: Buffer.from('PK').toString('base64') } } }],
+  ['import course too large', { operationId: 'importCourse', status: 413, req: { headers: { 'content-type': 'multipart/form-data; boundary=abc', 'content-length': String(200 * 1024 * 1024) } } }],
+  ['import course as learner', { operationId: 'importCourse', status: 403, role: 'user', req: { body: { zip_base64: 'UEs=' } } }],
+  ['get course', { operationId: 'getCourse', status: 200, role: 'user' }],
+  ['get course not found', { operationId: 'getCourse', status: 404, role: 'user', arrange: () => { state.services.courses.getCourseForUser = vi.fn(async () => null) } }],
+  ['get course invalid id', { operationId: 'getCourse', status: 400, role: 'user', req: { query: { id: 'abc' } } }],
+  ['update course', { operationId: 'updateCourse', status: 200, req: { body: { is_mandatory: true, visibility: 'assigned', assigned_user_ids: [2] } } }],
+  ['update course empty body', { operationId: 'updateCourse', status: 400, req: { body: {} } }],
+  ['update course not found', { operationId: 'updateCourse', status: 404, arrange: () => { state.services.courses.updateCourse = vi.fn(async () => null) }, req: { body: { is_published: false } } }],
+  ['delete course', { operationId: 'deleteCourse', status: 204 }],
+  ['delete course not found', { operationId: 'deleteCourse', status: 404, arrange: () => { state.services.courses.deleteCourse = vi.fn(async () => null) } }],
+  ['get course progress', { operationId: 'getCourseProgress', status: 200, role: 'user' }],
+  ['get course progress missing', { operationId: 'getCourseProgress', status: 404, role: 'user', arrange: () => { state.services.courses.hasCourseAccess = vi.fn(async () => false) } }],
+  ['save course progress', { operationId: 'saveCourseProgress', status: 200, role: 'user', req: { body: { status: 'completed', completion_percent: 100, session_time_seconds: 60 } } }],
+  ['save course progress invalid', { operationId: 'saveCourseProgress', status: 400, role: 'user', req: { body: { completion_percent: 150 } } }],
+  ['save course progress not found', { operationId: 'saveCourseProgress', status: 404, role: 'user', arrange: () => { state.services.courses.saveUserProgress = vi.fn(async () => null) }, req: { body: { status: 'incomplete' } } }],
+  ['get course content file', { operationId: 'getCourseContentFile', status: 200, role: 'user', req: { query: { id: '1', file: ['index.html'] } } }],
+  ['get course content file missing', { operationId: 'getCourseContentFile', status: 404, role: 'user', arrange: () => { state.services.courses.readContentFile = vi.fn(async () => null) }, req: { query: { id: '1', file: ['missing.html'] } } }],
+  ['get course content file traversal', { operationId: 'getCourseContentFile', status: 400, role: 'user', req: { query: { id: '1', file: ['..', 'secret'] } } }],
 
   // Unexpected failures: a throwing service must still answer the JSON 500 contract.
   ['dashboard throws', { operationId: 'getAdminDashboard', status: 500, arrange: () => throwFrom(state.services.admin, 'getDashboard') }],

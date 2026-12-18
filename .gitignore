@@ -4,6 +4,8 @@ coverage/
 /.env.local
 /.env
 /data/*.db
+/data/scorm/
+/data/*.zip
 /roadmaps-backlog.local.md
 tsconfig.tsbuildinfo
 ## Ignore Visual Studio temporary files, build results, and

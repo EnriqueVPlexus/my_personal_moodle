@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import {
   auditLogsQuerySchema,
+  courseContentQuerySchema,
+  courseIdQuerySchema,
   createLessonBodySchema,
   createIssueBodySchema,
   createModuleBodySchema,
@@ -9,6 +11,7 @@ import {
   evidenceListQuerySchema,
   evidenceModuleQuerySchema,
   evidenceReviewQuerySchema,
+  importCourseBodySchema,
   issueIdQuerySchema,
   issueListQuerySchema,
   lessonIdQuerySchema,
@@ -25,8 +28,10 @@ import {
   roadmapCatalogQuerySchema,
   roadmapIdQuerySchema,
   roadmapImportBodyContractSchema,
+  saveCourseProgressBodySchema,
   saveEvidenceBodySchema,
   setupBodySchema,
+  updateCourseBodySchema,
   updateLessonBodySchema,
   updateIssueBodySchema,
   updateModuleBodySchema,
@@ -53,6 +58,14 @@ import {
   setupStatusResponseSchema
 } from './auth'
 import { issueListResponseSchema, issueReportSchema } from './issues'
+import {
+  adminCourseListResponseSchema,
+  courseListResponseSchema,
+  courseProgressEnvelopeSchema,
+  scormContentBinarySchema,
+  trainingCourseAdminSummarySchema,
+  trainingCourseWithProgressSchema
+} from './courses'
 import {
   errorBodySchema,
   messageBodySchema,
@@ -906,6 +919,131 @@ export const operations: ApiOperation[] = [
     responses: {
       200: json('Incidencia actualizada.', issueReportSchema),
       404: notFound('Incidencia no encontrada.')
+    }
+  }),
+
+  // --- Cursos de formación (SCORM) -------------------------------------------
+  operation({
+    operationId: 'listCourses',
+    method: 'get',
+    path: '/api/courses',
+    tag: 'Cursos de formación',
+    summary: 'Listar cursos SCORM accesibles para el usuario',
+    description: 'Devuelve los cursos publicados visibles para el usuario (`visibility=all` o asignados explícitamente) junto con su progreso SCORM.',
+    auth: 'user',
+    responses: { 200: json('Catálogo de cursos SCORM visibles para el usuario.', courseListResponseSchema) }
+  }),
+  operation({
+    operationId: 'listAdminCourses',
+    method: 'get',
+    path: '/api/admin/courses',
+    tag: 'Cursos de formación',
+    summary: 'Listar todos los cursos SCORM para administración',
+    description: 'Exclusivo para administradores. Incluye borradores, usuarios asignados y métricas básicas de inicio y finalización.',
+    auth: 'admin',
+    responses: { 200: json('Listado completo de cursos SCORM para administración.', adminCourseListResponseSchema) }
+  }),
+  operation({
+    operationId: 'importCourse',
+    method: 'post',
+    path: '/api/courses/import',
+    tag: 'Cursos de formación',
+    summary: 'Importar un paquete SCORM 1.2 o 2004 (.zip)',
+    description:
+      'Exclusivo para administradores. Acepta `multipart/form-data` (campo `file`) o JSON (`zip_base64`), valida el ZIP contra Zip Slip / Zip Bombs, parsea `imsmanifest.xml` y registra `course.import`.',
+    auth: 'admin',
+    request: { body: importCourseBodySchema },
+    responses: {
+      201: json('Curso SCORM importado correctamente.', trainingCourseAdminSummarySchema),
+      413: error('El paquete ZIP supera el límite máximo permitido.')
+    }
+  }),
+  operation({
+    operationId: 'getCourse',
+    method: 'get',
+    path: '/api/courses/{id}',
+    tag: 'Cursos de formación',
+    summary: 'Obtener detalle de un curso SCORM y progreso del usuario',
+    description: 'Devuelve los metadatos del curso y el último estado SCORM del usuario autenticado.',
+    auth: 'user',
+    request: { params: courseIdQuerySchema },
+    responses: {
+      200: json('Detalle del curso SCORM.', trainingCourseWithProgressSchema),
+      404: notFound('Curso no encontrado.')
+    }
+  }),
+  operation({
+    operationId: 'updateCourse',
+    method: 'patch',
+    path: '/api/courses/{id}',
+    tag: 'Cursos de formación',
+    summary: 'Actualizar metadatos, visibilidad o usuarios asignados de un curso',
+    description: 'Exclusivo para administradores. Registra `course.update` en la auditoría.',
+    auth: 'admin',
+    request: { params: courseIdQuerySchema, body: updateCourseBodySchema },
+    responses: {
+      200: json('Curso actualizado.', trainingCourseAdminSummarySchema),
+      404: notFound('Curso no encontrado.')
+    }
+  }),
+  operation({
+    operationId: 'deleteCourse',
+    method: 'delete',
+    path: '/api/courses/{id}',
+    tag: 'Cursos de formación',
+    summary: 'Eliminar un curso SCORM y sus archivos extraídos',
+    description: 'Exclusivo para administradores. Elimina el curso, su historial y su carpeta en disco, registrando `course.delete`.',
+    auth: 'admin',
+    request: { params: courseIdQuerySchema },
+    responses: {
+      204: noContent('Curso eliminado.'),
+      404: notFound('Curso no encontrado.')
+    }
+  }),
+  operation({
+    operationId: 'getCourseProgress',
+    method: 'get',
+    path: '/api/courses/{id}/progress',
+    tag: 'Cursos de formación',
+    summary: 'Consultar el progreso SCORM del usuario en un curso',
+    description: 'Devuelve el estado CMI guardado (`status`, `lesson_location`, `suspend_data`, puntuaciones y tiempo total).',
+    auth: 'user',
+    request: { params: courseIdQuerySchema },
+    responses: {
+      200: json('Progreso del usuario en el curso.', courseProgressEnvelopeSchema),
+      404: notFound('Curso no encontrado.')
+    }
+  }),
+  operation({
+    operationId: 'saveCourseProgress',
+    method: 'put',
+    path: '/api/courses/{id}/progress',
+    tag: 'Cursos de formación',
+    summary: 'Guardar avance SCORM 1.2 / 2004 del usuario',
+    description: 'Fusiona las claves CMI enviadas por el reproductor SCORM y actualiza estado, porcentaje, puntuación y tiempo dedicado.',
+    auth: 'user',
+    request: { params: courseIdQuerySchema, body: saveCourseProgressBodySchema },
+    responses: {
+      200: json('Progreso guardado.', courseProgressEnvelopeSchema),
+      404: notFound('Curso no encontrado.')
+    }
+  }),
+  operation({
+    operationId: 'getCourseContentFile',
+    method: 'get',
+    path: '/api/courses/{id}/content/{file}',
+    tag: 'Cursos de formación',
+    summary: 'Servir un archivo del paquete SCORM dentro del visor iframe',
+    description: 'Entrega HTML, scripts, CSS o multimedia del paquete SCORM con cabeceras `X-Frame-Options: SAMEORIGIN` y CSP `frame-ancestors \'self\'`.',
+    auth: 'user',
+    request: { params: courseContentQuerySchema },
+    responses: {
+      200: {
+        description: 'Archivo estático del paquete SCORM.',
+        contentType: 'application/octet-stream',
+        schema: scormContentBinarySchema
+      },
+      404: notFound('Archivo o curso no encontrado.')
     }
   }),
 

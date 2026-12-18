@@ -1,5 +1,6 @@
 {
   "extends": ["next/core-web-vitals"],
+  "ignorePatterns": ["data/scorm/**"],
   "rules": {
     "no-eval": "error",
     "no-implied-eval": "error",

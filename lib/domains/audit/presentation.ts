@@ -32,7 +32,8 @@ export const ENTITY_LABELS: Record<string, string> = {
   module: 'Módulos',
   lesson: 'Lecciones',
   evidence: 'Evidencias',
-  issue: 'Incidencias'
+  issue: 'Incidencias',
+  course: 'Cursos de formación'
 }
 
 export const ENTITY_SINGULAR_LABELS: Record<string, string> = {
@@ -41,7 +42,8 @@ export const ENTITY_SINGULAR_LABELS: Record<string, string> = {
   module: 'Módulo',
   lesson: 'Lección',
   evidence: 'Evidencia',
-  issue: 'Incidencia'
+  issue: 'Incidencia',
+  course: 'Curso'
 }
 
 export const ACTION_LABELS: Record<string, string> = {
@@ -68,7 +70,10 @@ export const ACTION_LABELS: Record<string, string> = {
   'lesson.delete': 'Lección eliminada',
   'evidence.review': 'Evidencia revisada',
   'issue.create': 'Incidencia reportada',
-  'issue.update': 'Incidencia actualizada'
+  'issue.update': 'Incidencia actualizada',
+  'course.import': 'Curso SCORM importado',
+  'course.update': 'Curso SCORM actualizado',
+  'course.delete': 'Curso SCORM eliminado'
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -118,7 +123,12 @@ const FIELD_LABELS: Record<string, string> = {
   page_path: 'Página',
   previous_status: 'Estado anterior',
   status: 'Estado',
-  admin_note: 'Nota'
+  admin_note: 'Nota',
+  scorm_version: 'Versión SCORM',
+  visibility: 'Visibilidad',
+  is_mandatory: 'Obligatorio',
+  is_published: 'Publicado',
+  assigned_user_ids: 'Usuarios asignados'
 }
 
 const FIELD_ORDER = Object.keys(FIELD_LABELS)
@@ -205,7 +215,8 @@ function resolveTone(action: string, record: JsonRecord | null): AuditTone {
     action.endsWith('.create') ||
     action.endsWith('.import_create') ||
     action === 'user.activate' ||
-    action === 'auth.setup_admin'
+    action === 'auth.setup_admin' ||
+    action === 'course.import'
   ) {
     return 'positive'
   }
@@ -226,6 +237,7 @@ function resolveEntityHref(entityType: string, entityId: string | null, action: 
   if (!entityId || action.endsWith('.delete')) return null
   if (entityType === 'roadmap') return `/roadmaps/${entityId}`
   if (entityType === 'module') return `/modules/${entityId}`
+  if (entityType === 'course') return `/courses/${entityId}`
   return null
 }
 
@@ -324,7 +336,14 @@ function buildSummary(action: string, record: JsonRecord | null): string | null 
       return verdict
         ? `Revisión marcada como «${verdict}»${target}.`
         : `Se revisó la entrega${target}.`
-    }
+    },
+    'course.import': () => {
+      const version = asString(record?.scorm_version)
+      if (title && version) return `Se importó el curso «${title}» (SCORM ${version}).`
+      return title ? `Se importó el curso «${title}».` : 'Se importó un nuevo curso SCORM.'
+    },
+    'course.update': () => (title ? `Se actualizó la configuración del curso «${title}».` : 'Se actualizó un curso SCORM.'),
+    'course.delete': () => (title ? `Se eliminó el curso SCORM «${title}».` : 'Se eliminó un curso SCORM.')
   }
 
   return builders[action]?.() ?? null

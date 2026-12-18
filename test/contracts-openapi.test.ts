@@ -19,6 +19,7 @@ function routeOfFile(file: string) {
     .replace(/\\/g, '/')
     .replace(/\.ts$/, '')
     .replace(/\/index$/, '')
+    .replace(/\[\.\.\.(\w+)\]/g, '{$1}')
     .replace(/\[(\w+)\]/g, '{$1}')
   return `/${route}`
 }
