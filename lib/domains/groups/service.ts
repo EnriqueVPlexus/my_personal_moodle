@@ -317,6 +317,9 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
         if (coursesChanged) {
           await repos.groups.replaceCourses(groupId, effectiveCourseIds, nowIso)
         }
+        if (existing.scope === 'admin' && (membersChanged || mentorsChanged)) {
+          await repos.groups.pruneStaleMentorSubgroupMembers?.()
+        }
       })
 
       const updated = await groups.findById(groupId)
@@ -332,7 +335,13 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
         throw new GroupDomainError('FORBIDDEN', 'No tienes permiso para eliminar este grupo.')
       }
 
-      const deleted = await groups.deleteById(groupId)
+      const deleted = await unitOfWork.run(async (repos) => {
+        const removed = await repos.groups.deleteById(groupId)
+        if (removed && existing.scope === 'admin') {
+          await repos.groups.pruneStaleMentorSubgroupMembers?.()
+        }
+        return removed
+      })
       if (!deleted) return null
       return toGroupDetail(actor, existing)
     }

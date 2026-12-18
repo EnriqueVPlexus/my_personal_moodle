@@ -13,11 +13,31 @@ export const adminUserSchema = z.object({
   updated_at: timestampSchema
 })
 
+export const userGroupMembershipSummarySchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  scope: z.enum(['admin', 'mentor']),
+  membership: z.enum(['member', 'mentor'])
+})
+
+export const inheritedRoadmapGrantSchema = z.object({
+  roadmap_id: z.number().int(),
+  group_names: z.array(z.string())
+})
+
+export const inheritedStudentGrantSchema = z.object({
+  student_user_id: z.number().int(),
+  group_names: z.array(z.string())
+})
+
 /** `GET /api/users` rows and user mutation responses: the user plus their roadmap and mentor assignments. */
 export const adminUserWithAccessSchema = adminUserSchema.extend({
   roadmap_access_ids: z.array(z.number().int()),
   managed_roadmap_ids: z.array(z.number().int()),
-  managed_student_ids: z.array(z.number().int())
+  managed_student_ids: z.array(z.number().int()),
+  groups: z.array(userGroupMembershipSummarySchema).optional(),
+  inherited_roadmap_access: z.array(inheritedRoadmapGrantSchema).optional(),
+  inherited_managed_students: z.array(inheritedStudentGrantSchema).optional()
 })
 
 export const adminUserListResponseSchema = z.array(adminUserWithAccessSchema)

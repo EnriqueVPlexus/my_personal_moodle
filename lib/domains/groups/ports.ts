@@ -27,6 +27,7 @@ export type GroupRepository = {
   findExistingCourseIds(ids: number[]): Promise<number[]>
   listSupervisableStudentIdsForMentor(mentorUserId: number): Promise<number[]>
   listManagedRoadmapIdsForMentor(mentorUserId: number): Promise<number[]>
+  pruneStaleMentorSubgroupMembers?(): Promise<number>
 }
 
 export type GroupUnitOfWork = {

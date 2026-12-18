@@ -95,8 +95,15 @@ export type TrainingCourseWithProgress = TrainingCourse & {
   mastery_score?: number | null
 }
 
+export type CourseAssignedGroupSummary = {
+  id: number
+  name: string
+  member_count: number
+}
+
 export type TrainingCourseAdminSummary = TrainingCourse & {
   assigned_user_ids: number[]
+  assigned_groups?: CourseAssignedGroupSummary[]
   learners_started: number
   learners_completed: number
 }

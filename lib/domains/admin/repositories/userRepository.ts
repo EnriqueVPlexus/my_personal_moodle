@@ -5,7 +5,12 @@ import { getQueryDatabase, UsersTable } from '../../../persistence/kyselyDatabas
 import type { UserRole } from '../../auth/roles'
 import { DuplicateEmailError } from '../errors'
 import type { UserAdminRepository } from '../ports'
-import type { MentorRoadmapAssignment, MentorStudentAssignment, UserCoreInsert } from '../types'
+import type {
+  MentorRoadmapAssignment,
+  MentorStudentAssignment,
+  UserCoreInsert,
+  UserGroupMembershipSummary
+} from '../types'
 
 export type UserRow = Omit<Selectable<UsersTable>, 'password_hash'>
 export type UserRoadmapAccessRow = { user_id: number; roadmap_id: number }
@@ -452,6 +457,197 @@ export function createUserAdminRepository(db: DatabaseClient): UserAdminReposito
     findMentorStudentIds: mentorUserId => findMentorStudentIds(db, mentorUserId),
     deleteMentorStudents: mentorUserId => deleteMentorStudents(db, mentorUserId),
     deleteMentorStudentLinksForStudent: studentUserId => deleteMentorStudentLinksForStudent(db, studentUserId),
-    insertMentorStudentsMany: (mentorUserId, studentIds, createdAt) => insertMentorStudentsMany(db, mentorUserId, studentIds, createdAt)
+    insertMentorStudentsMany: (mentorUserId, studentIds, createdAt) => insertMentorStudentsMany(db, mentorUserId, studentIds, createdAt),
+
+    async findAllGroupMemberships() {
+      const rows = await db.all<{
+        user_id: number | string
+        id: number | string
+        name: string
+        scope: string
+        membership: string
+      }>(
+        `SELECT user_id, id, name, scope, membership
+         FROM (
+           SELECT ugm.user_id AS user_id, ug.id AS id, ug.name AS name, ug.scope AS scope, 'member' AS membership
+           FROM user_group_members ugm
+           INNER JOIN user_groups ug ON ug.id = ugm.group_id
+           UNION ALL
+           SELECT ugment.mentor_user_id AS user_id, ug.id AS id, ug.name AS name, ug.scope AS scope, 'mentor' AS membership
+           FROM user_group_mentors ugment
+           INNER JOIN user_groups ug ON ug.id = ugment.group_id
+         ) AS memberships
+         ORDER BY LOWER(name) ASC, id ASC, membership ASC`
+      )
+      return rows.map(row => ({
+        user_id: Number(row.user_id),
+        id: Number(row.id),
+        name: String(row.name ?? ''),
+        scope: (row.scope === 'mentor' ? 'mentor' : 'admin') as 'admin' | 'mentor',
+        membership: (row.membership === 'mentor' ? 'mentor' : 'member') as 'member' | 'mentor'
+      }))
+    },
+
+    async findGroupMembershipsForUser(userId): Promise<UserGroupMembershipSummary[]> {
+      const rows = await db.all<{
+        id: number | string
+        name: string
+        scope: string
+        membership: string
+      }>(
+        `SELECT id, name, scope, membership
+         FROM (
+           SELECT ug.id AS id, ug.name AS name, ug.scope AS scope, 'member' AS membership
+           FROM user_group_members ugm
+           INNER JOIN user_groups ug ON ug.id = ugm.group_id
+           WHERE ugm.user_id = ?
+           UNION ALL
+           SELECT ug.id AS id, ug.name AS name, ug.scope AS scope, 'mentor' AS membership
+           FROM user_group_mentors ugment
+           INNER JOIN user_groups ug ON ug.id = ugment.group_id
+           WHERE ugment.mentor_user_id = ?
+         ) AS memberships
+         ORDER BY LOWER(name) ASC, id ASC, membership ASC`,
+        [userId, userId]
+      )
+      return rows.map(row => ({
+        id: Number(row.id),
+        name: String(row.name ?? ''),
+        scope: (row.scope === 'mentor' ? 'mentor' : 'admin') as 'admin' | 'mentor',
+        membership: (row.membership === 'mentor' ? 'mentor' : 'member') as 'member' | 'mentor'
+      }))
+    },
+
+    async findAllInheritedRoadmapAccess() {
+      const rows = await db.all<{ user_id: number | string; roadmap_id: number | string; group_name: string }>(
+        `SELECT ugm.user_id, ugr.roadmap_id, ug.name AS group_name
+         FROM user_group_members ugm
+         INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugm.group_id
+         INNER JOIN user_groups ug ON ug.id = ugm.group_id
+         ORDER BY ugr.roadmap_id ASC, LOWER(ug.name) ASC`
+      )
+      return rows.map(row => ({
+        user_id: Number(row.user_id),
+        roadmap_id: Number(row.roadmap_id),
+        group_name: String(row.group_name ?? '')
+      }))
+    },
+
+    async findInheritedRoadmapAccessForUser(userId) {
+      const rows = await db.all<{ roadmap_id: number | string; group_name: string }>(
+        `SELECT ugr.roadmap_id, ug.name AS group_name
+         FROM user_group_members ugm
+         INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugm.group_id
+         INNER JOIN user_groups ug ON ug.id = ugm.group_id
+         WHERE ugm.user_id = ?
+         ORDER BY ugr.roadmap_id ASC, LOWER(ug.name) ASC`,
+        [userId]
+      )
+      return rows.map(row => ({
+        roadmap_id: Number(row.roadmap_id),
+        group_name: String(row.group_name ?? '')
+      }))
+    },
+
+    async findAllInheritedMentorStudents() {
+      const rows = await db.all<{ mentor_user_id: number | string; student_user_id: number | string; group_name: string }>(
+        `SELECT ugment.mentor_user_id, ugm.user_id AS student_user_id, ug.name AS group_name
+         FROM user_group_mentors ugment
+         INNER JOIN user_groups ug ON ug.id = ugment.group_id
+         INNER JOIN user_group_members ugm ON ugm.group_id = ugment.group_id
+         WHERE ug.scope = 'admin'
+           AND ugm.user_id <> ugment.mentor_user_id
+         ORDER BY ugm.user_id ASC, LOWER(ug.name) ASC`
+      )
+      return rows.map(row => ({
+        mentor_user_id: Number(row.mentor_user_id),
+        student_user_id: Number(row.student_user_id),
+        group_name: String(row.group_name ?? '')
+      }))
+    },
+
+    async findInheritedMentorStudentsForMentor(mentorUserId) {
+      const rows = await db.all<{ student_user_id: number | string; group_name: string }>(
+        `SELECT ugm.user_id AS student_user_id, ug.name AS group_name
+         FROM user_group_mentors ugment
+         INNER JOIN user_groups ug ON ug.id = ugment.group_id
+         INNER JOIN user_group_members ugm ON ugm.group_id = ugment.group_id
+         WHERE ug.scope = 'admin'
+           AND ugment.mentor_user_id = ?
+           AND ugm.user_id <> ?
+         ORDER BY ugm.user_id ASC, LOWER(ug.name) ASC`,
+        [mentorUserId, mentorUserId]
+      )
+      return rows.map(row => ({
+        student_user_id: Number(row.student_user_id),
+        group_name: String(row.group_name ?? '')
+      }))
+    },
+
+    async deleteGroupMemberLinks(userId) {
+      await db.run('DELETE FROM user_group_members WHERE user_id = ?', [userId])
+    },
+
+    async deleteGroupMentorLinks(userId) {
+      await db.run('DELETE FROM user_group_mentors WHERE mentor_user_id = ?', [userId])
+    },
+
+    async deleteMentorOwnedGroups(mentorUserId) {
+      await db.run("DELETE FROM user_groups WHERE scope = 'mentor' AND created_by_user_id = ?", [mentorUserId])
+    },
+
+    async pruneMentorSubgroupMembers(mentorUserId) {
+      const params: unknown[] = []
+      const mentorFilter = mentorUserId !== undefined ? 'AND mg.created_by_user_id = ?' : ''
+      if (mentorUserId !== undefined) params.push(mentorUserId)
+
+      await db.run(
+        `DELETE FROM user_group_members
+         WHERE EXISTS (
+           SELECT 1
+           FROM user_groups mg
+           WHERE mg.id = user_group_members.group_id
+             AND mg.scope = 'mentor'
+             AND mg.created_by_user_id IS NOT NULL
+             ${mentorFilter}
+             AND NOT EXISTS (
+               SELECT 1
+               FROM mentor_students ms
+               WHERE ms.mentor_user_id = mg.created_by_user_id
+                 AND ms.student_user_id = user_group_members.user_id
+             )
+             AND NOT EXISTS (
+               SELECT 1
+               FROM user_group_mentors ugment
+               INNER JOIN user_groups ag ON ag.id = ugment.group_id
+               INNER JOIN user_group_members agm ON agm.group_id = ugment.group_id
+               WHERE ugment.mentor_user_id = mg.created_by_user_id
+                 AND ag.scope = 'admin'
+                 AND agm.user_id = user_group_members.user_id
+             )
+         )`,
+        params
+      )
+    },
+
+    async pruneMentorSubgroupRoadmaps(mentorUserId) {
+      await db.run(
+        `DELETE FROM user_group_roadmaps
+         WHERE EXISTS (
+           SELECT 1
+           FROM user_groups mg
+           WHERE mg.id = user_group_roadmaps.group_id
+             AND mg.scope = 'mentor'
+             AND mg.created_by_user_id = ?
+             AND NOT EXISTS (
+               SELECT 1
+               FROM mentor_roadmaps mr
+               WHERE mr.mentor_user_id = ?
+                 AND mr.roadmap_id = user_group_roadmaps.roadmap_id
+             )
+         )`,
+        [mentorUserId, mentorUserId]
+      )
+    }
   }
 }

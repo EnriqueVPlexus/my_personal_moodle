@@ -125,6 +125,21 @@ function setup(users: AdminUserRecord[], roadmaps: number[] = [1, 2, 3]) {
     async insertMentorStudentsMany(mentorUserId, studentIds) {
       if (state.failOn === 'insertMentorStudentsMany') throw new Error('insertMentorStudentsMany failed')
       studentIds.forEach(studentId => state.mentorStudents.push({ mentor_user_id: mentorUserId, student_user_id: studentId }))
+    },
+    async deleteGroupMemberLinks(userId) {
+      state.calls.push(`deleteGroupMemberLinks:${userId}`)
+    },
+    async deleteGroupMentorLinks(userId) {
+      state.calls.push(`deleteGroupMentorLinks:${userId}`)
+    },
+    async deleteMentorOwnedGroups(mentorUserId) {
+      state.calls.push(`deleteMentorOwnedGroups:${mentorUserId}`)
+    },
+    async pruneMentorSubgroupMembers(mentorUserId) {
+      state.calls.push(`pruneMentorSubgroupMembers:${mentorUserId ?? 'all'}`)
+    },
+    async pruneMentorSubgroupRoadmaps(mentorUserId) {
+      state.calls.push(`pruneMentorSubgroupRoadmaps:${mentorUserId}`)
     }
   }
 
@@ -567,5 +582,25 @@ describe('admin use cases: users and passwords', () => {
       { user_id: 3, roadmap_id: 3 },
       { user_id: 3, roadmap_id: 2 }
     ])
+  })
+
+  it('cleans up group links and prunes mentor sub-groups on role, mentor roadmap and mentor student updates', async () => {
+    const { service, state } = setup([
+      user(1, 'admin'),
+      user(2, 'mentor'),
+      user(3, 'user')
+    ], [1, 2])
+
+    await service.updateUser({ id: 1 }, 2, { action: 'set_mentor_roadmaps', roadmap_ids: [1] })
+    await service.updateUser({ id: 1 }, 2, { action: 'set_mentor_students', student_ids: [3] })
+    await service.updateUser({ id: 1 }, 2, { action: 'set_role', role: 'user' })
+    await service.updateUser({ id: 1 }, 3, { action: 'set_role', role: 'admin' })
+
+    expect(state.calls).toContain('pruneMentorSubgroupRoadmaps:2')
+    expect(state.calls).toContain('pruneMentorSubgroupMembers:2')
+    expect(state.calls).toContain('deleteGroupMentorLinks:2')
+    expect(state.calls).toContain('deleteMentorOwnedGroups:2')
+    expect(state.calls).toContain('deleteGroupMemberLinks:3')
+    expect(state.calls).toContain('pruneMentorSubgroupMembers:all')
   })
 })

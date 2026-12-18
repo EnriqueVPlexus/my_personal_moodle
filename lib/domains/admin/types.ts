@@ -58,6 +58,23 @@ export type UserRoadmapAccess = { user_id: number; roadmap_id: number }
 export type MentorRoadmapAssignment = { mentor_user_id: number; roadmap_id: number }
 export type MentorStudentAssignment = { mentor_user_id: number; student_user_id: number }
 
+export type UserGroupMembershipSummary = {
+  id: number
+  name: string
+  scope: 'admin' | 'mentor'
+  membership: 'member' | 'mentor'
+}
+
+export type InheritedRoadmapGrant = {
+  roadmap_id: number
+  group_names: string[]
+}
+
+export type InheritedStudentGrant = {
+  student_user_id: number
+  group_names: string[]
+}
+
 export type UserCoreInsert = {
   email: string
   name: string | null

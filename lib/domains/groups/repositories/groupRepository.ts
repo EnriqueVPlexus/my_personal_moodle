@@ -341,6 +341,35 @@ export function createGroupRepository(db: DatabaseClient): GroupRepository {
         [mentorUserId]
       )
       return rows.map((row) => Number(row.roadmap_id)).filter((id) => Number.isInteger(id))
+    },
+
+    async pruneStaleMentorSubgroupMembers() {
+      const res = await db.run(
+        `DELETE FROM user_group_members
+         WHERE EXISTS (
+           SELECT 1
+           FROM user_groups mg
+           WHERE mg.id = user_group_members.group_id
+             AND mg.scope = 'mentor'
+             AND mg.created_by_user_id IS NOT NULL
+             AND NOT EXISTS (
+               SELECT 1
+               FROM mentor_students ms
+               WHERE ms.mentor_user_id = mg.created_by_user_id
+                 AND ms.student_user_id = user_group_members.user_id
+             )
+             AND NOT EXISTS (
+               SELECT 1
+               FROM user_group_mentors ugment
+               INNER JOIN user_groups ag ON ag.id = ugment.group_id
+               INNER JOIN user_group_members agm ON agm.group_id = ugment.group_id
+               WHERE ugment.mentor_user_id = mg.created_by_user_id
+                 AND ag.scope = 'admin'
+                 AND agm.user_id = user_group_members.user_id
+             )
+         )`
+      )
+      return Number(res.changes ?? 0)
     }
   }
 }

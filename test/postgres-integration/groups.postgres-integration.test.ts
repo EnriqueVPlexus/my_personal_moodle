@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createServices } from '../../lib/container'
 import { createUserActivityRepository } from '../../lib/domains/admin/repositories/userActivityRepository'
 import { createAccountRepository } from '../../lib/domains/auth/repositories/accountRepository'
 import { createCourseRepository } from '../../lib/domains/courses/repositories/courseRepository'
@@ -174,6 +175,7 @@ describeIfPostgres('user_groups service, RBAC & inherited access (real postgres)
     const accountRepo = createAccountRepository(db)
     const courseRepo = createCourseRepository(db)
     const activityRepo = createUserActivityRepository(db)
+    const { admin: adminService } = createServices(db)
 
     const adminActor: GroupActor = { id: adminId, role: 'admin' }
     const mentor1Actor: GroupActor = { id: mentor1Id, role: 'mentor' }
@@ -214,12 +216,35 @@ describeIfPostgres('user_groups service, RBAC & inherited access (real postgres)
     expect(await accountRepo.listAccessibleRoadmapIds(studentAId)).toEqual([roadmapAwsId])
     expect(await accountRepo.listAccessibleRoadmapIds(studentBId)).toEqual([roadmapDevopsId])
 
-    // Dynamic SCORM course inheritance
+    // Dynamic SCORM course inheritance & assigned_groups summary
     expect(await courseRepo.hasUserAccess(courseAwsId, studentAId)).toBe(true)
     expect(await courseRepo.findVisibleForUser(courseAwsId, studentAId)).not.toBeNull()
     const studentACourses = await courseRepo.listVisibleForUser(studentAId)
     expect(studentACourses.some((c) => c.id === courseAwsId)).toBe(true)
     expect(await courseRepo.hasUserAccess(courseAwsId, studentBId)).toBe(false)
+
+    const adminCourses = await courseRepo.listAllForAdmin()
+    expect(adminCourses.find((c) => c.id === courseAwsId)?.assigned_groups).toEqual([
+      { id: groupAws.id, name: `${marker} Grupo AWS`, member_count: 1 }
+    ])
+    expect((await courseRepo.findAdminById(courseAwsId))?.assigned_groups).toEqual([
+      { id: groupAws.id, name: `${marker} Grupo AWS`, member_count: 1 }
+    ])
+
+    // Admin users list exposes group memberships and inherited access/supervision grants
+    const listedUsers = await adminService.listUsers()
+    const studentARow = listedUsers.find((u) => u.id === studentAId)
+    const mentor1Row = listedUsers.find((u) => u.id === mentor1Id)
+    expect(studentARow?.groups).toEqual([
+      { id: groupAws.id, name: `${marker} Grupo AWS`, scope: 'admin', membership: 'member' }
+    ])
+    expect(studentARow?.inherited_roadmap_access).toEqual([
+      { roadmap_id: roadmapAwsId, group_names: [`${marker} Grupo AWS`] }
+    ])
+    expect(mentor1Row?.inherited_managed_students).toEqual([
+      { student_user_id: studentAId, group_names: [`${marker} Grupo AWS`] },
+      { student_user_id: studentBId, group_names: [`${marker} Grupo DevOps`] }
+    ])
 
     // Dashboard activity reflects inherited roadmap access
     const activityBefore = await activityRepo.getDetail(studentAId)
@@ -278,18 +303,32 @@ describeIfPostgres('user_groups service, RBAC & inherited access (real postgres)
       groupService.updateGroup(mentor1Actor, conjunto.id, { mentorIds: [mentor1Id, mentor2Id] })
     ).rejects.toMatchObject({ code: 'FORBIDDEN' } satisfies Partial<GroupDomainError>)
 
-    // 3. Revocation & anti-privilege-escalation: removing Student A from Grupo AWS immediately revokes supervision & SCORM access
+    // 3. Auto-pruning, revocation & anti-privilege-escalation:
+    // removing Student A from Grupo AWS immediately prunes Student A from ConjuntoPracticas
+    // and revokes supervision, roadmap & SCORM access while keeping ConjuntoPracticas editable by Mentor 1
     await groupService.updateGroup(adminActor, groupAws.id, { memberIds: [] })
 
     expect(await accountRepo.listManagedStudentIds(mentor1Id)).toEqual([studentBId])
     expect(await courseRepo.hasUserAccess(courseAwsId, studentAId)).toBe(false)
-
-    // Removing the remaining mentor-subgroup roadmap link drops roadmap access & updates Dashboard has_access
-    await groupService.deleteGroup(mentor1Actor, conjunto.id)
     expect(await accountRepo.listAccessibleRoadmapIds(studentAId)).toEqual([])
 
     const activityAfter = await activityRepo.getDetail(studentAId)
     expect(activityAfter?.roadmaps.find((r) => r.roadmap_id === roadmapAwsId)?.has_access).toBe(false)
+
+    const conjuntoPruned = await groupService.updateGroup(mentor1Actor, conjunto.id, {
+      name: `${marker} ConjuntoPracticas Editado`
+    })
+    expect(conjuntoPruned?.member_ids).toEqual([studentBId])
+
+    // Demoting mentor1 to 'user' cleans mentor group links and deletes mentor-owned ConjuntoPracticas
+    const roleChangeOutcome = await adminService.updateUser(
+      { id: adminId },
+      mentor1Id,
+      { action: 'set_role', role: 'user' }
+    )
+    expect(roleChangeOutcome.status).toBe('ok')
+    expect((await groupService.getGroup(adminActor, groupAws.id))?.mentor_ids).toEqual([])
+    expect(await groupService.getGroup(adminActor, conjunto.id)).toBeNull()
 
     // Deleting base groups cascades all join-table rows
     expect((await groupService.deleteGroup(adminActor, groupAws.id))?.id).toBe(groupAws.id)

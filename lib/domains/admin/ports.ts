@@ -7,6 +7,7 @@ import type {
   UserActivityDetailResponse,
   UserActivityListResponse,
   UserCoreInsert,
+  UserGroupMembershipSummary,
   UserRoadmapAccess
 } from './types'
 
@@ -36,6 +37,17 @@ export interface UserAdminRepository {
   deleteMentorStudents(mentorUserId: number): Promise<void>
   deleteMentorStudentLinksForStudent(studentUserId: number): Promise<void>
   insertMentorStudentsMany(mentorUserId: number, studentIds: number[], createdAt: string): Promise<void>
+  findAllGroupMemberships?(): Promise<Array<{ user_id: number; id: number; name: string; scope: 'admin' | 'mentor'; membership: 'member' | 'mentor' }>>
+  findGroupMembershipsForUser?(userId: number): Promise<UserGroupMembershipSummary[]>
+  findAllInheritedRoadmapAccess?(): Promise<Array<{ user_id: number; roadmap_id: number; group_name: string }>>
+  findInheritedRoadmapAccessForUser?(userId: number): Promise<Array<{ roadmap_id: number; group_name: string }>>
+  findAllInheritedMentorStudents?(): Promise<Array<{ mentor_user_id: number; student_user_id: number; group_name: string }>>
+  findInheritedMentorStudentsForMentor?(mentorUserId: number): Promise<Array<{ student_user_id: number; group_name: string }>>
+  deleteGroupMemberLinks?(userId: number): Promise<void>
+  deleteGroupMentorLinks?(userId: number): Promise<void>
+  deleteMentorOwnedGroups?(mentorUserId: number): Promise<void>
+  pruneMentorSubgroupMembers?(mentorUserId?: number): Promise<void>
+  pruneMentorSubgroupRoadmaps?(mentorUserId: number): Promise<void>
 }
 
 export type DashboardOptions = {

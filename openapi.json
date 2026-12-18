@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Cantera Hub API",
-    "version": "3.22.0",
+    "version": "3.23.0",
     "description": "Contrato de la API HTTP de Cantera Hub. Generado desde `lib/contracts` (`npm run contracts:generate`); no editar a mano. Describe el comportamiento actual: los mensajes de error son texto en español salvo los de autenticación, origen y límite de intentos, que están en inglés. Reglas de versionado y compatibilidad: `API_CONTRACTS.md`."
   },
   "servers": [
@@ -9093,6 +9093,88 @@
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
             }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "scope": {
+                  "type": "string",
+                  "enum": [
+                    "admin",
+                    "mentor"
+                  ]
+                },
+                "membership": {
+                  "type": "string",
+                  "enum": [
+                    "member",
+                    "mentor"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "scope",
+                "membership"
+              ]
+            }
+          },
+          "inherited_roadmap_access": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "roadmap_id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "group_names": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "roadmap_id",
+                "group_names"
+              ]
+            }
+          },
+          "inherited_managed_students": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "student_user_id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "group_names": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "student_user_id",
+                "group_names"
+              ]
+            }
           }
         },
         "required": [
@@ -9545,6 +9627,29 @@
         "required": [
           "key",
           "label"
+        ]
+      },
+      "CourseAssignedGroupSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "member_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "member_count"
         ]
       },
       "CourseProgressResponse": {
@@ -12681,6 +12786,12 @@
               "type": "integer",
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
+            }
+          },
+          "assigned_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourseAssignedGroupSummary"
             }
           },
           "learners_started": {

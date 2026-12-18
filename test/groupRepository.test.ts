@@ -247,4 +247,115 @@ describe('groupRepository & inherited access (sqlite backend)', () => {
       expect(detailAfterRemoval?.roadmaps.find((r) => r.roadmap_id === awsRoadmapId)?.has_access).toBe(false)
     })
   })
+
+  it('auto-prunes orphaned mentor sub-group members, exposes admin/course group summaries and cleans groups on role change', async () => {
+    await withTempDb('moodle-groups-consistency-', async (db) => {
+      const { createGroupService } = await import('../lib/domains/groups')
+      const { createCourseRepository } = await import('../lib/domains/courses/repositories/courseRepository')
+      const { createServices } = await import('../lib/container')
+
+      const groupService = createGroupService(db)
+      const courseRepo = createCourseRepository(db)
+      const { admin: adminService } = createServices(db)
+
+      const adminId = await insertUser(db, 'admin@example.com', 'Admin', 'admin')
+      const mentor1Id = await insertUser(db, 'mentor1@example.com', 'Mentor 1', 'mentor')
+      const anaId = await insertUser(db, 'ana@example.com', 'Ana', 'user')
+      const borjaId = await insertUser(db, 'borja@example.com', 'Borja', 'user')
+
+      const awsRoadmapId = await insertRoadmap(db, 'Roadmap AWS')
+      const devopsRoadmapId = await insertRoadmap(db, 'Roadmap DevOps')
+      await db.run(
+        "INSERT INTO mentor_roadmaps (mentor_user_id, roadmap_id, created_at) VALUES (?, ?, '2026-03-01T09:00:00.000Z')",
+        [mentor1Id, awsRoadmapId]
+      )
+      await db.run(
+        "INSERT INTO mentor_roadmaps (mentor_user_id, roadmap_id, created_at) VALUES (?, ?, '2026-03-01T09:00:00.000Z')",
+        [mentor1Id, devopsRoadmapId]
+      )
+
+      const courseId = await courseRepo.create({
+        title: 'SCORM AWS Restringido',
+        description: null,
+        category: 'ciberseguridad',
+        scormVersion: '1.2',
+        manifestIdentifier: 'aws-scorm',
+        launchPath: 'index.html',
+        launchParameters: null,
+        storageKey: 'scorm-consistency-1',
+        packageSizeBytes: 512,
+        estimatedMinutes: 10,
+        isMandatory: false,
+        isPublished: true,
+        visibility: 'assigned',
+        createdByUserId: adminId,
+        nowIso: '2026-03-01T09:00:00.000Z'
+      })
+
+      const adminActor = { id: adminId, role: 'admin' as const }
+      const mentorActor = { id: mentor1Id, role: 'mentor' as const }
+
+      const awsGroup = await groupService.createGroup(adminActor, {
+        name: 'Grupo AWS',
+        memberIds: [anaId],
+        mentorIds: [mentor1Id],
+        roadmapIds: [awsRoadmapId],
+        courseIds: [courseId]
+      })
+      const devopsGroup = await groupService.createGroup(adminActor, {
+        name: 'Grupo DevOps',
+        memberIds: [borjaId],
+        mentorIds: [mentor1Id],
+        roadmapIds: [devopsRoadmapId],
+        courseIds: []
+      })
+      const conjunto = await groupService.createGroup(mentorActor, {
+        name: 'ConjuntoPracticas',
+        memberIds: [anaId, borjaId],
+        roadmapIds: [awsRoadmapId],
+        courseIds: []
+      })
+
+      // Admin courses list & detail expose assigned_groups + member_count
+      const adminCourses = await courseRepo.listAllForAdmin()
+      expect(adminCourses.find((c) => c.id === courseId)?.assigned_groups).toEqual([
+        { id: awsGroup.id, name: 'Grupo AWS', member_count: 1 }
+      ])
+      expect((await courseRepo.findAdminById(courseId))?.assigned_groups).toEqual([
+        { id: awsGroup.id, name: 'Grupo AWS', member_count: 1 }
+      ])
+
+      // Admin users list exposes group memberships + inherited roadmaps + inherited students
+      const users = await adminService.listUsers()
+      const anaUser = users.find((u) => u.id === anaId)
+      const mentorUser = users.find((u) => u.id === mentor1Id)
+      expect(anaUser?.groups?.map((g) => g.name)).toEqual(['ConjuntoPracticas', 'Grupo AWS'])
+      expect(anaUser?.inherited_roadmap_access).toEqual([
+        { roadmap_id: awsRoadmapId, group_names: ['ConjuntoPracticas', 'Grupo AWS'] }
+      ])
+      expect(mentorUser?.inherited_managed_students).toEqual([
+        { student_user_id: anaId, group_names: ['Grupo AWS'] },
+        { student_user_id: borjaId, group_names: ['Grupo DevOps'] }
+      ])
+
+      // Removing Ana from Grupo AWS auto-prunes Ana from ConjuntoPracticas
+      await groupService.updateGroup(adminActor, awsGroup.id, { memberIds: [] })
+      const conjuntoAfterMemberRemoval = await groupService.getGroup(mentorActor, conjunto.id)
+      expect(conjuntoAfterMemberRemoval?.member_ids).toEqual([borjaId])
+
+      // Deleting Grupo DevOps auto-prunes Borja from ConjuntoPracticas too
+      await groupService.deleteGroup(adminActor, devopsGroup.id)
+      const conjuntoAfterDelete = await groupService.getGroup(mentorActor, conjunto.id)
+      expect(conjuntoAfterDelete?.member_ids).toEqual([])
+
+      // Changing mentor1 role to 'user' removes mentor group links & deletes mentor-owned ConjuntoPracticas
+      const roleOutcome = await adminService.updateUser(adminActor, mentor1Id, {
+        action: 'set_role',
+        role: 'user'
+      })
+      expect(roleOutcome.status).toBe('ok')
+      expect((await groupService.getGroup(adminActor, awsGroup.id))?.mentor_ids).toEqual([])
+      expect(await groupService.getGroup(adminActor, conjunto.id)).toBeNull()
+    })
+  })
 })

@@ -277,7 +277,10 @@ export const adminUserWithAccess = {
   ...adminUser,
   roadmap_access_ids: [1],
   managed_roadmap_ids: [],
-  managed_student_ids: []
+  managed_student_ids: [],
+  groups: [{ id: 1, name: 'Grupo AWS', scope: 'admin' as const, membership: 'member' as const }],
+  inherited_roadmap_access: [{ roadmap_id: 1, group_names: ['Grupo AWS'] }],
+  inherited_managed_students: []
 }
 
 export const dashboard = {
@@ -471,6 +474,7 @@ export const trainingCourseWithProgress = {
 export const trainingCourseAdminSummary = {
   ...trainingCourse,
   assigned_user_ids: [] as number[],
+  assigned_groups: [{ id: 1, name: 'Grupo AWS', member_count: 1 }],
   learners_started: 1,
   learners_completed: 0
 }

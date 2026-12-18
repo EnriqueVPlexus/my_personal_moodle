@@ -11,7 +11,12 @@ import type {
   UserActivityRepository,
   UserAdminRepository
 } from './ports'
-import type { AdminUserRecord } from './types'
+import type {
+  AdminUserRecord,
+  InheritedRoadmapGrant,
+  InheritedStudentGrant,
+  UserGroupMembershipSummary
+} from './types'
 
 export type AdminPorts = {
   users: UserAdminRepository
@@ -50,6 +55,9 @@ export type UserWithAccess = AdminUserRecord & {
   roadmap_access_ids: number[]
   managed_roadmap_ids: number[]
   managed_student_ids: number[]
+  groups?: UserGroupMembershipSummary[]
+  inherited_roadmap_access?: InheritedRoadmapGrant[]
+  inherited_managed_students?: InheritedStudentGrant[]
 }
 
 export type UpdateUserOutcome =
@@ -67,11 +75,18 @@ export function effectiveCanViewAll(user: Pick<AdminUserRecord, 'role' | 'can_vi
   return user.role === 'admin' || user.role === 'mentor' ? 1 : 0
 }
 
+export type WithRoadmapAccessExtras = {
+  groups?: UserGroupMembershipSummary[]
+  inheritedRoadmapAccess?: InheritedRoadmapGrant[]
+  inheritedManagedStudents?: InheritedStudentGrant[]
+}
+
 export function withRoadmapAccess(
   user: AdminUserRecord,
   roadmapAccessIds: number[],
   managedRoadmapIds: number[] = [],
-  managedStudentIds: number[] = []
+  managedStudentIds: number[] = [],
+  extras: WithRoadmapAccessExtras = {}
 ): UserWithAccess {
   const managedSet = user.role === 'mentor' ? new Set(managedRoadmapIds) : null
   const normalizedAccessIds = user.role === 'admin'
@@ -79,13 +94,21 @@ export function withRoadmapAccess(
     : managedSet
       ? roadmapAccessIds.filter(id => !managedSet.has(id))
       : roadmapAccessIds
+  const normalizedInheritedRoadmaps = user.role === 'admin'
+    ? []
+    : managedSet
+      ? (extras.inheritedRoadmapAccess ?? []).filter(grant => !managedSet.has(grant.roadmap_id))
+      : (extras.inheritedRoadmapAccess ?? [])
 
   return {
     ...user,
     can_view_all_roadmaps: effectiveCanViewAll(user),
     roadmap_access_ids: normalizedAccessIds,
     managed_roadmap_ids: user.role === 'mentor' ? managedRoadmapIds : [],
-    managed_student_ids: user.role === 'mentor' ? managedStudentIds : []
+    managed_student_ids: user.role === 'mentor' ? managedStudentIds : [],
+    groups: extras.groups ?? [],
+    inherited_roadmap_access: normalizedInheritedRoadmaps,
+    inherited_managed_students: user.role === 'mentor' ? (extras.inheritedManagedStudents ?? []) : []
   }
 }
 
@@ -104,6 +127,28 @@ function groupIdsByOwner<Row>(
   }, {})
 }
 
+function aggregateGrantGroups<Row>(
+  rows: Row[],
+  getTargetId: (row: Row) => number,
+  getGroupName: (row: Row) => string
+): Array<{ targetId: number; group_names: string[] }> {
+  const byTarget = new Map<number, Set<string>>()
+  for (const row of rows) {
+    const targetId = Number(getTargetId(row))
+    const name = getGroupName(row).trim()
+    if (!name) continue
+    const set = byTarget.get(targetId) ?? new Set<string>()
+    set.add(name)
+    byTarget.set(targetId, set)
+  }
+  return Array.from(byTarget.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([targetId, names]) => ({
+      targetId,
+      group_names: Array.from(names).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
+    }))
+}
+
 export function makeAdminService(ports: AdminPorts, now: () => Date = () => new Date()) {
   const { users, dashboards, userActivity, roadmaps, unitOfWork } = ports
 
@@ -112,16 +157,46 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
     if (!user) return null
 
     if (user.role === 'user') {
-      return withRoadmapAccess(user, await users.findRoadmapAccessIds(userId))
+      const [roadmapAccess, groups, rawInheritedRoadmaps] = await Promise.all([
+        users.findRoadmapAccessIds(userId),
+        users.findGroupMembershipsForUser?.(userId) ?? Promise.resolve([]),
+        users.findInheritedRoadmapAccessForUser?.(userId) ?? Promise.resolve([])
+      ])
+      const inheritedRoadmapAccess: InheritedRoadmapGrant[] = aggregateGrantGroups(
+        rawInheritedRoadmaps,
+        row => row.roadmap_id,
+        row => row.group_name
+      ).map(({ targetId, group_names }) => ({ roadmap_id: targetId, group_names }))
+      return withRoadmapAccess(user, roadmapAccess, [], [], {
+        groups,
+        inheritedRoadmapAccess
+      })
     }
 
     if (user.role === 'mentor') {
-      const [roadmapAccess, managedRoadmaps, managedStudents] = await Promise.all([
+      const [roadmapAccess, managedRoadmaps, managedStudents, groups, rawInheritedRoadmaps, rawInheritedStudents] = await Promise.all([
         users.findRoadmapAccessIds(userId),
         users.findMentorRoadmapIds(userId),
-        users.findMentorStudentIds(userId)
+        users.findMentorStudentIds(userId),
+        users.findGroupMembershipsForUser?.(userId) ?? Promise.resolve([]),
+        users.findInheritedRoadmapAccessForUser?.(userId) ?? Promise.resolve([]),
+        users.findInheritedMentorStudentsForMentor?.(userId) ?? Promise.resolve([])
       ])
-      return withRoadmapAccess(user, roadmapAccess, managedRoadmaps, managedStudents)
+      const inheritedRoadmapAccess: InheritedRoadmapGrant[] = aggregateGrantGroups(
+        rawInheritedRoadmaps,
+        row => row.roadmap_id,
+        row => row.group_name
+      ).map(({ targetId, group_names }) => ({ roadmap_id: targetId, group_names }))
+      const inheritedManagedStudents: InheritedStudentGrant[] = aggregateGrantGroups(
+        rawInheritedStudents,
+        row => row.student_user_id,
+        row => row.group_name
+      ).map(({ targetId, group_names }) => ({ student_user_id: targetId, group_names }))
+      return withRoadmapAccess(user, roadmapAccess, managedRoadmaps, managedStudents, {
+        groups,
+        inheritedRoadmapAccess,
+        inheritedManagedStudents
+      })
     }
 
     return withRoadmapAccess(user, [])
@@ -145,11 +220,22 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
         return []
       }
 
-      const [allUsers, accessRows, mentorRoadmapRows, mentorStudentRows] = await Promise.all([
+      const [
+        allUsers,
+        accessRows,
+        mentorRoadmapRows,
+        mentorStudentRows,
+        groupMembershipRows,
+        inheritedRoadmapRows,
+        inheritedMentorStudentRows
+      ] = await Promise.all([
         users.findAll(),
         users.findAllRoadmapAccess(),
         users.findAllMentorRoadmaps(),
-        users.findAllMentorStudents()
+        users.findAllMentorStudents(),
+        users.findAllGroupMemberships?.() ?? Promise.resolve([]),
+        users.findAllInheritedRoadmapAccess?.() ?? Promise.resolve([]),
+        users.findAllInheritedMentorStudents?.() ?? Promise.resolve([])
       ])
 
       const allowedUserSet = filter?.allowedUserIds ? new Set(filter.allowedUserIds) : null
@@ -163,15 +249,62 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
       const managedRoadmapsByMentor = groupIdsByOwner(mentorRoadmapRows, row => row.mentor_user_id, row => row.roadmap_id)
       const managedStudentsByMentor = groupIdsByOwner(mentorStudentRows, row => row.mentor_user_id, row => row.student_user_id)
 
+      const groupsByUser: Record<number, UserGroupMembershipSummary[]> = {}
+      for (const row of groupMembershipRows) {
+        const uid = Number(row.user_id)
+        if (!groupsByUser[uid]) groupsByUser[uid] = []
+        groupsByUser[uid].push({
+          id: Number(row.id),
+          name: row.name,
+          scope: row.scope,
+          membership: row.membership
+        })
+      }
+
+      const rawInheritedRoadmapsByUser: Record<number, Array<{ roadmap_id: number; group_name: string }>> = {}
+      for (const row of inheritedRoadmapRows) {
+        const uid = Number(row.user_id)
+        const rid = Number(row.roadmap_id)
+        if (visibleRoadmapSet && !visibleRoadmapSet.has(rid)) continue
+        if (!rawInheritedRoadmapsByUser[uid]) rawInheritedRoadmapsByUser[uid] = []
+        rawInheritedRoadmapsByUser[uid].push({ roadmap_id: rid, group_name: row.group_name })
+      }
+
+      const rawInheritedStudentsByMentor: Record<number, Array<{ student_user_id: number; group_name: string }>> = {}
+      for (const row of inheritedMentorStudentRows) {
+        const mid = Number(row.mentor_user_id)
+        if (!rawInheritedStudentsByMentor[mid]) rawInheritedStudentsByMentor[mid] = []
+        rawInheritedStudentsByMentor[mid].push({
+          student_user_id: Number(row.student_user_id),
+          group_name: row.group_name
+        })
+      }
+
       return filteredUsers.map(user => {
         const id = Number(user.id)
         const rawAccess = accessByUser[id] || []
         const scopedAccess = visibleRoadmapSet ? rawAccess.filter(rid => visibleRoadmapSet.has(rid)) : rawAccess
+        const inheritedRoadmapAccess: InheritedRoadmapGrant[] = aggregateGrantGroups(
+          rawInheritedRoadmapsByUser[id] || [],
+          row => row.roadmap_id,
+          row => row.group_name
+        ).map(({ targetId, group_names }) => ({ roadmap_id: targetId, group_names }))
+        const inheritedManagedStudents: InheritedStudentGrant[] = aggregateGrantGroups(
+          rawInheritedStudentsByMentor[id] || [],
+          row => row.student_user_id,
+          row => row.group_name
+        ).map(({ targetId, group_names }) => ({ student_user_id: targetId, group_names }))
+
         return withRoadmapAccess(
           user,
           scopedAccess,
           managedRoadmapsByMentor[id] || [],
-          managedStudentsByMentor[id] || []
+          managedStudentsByMentor[id] || [],
+          {
+            groups: user.role === 'admin' ? [] : (groupsByUser[id] || []),
+            inheritedRoadmapAccess,
+            inheritedManagedStudents
+          }
         )
       })
     },
@@ -288,11 +421,15 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
           if (previousRole === 'mentor') {
             await tx.deleteMentorRoadmaps(userId)
             await tx.deleteMentorStudents(userId)
+            await tx.deleteGroupMentorLinks?.(userId)
+            await tx.deleteMentorOwnedGroups?.(userId)
           }
           if (previousRole === 'user' || nextRole === 'admin') {
             await tx.deleteRoadmapAccess(userId)
             await tx.deleteMentorStudentLinksForStudent(userId)
+            await tx.deleteGroupMemberLinks?.(userId)
           }
+          await tx.pruneMentorSubgroupMembers?.()
           await tx.deleteSessions(userId)
           return updated
         })
@@ -321,6 +458,7 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
         await unitOfWork.run(async ({ users: tx }) => {
           await tx.deleteMentorRoadmaps(userId)
           await tx.insertMentorRoadmapsMany(userId, roadmapIds, timestamp)
+          await tx.pruneMentorSubgroupRoadmaps?.(userId)
           if (roadmapIds.length > 0) {
             const currentAccessIds = await tx.findRoadmapAccessIds(userId)
             const roadmapSet = new Set(roadmapIds)
@@ -360,6 +498,7 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
         await unitOfWork.run(async ({ users: tx }) => {
           await tx.deleteMentorStudents(userId)
           await tx.insertMentorStudentsMany(userId, studentIds, timestamp)
+          await tx.pruneMentorSubgroupMembers?.(userId)
         })
 
         return {
@@ -409,7 +548,13 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
 
         const updatedUser = await userWithRoadmapAccess(userId)
         const scopedUser = updatedUser
-          ? { ...updatedUser, roadmap_access_ids: updatedUser.roadmap_access_ids.filter(id => allowedSet.has(id)) }
+          ? {
+            ...updatedUser,
+            roadmap_access_ids: updatedUser.roadmap_access_ids.filter(id => allowedSet.has(id)),
+            inherited_roadmap_access: (updatedUser.inherited_roadmap_access ?? []).filter(grant =>
+              allowedSet.has(grant.roadmap_id)
+            )
+          }
           : null
 
         return {

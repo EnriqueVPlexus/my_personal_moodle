@@ -153,6 +153,7 @@ describe('users API handlers', () => {
   it('lists and creates users as admin', async () => {
     const db = {
       all: vi.fn()
+        .mockResolvedValue([])
         .mockResolvedValueOnce([{ id: 1, email: 'admin@example.com', role: 'admin', is_active: 1 }])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([])
@@ -389,6 +390,7 @@ describe('users API handlers', () => {
     const mentor = { id: 10, email: 'mentor@example.com', role: 'mentor' as const, managed_roadmap_ids: [1] }
     const db = {
       all: vi.fn()
+        .mockResolvedValue([])
         .mockResolvedValueOnce([
           { id: 1, email: 'admin@example.com', role: 'admin', is_active: 1, can_view_all_roadmaps: 1 },
           { id: 2, email: 'ana@example.com', role: 'user', is_active: 1, can_view_all_roadmaps: 0 },
@@ -442,6 +444,7 @@ describe('users API handlers', () => {
         .mockResolvedValueOnce({ id: 2, email: 'ana@example.com', role: 'user', is_active: 1 }) // findById target
         .mockResolvedValueOnce({ id: 2, email: 'ana@example.com', role: 'user', is_active: 1, can_view_all_roadmaps: 0 }), // userWithRoadmapAccess
       all: vi.fn()
+        .mockResolvedValue([])
         .mockResolvedValueOnce([{ id: 1 }]) // roadmaps.findExistingIds
         .mockResolvedValueOnce([{ roadmap_id: 99 }]) // tx.findRoadmapAccessIds (existing outside mentor scope)
         .mockResolvedValueOnce([{ roadmap_id: 99 }, { roadmap_id: 1 }]), // userWithRoadmapAccess findRoadmapAccessIds

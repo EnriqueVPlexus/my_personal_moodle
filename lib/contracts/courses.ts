@@ -60,9 +60,18 @@ export const trainingCourseWithProgressSchema = trainingCourseSchema
   })
   .meta({ id: 'TrainingCourseWithProgress' })
 
+export const courseAssignedGroupSummarySchema = z
+  .object({
+    id: z.number().int(),
+    name: z.string(),
+    member_count: z.number().int().min(0)
+  })
+  .meta({ id: 'CourseAssignedGroupSummary' })
+
 export const trainingCourseAdminSummarySchema = trainingCourseSchema
   .extend({
     assigned_user_ids: z.array(z.number().int()),
+    assigned_groups: z.array(courseAssignedGroupSummarySchema).optional(),
     learners_started: z.number().int().min(0),
     learners_completed: z.number().int().min(0)
   })
@@ -84,4 +93,5 @@ export const scormContentBinarySchema = z
 export type UserCourseProgressContract = z.infer<typeof userCourseProgressSchema>
 export type TrainingCourseContract = z.infer<typeof trainingCourseSchema>
 export type TrainingCourseWithProgressContract = z.infer<typeof trainingCourseWithProgressSchema>
+export type CourseAssignedGroupSummaryContract = z.infer<typeof courseAssignedGroupSummarySchema>
 export type TrainingCourseAdminSummaryContract = z.infer<typeof trainingCourseAdminSummarySchema>
