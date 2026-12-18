@@ -308,8 +308,13 @@ async function buildSummaries(
     : await db.all<{ user_id: number | string; roadmap_id: number | string }>(
       `SELECT user_id, roadmap_id
        FROM user_roadmap_access
-       WHERE user_id IN (${placeholders(userIds)})`,
-      userIds
+       WHERE user_id IN (${placeholders(userIds)})
+       UNION
+       SELECT ugm.user_id, ugr.roadmap_id
+       FROM user_group_members ugm
+       INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugm.group_id
+       WHERE ugm.user_id IN (${placeholders(userIds)})`,
+      [...userIds, ...userIds]
     )
 
   const accessByUser = new Map<number, Set<number>>()

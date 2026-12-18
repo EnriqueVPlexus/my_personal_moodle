@@ -3,6 +3,7 @@ import { createAuditService } from './domains/audit'
 import { createAuthService } from './domains/auth'
 import { createIssueService } from './domains/issues'
 import { createCourseService } from './domains/courses'
+import { createGroupService } from './domains/groups'
 import { makeContentService } from './domains/content'
 import { createCatalogRepository } from './domains/content/repositories/catalogRepository'
 import { createImportRepository } from './domains/content/repositories/importRepository'
@@ -96,7 +97,8 @@ export function createServices(db: DatabaseClient) {
     progress: learning,
     admin,
     issues: createIssueService(db),
-    courses: createCourseService(db)
+    courses: createCourseService(db),
+    groups: createGroupService(db)
   }
 }
 

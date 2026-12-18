@@ -205,6 +205,12 @@ function buildVisibilityPredicate(includeUnpublished: boolean): string {
          FROM training_course_access tca
          WHERE tca.course_id = tc.id
            AND tca.user_id = ?
+       ) OR EXISTS (
+         SELECT 1
+         FROM user_group_courses ugc
+         INNER JOIN user_group_members ugm ON ugm.group_id = ugc.group_id
+         WHERE ugc.course_id = tc.id
+           AND ugm.user_id = ?
        ))`
   return `${publishedClause} AND ${accessClause}`
 }
@@ -324,7 +330,7 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
 
     async listVisibleForUser(userId, options = {}) {
       const includeUnpublished = Boolean(options.includeUnpublished)
-      const params: unknown[] = includeUnpublished ? [userId] : [userId, userId]
+      const params: unknown[] = includeUnpublished ? [userId] : [userId, userId, userId]
       const rows = await db.all<Record<string, unknown>>(
         `${SELECT_VISIBLE_COURSE_COLUMNS}
          WHERE ${buildVisibilityPredicate(includeUnpublished)}
@@ -336,7 +342,7 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
 
     async findVisibleForUser(courseId, userId, options = {}) {
       const includeUnpublished = Boolean(options.includeUnpublished)
-      const params: unknown[] = includeUnpublished ? [userId, courseId] : [userId, courseId, userId]
+      const params: unknown[] = includeUnpublished ? [userId, courseId] : [userId, courseId, userId, userId]
       const row = await db.get<Record<string, unknown> | undefined>(
         `${SELECT_VISIBLE_COURSE_COLUMNS}
          WHERE tc.id = ? AND ${buildVisibilityPredicate(includeUnpublished)}`,
@@ -347,7 +353,7 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
 
     async hasUserAccess(courseId, userId, options = {}) {
       const includeUnpublished = Boolean(options.includeUnpublished)
-      const params: unknown[] = includeUnpublished ? [courseId] : [courseId, userId]
+      const params: unknown[] = includeUnpublished ? [courseId] : [courseId, userId, userId]
       const row = await db.get<{ id: number } | undefined>(
         `SELECT tc.id
          FROM training_courses tc

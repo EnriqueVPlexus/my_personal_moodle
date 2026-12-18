@@ -7,7 +7,7 @@ const ID_TABLES = new Set([
   'roadmaps', 'modules', 'lessons', 'users', 'sessions', 'audit_logs',
   'roadmap_categories', 'topics', 'user_lesson_progress', 'user_roadmap_progress',
   'user_quiz_attempts', 'user_module_evidences', 'issue_reports',
-  'training_courses', 'user_training_course_progress'
+  'training_courses', 'user_training_course_progress', 'user_groups'
 ])
 
 const POSTGRES_SCHEMA = `
@@ -192,6 +192,45 @@ CREATE TABLE IF NOT EXISTS user_training_course_progress (
 CREATE INDEX IF NOT EXISTS idx_user_training_course_progress_user ON user_training_course_progress(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_training_course_progress_course ON user_training_course_progress(course_id);
 CREATE INDEX IF NOT EXISTS idx_user_training_course_progress_status ON user_training_course_progress(status);
+CREATE TABLE IF NOT EXISTS user_groups (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  description TEXT,
+  scope TEXT NOT NULL DEFAULT 'admin',
+  created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_user_groups_scope ON user_groups(scope);
+CREATE INDEX IF NOT EXISTS idx_user_groups_created_by ON user_groups(created_by_user_id);
+CREATE TABLE IF NOT EXISTS user_group_members (
+  group_id INTEGER NOT NULL REFERENCES user_groups(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (group_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_user_group_members_user_id ON user_group_members(user_id);
+CREATE TABLE IF NOT EXISTS user_group_mentors (
+  group_id INTEGER NOT NULL REFERENCES user_groups(id) ON DELETE CASCADE,
+  mentor_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (group_id, mentor_user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_user_group_mentors_mentor_user_id ON user_group_mentors(mentor_user_id);
+CREATE TABLE IF NOT EXISTS user_group_roadmaps (
+  group_id INTEGER NOT NULL REFERENCES user_groups(id) ON DELETE CASCADE,
+  roadmap_id INTEGER NOT NULL REFERENCES roadmaps(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (group_id, roadmap_id)
+);
+CREATE INDEX IF NOT EXISTS idx_user_group_roadmaps_roadmap_id ON user_group_roadmaps(roadmap_id);
+CREATE TABLE IF NOT EXISTS user_group_courses (
+  group_id INTEGER NOT NULL REFERENCES user_groups(id) ON DELETE CASCADE,
+  course_id INTEGER NOT NULL REFERENCES training_courses(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (group_id, course_id)
+);
+CREATE INDEX IF NOT EXISTS idx_user_group_courses_course_id ON user_group_courses(course_id);
 CREATE TABLE IF NOT EXISTS topics (
   id SERIAL PRIMARY KEY,
   key TEXT NOT NULL UNIQUE,

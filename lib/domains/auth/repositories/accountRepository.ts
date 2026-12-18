@@ -20,8 +20,14 @@ export function createAccountRepository(db: DatabaseClient): AccountRepository {
 
     async listAccessibleRoadmapIds(userId) {
       const rows = await db.all<{ roadmap_id: unknown }>(
-        'SELECT roadmap_id FROM user_roadmap_access WHERE user_id = ? ORDER BY roadmap_id',
-        [userId]
+        `SELECT roadmap_id FROM user_roadmap_access WHERE user_id = ?
+         UNION
+         SELECT ugr.roadmap_id
+         FROM user_group_members ugm
+         INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugm.group_id
+         WHERE ugm.user_id = ?
+         ORDER BY roadmap_id`,
+        [userId, userId]
       )
       return rows.map(row => Number(row.roadmap_id)).filter(id => Number.isInteger(id))
     },
@@ -36,8 +42,17 @@ export function createAccountRepository(db: DatabaseClient): AccountRepository {
 
     async listManagedStudentIds(mentorUserId) {
       const rows = await db.all<{ student_user_id: unknown }>(
-        'SELECT student_user_id FROM mentor_students WHERE mentor_user_id = ? ORDER BY student_user_id',
-        [mentorUserId]
+        `SELECT student_user_id FROM mentor_students WHERE mentor_user_id = ?
+         UNION
+         SELECT ugm.user_id AS student_user_id
+         FROM user_group_mentors ugment
+         INNER JOIN user_groups ug ON ug.id = ugment.group_id
+         INNER JOIN user_group_members ugm ON ugm.group_id = ugment.group_id
+         WHERE ugment.mentor_user_id = ?
+           AND ug.scope = 'admin'
+           AND ugm.user_id <> ?
+         ORDER BY student_user_id`,
+        [mentorUserId, mentorUserId, mentorUserId]
       )
       return rows.map(row => Number(row.student_user_id)).filter(id => Number.isInteger(id))
     },
