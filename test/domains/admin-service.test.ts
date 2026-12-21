@@ -533,19 +533,25 @@ describe('admin use cases: users and passwords', () => {
       { user_id: 4, roadmap_id: 1 }
     )
 
-    expect(await service.listUsers({ allowedUserIds: [], visibleRoadmapIds: [1] })).toEqual([])
+    expect(await service.listUsers({ allowedUserIds: [], visibleRoadmapIdsByUser: { 3: [1] } })).toEqual([])
 
-    const scoped = await service.listUsers({ allowedUserIds: [1, 3, 4], visibleRoadmapIds: [1] })
+    // Pair rule: roadmap 1 is authorized for student 3, roadmaps 1 and 2 are not for mentor 4
+    const scoped = await service.listUsers({
+      allowedUserIds: [1, 3, 4],
+      visibleRoadmapIdsByUser: { 3: [1], 4: [] }
+    })
     expect(scoped).toHaveLength(2)
     expect(scoped[0]).toMatchObject({
       id: 3,
       role: 'user',
-      roadmap_access_ids: [1]
+      roadmap_access_ids: [1],
+      actionable_roadmap_ids: [1]
     })
     expect(scoped[1]).toMatchObject({
       id: 4,
       role: 'mentor',
-      roadmap_access_ids: [1]
+      roadmap_access_ids: [],
+      actionable_roadmap_ids: []
     })
   })
 

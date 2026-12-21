@@ -48,11 +48,13 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (!scope.studentIds.includes(userId)) {
       return res.status(403).json({ error: 'No tienes permisos para gestionar a este alumno.' })
     }
+    // Pair rule: only roadmaps the mentor is authorized for with this student.
+    const studentRoadmapIds = scope.roadmapIdsByStudent[userId] ?? []
     const requestedRoadmapIds = body.roadmap_ids ?? []
-    if (requestedRoadmapIds.some(id => !scope.roadmapIds.includes(id))) {
-      return res.status(403).json({ error: 'Solo puedes matricular o desmatricular alumnos en tus roadmaps asignados.' })
+    if (requestedRoadmapIds.some(id => !studentRoadmapIds.includes(id))) {
+      return res.status(403).json({ error: 'Solo puedes matricular o desmatricular a este alumno en los roadmaps que le supervisas.' })
     }
-    outcome = await services.admin.updateUser(actor, userId, body, { mentorRoadmapIds: scope.roadmapIds })
+    outcome = await services.admin.updateUser(actor, userId, body, { mentorRoadmapIds: studentRoadmapIds })
   } else {
     outcome = await services.admin.updateUser(actor, userId, body)
   }

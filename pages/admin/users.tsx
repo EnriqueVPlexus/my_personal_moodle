@@ -249,9 +249,15 @@ export default function AdminUsersPage() {
     users.filter(candidate => candidate.role === 'user' || candidate.role === 'mentor')
   ), [users])
 
-  const visibleRoadmaps = useMemo(() => (
-    isAdmin ? roadmaps : roadmaps.filter(roadmap => managedRoadmapIds.includes(roadmap.id))
-  ), [isAdmin, roadmaps, managedRoadmapIds])
+  // Mentors see their managed roadmaps plus every roadmap they supervise some student in.
+  const visibleRoadmaps = useMemo(() => {
+    if (isAdmin) return roadmaps
+    const visibleIds = new Set(managedRoadmapIds)
+    for (const account of users) {
+      for (const roadmapId of account.actionable_roadmap_ids || []) visibleIds.add(roadmapId)
+    }
+    return roadmaps.filter(roadmap => visibleIds.has(roadmap.id))
+  }, [isAdmin, roadmaps, managedRoadmapIds, users])
 
   const roadmapItems = useMemo<AssignmentItem[]>(() => (
     visibleRoadmaps.map(roadmap => ({ id: roadmap.id, label: roadmap.title }))
@@ -629,12 +635,21 @@ export default function AdminUsersPage() {
                       }
                     })
                   : []
-                const enrollmentRoadmapItems = account.role === 'mentor'
-                  ? roadmapItems.filter(item => !managedSet.has(item.id))
+                // Mentor viewers may only enroll in roadmaps authorized for this user (pair rule).
+                const actionableSet = !isAdmin && account.actionable_roadmap_ids
+                  ? new Set(account.actionable_roadmap_ids)
+                  : null
+                const accountRoadmapItems = actionableSet
+                  ? roadmapItems.filter(item => actionableSet.has(item.id))
                   : roadmapItems
-                const emptyEnrollmentMessage = account.role === 'mentor' && roadmapItems.length > 0
+                const enrollmentRoadmapItems = account.role === 'mentor'
+                  ? accountRoadmapItems.filter(item => !managedSet.has(item.id))
+                  : accountRoadmapItems
+                const emptyEnrollmentMessage = account.role === 'mentor' && accountRoadmapItems.length > 0
                   ? 'Este mentor ya gestiona todos los roadmaps disponibles.'
-                  : (isAdmin ? 'No hay roadmaps disponibles.' : 'No tienes roadmaps asignados para matricular alumnos.')
+                  : isAdmin
+                    ? 'No hay roadmaps disponibles.'
+                    : 'No supervisas a este usuario en ningún roadmap: asígnaselo como alumno directo o a través de un grupo.'
 
                 return (
                   <div key={account.id} className="rounded-lg border border-slate-200 bg-slate-50">

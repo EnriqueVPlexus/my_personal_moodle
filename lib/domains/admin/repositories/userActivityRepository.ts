@@ -1,4 +1,5 @@
 import type { DatabaseClient } from '../../../persistence/database'
+import { mentorPairPredicate } from '../../auth/mentorPairScope'
 import type { UserRole } from '../../auth/roles'
 import { ROADMAP_PAUSED_AFTER_DAYS } from '../../progress/constants'
 import { progressPercentage } from '../../progress/rules'
@@ -152,11 +153,23 @@ function buildConnectionMetrics(
   }
 }
 
+/** ` AND <pair predicate>` for a mentor pair scope, or an empty clause. */
+function pairFilter(
+  mentorUserId: number | null | undefined,
+  userCol: string,
+  roadmapCol: string
+): { sql: string; params: number[] } {
+  if (!mentorUserId) return { sql: '', params: [] }
+  const predicate = mentorPairPredicate(userCol, roadmapCol, mentorUserId)
+  return { sql: ` AND ${predicate.sql}`, params: predicate.params }
+}
+
 async function buildSummaries(
   db: DatabaseClient,
   userRows: RawUserRow[],
   allowedRoadmapIds: number[] | null | undefined,
-  now: Date
+  now: Date,
+  pairScopeMentorId?: number | null
 ): Promise<{
   summaries: UserActivitySummaryRow[]
   sessionsByUser: Map<number, UserConnectionSessionEntry[]>
@@ -191,6 +204,7 @@ async function buildSummaries(
   const roadmapWhereSuffix = roadmapFilterIds ? ` AND r.id IN (${placeholders(roadmapFilterIds)})` : ''
   const roadmapParams = roadmapFilterIds || []
 
+  const urpPair = pairFilter(pairScopeMentorId, 'urp.user_id', 'urp.roadmap_id')
   const urpRows = hasEmptyRoadmapScope
     ? []
     : await db.all<Record<string, unknown>>(
@@ -198,9 +212,9 @@ async function buildSummaries(
               urp.current_module_id, urp.started_at, urp.last_activity_at, urp.completed_at
        FROM user_roadmap_progress urp
        INNER JOIN roadmaps r ON r.id = urp.roadmap_id
-       WHERE urp.user_id IN (${placeholders(userIds)})${roadmapWhereSuffix}
+       WHERE urp.user_id IN (${placeholders(userIds)})${roadmapWhereSuffix}${urpPair.sql}
        ORDER BY urp.last_activity_at DESC, urp.roadmap_id ASC`,
-      [...userIds, ...roadmapParams]
+      [...userIds, ...roadmapParams, ...urpPair.params]
     )
 
   const lessonCountRows = hasEmptyRoadmapScope
@@ -220,6 +234,7 @@ async function buildSummaries(
     lessonCountByRoadmap.set(Number(row.roadmap_id), Number(row.total_lessons || 0))
   }
 
+  const lessonPair = pairFilter(pairScopeMentorId, 'ulp.user_id', 'm.roadmap_id')
   const completedLessonRows = hasEmptyRoadmapScope
     ? []
     : await db.all<Record<string, unknown>>(
@@ -229,8 +244,8 @@ async function buildSummaries(
        INNER JOIN modules m ON m.id = l.module_id
        INNER JOIN roadmaps r ON r.id = m.roadmap_id
        WHERE ulp.user_id IN (${placeholders(userIds)})
-         AND ulp.completed_at IS NOT NULL${roadmapWhereSuffix}`,
-      [...userIds, ...roadmapParams]
+         AND ulp.completed_at IS NOT NULL${roadmapWhereSuffix}${lessonPair.sql}`,
+      [...userIds, ...roadmapParams, ...lessonPair.params]
     )
 
   const completedByUser = new Map<number, number>()
@@ -251,14 +266,15 @@ async function buildSummaries(
     ? ` AND COALESCE(qa.roadmap_id, m.roadmap_id) IN (${placeholders(roadmapFilterIds)})`
     : ''
 
+  const quizPair = pairFilter(pairScopeMentorId, 'qa.user_id', 'COALESCE(qa.roadmap_id, m.roadmap_id)')
   const quizRows = hasEmptyRoadmapScope
     ? []
     : await db.all<Record<string, unknown>>(
       `SELECT qa.user_id, qa.score, qa.max_score, qa.submitted_at
        FROM user_quiz_attempts qa
        LEFT JOIN modules m ON m.id = qa.module_id
-       WHERE qa.user_id IN (${placeholders(userIds)})${roadmapScopeJoinClause}`,
-      [...userIds, ...roadmapParams]
+       WHERE qa.user_id IN (${placeholders(userIds)})${roadmapScopeJoinClause}${quizPair.sql}`,
+      [...userIds, ...roadmapParams, ...quizPair.params]
     )
 
   const quizStatsByUser = new Map<number, { count: number; pctSum: number; validPctCount: number }>()
@@ -279,6 +295,7 @@ async function buildSummaries(
     )
   }
 
+  const evidencePair = pairFilter(pairScopeMentorId, 'e.user_id', 'm.roadmap_id')
   const evidenceRows = hasEmptyRoadmapScope
     ? []
     : await db.all<Record<string, unknown>>(
@@ -286,8 +303,8 @@ async function buildSummaries(
        FROM user_module_evidences e
        INNER JOIN modules m ON m.id = e.module_id
        INNER JOIN roadmaps r ON r.id = m.roadmap_id
-       WHERE e.user_id IN (${placeholders(userIds)})${roadmapWhereSuffix}`,
-      [...userIds, ...roadmapParams]
+       WHERE e.user_id IN (${placeholders(userIds)})${roadmapWhereSuffix}${evidencePair.sql}`,
+      [...userIds, ...roadmapParams, ...evidencePair.params]
     )
 
   const evidenceCountByUser = new Map<number, number>()
@@ -430,8 +447,12 @@ function compareSummaryRows(a: UserActivitySummaryRow, b: UserActivitySummaryRow
 async function fetchRecentAdvances(
   db: DatabaseClient,
   userId: number,
-  allowedRoadmapIds: number[] | null | undefined
+  allowedRoadmapIds: number[] | null | undefined,
+  pairScopeMentorId?: number | null
 ): Promise<UserRecentAdvanceEntry[]> {
+  const lessonPair = pairFilter(pairScopeMentorId, 'ulp.user_id', 'r.id')
+  const quizPair = pairFilter(pairScopeMentorId, 'qa.user_id', 'COALESCE(qa.roadmap_id, m.roadmap_id)')
+  const evidencePair = pairFilter(pairScopeMentorId, 'e.user_id', 'r.id')
   if (Array.isArray(allowedRoadmapIds) && allowedRoadmapIds.length === 0) {
     return []
   }
@@ -454,10 +475,10 @@ async function fetchRecentAdvances(
        INNER JOIN modules m ON m.id = l.module_id
        INNER JOIN roadmaps r ON r.id = m.roadmap_id
        WHERE ulp.user_id = ?
-         AND ulp.completed_at IS NOT NULL${roadmapWhereSuffix}
+         AND ulp.completed_at IS NOT NULL${roadmapWhereSuffix}${lessonPair.sql}
        ORDER BY ulp.completed_at DESC
        LIMIT ?`,
-      [userId, ...roadmapParams, RECENT_ADVANCES_LIMIT]
+      [userId, ...roadmapParams, ...lessonPair.params, RECENT_ADVANCES_LIMIT]
     ),
     db.all<Record<string, unknown>>(
       `SELECT qa.submitted_at AS occurred_at,
@@ -468,10 +489,10 @@ async function fetchRecentAdvances(
        FROM user_quiz_attempts qa
        LEFT JOIN modules m ON m.id = qa.module_id
        LEFT JOIN roadmaps r ON r.id = COALESCE(qa.roadmap_id, m.roadmap_id)
-       WHERE qa.user_id = ?${quizScopeSuffix}
+       WHERE qa.user_id = ?${quizScopeSuffix}${quizPair.sql}
        ORDER BY qa.submitted_at DESC, qa.id DESC
        LIMIT ?`,
-      [userId, ...roadmapParams, RECENT_ADVANCES_LIMIT]
+      [userId, ...roadmapParams, ...quizPair.params, RECENT_ADVANCES_LIMIT]
     ),
     db.all<Record<string, unknown>>(
       `SELECT COALESCE(e.updated_at, e.created_at) AS occurred_at,
@@ -481,10 +502,10 @@ async function fetchRecentAdvances(
        FROM user_module_evidences e
        INNER JOIN modules m ON m.id = e.module_id
        INNER JOIN roadmaps r ON r.id = m.roadmap_id
-       WHERE e.user_id = ?${roadmapWhereSuffix}
+       WHERE e.user_id = ?${roadmapWhereSuffix}${evidencePair.sql}
        ORDER BY COALESCE(e.updated_at, e.created_at) DESC, e.id DESC
        LIMIT ?`,
-      [userId, ...roadmapParams, RECENT_ADVANCES_LIMIT]
+      [userId, ...roadmapParams, ...evidencePair.params, RECENT_ADVANCES_LIMIT]
     )
   ])
 
@@ -584,7 +605,7 @@ export function createUserActivityRepository(db: DatabaseClient): UserActivityRe
         params
       )
 
-      const { summaries } = await buildSummaries(db, userRows, options.allowedRoadmapIds, now)
+      const { summaries } = await buildSummaries(db, userRows, options.allowedRoadmapIds, now, options.pairScopeMentorId)
       summaries.sort(compareSummaryRows)
 
       return {
@@ -606,8 +627,8 @@ export function createUserActivityRepository(db: DatabaseClient): UserActivityRe
       if (!userRow) return null
 
       const [{ summaries, sessionsByUser, roadmapsByUser }, recentAdvances] = await Promise.all([
-        buildSummaries(db, [userRow], options.allowedRoadmapIds, now),
-        fetchRecentAdvances(db, userId, options.allowedRoadmapIds)
+        buildSummaries(db, [userRow], options.allowedRoadmapIds, now, options.pairScopeMentorId),
+        fetchRecentAdvances(db, userId, options.allowedRoadmapIds, options.pairScopeMentorId)
       ])
 
       return {

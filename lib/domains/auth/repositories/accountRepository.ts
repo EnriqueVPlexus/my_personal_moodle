@@ -1,5 +1,6 @@
 import type { DatabaseClient } from '../../../persistence/database'
 import { ADMIN_SEED_LOCK, withBootstrapLock } from '../../../persistence/bootstrap/bootstrapLock'
+import { MENTOR_PAIRS_SQL } from '../mentorPairScope'
 import type { AccountRepository, LoginUserRow } from '../ports'
 
 export function createAccountRepository(db: DatabaseClient): AccountRepository {
@@ -55,6 +56,16 @@ export function createAccountRepository(db: DatabaseClient): AccountRepository {
         [mentorUserId, mentorUserId, mentorUserId]
       )
       return rows.map(row => Number(row.student_user_id)).filter(id => Number.isInteger(id))
+    },
+
+    async listMentorStudentRoadmapPairs(mentorUserId) {
+      const rows = await db.all<{ student_user_id: unknown; roadmap_id: unknown }>(
+        MENTOR_PAIRS_SQL,
+        [mentorUserId, mentorUserId, mentorUserId]
+      )
+      return rows
+        .map(row => ({ student_user_id: Number(row.student_user_id), roadmap_id: Number(row.roadmap_id) }))
+        .filter(pair => Number.isInteger(pair.student_user_id) && Number.isInteger(pair.roadmap_id))
     },
 
     async countUsers() {

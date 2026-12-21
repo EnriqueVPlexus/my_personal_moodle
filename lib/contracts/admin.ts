@@ -37,7 +37,8 @@ export const adminUserWithAccessSchema = adminUserSchema.extend({
   managed_student_ids: z.array(z.number().int()),
   groups: z.array(userGroupMembershipSummarySchema).optional(),
   inherited_roadmap_access: z.array(inheritedRoadmapGrantSchema).optional(),
-  inherited_managed_students: z.array(inheritedStudentGrantSchema).optional()
+  inherited_managed_students: z.array(inheritedStudentGrantSchema).optional(),
+  actionable_roadmap_ids: z.array(z.number().int()).optional()
 })
 
 export const adminUserListResponseSchema = z.array(adminUserWithAccessSchema)

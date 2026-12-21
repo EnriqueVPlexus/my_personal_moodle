@@ -54,6 +54,8 @@ export type DashboardOptions = {
   now?: Date
   allowedUserIds?: number[] | null
   allowedRoadmapIds?: number[] | null
+  /** When set, restrict rows to this mentor's authorized (student, roadmap) pairs. */
+  pairScopeMentorId?: number | null
 }
 
 export interface DashboardRepository {
@@ -65,11 +67,15 @@ export type UserActivityListOptions = {
   allowedRoles?: ('mentor' | 'user')[]
   allowedUserIds?: number[] | null
   allowedRoadmapIds?: number[] | null
+  /** When set, restrict rows to this mentor's authorized (student, roadmap) pairs. */
+  pairScopeMentorId?: number | null
 }
 
 export type UserActivityDetailOptions = {
   now?: Date
   allowedRoadmapIds?: number[] | null
+  /** When set, restrict rows to this mentor's authorized (student, roadmap) pairs. */
+  pairScopeMentorId?: number | null
 }
 
 export interface UserActivityRepository {

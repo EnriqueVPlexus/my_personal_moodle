@@ -28,7 +28,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     roadmapId: query.roadmap_id ?? null,
     status: query.status ?? null,
     allowedUserIds: mentorScope ? mentorScope.studentIds : null,
-    allowedRoadmapIds: mentorScope ? mentorScope.roadmapIds : null
+    allowedRoadmapIds: mentorScope ? mentorScope.pairRoadmapIds : null,
+    pairScopeMentorId: mentorScope ? actor.id : null
   })
 
   return res.status(200).json(evidences)

@@ -3,6 +3,7 @@ import { open } from 'sqlite'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAdminDashboard } from '../lib/domains/admin/repositories/dashboardRepository'
 import { createRequest, createResponse } from './helpers/api'
+import { mentorScopeFixture } from './helpers/mentorScope'
 
 describe('admin dashboard metrics', () => {
   it('calculates current completion, adoption and stalled learners', async () => {
@@ -190,7 +191,7 @@ describe('admin dashboard API', () => {
     const db = {}
     const data = { overview: { total_users: 2 } }
     const get = vi.fn().mockResolvedValue(data)
-    const getMentorScope = vi.fn().mockResolvedValue({ roadmapIds: [10], studentIds: [2, 3] })
+    const getMentorScope = vi.fn().mockResolvedValue(mentorScopeFixture({ roadmapIds: [10], studentIds: [2, 3] }))
     const requireMentorOrAdmin = vi.fn()
       .mockResolvedValueOnce({ id: 1, role: 'admin' })
       .mockResolvedValueOnce({ id: 10, role: 'mentor' })
@@ -217,7 +218,8 @@ describe('admin dashboard API', () => {
     expect(getMentorScope).toHaveBeenCalledWith(10, db)
     expect(get).toHaveBeenLastCalledWith({
       allowedUserIds: [2, 3],
-      allowedRoadmapIds: [10]
+      allowedRoadmapIds: [10],
+      pairScopeMentorId: 10
     })
 
     const methodRes = createResponse()

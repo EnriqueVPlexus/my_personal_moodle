@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRequest, createResponse, withFakeTransaction } from './helpers/api'
+import { mentorScopeFixture } from './helpers/mentorScope'
 
 const admin = { id: 1, email: 'admin@example.com', role: 'admin' as const }
 const mentor = {
@@ -23,11 +24,11 @@ function denyUser(res: any) {
 
 async function mockIndexApi(
   db: any,
-  options: { admin?: any; actor?: any; mentorScope?: { roadmapIds: number[]; studentIds: number[] } } = {}
+  options: { admin?: any; actor?: any; mentorScope?: Parameters<typeof mentorScopeFixture>[0] } = {}
 ) {
   vi.resetModules()
   vi.doMock('../lib/persistence', () => ({ openDb: vi.fn().mockResolvedValue(db) }))
-  const getMentorScope = vi.fn().mockResolvedValue(options.mentorScope ?? { roadmapIds: [7], studentIds: [5] })
+  const getMentorScope = vi.fn().mockResolvedValue(mentorScopeFixture(options.mentorScope ?? { roadmapIds: [7], studentIds: [5] }))
   vi.doMock('../lib/http/auth', () => ({
     requireMentorOrAdmin: vi.fn((_req: any, res: any) => {
       if (options.admin === null || options.actor === null) return denyMentorOrAdmin(res)
@@ -66,11 +67,11 @@ async function mockModuleIdApi(
 
 async function mockReviewApi(
   db: any,
-  options: { admin?: any; actor?: any; mentorScope?: { roadmapIds: number[]; studentIds: number[] } } = {}
+  options: { admin?: any; actor?: any; mentorScope?: Parameters<typeof mentorScopeFixture>[0] } = {}
 ) {
   vi.resetModules()
   vi.doMock('../lib/persistence', () => ({ openDb: vi.fn().mockResolvedValue(db) }))
-  const getMentorScope = vi.fn().mockResolvedValue(options.mentorScope ?? { roadmapIds: [7], studentIds: [5] })
+  const getMentorScope = vi.fn().mockResolvedValue(mentorScopeFixture(options.mentorScope ?? { roadmapIds: [7], studentIds: [5] }))
   vi.doMock('../lib/http/auth', () => ({
     requireMentorOrAdmin: vi.fn((_req: any, res: any) => {
       if (options.admin === null || options.actor === null) return denyMentorOrAdmin(res)
@@ -189,7 +190,9 @@ describe('GET/POST /api/evidences', () => {
     const [sql, params] = db.all.mock.calls[0]
     expect(sql).toContain('e.user_id IN (?, ?)')
     expect(sql).toContain('m.roadmap_id IN (?)')
-    expect(params).toEqual(['pendiente', 5, 8, 7])
+    // Pair rule predicate: both EXISTS branches are bound to the mentor id
+    expect(sql).toContain('FROM user_group_mentors mp_gm')
+    expect(params).toEqual(['pendiente', 5, 8, 7, mentor.id, mentor.id])
   })
 
   it('returns [] immediately when a mentor has no assigned students or roadmaps', async () => {
@@ -733,6 +736,32 @@ describe('PUT /api/evidences/[id]/review', () => {
 
     expect(res.statusCode).toBe(403)
     expect(res.body).toEqual({ error: 'No tienes permisos para revisar esta evidencia.' })
+    expect(db.run).not.toHaveBeenCalled()
+  })
+
+  it('forbids reviewing a group student in a managed roadmap outside that group (pair rule)', async () => {
+    // Student 3 is supervised only through a group with roadmap 50; roadmap 7 is
+    // managed by the mentor for other students, so (3, 7) is not an authorized pair.
+    const db = {
+      get: vi.fn()
+        .mockResolvedValueOnce({ id: 5, user_id: 3, module_id: 9, review_status: 'pendiente' })
+        .mockResolvedValueOnce({ id: 9, roadmap_id: 7 }),
+      run: vi.fn()
+    }
+    await mockReviewApi(db, {
+      actor: mentor,
+      mentorScope: { studentIds: [2, 3], roadmapIds: [7], roadmapIdsByStudent: { 2: [7], 3: [50] } }
+    })
+    const handler = (await import('../pages/api/evidences/[id]/review')).default
+
+    const res = createResponse()
+    await handler(createRequest({
+      method: 'PUT',
+      query: { id: '5' },
+      body: { review_status: 'aprobado' }
+    }), res)
+
+    expect(res.statusCode).toBe(403)
     expect(db.run).not.toHaveBeenCalled()
   })
 

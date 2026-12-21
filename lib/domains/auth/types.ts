@@ -10,8 +10,14 @@ export type AuthUser = {
 }
 
 export type MentorScope = {
+  /** Roadmaps the mentor manages directly (`mentor_roadmaps`). */
   roadmapIds: number[]
+  /** Every student the mentor supervises, directly or through an admin group. */
   studentIds: number[]
+  /** Authorized roadmaps per student: the pair rule in `mentorPairScope.ts`. */
+  roadmapIdsByStudent: Record<number, number[]>
+  /** Union of all roadmaps across authorized pairs, for coarse SQL pre-filters. */
+  pairRoadmapIds: number[]
 }
 
 /** Why an access check failed. The HTTP layer decides how to present it. */

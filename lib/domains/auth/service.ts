@@ -1,5 +1,6 @@
 import { randomBytes } from 'crypto'
 import { hashPassword, normalizeEmail, verifyPassword } from './password'
+import { groupMentorPairs } from './mentorPairScope'
 import { hashToken, isValidRole } from './policy'
 import type {
   AccountRepository,
@@ -220,11 +221,12 @@ export function makeAuthService(ports: AuthServicePorts, config: AuthServiceConf
     },
 
     async getMentorScope(mentorUserId: number): Promise<MentorScope> {
-      const [roadmapIds, studentIds] = await Promise.all([
+      const [roadmapIds, studentIds, pairs] = await Promise.all([
         accounts.listManagedRoadmapIds(mentorUserId),
-        accounts.listManagedStudentIds(mentorUserId)
+        accounts.listManagedStudentIds(mentorUserId),
+        accounts.listMentorStudentRoadmapPairs(mentorUserId)
       ])
-      return { roadmapIds, studentIds }
+      return { roadmapIds, studentIds, ...groupMentorPairs(pairs) }
     },
 
     async login(email: string, password: string): Promise<LoginResult> {

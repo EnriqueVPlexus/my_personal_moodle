@@ -22,15 +22,17 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   const userId = params.id
 
   let allowedRoadmapIds: number[] | null = null
+  let pairScopeMentorId: number | null = null
   if (actor.role === 'mentor') {
     const scope = await getMentorScope(actor.id, db)
     if (!scope.studentIds.includes(userId)) {
       return res.status(403).json({ error: 'No tienes permisos para consultar la actividad de este alumno.' })
     }
-    allowedRoadmapIds = scope.roadmapIds
+    allowedRoadmapIds = scope.roadmapIdsByStudent[userId] ?? []
+    pairScopeMentorId = actor.id
   }
 
-  const detail = await createServices(db).admin.getUserActivityDetail(userId, { allowedRoadmapIds })
+  const detail = await createServices(db).admin.getUserActivityDetail(userId, { allowedRoadmapIds, pairScopeMentorId })
   if (!detail) {
     return res.status(404).json({ error: 'Usuario no encontrado.' })
   }

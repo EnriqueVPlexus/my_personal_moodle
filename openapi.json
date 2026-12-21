@@ -9175,6 +9175,14 @@
                 "group_names"
               ]
             }
+          },
+          "actionable_roadmap_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
           }
         },
         "required": [

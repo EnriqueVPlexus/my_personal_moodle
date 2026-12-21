@@ -2,6 +2,7 @@ import { sql, type RawBuilder } from 'kysely'
 import type { DatabaseClient } from '../../../persistence/database'
 import type { PostgresDb } from '../../../persistence/postgresDb'
 import { getQueryDatabase } from '../../../persistence/kyselyDatabase'
+import { mentorPairPredicate, mentorPairPredicateSql } from '../../auth/mentorPairScope'
 import { ROADMAP_PAUSED_AFTER_DAYS } from '../../progress/constants'
 import type { DashboardOptions, DashboardRepository } from '../ports'
 import type { AdminDashboardData } from '../types'
@@ -20,7 +21,11 @@ function sqlPlaceholders(ids: number[]) {
   return ids.map(() => '?').join(', ')
 }
 
-function buildLearnerProgressCteSqlite(allowedUserIds?: number[] | null, allowedRoadmapIds?: number[] | null) {
+function buildLearnerProgressCteSqlite(
+  allowedUserIds?: number[] | null,
+  allowedRoadmapIds?: number[] | null,
+  pairScopeMentorId?: number | null
+) {
   const clauses: string[] = []
   const params: number[] = []
   if (allowedUserIds && allowedUserIds.length > 0) {
@@ -30,6 +35,11 @@ function buildLearnerProgressCteSqlite(allowedUserIds?: number[] | null, allowed
   if (allowedRoadmapIds && allowedRoadmapIds.length > 0) {
     clauses.push(`urp.roadmap_id IN (${sqlPlaceholders(allowedRoadmapIds)})`)
     params.push(...allowedRoadmapIds)
+  }
+  if (pairScopeMentorId) {
+    const pair = mentorPairPredicate('urp.user_id', 'urp.roadmap_id', pairScopeMentorId)
+    clauses.push(pair.sql)
+    params.push(...pair.params)
   }
 
   return {
@@ -70,6 +80,7 @@ export async function getAdminDashboard(
   const pausedBefore = isoDaysAgo(now, ROADMAP_PAUSED_AFTER_DAYS)
   const allowedUserIds = Array.isArray(options.allowedUserIds) ? options.allowedUserIds : null
   const allowedRoadmapIds = Array.isArray(options.allowedRoadmapIds) ? options.allowedRoadmapIds : null
+  const pairScopeMentorId = options.pairScopeMentorId ?? null
 
   if (allowedUserIds && allowedUserIds.length === 0) {
     return {
@@ -113,8 +124,8 @@ export async function getAdminDashboard(
   }
 
   const [overviewRow, popularRoadmaps, completedModules, stalledLearners] = db.backend !== 'postgres'
-    ? await getAdminDashboardRowsSqlite(db, { generatedAt, activeSince, pausedBefore, allowedUserIds, allowedRoadmapIds })
-    : await getAdminDashboardRowsPostgres(db as PostgresDb, { generatedAt, activeSince, pausedBefore, allowedUserIds, allowedRoadmapIds })
+    ? await getAdminDashboardRowsSqlite(db, { generatedAt, activeSince, pausedBefore, allowedUserIds, allowedRoadmapIds, pairScopeMentorId })
+    : await getAdminDashboardRowsPostgres(db as PostgresDb, { generatedAt, activeSince, pausedBefore, allowedUserIds, allowedRoadmapIds, pairScopeMentorId })
 
   return {
     generated_at: generatedAt,
@@ -161,6 +172,7 @@ type DashboardQueryWindow = {
   pausedBefore: string
   allowedUserIds: number[] | null
   allowedRoadmapIds: number[] | null
+  pairScopeMentorId: number | null
 }
 
 function sqlIn(ids: number[]): RawBuilder<unknown> {
@@ -211,8 +223,8 @@ async function countActiveStudentsPostgres(db: PostgresDb, allowedUserIds: numbe
 //      is reused as-is rather than rewritten to `= true`.
 async function getAdminDashboardRowsPostgres(db: PostgresDb, window: DashboardQueryWindow) {
   const kdb = getQueryDatabase(pool(db))
-  const { generatedAt, activeSince, pausedBefore, allowedUserIds, allowedRoadmapIds } = window
-  const cteSql = buildLearnerProgressCteSql(allowedUserIds, allowedRoadmapIds)
+  const { generatedAt, activeSince, pausedBefore, allowedUserIds, allowedRoadmapIds, pairScopeMentorId } = window
+  const cteSql = buildLearnerProgressCteSql(allowedUserIds, allowedRoadmapIds, pairScopeMentorId)
   const totalUsersRoleFilter = allowedUserIds && allowedUserIds.length > 0
     ? sql`role IN ('user', 'mentor')`
     : sql`role = 'user'`
@@ -226,6 +238,9 @@ async function getAdminDashboardRowsPostgres(db: PostgresDb, window: DashboardQu
   if (allowedRoadmapIds && allowedRoadmapIds.length > 0) {
     evidenceConditions.push(sql`ev_mod.roadmap_id IN (${sqlIn(allowedRoadmapIds)})`)
   }
+  if (pairScopeMentorId) {
+    evidenceConditions.push(mentorPairPredicateSql('ev.user_id', 'ev_mod.roadmap_id', pairScopeMentorId))
+  }
   const submittedEvidencesExpr = evidenceConditions.length > 0
     ? sql`(SELECT COUNT(*) FROM user_module_evidences ev INNER JOIN modules ev_mod ON ev_mod.id = ev.module_id WHERE ${sql.join(evidenceConditions, sql` AND `)})`
     : sql`(SELECT COUNT(*) FROM user_module_evidences)`
@@ -235,6 +250,9 @@ async function getAdminDashboardRowsPostgres(db: PostgresDb, window: DashboardQu
   }
   if (allowedRoadmapIds && allowedRoadmapIds.length > 0) {
     moduleConditions.push(sql`modules.roadmap_id IN (${sqlIn(allowedRoadmapIds)})`)
+  }
+  if (pairScopeMentorId) {
+    moduleConditions.push(mentorPairPredicateSql('ulp.user_id', 'modules.roadmap_id', pairScopeMentorId))
   }
   const moduleProgressWhere = moduleConditions.length > 0
     ? sql`WHERE ${sql.join(moduleConditions, sql` AND `)}`
@@ -374,13 +392,20 @@ async function getAdminDashboardRowsPostgres(db: PostgresDb, window: DashboardQu
   return [overviewRow, popularRoadmapsResult.rows, completedModulesResult.rows, stalledLearnersResult.rows] as const
 }
 
-function buildLearnerProgressCteSql(allowedUserIds?: number[] | null, allowedRoadmapIds?: number[] | null) {
+function buildLearnerProgressCteSql(
+  allowedUserIds?: number[] | null,
+  allowedRoadmapIds?: number[] | null,
+  pairScopeMentorId?: number | null
+) {
   const conditions: RawBuilder<unknown>[] = []
   if (allowedUserIds && allowedUserIds.length > 0) {
     conditions.push(sql`urp.user_id IN (${sqlIn(allowedUserIds)})`)
   }
   if (allowedRoadmapIds && allowedRoadmapIds.length > 0) {
     conditions.push(sql`urp.roadmap_id IN (${sqlIn(allowedRoadmapIds)})`)
+  }
+  if (pairScopeMentorId) {
+    conditions.push(mentorPairPredicateSql('urp.user_id', 'urp.roadmap_id', pairScopeMentorId))
   }
   const whereClause = conditions.length > 0
     ? sql`WHERE ${sql.join(conditions, sql` AND `)}`
@@ -412,8 +437,8 @@ function buildLearnerProgressCteSql(allowedUserIds?: number[] | null, allowedRoa
 }
 
 async function getAdminDashboardRowsSqlite(db: DatabaseClient, window: DashboardQueryWindow) {
-  const { generatedAt, activeSince, pausedBefore, allowedUserIds, allowedRoadmapIds } = window
-  const { cteSql, cteParams } = buildLearnerProgressCteSqlite(allowedUserIds, allowedRoadmapIds)
+  const { generatedAt, activeSince, pausedBefore, allowedUserIds, allowedRoadmapIds, pairScopeMentorId } = window
+  const { cteSql, cteParams } = buildLearnerProgressCteSqlite(allowedUserIds, allowedRoadmapIds, pairScopeMentorId)
 
   const totalUsersClause = allowedUserIds && allowedUserIds.length > 0
     ? `AND id IN (${sqlPlaceholders(allowedUserIds)})`
@@ -430,6 +455,11 @@ async function getAdminDashboardRowsSqlite(db: DatabaseClient, window: Dashboard
     evClauses.push(`ev_mod.roadmap_id IN (${sqlPlaceholders(allowedRoadmapIds)})`)
     evParams.push(...allowedRoadmapIds)
   }
+  if (pairScopeMentorId) {
+    const pair = mentorPairPredicate('ev.user_id', 'ev_mod.roadmap_id', pairScopeMentorId)
+    evClauses.push(pair.sql)
+    evParams.push(...pair.params)
+  }
   const submittedEvidencesSql = evClauses.length > 0
     ? `(SELECT COUNT(*) FROM user_module_evidences ev INNER JOIN modules ev_mod ON ev_mod.id = ev.module_id WHERE ${evClauses.join(' AND ')})`
     : '(SELECT COUNT(*) FROM user_module_evidences)'
@@ -443,6 +473,11 @@ async function getAdminDashboardRowsSqlite(db: DatabaseClient, window: Dashboard
   if (allowedRoadmapIds && allowedRoadmapIds.length > 0) {
     modClauses.push(`modules.roadmap_id IN (${sqlPlaceholders(allowedRoadmapIds)})`)
     modParams.push(...allowedRoadmapIds)
+  }
+  if (pairScopeMentorId) {
+    const pair = mentorPairPredicate('ulp.user_id', 'modules.roadmap_id', pairScopeMentorId)
+    modClauses.push(pair.sql)
+    modParams.push(...pair.params)
   }
 
   const [overviewRow, popularRoadmaps, completedModules, stalledLearners] = await Promise.all([

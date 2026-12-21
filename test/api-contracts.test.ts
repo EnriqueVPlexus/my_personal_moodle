@@ -4,6 +4,7 @@ import { GroupDomainError } from '../lib/domains/groups/types'
 import { methodsByPath, operations } from '../lib/contracts'
 import { createRequest, createResponse } from './helpers/api'
 import * as fx from './helpers/contractFixtures'
+import { mentorScopeFixture } from './helpers/mentorScope'
 
 /**
  * Contract tests: every handler runs with mocked services, and the body it
@@ -100,7 +101,7 @@ function arrangeSession(
     }),
     authorizeRead: vi.fn(async () => (readRequired && !role ? { ok: false, reason: 'unauthenticated' } : { ok: true, value: null })),
     resolveReadScope: vi.fn(async () => (readRequired && !role ? { ok: false, reason: 'unauthenticated' } : { ok: true, value: scope })),
-    getMentorScope: vi.fn(async () => ({ roadmapIds: [1], studentIds: [2] })),
+    getMentorScope: vi.fn(async () => mentorScopeFixture({ roadmapIds: [1], studentIds: [2] })),
     login: vi.fn(async () => ({ ok: true, user: { id: 2, email: 'ana@example.com', name: 'Ana', role: 'user' } })),
     needsSetup: vi.fn(async () => true),
     createFirstAdmin: vi.fn(async () => ({ status: 'created', userId: 1 })),
@@ -451,7 +452,7 @@ const calls: Array<[string, Call]> = [
   ['review evidence', { operationId: 'reviewEvidence', status: 200, req: { body: { review_status: 'aprobado', admin_comment: 'Bien' } } }],
   ['review evidence as mentor', { operationId: 'reviewEvidence', status: 200, role: 'mentor', req: { body: { review_status: 'aprobado', admin_comment: 'Bien' } } }],
   ['review evidence as mentor on own submission', { operationId: 'reviewEvidence', status: 403, role: 'mentor', arrange: () => { state.services.progress.findEvidenceOwnership = vi.fn(async () => ({ evidence: { ...fx.evidence, user_id: fx.mentor.id }, roadmapId: 1 })) }, req: { body: { review_status: 'aprobado' } } }],
-  ['review evidence as mentor outside scope', { operationId: 'reviewEvidence', status: 403, role: 'mentor', arrange: () => { state.auth.getMentorScope = vi.fn(async () => ({ roadmapIds: [99], studentIds: [2] })) }, req: { body: { review_status: 'aprobado' } } }],
+  ['review evidence as mentor outside scope', { operationId: 'reviewEvidence', status: 403, role: 'mentor', arrange: () => { state.auth.getMentorScope = vi.fn(async () => mentorScopeFixture({ roadmapIds: [99], studentIds: [2] })) }, req: { body: { review_status: 'aprobado' } } }],
   ['review evidence as learner', { operationId: 'reviewEvidence', status: 403, role: 'user', req: { body: { review_status: 'aprobado' } } }],
   ['review evidence invalid body', { operationId: 'reviewEvidence', status: 400, req: { body: { review_status: 'otro' } } }],
   ['review evidence missing', { operationId: 'reviewEvidence', status: 404, arrange: () => { state.services.progress.reviewEvidence = vi.fn(async () => null) }, req: { body: { review_status: 'aprobado' } } }],
