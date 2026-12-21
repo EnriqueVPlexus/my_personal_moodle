@@ -82,6 +82,312 @@ despliegue automatizado, observabilidad, health checks y recuperación se
 mantienen agrupados en [Preparación para despliegue](#preparacion-para-despliegue).
 Esta línea no tiene fecha y no bloquea las funcionalidades anteriores.
 
+## Evolución estratégica propuesta
+
+Fecha de revisión: 2026-12-15.
+
+El siguiente bloque convierte la plataforma en un producto de formación
+empresarial usable por consultoras y equipos internos. La prioridad no es
+implementar todas las ideas a la vez, sino crear una base interoperable:
+contenido estándar, asignaciones, evidencia verificable y analítica.
+
+No se considera aún compromiso de calendario ni proveedor de alojamiento.
+Las iniciativas pueden desarrollarse en instalaciones locales o desplegadas
+en la nube.
+
+### Fundamentación de mercado
+
+- SCORM 1.2 sigue siendo la compatibilidad mínima esperada en compras de LMS
+  empresariales; SCORM 2004 aporta secuenciación y navegación más rica.
+- xAPI/cmi5 amplía el seguimiento a simuladores, entornos reales y acciones
+  fuera del navegador. Es especialmente valioso para laboratorios Linux,
+  IDE y entrevistas técnicas.
+- Las organizaciones miden formación por matrícula, vencimiento, renovación,
+  riesgo, competencia demostrada y auditoría, no solo por "curso completado".
+- Open Badges 3.0 permite credenciales verificables con emisor, criterios,
+  evidencia y firma interoperables.
+- SSO, control administrativo central, segregación de datos, trazabilidad,
+  exportación y auditoría son requisitos empresariales habituales.
+- Los laboratorios prácticos aislados están pasando de diferencia a requisito
+  para formación técnica avanzada.
+
+### Resumen de prioridades
+
+| Ola | Horizonte | Resultado de negocio |
+| --- | --- | --- |
+| 1. Fundación de cumplimiento | 0-3 meses | Importar SCORM, asignar cursos, vencimientos y evidencias |
+| 2. Credenciales y analítica | 3-6 meses | Badges, certificados e informes por curso, cohorte y usuario |
+| 3. Integración empresarial | 3-9 meses | SSO/SCIM, HRIS, calendario y notificaciones |
+| 4. Laboratorios interactivos | 6-12 meses | Terminal Linux, IDE de desarrollo y entrevistas técnicas |
+| 5. Personalización responsable | 12 meses+ | Tutor asistido y rutas adaptativas con controles |
+
+### [ ] Importador SCORM 1.2 y SCORM 2004
+
+Estado: propuesta prioritaria.
+
+Valor: permite cubrir compliance, seguridad, igualdad, prevención de riesgos
+y formación comercial sin recrear cada curso en HTML propio.
+
+Alcance mínimo:
+
+- [ ] Importar ZIP, validar `imsmanifest.xml`, extraer estructura y mostrar
+  previsualización antes de publicar.
+- [ ] Lanzar SCOs en iframe aislado y ofrecer adaptadores para SCORM 1.2 y
+  SCORM 2004.
+- [ ] Registrar inicio, finalización, aprobado/suspendido, puntuación,
+  localización y tiempo de actividad.
+- [ ] Añadir modo no publicado, revisión de antivirus, límite de tamaño y
+  cuarentena de paquetes inválidos.
+- [ ] Garantizar importación idempotente y versionado sin perder progreso.
+- [ ] Soportar reanudación, errores de conexión y reintentos sin duplicar
+  intentos.
+- [ ] Validar tamaño, traversal, enlaces externos y archivos ejecutables.
+
+Decisión técnica recomendada: evaluar un motor de interoperabilidad probado
+frente a implementar el SCORM Runtime por completo. Los casos límite y las
+diferencias entre navegadores hacen costoso mantenerlo internamente.
+
+Hecho cuando:
+
+- Se importa y completa un curso SCORM 1.2 y otro SCORM 2004.
+- El progreso se reanuda y no se duplica por reintentos.
+- Un paquete inválido no puede ejecutar scripts o acceder a datos internos.
+
+### [ ] xAPI/cmi5 y Learning Record Store
+
+Estado: propuesta posterior al SCORM básico.
+
+Valor: permite registrar actividades fuera de un curso clásico: completar un
+laboratorio, ejecutar comandos o superar una entrevista técnica.
+
+Tareas:
+
+- [ ] Incorporar endpoints xAPI autenticados y statements `actor`, `verb`,
+  `object`, `result`, `context` y `timestamp`.
+- [ ] Añadir un adaptador cmi5 para paquetes lanzados desde el LMS.
+- [ ] Persistir statements inmutables y permitir exportación JSON/NDJSON.
+- [ ] Integrar laboratorios e IDE con xAPI sin exponer secretos.
+- [ ] Definir perfiles xAPI propios para laboratorios, entrevistas y evidencia.
+- [ ] Registrar origen y versión del statement para auditoría.
+
+### [ ] Asignaciones, campañas y vencimientos
+
+Estado: propuesta prioritaria después de estabilizar el importador.
+
+Valor: convierte los cursos en procesos de cumplimiento medibles.
+
+- [ ] Crear asignaciones por usuario, equipo, departamento, ubicación o rol.
+- [ ] Permitir fecha objetivo, vencimiento, renovación y campañas recurrentes.
+- [ ] Definir excepciones y aplazamientos aprobados por mentor/admin.
+- [ ] Generar estados `no iniciado`, `pendiente`, `completado`, `superado`,
+  `caducado`, `exento` y `aprobado con evidencia`.
+- [ ] Añadir escalado configurable: recordatorio, aviso al responsable y cierre
+  administrativo.
+- [ ] Probar cambios masivos, bajas y conservación del historial.
+
+### [ ] Catálogo, taxonomía y tipos de formación
+
+- [ ] Diferenciar itinerarios propios, módulos nativos y paquetes SCORM/xAPI.
+- [ ] Añadir política, riesgo, población objetivo, obligatoriedad, propietario
+  y período de conservación.
+- [ ] Diferenciar formación obligatoria, recomendada y optativa.
+- [ ] Añadir idioma, nivel, versión, caducidad y vigencia.
+- [ ] Permitir configuración por cliente sin duplicar el catálogo base.
+
+### [ ] Badges y credenciales abiertas
+
+Estado: propuesta que amplía el bloque existente de certificados.
+
+Valor: reconoce logros reales y permite compartirlos fuera de la plataforma.
+
+- [ ] Emitir Open Badges 3.0 con firma y página pública de verificación.
+- [ ] Mantener compatibilidad de lectura/exportación con Open Badges 2.x.
+- [ ] Configurar emisor, criterios, vigencia, imagen y evidencia por logro.
+- [ ] Registrar emisión, revocación, caducidad y motivo sin borrar historial.
+- [ ] Mantener privada la publicación del nombre; permitir descarga y
+  compartición voluntaria.
+- [ ] Añadir badges internos para hitos menores sin prometer acreditación externa.
+- [ ] Preparar exportación compatible con CV, LinkedIn y carteras digitales.
+
+### [ ] Certificados verificables
+
+Estado: ampliar el diseño existente de certificado/PDF.
+
+- [ ] Definir requisitos por curso: lecciones, nota mínima, evaluaciones,
+  evidencia aprobada y vigencia.
+- [ ] Generar PDF con identificador no predecible y página pública.
+- [ ] Evitar revelar datos adicionales sin consentimiento.
+- [ ] Permitir reemisión, revocación y descarga del historial.
+- [ ] Añadir sello temporal o firma digital cuando lo exija el cliente.
+
+### [ ] Analítica por organización, curso y usuario
+
+Estado: propuesta.
+
+Valor: convierte la plataforma en herramienta de dirección y auditoría.
+
+- [ ] Crear vistas por roadmap/curso, módulo, cohorte, equipo y usuario.
+- [ ] Añadir matrícula, inicio, finalización, aprobación, vencimiento,
+  abandono, tiempo activo y reentrenamiento.
+- [ ] Mostrar evolución temporal y comparativas sin rankings humillantes.
+- [ ] Permitir filtros por período, departamento, ubicación y responsable.
+- [ ] Exportar CSV, JSON y PDF con nombres de columnas estables.
+- [ ] Programar informes periódicos y entregas a responsables autorizados.
+- [ ] Agrupar o suprimir datos en cohortes demasiado pequeñas.
+- [ ] Registrar quién consultó o exportó informes sensibles.
+
+Hecho cuando:
+
+- Un mentor puede analizar un usuario sin reconstruir datos en hojas de cálculo.
+- Un responsable puede medir un curso completo y un administrador puede
+  auditar la exportación.
+- Todas las métricas tienen definición, fuente y zona horaria documentadas.
+
+### [ ] SSO, aprovisionamiento y roles
+
+- [ ] Añadir OpenID Connect/OAuth 2.0 y SAML 2.0 por organización.
+- [ ] Integrar Microsoft Entra ID y Okta como pilotos prioritarios.
+- [ ] Soportar SCIM para alta, baja y cambios de grupo.
+- [ ] Mapear grupos externos a roles, departamentos y cohortes.
+- [ ] Implementar just-in-time provisioning y sesión sin cuentas locales paralelas.
+- [ ] Ofrecer break-glass administrativo documentado.
+
+### [ ] Multicliente y marca blanca
+
+Valor: Plexus podría ofrecer la plataforma a clientes sin bifurcaciones del
+código por proyecto.
+
+- [ ] Definir tenant/organización y límites estrictos de datos.
+- [ ] Incluir branding, dominios, idioma y políticas por cliente.
+- [ ] Separar administradores globales, de tenant y mentores.
+- [ ] Permitir plantillas de cursos y configuraciones por tenant.
+- [ ] Añadir retención de datos y exportación antes de desinstalar.
+- [ ] Probar aislamiento en colecciones, APIs y exportaciones.
+
+### [ ] Integraciones empresariales
+
+- [ ] Microsoft Teams y correo para notificaciones aprobadas.
+- [ ] Calendario para sesiones y vencimientos.
+- [ ] HRIS/ATS con importación CSV inicial y API posterior.
+- [ ] Webhooks firmados y reintentos para eventos de progreso.
+- [ ] API pública versionada para clientes y partners.
+
+### [ ] Laboratorio Linux interactivo
+
+Estado: iniciativa futura de alto valor técnico.
+
+Valor: convierte seguridad, Linux y cloud en práctica real reproducible.
+
+- [ ] Lanzar una máquina Linux efímera por sesión.
+- [ ] Limitar CPU, memoria, almacenamiento, salida de red y duración.
+- [ ] Proporcionar terminal web accesible y redimensionable.
+- [ ] Describir objetivos, pistas graduadas y criterio de finalización.
+- [ ] Guardar snapshots o workspace solo con una política explícita.
+- [ ] Capturar acciones relevantes mediante xAPI sin registrar secretos.
+- [ ] Añadir reinicio limpio y limpieza automática.
+- [ ] Ejecutar validaciones de estado en servidor y no solo en navegador.
+- [ ] Aplicar aislamiento por contenedor/VM y escaneo de imágenes.
+- [ ] Definir rutas para Docker Compose, Kubernetes y cloud playground.
+
+Hecho cuando:
+
+- Dos usuarios no pueden compartir archivos, procesos ni red.
+- Tiempo, coste y recursos quedan limitados.
+- El alumno puede reiniciar sin conservar datos no autorizados.
+- La plataforma puede demostrar qué tarea superó y cuándo.
+
+### [ ] IDE de desarrollo para prácticas
+
+Estado: idea de futuro intermedia.
+
+- [ ] Editor web con sintaxis, terminal y gestor de archivos.
+- [ ] Plantillas por lenguaje y repositorio inicial controlado.
+- [ ] Ejecución de tests en sandbox y diagnóstico estructurado.
+- [ ] Integración con Git para importar, confirmar y entregar la práctica.
+- [ ] Extensiones solo mediante lista blanca.
+- [ ] Límite de instalación de paquetes y reglas de red.
+- [ ] Métricas de progreso: tests, cobertura, comandos y tiempo activo.
+- [ ] Exportación de workspace o parche para revisión del mentor.
+
+### [ ] Entrevistas técnicas en directo
+
+Valor: permite a consultoras evaluar razonamiento, comunicación y conocimiento
+en una sesión conjunta auditada.
+
+- [ ] Sesión anfitrión/candidato con videollamada o enlace externo aprobado.
+- [ ] Editor compartido, terminal compartido y notas privadas del entrevistador.
+- [ ] Banco de retos por rol: Linux, cloud, Kubernetes, DevSecOps,
+  desarrollo, observabilidad y arquitectura.
+- [ ] Puntuación por rúbrica, no solo por resultado del test.
+- [ ] Grabación opcional con consentimiento y control de retención.
+- [ ] Lectura de código, debugging y diseño de sistema en vivo.
+- [ ] Snapshots y eventos reproducibles para integridad.
+- [ ] Informe individual exportable y revisión por dos evaluadores.
+- [ ] Activación solo tras privacidad, seguridad y acuerdo legal.
+
+### [ ] Simulador de incidentes
+
+- [ ] Escenarios SRE: alerta, triage, contención, comunicación y postmortem.
+- [ ] Rúbricas y cronómetros.
+- [ ] Registro de decisiones y acciones a través de xAPI.
+- [ ] Repetición controlada y debrief con feedback del mentor.
+
+### [ ] Tutor y evaluación asistidos por IA
+
+- [ ] Responder con fuentes internas verificadas y señalar incertidumbre.
+- [ ] Generar pistas, resúmenes y ejercicios sin sustituir la evaluación.
+- [ ] Evitar acceso del modelo a credenciales o datos de otros alumnos.
+- [ ] Añadir modo tutor, modo examen y modo entrevista.
+- [ ] Registrar versión de modelo/prompt y explicación de la puntuación.
+- [ ] Permitir desactivación por organización y exportación sin modelo.
+- [ ] Exigir revisión humana para decisiones laborales o académicas.
+
+### [ ] Rutas adaptativas
+
+- [ ] Adaptar dificultad por diagnóstico previo y experiencia.
+- [ ] Recomendar recuperación o práctica adicional.
+- [ ] Explicar por qué se propone el siguiente módulo.
+- [ ] Permitir siempre una ruta manual y consentimiento para personalización.
+
+### Fundación técnica, seguridad y operación
+
+- [ ] Ejecutar SCORM sin acceso automático a cookies, secretos o APIs internas.
+- [ ] Aplicar sandbox de iframe/CSP por contenido y recursos declarados.
+- [ ] Escanear paquetes e imágenes antes de ejecución.
+- [ ] Clasificar datos por tipo y retención.
+- [ ] Proporcionar exportación y eliminación individual.
+- [ ] Aplicar privacidad por defecto y minimización de datos.
+- [ ] Documentar transferencias, subprocesadores y ubicación.
+- [ ] Revisar riesgos de grabación de terminal y analítica.
+- [ ] Medir tiempo de lanzamiento, finalización y error por contenido.
+- [ ] Añadir exportaciones asíncronas, caché de analítica y pruebas de carga.
+- [ ] Verificar backups/restauraciones y compatibilidad con Chrome/Edge/Safari.
+
+### Orden recomendado de implementación
+
+1. Asignaciones, vencimientos y reporting básico.
+2. SCORM 1.2 con motor probado y auditoría.
+3. Badges/certificados verificables y exportación por usuario.
+4. SCORM 2004, xAPI/cmi5 y reportes avanzados de curso.
+5. SSO/SCIM y multicliente.
+6. Laboratorio Linux controlado.
+7. IDE de desarrollo y entrevistas técnicas.
+8. Tutor IA y rutas adaptativas.
+
+### Fuentes y referencias
+
+- [SCORM: packaging, runtime y versiones](https://scorm.com/scorm-explained/)
+- [xAPI / Experience API](https://xapi.com/overview/)
+- [IEEE 9274.1.1-2023: xAPI](https://standards.ieee.org/ieee/9274.1.1/7321/)
+- [1EdTech Open Badges](https://www.1edtech.org/standards/open-badges)
+- [Open Badges 3.0 Implementation Guide](https://www.imsglobal.org/spec/ob/v3p0/impl/)
+- [W3C Verifiable Credentials 2.0](https://www.w3.org/TR/vc-data-model-2.0/)
+- [OWASP Top 10 2025](https://owasp.org/Top10/2025/)
+- [NIST Privacy Framework 1.1](https://doi.org/10.6028/NIST.CSWP.40)
+
+Las páginas anteriores describen estándares y riesgos técnicos. Las prioridades
+finales deben validarse con usuarios, clientes piloto y requisitos legales.
+
 ## Hoja de ruta técnica completada
 
 - [x] Capa de acceso SQL estructurada.
