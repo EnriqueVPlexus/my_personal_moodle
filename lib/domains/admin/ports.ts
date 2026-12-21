@@ -1,3 +1,4 @@
+import type { ConvertedGroup, ReleasedGroupRoadmap, ReleasedMembership } from '../groups/subgroupMaintenance'
 import type { UserRole } from '../auth/roles'
 import type {
   AdminDashboardData,
@@ -45,9 +46,12 @@ export interface UserAdminRepository {
   findInheritedMentorStudentsForMentor?(mentorUserId: number): Promise<Array<{ student_user_id: number; group_name: string }>>
   deleteGroupMemberLinks?(userId: number): Promise<void>
   deleteGroupMentorLinks?(userId: number): Promise<void>
-  deleteMentorOwnedGroups?(mentorUserId: number): Promise<void>
-  pruneMentorSubgroupMembers?(mentorUserId?: number): Promise<void>
-  pruneMentorSubgroupRoadmaps?(mentorUserId: number): Promise<void>
+  /** Mentor demoted: their sub-groups become admin groups so learners keep access. */
+  convertMentorOwnedGroupsToAdmin?(mentorUserId: number, nowIso: string): Promise<ConvertedGroup[]>
+  /** Mentor-side change: drop stale sub-group links, keeping learners' access as direct grants. */
+  releaseMentorSubgroupMembers?(nowIso: string, mentorUserId?: number): Promise<ReleasedMembership[]>
+  /** Mentor lost managed roadmaps: drop them from their sub-groups, keeping members' access. */
+  releaseMentorSubgroupRoadmaps?(mentorUserId: number, nowIso: string): Promise<ReleasedGroupRoadmap[]>
 }
 
 export type DashboardOptions = {

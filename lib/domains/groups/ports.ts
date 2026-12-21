@@ -1,3 +1,4 @@
+import type { ReleasedMembership } from './subgroupMaintenance'
 import type { GroupScope, UserGroupDetail } from './types'
 
 export type GroupRecord = Omit<UserGroupDetail, 'can_edit'>
@@ -27,7 +28,8 @@ export type GroupRepository = {
   findExistingCourseIds(ids: number[]): Promise<number[]>
   listSupervisableStudentIdsForMentor(mentorUserId: number): Promise<number[]>
   listManagedRoadmapIdsForMentor(mentorUserId: number): Promise<number[]>
-  pruneStaleMentorSubgroupMembers?(): Promise<number>
+  /** Admin removed learners from a cohort: drop stale sub-group links (access not preserved). */
+  releaseStaleMentorSubgroupMembers?(nowIso: string): Promise<ReleasedMembership[]>
 }
 
 export type GroupUnitOfWork = {

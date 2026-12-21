@@ -2,7 +2,8 @@ import type { DatabaseClient } from '../../persistence/database'
 import { createGroupRepository } from './repositories/groupRepository'
 import { makeGroupService } from './service'
 
-export type { GroupService } from './service'
+export type { GroupMutationResult, GroupService } from './service'
+export type { ConvertedGroup, ReleasedGroupRoadmap, ReleasedMembership } from './subgroupMaintenance'
 export type { GroupRecord, GroupRepository, GroupUnitOfWork } from './ports'
 export {
   GROUP_SCOPES,

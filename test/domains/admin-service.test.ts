@@ -132,14 +132,17 @@ function setup(users: AdminUserRecord[], roadmaps: number[] = [1, 2, 3]) {
     async deleteGroupMentorLinks(userId) {
       state.calls.push(`deleteGroupMentorLinks:${userId}`)
     },
-    async deleteMentorOwnedGroups(mentorUserId) {
-      state.calls.push(`deleteMentorOwnedGroups:${mentorUserId}`)
+    async convertMentorOwnedGroupsToAdmin(mentorUserId) {
+      state.calls.push(`convertMentorOwnedGroupsToAdmin:${mentorUserId}`)
+      return []
     },
-    async pruneMentorSubgroupMembers(mentorUserId) {
-      state.calls.push(`pruneMentorSubgroupMembers:${mentorUserId ?? 'all'}`)
+    async releaseMentorSubgroupMembers(_nowIso, mentorUserId) {
+      state.calls.push(`releaseMentorSubgroupMembers:${mentorUserId ?? 'all'}`)
+      return []
     },
-    async pruneMentorSubgroupRoadmaps(mentorUserId) {
-      state.calls.push(`pruneMentorSubgroupRoadmaps:${mentorUserId}`)
+    async releaseMentorSubgroupRoadmaps(mentorUserId) {
+      state.calls.push(`releaseMentorSubgroupRoadmaps:${mentorUserId}`)
+      return []
     }
   }
 
@@ -331,16 +334,17 @@ describe('admin rules: role changes and mentor assignments', () => {
     expect(state.mentorStudents).toEqual([])
     expect(state.sessions).toEqual([1, 3])
 
-    // Re-attach student 3 to another mentor, then promote student 3 to mentor: old student grants & links clear.
+    // Re-attach student 3 to another mentor, then promote student 3 to mentor:
+    // a promoted student keeps their enrollments and mentor-student links.
     state.mentorStudents.push({ mentor_user_id: 99, student_user_id: 3 })
     const promotedStudent = await service.updateUser({ id: 1 }, 3, { action: 'set_role', role: 'mentor' })
     expect(promotedStudent).toMatchObject({
       status: 'ok',
-      user: { id: 3, role: 'mentor', can_view_all_roadmaps: 1, roadmap_access_ids: [] },
+      user: { id: 3, role: 'mentor', can_view_all_roadmaps: 1, roadmap_access_ids: [1] },
       audit: { action: 'user.update_role', details: { previous_role: 'user', role: 'mentor' } }
     })
-    expect(state.access).toEqual([])
-    expect(state.mentorStudents).toEqual([])
+    expect(state.access).toEqual([{ user_id: 3, roadmap_id: 1 }])
+    expect(state.mentorStudents).toEqual([{ mentor_user_id: 99, student_user_id: 3 }])
     // Promoting a mentor to admin also clears their learner enrollments and mentor-student links.
     state.access.push({ user_id: 3, roadmap_id: 2 })
     state.mentorRoadmaps.push({ mentor_user_id: 3, roadmap_id: 1 })
@@ -590,7 +594,7 @@ describe('admin use cases: users and passwords', () => {
     ])
   })
 
-  it('cleans up group links and prunes mentor sub-groups on role, mentor roadmap and mentor student updates', async () => {
+  it('cleans up group links and releases mentor sub-groups on role, mentor roadmap and mentor student updates', async () => {
     const { service, state } = setup([
       user(1, 'admin'),
       user(2, 'mentor'),
@@ -602,11 +606,14 @@ describe('admin use cases: users and passwords', () => {
     await service.updateUser({ id: 1 }, 2, { action: 'set_role', role: 'user' })
     await service.updateUser({ id: 1 }, 3, { action: 'set_role', role: 'admin' })
 
-    expect(state.calls).toContain('pruneMentorSubgroupRoadmaps:2')
-    expect(state.calls).toContain('pruneMentorSubgroupMembers:2')
+    expect(state.calls).toContain('releaseMentorSubgroupRoadmaps:2')
+    expect(state.calls).toContain('releaseMentorSubgroupMembers:2')
     expect(state.calls).toContain('deleteGroupMentorLinks:2')
-    expect(state.calls).toContain('deleteMentorOwnedGroups:2')
+    expect(state.calls).toContain('convertMentorOwnedGroupsToAdmin:2')
     expect(state.calls).toContain('deleteGroupMemberLinks:3')
-    expect(state.calls).toContain('pruneMentorSubgroupMembers:all')
+    expect(state.calls).toContain('releaseMentorSubgroupMembers:all')
+    // Sub-groups are converted before the release so they are not emptied as stale
+    expect(state.calls.indexOf('convertMentorOwnedGroupsToAdmin:2'))
+      .toBeLessThan(state.calls.lastIndexOf('releaseMentorSubgroupMembers:all'))
   })
 })

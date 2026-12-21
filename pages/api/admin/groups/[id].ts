@@ -57,6 +57,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       if (!updated) {
         return res.status(404).json({ error: 'Grupo no encontrado.' })
       }
+      const { released_memberships: releasedMemberships, ...group } = updated
 
       await writeAuditLog({
         db,
@@ -64,18 +65,19 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         user: actor,
         action: 'group.update',
         entityType: 'group',
-        entityId: updated.id,
+        entityId: group.id,
         details: {
-          name: updated.name,
-          scope: updated.scope,
-          member_ids: updated.member_ids,
-          mentor_ids: updated.mentor_ids,
-          roadmap_ids: updated.roadmap_ids,
-          course_ids: updated.course_ids
+          name: group.name,
+          scope: group.scope,
+          member_ids: group.member_ids,
+          mentor_ids: group.mentor_ids,
+          roadmap_ids: group.roadmap_ids,
+          course_ids: group.course_ids,
+          ...(releasedMemberships.length > 0 ? { released_subgroup_memberships: releasedMemberships } : {})
         }
       })
 
-      return res.status(200).json(updated)
+      return res.status(200).json(group)
     } catch (error) {
       if (error instanceof GroupDomainError) {
         return res.status(groupStatusFromError(error)).json({ error: error.message })
@@ -101,7 +103,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         name: deleted.name,
         scope: deleted.scope,
         member_ids: deleted.member_ids,
-        mentor_ids: deleted.mentor_ids
+        mentor_ids: deleted.mentor_ids,
+        roadmap_ids: deleted.roadmap_ids,
+        course_ids: deleted.course_ids,
+        ...(deleted.released_memberships.length > 0
+          ? { released_subgroup_memberships: deleted.released_memberships }
+          : {})
       }
     })
 

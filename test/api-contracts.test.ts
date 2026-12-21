@@ -241,8 +241,8 @@ function arrangeServices() {
       listGroups: vi.fn(async () => [fx.userGroupDetail]),
       createGroup: vi.fn(async () => fx.userGroupDetail),
       getGroup: vi.fn(async () => fx.userGroupDetail),
-      updateGroup: vi.fn(async () => fx.userGroupDetail),
-      deleteGroup: vi.fn(async () => fx.userGroupDetail)
+      updateGroup: vi.fn(async () => ({ ...fx.userGroupDetail, released_memberships: [] })),
+      deleteGroup: vi.fn(async () => ({ ...fx.userGroupDetail, released_memberships: [] }))
     }
   }
 }

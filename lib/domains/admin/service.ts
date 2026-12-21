@@ -11,6 +11,7 @@ import type {
   UserActivityRepository,
   UserAdminRepository
 } from './ports'
+import type { ConvertedGroup } from '../groups/subgroupMaintenance'
 import type {
   AdminUserRecord,
   InheritedRoadmapGrant,
@@ -431,32 +432,44 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
         }
 
         const timestamp = now().toISOString()
-        const changes = await unitOfWork.run(async ({ users: tx }) => {
+        const cascade = await unitOfWork.run(async ({ users: tx }) => {
           const updated = await tx.updateRole(userId, nextRole, nextRole !== 'user', timestamp)
-          if (!updated) return 0
+          if (!updated) return null
+          let convertedGroups: ConvertedGroup[] = []
           if (previousRole === 'mentor') {
             await tx.deleteMentorRoadmaps(userId)
             await tx.deleteMentorStudents(userId)
             await tx.deleteGroupMentorLinks?.(userId)
-            await tx.deleteMentorOwnedGroups?.(userId)
+            // Before the release below: the sub-groups must not be emptied as stale.
+            convertedGroups = (await tx.convertMentorOwnedGroupsToAdmin?.(userId, timestamp)) ?? []
           }
-          if (previousRole === 'user' || nextRole === 'admin') {
+          // Only admins drop learner links (they see everything anyway). A
+          // student promoted to mentor keeps enrollments and group memberships.
+          if (nextRole === 'admin') {
             await tx.deleteRoadmapAccess(userId)
             await tx.deleteMentorStudentLinksForStudent(userId)
             await tx.deleteGroupMemberLinks?.(userId)
           }
-          await tx.pruneMentorSubgroupMembers?.()
+          const releasedMemberships = (await tx.releaseMentorSubgroupMembers?.(timestamp)) ?? []
           await tx.deleteSessions(userId)
-          return updated
+          return { convertedGroups, releasedMemberships }
         })
-        if (!changes) return { status: 'not_found' }
+        if (!cascade) return { status: 'not_found' }
 
         return {
           status: 'ok',
           user: await userWithRoadmapAccess(userId),
           audit: {
             action: 'user.update_role',
-            details: { email: target.email, previous_role: previousRole, role: nextRole }
+            details: {
+              email: target.email,
+              previous_role: previousRole,
+              role: nextRole,
+              ...(cascade.convertedGroups.length > 0 ? { converted_groups_to_admin: cascade.convertedGroups } : {}),
+              ...(cascade.releasedMemberships.length > 0
+                ? { released_subgroup_memberships: cascade.releasedMemberships }
+                : {})
+            }
           }
         }
       }
@@ -471,10 +484,10 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
         }
 
         const timestamp = now().toISOString()
-        await unitOfWork.run(async ({ users: tx }) => {
+        const releasedRoadmaps = await unitOfWork.run(async ({ users: tx }) => {
           await tx.deleteMentorRoadmaps(userId)
           await tx.insertMentorRoadmapsMany(userId, roadmapIds, timestamp)
-          await tx.pruneMentorSubgroupRoadmaps?.(userId)
+          const released = (await tx.releaseMentorSubgroupRoadmaps?.(userId, timestamp)) ?? []
           if (roadmapIds.length > 0) {
             const currentAccessIds = await tx.findRoadmapAccessIds(userId)
             const roadmapSet = new Set(roadmapIds)
@@ -484,6 +497,7 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
               await tx.insertRoadmapAccessMany(userId, remainingAccessIds, timestamp)
             }
           }
+          return released
         })
 
         return {
@@ -491,7 +505,11 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
           user: await userWithRoadmapAccess(userId),
           audit: {
             action: 'mentor.update_roadmaps',
-            details: { email: target.email, roadmap_ids: roadmapIds }
+            details: {
+              email: target.email,
+              roadmap_ids: roadmapIds,
+              ...(releasedRoadmaps.length > 0 ? { released_subgroup_roadmaps: releasedRoadmaps } : {})
+            }
           }
         }
       }
@@ -511,10 +529,10 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
         }
 
         const timestamp = now().toISOString()
-        await unitOfWork.run(async ({ users: tx }) => {
+        const releasedMemberships = await unitOfWork.run(async ({ users: tx }) => {
           await tx.deleteMentorStudents(userId)
           await tx.insertMentorStudentsMany(userId, studentIds, timestamp)
-          await tx.pruneMentorSubgroupMembers?.(userId)
+          return (await tx.releaseMentorSubgroupMembers?.(timestamp, userId)) ?? []
         })
 
         return {
@@ -522,7 +540,11 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
           user: await userWithRoadmapAccess(userId),
           audit: {
             action: 'mentor.update_students',
-            details: { email: target.email, student_ids: studentIds }
+            details: {
+              email: target.email,
+              student_ids: studentIds,
+              ...(releasedMemberships.length > 0 ? { released_subgroup_memberships: releasedMemberships } : {})
+            }
           }
         }
       }

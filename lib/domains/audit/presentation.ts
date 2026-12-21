@@ -106,6 +106,9 @@ const FIELD_LABELS: Record<string, string> = {
   can_view_all_roadmaps: 'Acceso a roadmaps',
   roadmap_ids: 'Roadmaps asignados',
   student_ids: 'Alumnos asignados',
+  converted_groups_to_admin: 'Subgrupos convertidos en grupos admin',
+  released_subgroup_memberships: 'Alumnos sacados de subgrupos de mentor',
+  released_subgroup_roadmaps: 'Roadmaps retirados de subgrupos de mentor',
   title: 'Título',
   category: 'Categoría',
   topics: 'Temas',
@@ -479,6 +482,30 @@ function formatFieldValue(key: string, value: unknown, action: string, record: J
   if (key === 'student_ids' && Array.isArray(value)) {
     if (value.length === 0) return 'Ninguno'
     return value.map(id => `#${String(id)}`).join(', ')
+  }
+  if (key === 'converted_groups_to_admin' && Array.isArray(value)) {
+    return value.map(item => {
+      const group = item as JsonRecord
+      const members = Array.isArray(group.member_ids) ? group.member_ids.length : 0
+      return `«${String(group.name ?? '')}» (${members} ${members === 1 ? 'alumno' : 'alumnos'})`
+    }).join('; ')
+  }
+  if (key === 'released_subgroup_memberships' && Array.isArray(value)) {
+    return value.map(item => {
+      const released = item as JsonRecord
+      const roadmaps = Array.isArray(released.roadmap_ids) ? released.roadmap_ids.map(id => `#${String(id)}`).join(', ') : ''
+      const outcome = released.access_preserved === true
+        ? (roadmaps ? `conserva ${roadmaps} como acceso directo` : 'sin accesos que conservar')
+        : (roadmaps ? `pierde ${roadmaps}` : 'sin accesos asociados')
+      return `#${String(released.user_id)} de «${String(released.group_name ?? '')}» (${outcome})`
+    }).join('; ')
+  }
+  if (key === 'released_subgroup_roadmaps' && Array.isArray(value)) {
+    return value.map(item => {
+      const released = item as JsonRecord
+      const kept = Array.isArray(released.preserved_for_user_ids) ? released.preserved_for_user_ids.length : 0
+      return `#${String(released.roadmap_id)} de «${String(released.group_name ?? '')}» (${kept} ${kept === 1 ? 'alumno lo conserva' : 'alumnos lo conservan'} como acceso directo)`
+    }).join('; ')
   }
   if (key === 'completed' && typeof value === 'boolean') {
     return value ? 'Sí' : 'No'

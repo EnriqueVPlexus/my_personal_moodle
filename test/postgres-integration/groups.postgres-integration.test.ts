@@ -320,7 +320,8 @@ describeIfPostgres('user_groups service, RBAC & inherited access (real postgres)
     })
     expect(conjuntoPruned?.member_ids).toEqual([studentBId])
 
-    // Demoting mentor1 to 'user' cleans mentor group links and deletes mentor-owned ConjuntoPracticas
+    // Demoting mentor1 to 'user' cleans mentor group links and turns the mentor-owned
+    // ConjuntoPracticas into an admin group: Student B keeps membership and access
     const roleChangeOutcome = await adminService.updateUser(
       { id: adminId },
       mentor1Id,
@@ -328,11 +329,14 @@ describeIfPostgres('user_groups service, RBAC & inherited access (real postgres)
     )
     expect(roleChangeOutcome.status).toBe('ok')
     expect((await groupService.getGroup(adminActor, groupAws.id))?.mentor_ids).toEqual([])
-    expect(await groupService.getGroup(adminActor, conjunto.id)).toBeNull()
+    const conjuntoConverted = await groupService.getGroup(adminActor, conjunto.id)
+    expect(conjuntoConverted?.scope).toBe('admin')
+    expect(conjuntoConverted?.member_ids).toEqual([studentBId])
 
     // Deleting base groups cascades all join-table rows
     expect((await groupService.deleteGroup(adminActor, groupAws.id))?.id).toBe(groupAws.id)
     expect((await groupService.deleteGroup(adminActor, groupDevops.id))?.id).toBe(groupDevops.id)
+    expect((await groupService.deleteGroup(adminActor, conjunto.id))?.id).toBe(conjunto.id)
 
     const remainingIds = [groupAws.id, groupDevops.id, conjunto.id]
     for (const tableName of [

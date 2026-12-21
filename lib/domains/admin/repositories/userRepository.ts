@@ -3,6 +3,11 @@ import type { DatabaseClient } from '../../../persistence/database'
 import type { PostgresDb } from '../../../persistence/postgresDb'
 import { getQueryDatabase, UsersTable } from '../../../persistence/kyselyDatabase'
 import type { UserRole } from '../../auth/roles'
+import {
+  convertMentorOwnedGroupsToAdmin,
+  releaseStaleMentorSubgroupMembers,
+  releaseUnmanagedMentorSubgroupRoadmaps
+} from '../../groups/subgroupMaintenance'
 import { DuplicateEmailError } from '../errors'
 import type { UserAdminRepository } from '../ports'
 import type {
@@ -592,62 +597,16 @@ export function createUserAdminRepository(db: DatabaseClient): UserAdminReposito
       await db.run('DELETE FROM user_group_mentors WHERE mentor_user_id = ?', [userId])
     },
 
-    async deleteMentorOwnedGroups(mentorUserId) {
-      await db.run("DELETE FROM user_groups WHERE scope = 'mentor' AND created_by_user_id = ?", [mentorUserId])
+    convertMentorOwnedGroupsToAdmin(mentorUserId, nowIso) {
+      return convertMentorOwnedGroupsToAdmin(db, nowIso, mentorUserId)
     },
 
-    async pruneMentorSubgroupMembers(mentorUserId) {
-      const params: unknown[] = []
-      const mentorFilter = mentorUserId !== undefined ? 'AND mg.created_by_user_id = ?' : ''
-      if (mentorUserId !== undefined) params.push(mentorUserId)
-
-      await db.run(
-        `DELETE FROM user_group_members
-         WHERE EXISTS (
-           SELECT 1
-           FROM user_groups mg
-           WHERE mg.id = user_group_members.group_id
-             AND mg.scope = 'mentor'
-             AND mg.created_by_user_id IS NOT NULL
-             ${mentorFilter}
-             AND NOT EXISTS (
-               SELECT 1
-               FROM mentor_students ms
-               WHERE ms.mentor_user_id = mg.created_by_user_id
-                 AND ms.student_user_id = user_group_members.user_id
-             )
-             AND NOT EXISTS (
-               SELECT 1
-               FROM user_group_mentors ugment
-               INNER JOIN user_groups ag ON ag.id = ugment.group_id
-               INNER JOIN user_group_members agm ON agm.group_id = ugment.group_id
-               WHERE ugment.mentor_user_id = mg.created_by_user_id
-                 AND ag.scope = 'admin'
-                 AND agm.user_id = user_group_members.user_id
-             )
-         )`,
-        params
-      )
+    releaseMentorSubgroupMembers(nowIso, mentorUserId) {
+      return releaseStaleMentorSubgroupMembers(db, { nowIso, preserveAccess: true, mentorUserId })
     },
 
-    async pruneMentorSubgroupRoadmaps(mentorUserId) {
-      await db.run(
-        `DELETE FROM user_group_roadmaps
-         WHERE EXISTS (
-           SELECT 1
-           FROM user_groups mg
-           WHERE mg.id = user_group_roadmaps.group_id
-             AND mg.scope = 'mentor'
-             AND mg.created_by_user_id = ?
-             AND NOT EXISTS (
-               SELECT 1
-               FROM mentor_roadmaps mr
-               WHERE mr.mentor_user_id = ?
-                 AND mr.roadmap_id = user_group_roadmaps.roadmap_id
-             )
-         )`,
-        [mentorUserId, mentorUserId]
-      )
+    releaseMentorSubgroupRoadmaps(mentorUserId, nowIso) {
+      return releaseUnmanagedMentorSubgroupRoadmaps(db, nowIso, mentorUserId)
     }
   }
 }

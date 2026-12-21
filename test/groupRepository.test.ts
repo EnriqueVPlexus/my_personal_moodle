@@ -248,7 +248,7 @@ describe('groupRepository & inherited access (sqlite backend)', () => {
     })
   })
 
-  it('auto-prunes orphaned mentor sub-group members, exposes admin/course group summaries and cleans groups on role change', async () => {
+  it('auto-prunes orphaned mentor sub-group members, exposes admin/course group summaries and converts groups on role change', async () => {
     await withTempDb('moodle-groups-consistency-', async (db) => {
       const { createGroupService } = await import('../lib/domains/groups')
       const { createCourseRepository } = await import('../lib/domains/courses/repositories/courseRepository')
@@ -348,14 +348,15 @@ describe('groupRepository & inherited access (sqlite backend)', () => {
       const conjuntoAfterDelete = await groupService.getGroup(mentorActor, conjunto.id)
       expect(conjuntoAfterDelete?.member_ids).toEqual([])
 
-      // Changing mentor1 role to 'user' removes mentor group links & deletes mentor-owned ConjuntoPracticas
+      // Changing mentor1 role to 'user' removes mentor group links and turns the
+      // mentor-owned ConjuntoPracticas into an admin group (nobody loses access)
       const roleOutcome = await adminService.updateUser(adminActor, mentor1Id, {
         action: 'set_role',
         role: 'user'
       })
       expect(roleOutcome.status).toBe('ok')
       expect((await groupService.getGroup(adminActor, awsGroup.id))?.mentor_ids).toEqual([])
-      expect(await groupService.getGroup(adminActor, conjunto.id)).toBeNull()
+      expect((await groupService.getGroup(adminActor, conjunto.id))?.scope).toBe('admin')
     })
   })
 })

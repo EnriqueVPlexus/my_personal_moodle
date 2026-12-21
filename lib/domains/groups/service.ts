@@ -1,4 +1,5 @@
 import type { GroupRecord, GroupRepository, GroupUnitOfWork } from './ports'
+import type { ReleasedMembership } from './subgroupMaintenance'
 import {
   GroupDomainError,
   MAX_GROUP_DESCRIPTION_LENGTH,
@@ -20,6 +21,11 @@ export type GroupServiceConfig = {
 }
 
 export type GroupService = ReturnType<typeof makeGroupService>
+
+/** A group mutation plus the mentor sub-group links it released, for auditing. */
+export type GroupMutationResult = UserGroupDetail & {
+  released_memberships: ReleasedMembership[]
+}
 
 function normalizeRequiredName(raw: string): string {
   const trimmed = raw.trim()
@@ -304,7 +310,7 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
       actor: GroupActor,
       groupId: number,
       input: UpdateGroupInput
-    ): Promise<UserGroupDetail | null> {
+    ): Promise<GroupMutationResult | null> {
       const existing = await groups.findById(groupId)
       if (!existing) return null
 
@@ -344,7 +350,7 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
       )
 
       const nowIso = now().toISOString()
-      await unitOfWork.run(async (repos) => {
+      const releasedMemberships = await unitOfWork.run(async (repos) => {
         await repos.groups.update(groupId, {
           name: nextName,
           description: nextDescription,
@@ -363,16 +369,17 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
           await repos.groups.replaceCourses(groupId, effectiveCourseIds, nowIso)
         }
         if (existing.scope === 'admin' && (membersChanged || mentorsChanged)) {
-          await repos.groups.pruneStaleMentorSubgroupMembers?.()
+          return (await repos.groups.releaseStaleMentorSubgroupMembers?.(nowIso)) ?? []
         }
+        return []
       })
 
       const updated = await groups.findById(groupId)
       if (!updated) return null
-      return toGroupDetail(actor, updated)
+      return { ...toGroupDetail(actor, updated), released_memberships: releasedMemberships }
     },
 
-    async deleteGroup(actor: GroupActor, groupId: number): Promise<UserGroupDetail | null> {
+    async deleteGroup(actor: GroupActor, groupId: number): Promise<GroupMutationResult | null> {
       const existing = await groups.findById(groupId)
       if (!existing) return null
 
@@ -380,15 +387,16 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
         throw new GroupDomainError('FORBIDDEN', 'No tienes permiso para eliminar este grupo.')
       }
 
-      const deleted = await unitOfWork.run(async (repos) => {
+      const nowIso = now().toISOString()
+      const outcome = await unitOfWork.run(async (repos) => {
         const removed = await repos.groups.deleteById(groupId)
-        if (removed && existing.scope === 'admin') {
-          await repos.groups.pruneStaleMentorSubgroupMembers?.()
-        }
-        return removed
+        const released = removed && existing.scope === 'admin'
+          ? (await repos.groups.releaseStaleMentorSubgroupMembers?.(nowIso)) ?? []
+          : []
+        return { removed, released }
       })
-      if (!deleted) return null
-      return toGroupDetail(actor, existing)
+      if (!outcome.removed) return null
+      return { ...toGroupDetail(actor, existing), released_memberships: outcome.released }
     }
   }
 }
