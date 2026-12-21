@@ -81,6 +81,8 @@ function GroupFormFields({
   onCancel
 }: GroupFormFieldsProps) {
   const [mentorSearch, setMentorSearch] = useState('')
+  const [roadmapSearch, setRoadmapSearch] = useState('')
+  const [courseSearch, setCourseSearch] = useState('')
 
   const mentorSet = useMemo(() => new Set(state.mentorIds), [state.mentorIds])
   const memberSet = useMemo(() => new Set(state.memberIds), [state.memberIds])
@@ -101,6 +103,18 @@ function GroupFormFields({
       )
     })
   }, [candidateMentors, memberSet, mentorSearch])
+
+  const filteredRoadmaps = useMemo(() => {
+    const query = normalizeSearch(roadmapSearch)
+    if (!query) return candidateRoadmaps
+    return candidateRoadmaps.filter((r) => normalizeSearch(r.title).includes(query))
+  }, [candidateRoadmaps, roadmapSearch])
+
+  const filteredCourses = useMemo(() => {
+    const query = normalizeSearch(courseSearch)
+    if (!query) return candidateCourses
+    return candidateCourses.filter((c) => normalizeSearch(c.title).includes(query))
+  }, [candidateCourses, courseSearch])
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
@@ -221,37 +235,52 @@ function GroupFormFields({
           <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
             Roadmaps heredados por el grupo ({state.roadmapIds.length})
           </span>
-          <div className="max-h-40 divide-y divide-slate-100 overflow-y-auto rounded-md border border-slate-200 bg-white">
-            {candidateRoadmaps.length === 0 ? (
-              <p className="p-3 text-xs text-slate-500">
-                {isAdmin
-                  ? 'No hay roadmaps disponibles.'
-                  : 'No tienes roadmaps asignados como mentor para vincular a este grupo.'}
-              </p>
-            ) : (
-              candidateRoadmaps.map((roadmap) => {
-                const checked = state.roadmapIds.includes(roadmap.id)
-                const cbId = `${idPrefix}-roadmap-${roadmap.id}`
-                return (
-                  <label
-                    key={roadmap.id}
-                    htmlFor={cbId}
-                    className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50"
-                  >
-                    <input
-                      id={cbId}
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() =>
-                        onChange({ ...state, roadmapIds: toggleId(state.roadmapIds, roadmap.id) })
-                      }
-                      className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-sky-500"
-                    />
-                    <span className="truncate text-slate-800">{roadmap.title}</span>
-                  </label>
-                )
-              })
-            )}
+          <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3">
+            <input
+              id={`${idPrefix}-roadmap-search`}
+              type="search"
+              value={roadmapSearch}
+              onChange={(e) => setRoadmapSearch(e.target.value)}
+              placeholder="Buscar roadmap por título…"
+              aria-label="Buscar roadmaps para el grupo"
+              className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+            />
+            <div className="max-h-40 divide-y divide-slate-100 overflow-y-auto rounded-md border border-slate-200 bg-white">
+              {candidateRoadmaps.length === 0 ? (
+                <p className="p-3 text-xs text-slate-500">
+                  {isAdmin
+                    ? 'No hay roadmaps disponibles.'
+                    : 'No tienes roadmaps asignados como mentor para vincular a este grupo.'}
+                </p>
+              ) : filteredRoadmaps.length === 0 ? (
+                <p className="p-3 text-center text-xs text-slate-500">
+                  No hay roadmaps que coincidan con la búsqueda.
+                </p>
+              ) : (
+                filteredRoadmaps.map((roadmap) => {
+                  const checked = state.roadmapIds.includes(roadmap.id)
+                  const cbId = `${idPrefix}-roadmap-${roadmap.id}`
+                  return (
+                    <label
+                      key={roadmap.id}
+                      htmlFor={cbId}
+                      className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50"
+                    >
+                      <input
+                        id={cbId}
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          onChange({ ...state, roadmapIds: toggleId(state.roadmapIds, roadmap.id) })
+                        }
+                        className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-sky-500"
+                      />
+                      <span className="truncate text-slate-800">{roadmap.title}</span>
+                    </label>
+                  )
+                })
+              )}
+            </div>
           </div>
           {isAdmin && candidateMembers.some((u) => memberSet.has(u.id) && u.role === 'mentor') && (
             <p className="mt-1.5 text-xs text-slate-500">
@@ -265,44 +294,59 @@ function GroupFormFields({
             <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
               Cursos SCORM heredados por el grupo ({state.courseIds.length})
             </span>
-            <div className="max-h-40 divide-y divide-slate-100 overflow-y-auto rounded-md border border-slate-200 bg-white">
-              {candidateCourses.length === 0 ? (
-                <p className="p-3 text-xs text-slate-500">No hay cursos SCORM importados todavía.</p>
-              ) : (
-                candidateCourses.map((course) => {
-                  const checked = state.courseIds.includes(course.id)
-                  const cbId = `${idPrefix}-course-${course.id}`
-                  return (
-                    <label
-                      key={course.id}
-                      htmlFor={cbId}
-                      className="flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm hover:bg-slate-50"
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <input
-                          id={cbId}
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() =>
-                            onChange({ ...state, courseIds: toggleId(state.courseIds, course.id) })
-                          }
-                          className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-sky-500"
-                        />
-                        <span className="truncate text-slate-800">{course.title}</span>
-                      </span>
-                      <span
-                        className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-medium ${
-                          course.visibility === 'assigned'
-                            ? 'border-amber-200 bg-amber-50 text-amber-800'
-                            : 'border-slate-200 bg-slate-50 text-slate-600'
-                        }`}
+            <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3">
+              <input
+                id={`${idPrefix}-course-search`}
+                type="search"
+                value={courseSearch}
+                onChange={(e) => setCourseSearch(e.target.value)}
+                placeholder="Buscar curso SCORM por título…"
+                aria-label="Buscar cursos SCORM para el grupo"
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+              />
+              <div className="max-h-40 divide-y divide-slate-100 overflow-y-auto rounded-md border border-slate-200 bg-white">
+                {candidateCourses.length === 0 ? (
+                  <p className="p-3 text-xs text-slate-500">No hay cursos SCORM importados todavía.</p>
+                ) : filteredCourses.length === 0 ? (
+                  <p className="p-3 text-center text-xs text-slate-500">
+                    No hay cursos SCORM que coincidan con la búsqueda.
+                  </p>
+                ) : (
+                  filteredCourses.map((course) => {
+                    const checked = state.courseIds.includes(course.id)
+                    const cbId = `${idPrefix}-course-${course.id}`
+                    return (
+                      <label
+                        key={course.id}
+                        htmlFor={cbId}
+                        className="flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm hover:bg-slate-50"
                       >
-                        {course.visibility === 'assigned' ? 'Restringido' : 'Todos (ya visible)'}
-                      </span>
-                    </label>
-                  )
-                })
-              )}
+                        <span className="flex min-w-0 items-center gap-2">
+                          <input
+                            id={cbId}
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              onChange({ ...state, courseIds: toggleId(state.courseIds, course.id) })
+                            }
+                            className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-sky-500"
+                          />
+                          <span className="truncate text-slate-800">{course.title}</span>
+                        </span>
+                        <span
+                          className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-medium ${
+                            course.visibility === 'assigned'
+                              ? 'border-amber-200 bg-amber-50 text-amber-800'
+                              : 'border-slate-200 bg-slate-50 text-slate-600'
+                          }`}
+                        >
+                          {course.visibility === 'assigned' ? 'Restringido' : 'Todos (ya visible)'}
+                        </span>
+                      </label>
+                    )
+                  })
+                )}
+              </div>
             </div>
             <p className="mt-1.5 text-xs text-slate-500">
               Los grupos conceden acceso adicional a cursos con visibilidad «Solo usuarios asignados».

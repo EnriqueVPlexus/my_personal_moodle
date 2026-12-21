@@ -392,5 +392,21 @@ describe('/admin/groups management page', () => {
     expect(screen.getByText('Igualdad Global')).toBeInTheDocument()
     expect(screen.getByText('Todos (ya visible)')).toBeInTheDocument()
     expect(screen.getByText(/Los grupos conceden acceso adicional a cursos con visibilidad «Solo usuarios asignados»/i)).toBeInTheDocument()
+
+    // Search roadmaps by title
+    const roadmapSearch = screen.getByLabelText('Buscar roadmaps para el grupo')
+    fireEvent.change(roadmapSearch, { target: { value: 'devops' } })
+    expect(screen.getByText('DevOps CI/CD')).toBeInTheDocument()
+    expect(screen.queryByText('Cloud AWS')).not.toBeInTheDocument()
+    fireEvent.change(roadmapSearch, { target: { value: 'inexistente' } })
+    expect(screen.getByText('No hay roadmaps que coincidan con la búsqueda.')).toBeInTheDocument()
+
+    // Search SCORM courses by title
+    const courseSearch = screen.getByLabelText('Buscar cursos SCORM para el grupo')
+    fireEvent.change(courseSearch, { target: { value: 'seguridad' } })
+    expect(screen.getByText('Seguridad Cloud')).toBeInTheDocument()
+    expect(screen.queryByText('Igualdad Global')).not.toBeInTheDocument()
+    fireEvent.change(courseSearch, { target: { value: 'inexistente' } })
+    expect(screen.getByText('No hay cursos SCORM que coincidan con la búsqueda.')).toBeInTheDocument()
   })
 })
