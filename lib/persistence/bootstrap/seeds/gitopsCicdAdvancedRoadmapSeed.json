@@ -1,0 +1,1182 @@
+{
+  "title": "GitOps y CI/CD avanzado con GitHub Actions y Argo CD",
+  "description": "Itinerario progresivo para diseñar y operar flujos de entrega continua seguros con GitHub Actions y GitOps con Argo CD. Cubre principios de OpenGitOps, workflows reutilizables, seguridad de pipelines, SBOM, firma y procedencia de artefactos, empaquetado con Helm y Kustomize, Argo CD a escala, gestión de secretos, entrega progresiva con Argo Rollouts, métricas DORA y un proyecto final de commit a producción. Los laboratorios se realizan con clústeres locales y no requieren recursos cloud de pago.",
+  "category": "Cloud y DevOps",
+  "topics": [
+    "GitOps",
+    "CI/CD",
+    "GitHub Actions",
+    "Argo CD",
+    "Kubernetes",
+    "Supply Chain Security",
+    "Progressive Delivery",
+    "Platform Engineering"
+  ],
+  "duration": "16 semanas",
+  "duration_weeks_min": 14,
+  "duration_weeks_max": 18,
+  "version": "v1.0.0",
+  "published_at": "2026-12-20T00:00:00.000Z",
+  "objectives": [
+    "Aplicar los principios de OpenGitOps y distinguir los modelos de despliegue push y pull.",
+    "Diseñar workflows de GitHub Actions reutilizables, eficientes y con permisos mínimos.",
+    "Proteger el pipeline con OIDC, gestión de secretos, fijación de acciones y análisis automático.",
+    "Producir imágenes con SBOM, firma y procedencia verificable alineadas con SLSA.",
+    "Operar Argo CD para gestionar aplicaciones y clústeres con gobierno y aislamiento por equipo.",
+    "Gestionar secretos y entrega progresiva sin comprometer la trazabilidad en Git.",
+    "Medir, recuperar y auditar el flujo de entrega con métricas DORA y runbooks.",
+    "Entregar una plataforma reproducible desde el commit hasta producción."
+  ],
+  "methodology": [
+    "Los módulos combinan conceptos, ejercicios de diseño y laboratorios reproducibles; el orden recomendado va de los principios a la operación y al proyecto final.",
+    "Se asume experiencia básica con Git, Linux, contenedores y YAML. Se recomienda conocer los conceptos básicos de Kubernetes.",
+    "Se priorizan la documentación oficial y las herramientas abiertas. No se requiere desplegar recursos cloud de pago: los laboratorios usan clústeres locales con kind, k3d o minikube.",
+    "Para controlar costes, usar repositorios públicos de laboratorio con los minutos incluidos de GitHub Actions, runners autoalojados en un equipo local y act para pruebas locales; revisar límites y condiciones vigentes antes de activar servicios.",
+    "Las evidencias deben usar datos ficticios o anonimizados; nunca incluir secretos, tokens, datos personales ni identificadores internos.",
+    "Los vídeos de GitHub, CNCF y el proyecto Argo son material complementario opcional."
+  ],
+  "evaluation_weights": {
+    "Quizzes por módulo": "20%",
+    "Laboratorios y prácticas": "35%",
+    "Pipelines, manifiestos y evidencias": "25%",
+    "Proyecto final": "20%"
+  },
+  "modules": [
+    {
+      "position": 0,
+      "title": "Principios de CI/CD y GitOps",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Explicar los principios de integración y entrega continuas y los cuatro principios de OpenGitOps, y distinguir entre despliegue por empuje (push) y por reconciliación (pull).",
+      "contents": [
+        "Integración continua, entrega continua y despliegue continuo: diferencias y objetivos",
+        "Los cuatro principios de OpenGitOps: declarativo, versionado e inmutable, extraído automáticamente y reconciliación continua",
+        "Modelo push frente a modelo pull y superficie de ataque de cada uno",
+        "Repositorios de aplicación y de configuración: separación de responsabilidades",
+        "Estrategias de ramas y trazabilidad entre commit, artefacto y entorno",
+        "Controladores de reconciliación: Argo CD y Flux como referencia"
+      ],
+      "importance": "GitOps convierte Git en la fuente de verdad del estado deseado y hace que los cambios sean revisables, auditables y reversibles. Entender los principios evita adoptar herramientas sin criterio.",
+      "official_resources": [
+        {
+          "label": "OpenGitOps: principios",
+          "url": "https://opengitops.dev/"
+        },
+        {
+          "label": "Argo CD: conceptos básicos",
+          "url": "https://argo-cd.readthedocs.io/en/stable/core_concepts/"
+        },
+        {
+          "label": "Flux: documentación oficial (comparativa)",
+          "url": "https://fluxcd.io/flux/"
+        },
+        {
+          "label": "DORA: métricas de entrega de software",
+          "url": "https://dora.dev/guides/dora-metrics-four-keys/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "CNCF: charlas cloud native",
+          "url": "https://www.youtube.com/@cncf"
+        },
+        {
+          "label": "GitHub: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@github"
+        }
+      ],
+      "practical_activity": [
+        "Dibujar el flujo actual de entrega de un servicio ficticio e identificar qué pasos son manuales.",
+        "Redactar cómo se aplicarían los cuatro principios de OpenGitOps a ese servicio.",
+        "Comparar un despliegue push desde CI con un despliegue pull mediante un controlador, listando riesgos y credenciales implicadas."
+      ],
+      "deliverable_evidence": [
+        "Diagrama del flujo de entrega actual y propuesto.",
+        "Tabla de correspondencia entre principios de OpenGitOps y decisiones de diseño.",
+        "Comparativa push frente a pull con riesgos y credenciales."
+      ],
+      "evaluation": "Quiz de principios de CI/CD, OpenGitOps y modelos de despliegue.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué establece el principio de estado deseado declarativo de OpenGitOps?",
+          "options": [
+            "El sistema se describe de forma declarativa, indicando el estado deseado y no los pasos para alcanzarlo",
+            "El sistema se describe mediante scripts imperativos ejecutados a mano",
+            "El estado deseado solo existe en la memoria del controlador"
+          ],
+          "answer": "El sistema se describe de forma declarativa, indicando el estado deseado y no los pasos para alcanzarlo",
+          "explanation": "Un estado declarativo permite versionarlo, revisarlo y reconciliarlo de forma repetible."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué ventaja de seguridad suele aportar el modelo pull frente al push?",
+          "options": [
+            "Elimina la necesidad de revisar los cambios",
+            "Permite desplegar sin ningún registro de auditoría",
+            "El clúster no necesita exponer credenciales administrativas al sistema de CI"
+          ],
+          "answer": "El clúster no necesita exponer credenciales administrativas al sistema de CI",
+          "explanation": "Con un agente dentro del clúster que extrae el estado, el CI no necesita credenciales con permisos de despliegue."
+        }
+      ]
+    },
+    {
+      "position": 1,
+      "title": "Fundamentos de GitHub Actions",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Construir workflows básicos de GitHub Actions, comprendiendo eventos, jobs, steps, runners y contextos.",
+      "contents": [
+        "Anatomía de un workflow: eventos, jobs, steps y acciones",
+        "Eventos habituales: push, pull_request, workflow_dispatch, schedule y release",
+        "Runners alojados por GitHub y runners autoalojados",
+        "Contextos y expresiones: github, env, secrets, vars y needs",
+        "Variables de entorno, salidas de steps y de jobs",
+        "Depuración de workflows y lectura de logs",
+        "Uso de act para probar workflows de forma local y sus limitaciones"
+      ],
+      "importance": "Actions es el motor de automatización más extendido para repositorios en GitHub. Dominar su modelo evita pipelines frágiles y facilita su evolución posterior.",
+      "official_resources": [
+        {
+          "label": "GitHub Docs: GitHub Actions",
+          "url": "https://docs.github.com/actions"
+        },
+        {
+          "label": "GitHub Docs: comprender GitHub Actions",
+          "url": "https://docs.github.com/actions/learn-github-actions/understanding-github-actions"
+        },
+        {
+          "label": "GitHub Docs: sintaxis de workflows",
+          "url": "https://docs.github.com/actions/using-workflows/workflow-syntax-for-github-actions"
+        },
+        {
+          "label": "GitHub Docs: eventos que activan workflows",
+          "url": "https://docs.github.com/actions/using-workflows/events-that-trigger-workflows"
+        },
+        {
+          "label": "GitHub Docs: contextos",
+          "url": "https://docs.github.com/actions/learn-github-actions/contexts"
+        },
+        {
+          "label": "GitHub Docs: runners alojados por GitHub",
+          "url": "https://docs.github.com/actions/using-github-hosted-runners/about-github-hosted-runners"
+        },
+        {
+          "label": "act: ejecutar workflows en local (herramienta de la comunidad)",
+          "url": "https://nektosact.com/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "GitHub: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@github"
+        }
+      ],
+      "practical_activity": [
+        "Crear un repositorio público de laboratorio con un workflow que ejecute tests y lint de una aplicación pequeña.",
+        "Añadir disparadores pull_request y workflow_dispatch con una entrada manual.",
+        "Ejecutar el workflow en local con act y anotar las diferencias frente al runner alojado.",
+        "Provocar un fallo controlado y diagnosticarlo con los logs."
+      ],
+      "deliverable_evidence": [
+        "Fichero .github/workflows con el workflow comentado.",
+        "Captura o enlace a una ejecución correcta y a otra fallida diagnosticada.",
+        "Nota con diferencias observadas entre act y el runner de GitHub."
+      ],
+      "evaluation": "Quiz de eventos, jobs, runners, contextos y sintaxis de workflows.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Dónde se definen los workflows de GitHub Actions en un repositorio?",
+          "options": [
+            "En la configuración del sistema operativo del runner",
+            "En ficheros YAML dentro de .github/workflows",
+            "En el fichero package.json de la raíz"
+          ],
+          "answer": "En ficheros YAML dentro de .github/workflows",
+          "explanation": "GitHub busca definiciones YAML en el directorio .github/workflows del repositorio."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué hace por defecto la palabra clave needs en un job?",
+          "options": [
+            "Hace que el job espere a que terminen correctamente los jobs indicados",
+            "Instala dependencias del sistema en el runner",
+            "Cambia el sistema operativo del runner"
+          ],
+          "answer": "Hace que el job espere a que terminen correctamente los jobs indicados",
+          "explanation": "needs define dependencias entre jobs y también permite consumir sus salidas."
+        }
+      ]
+    },
+    {
+      "position": 2,
+      "title": "GitHub Actions avanzado: reutilización y eficiencia",
+      "level": "intermediate",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Diseñar pipelines reutilizables y eficientes con workflows reutilizables, acciones compuestas, matrices, caché, artefactos, entornos y control de concurrencia.",
+      "contents": [
+        "Workflows reutilizables con workflow_call, entradas, secretos y salidas",
+        "Acciones compuestas y su publicación en un repositorio",
+        "Matrices de ejecución, include/exclude y fail-fast",
+        "Caché de dependencias y artefactos entre jobs",
+        "Entornos (environments), reglas de protección y aprobaciones manuales",
+        "Concurrencia y cancelación de ejecuciones obsoletas",
+        "Control de costes: minutos, límites de repositorios públicos y privados, y runners autoalojados",
+        "Estandarización mediante plantillas de la organización"
+      ],
+      "importance": "En una organización con muchos repositorios, la duplicación de pipelines genera deriva y deuda. La reutilización y la eficiencia reducen mantenimiento, tiempos de espera y coste.",
+      "official_resources": [
+        {
+          "label": "GitHub Docs: reutilizar workflows",
+          "url": "https://docs.github.com/actions/using-workflows/reusing-workflows"
+        },
+        {
+          "label": "GitHub Docs: crear una acción compuesta",
+          "url": "https://docs.github.com/actions/creating-actions/creating-a-composite-action"
+        },
+        {
+          "label": "GitHub Docs: matrices de jobs",
+          "url": "https://docs.github.com/actions/using-jobs/using-a-matrix-for-your-jobs"
+        },
+        {
+          "label": "GitHub Docs: caché de dependencias",
+          "url": "https://docs.github.com/actions/using-workflows/caching-dependencies-to-speed-up-workflows"
+        },
+        {
+          "label": "GitHub Docs: almacenar datos como artefactos",
+          "url": "https://docs.github.com/actions/using-workflows/storing-workflow-data-as-artifacts"
+        },
+        {
+          "label": "GitHub Docs: entornos de despliegue",
+          "url": "https://docs.github.com/actions/deployment/targeting-different-environments/using-environments-for-deployment"
+        },
+        {
+          "label": "GitHub Docs: concurrencia",
+          "url": "https://docs.github.com/actions/using-jobs/using-concurrency"
+        },
+        {
+          "label": "GitHub Docs: runners autoalojados",
+          "url": "https://docs.github.com/actions/hosting-your-own-runners/managing-self-hosted-runners/about-self-hosted-runners"
+        },
+        {
+          "label": "GitHub Docs: facturación de GitHub Actions",
+          "url": "https://docs.github.com/billing/managing-billing-for-github-actions/about-billing-for-github-actions"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "GitHub: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@github"
+        }
+      ],
+      "practical_activity": [
+        "Extraer los pasos comunes de dos workflows a un workflow reutilizable con entradas y salidas.",
+        "Crear una acción compuesta que prepare el entorno y la caché.",
+        "Probar una matriz de versiones del runtime y medir el efecto de la caché en el tiempo total.",
+        "Configurar un environment con aprobación manual y un grupo de concurrencia que cancele ejecuciones antiguas."
+      ],
+      "deliverable_evidence": [
+        "Repositorio con workflow reutilizable y acción compuesta documentados.",
+        "Comparativa de tiempos con y sin caché.",
+        "Configuración de environment y concurrencia con justificación.",
+        "Nota de costes con estimación de minutos y alternativas con repositorios públicos o runners autoalojados."
+      ],
+      "evaluation": "Quiz de reutilización, matrices, caché, entornos y concurrencia.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué evento permite que un workflow sea invocado por otro workflow?",
+          "options": [
+            "repository_dispatch exclusivamente",
+            "pull_request_target",
+            "workflow_call"
+          ],
+          "answer": "workflow_call",
+          "explanation": "workflow_call declara un workflow reutilizable con sus entradas, secretos y salidas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Para qué sirve un grupo de concurrencia con cancel-in-progress?",
+          "options": [
+            "Para ocultar los logs de las ejecuciones",
+            "Para cancelar ejecuciones antiguas del mismo grupo cuando llega una nueva",
+            "Para duplicar el número de runners disponibles"
+          ],
+          "answer": "Para cancelar ejecuciones antiguas del mismo grupo cuando llega una nueva",
+          "explanation": "Evita gastar minutos en ejecuciones obsoletas y reduce colisiones de despliegue."
+        }
+      ]
+    },
+    {
+      "position": 3,
+      "title": "Seguridad de pipelines en GitHub Actions",
+      "level": "intermediate",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Endurecer workflows aplicando mínimo privilegio, OIDC hacia la nube, gestión de secretos, fijación de acciones por SHA y análisis automático de código y dependencias.",
+      "contents": [
+        "Permisos mínimos de GITHUB_TOKEN y permissions a nivel de workflow y job",
+        "OpenID Connect para autenticarse en proveedores cloud sin credenciales de larga duración",
+        "Gestión de secretos, variables y su alcance por entorno",
+        "Fijación de acciones de terceros por SHA de commit y revisión de su origen",
+        "Riesgos de inyección en scripts por entradas no confiables y de pull_request_target",
+        "Dependabot para dependencias y acciones; CodeQL para análisis estático",
+        "Protección de ramas, CODEOWNERS y revisiones obligatorias",
+        "Riesgos OWASP para CI/CD y OpenSSF Scorecard"
+      ],
+      "importance": "El pipeline tiene acceso a código, secretos y entornos de producción, por lo que es un objetivo prioritario. Reducir privilegios y credenciales persistentes limita el impacto de un compromiso.",
+      "official_resources": [
+        {
+          "label": "GitHub Docs: endurecimiento de seguridad para Actions",
+          "url": "https://docs.github.com/actions/security-guides/security-hardening-for-github-actions"
+        },
+        {
+          "label": "GitHub Docs: autenticación automática con GITHUB_TOKEN",
+          "url": "https://docs.github.com/actions/security-guides/automatic-token-authentication"
+        },
+        {
+          "label": "GitHub Docs: OpenID Connect en Actions",
+          "url": "https://docs.github.com/actions/deployment/security-hardening-your-deployments/about-security-hardening-with-openid-connect"
+        },
+        {
+          "label": "GitHub Docs: secretos en Actions",
+          "url": "https://docs.github.com/actions/security-guides/using-secrets-in-github-actions"
+        },
+        {
+          "label": "GitHub Docs: Dependabot",
+          "url": "https://docs.github.com/code-security/dependabot"
+        },
+        {
+          "label": "GitHub Docs: acerca del escaneo de código (CodeQL)",
+          "url": "https://docs.github.com/code-security/code-scanning/introduction-to-code-scanning/about-code-scanning"
+        },
+        {
+          "label": "OWASP: Top 10 CI/CD Security Risks",
+          "url": "https://owasp.org/www-project-top-10-ci-cd-security-risks/"
+        },
+        {
+          "label": "OpenSSF Scorecard",
+          "url": "https://scorecard.dev/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "GitHub: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@github"
+        },
+        {
+          "label": "CNCF: charlas cloud native",
+          "url": "https://www.youtube.com/@cncf"
+        }
+      ],
+      "practical_activity": [
+        "Auditar un workflow de laboratorio y reducir sus permisos a lo estrictamente necesario.",
+        "Sustituir una acción referenciada por etiqueta por su SHA de commit y configurar Dependabot para mantenerla.",
+        "Activar CodeQL en un repositorio público de prueba y revisar un hallazgo.",
+        "Diseñar, sin desplegar recursos de pago, la configuración de confianza OIDC con un proveedor cloud y sus condiciones de subject."
+      ],
+      "deliverable_evidence": [
+        "Workflow endurecido con permissions explícitos.",
+        "Fichero dependabot.yml y acciones fijadas por SHA.",
+        "Informe de CodeQL revisado.",
+        "Documento de diseño de confianza OIDC con condiciones por repositorio, rama y entorno."
+      ],
+      "evaluation": "Quiz de permisos, OIDC, secretos, fijación de acciones y análisis de código.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué ventaja principal ofrece OIDC frente a guardar claves de acceso cloud como secretos?",
+          "options": [
+            "Emite credenciales temporales y evita secretos de larga duración",
+            "Permite que cualquier repositorio acceda a la nube",
+            "Elimina la necesidad de definir roles o permisos"
+          ],
+          "answer": "Emite credenciales temporales y evita secretos de larga duración",
+          "explanation": "El proveedor cloud valida el token del workflow y entrega credenciales de corta vida con permisos acotados."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Por qué se recomienda fijar una acción de terceros por SHA completo de commit?",
+          "options": [
+            "Porque el SHA hace que la acción se ejecute más rápido",
+            "Porque así no hace falta revisar su código",
+            "Porque una etiqueta puede moverse y el SHA es inmutable"
+          ],
+          "answer": "Porque una etiqueta puede moverse y el SHA es inmutable",
+          "explanation": "Referenciar un commit concreto evita que un cambio posterior en una etiqueta altere el pipeline sin revisión."
+        }
+      ]
+    },
+    {
+      "position": 4,
+      "title": "Imágenes de contenedor: SBOM, firma y procedencia",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Construir y publicar imágenes de contenedor reproducibles con SBOM, firma mediante cosign y atestaciones de procedencia alineadas con SLSA.",
+      "contents": [
+        "Construcción de imágenes con buildx y GitHub Actions",
+        "Etiquetas, digests y trazabilidad entre commit e imagen",
+        "Análisis de vulnerabilidades en la fase de construcción",
+        "SBOM en formatos SPDX y CycloneDX",
+        "Firma de imágenes con cosign y verificación de la identidad del firmante",
+        "Atestaciones de artefactos de GitHub y niveles de SLSA",
+        "Publicación en un registro: GitHub Container Registry y registros locales para laboratorio"
+      ],
+      "importance": "Desplegar solo artefactos cuyo origen pueda verificarse reduce el riesgo de suplantación o manipulación entre la construcción y la ejecución.",
+      "official_resources": [
+        {
+          "label": "Docker Docs: construir con GitHub Actions",
+          "url": "https://docs.docker.com/build/ci/github-actions/"
+        },
+        {
+          "label": "Sigstore: documentación",
+          "url": "https://docs.sigstore.dev/"
+        },
+        {
+          "label": "Sigstore: firma con cosign",
+          "url": "https://docs.sigstore.dev/cosign/signing/overview/"
+        },
+        {
+          "label": "SLSA: especificación 1.0",
+          "url": "https://slsa.dev/spec/v1.0/"
+        },
+        {
+          "label": "GitHub Docs: atestaciones de artefactos y procedencia",
+          "url": "https://docs.github.com/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds"
+        },
+        {
+          "label": "SPDX",
+          "url": "https://spdx.dev/"
+        },
+        {
+          "label": "CycloneDX",
+          "url": "https://cyclonedx.org/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "CNCF: charlas cloud native",
+          "url": "https://www.youtube.com/@cncf"
+        },
+        {
+          "label": "GitHub: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@github"
+        }
+      ],
+      "practical_activity": [
+        "Construir una imagen de una aplicación sencilla en un workflow y publicarla en un registro local o en GitHub Container Registry de un repositorio público.",
+        "Generar un SBOM y adjuntarlo como artefacto.",
+        "Firmar la imagen por digest con cosign y verificar la firma indicando la identidad esperada.",
+        "Generar una atestación de procedencia y registrar qué nivel de SLSA se alcanza."
+      ],
+      "deliverable_evidence": [
+        "Workflow de construcción con digest de imagen.",
+        "SBOM generado y analizado.",
+        "Salida de verificación de la firma y de la atestación.",
+        "Evaluación breve del nivel de SLSA alcanzado y de sus brechas."
+      ],
+      "evaluation": "Quiz de digests, SBOM, firma, atestaciones y SLSA.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Por qué conviene desplegar imágenes por digest en lugar de por etiqueta mutable?",
+          "options": [
+            "Las etiquetas están prohibidas por los registros",
+            "El digest identifica un contenido inmutable concreto",
+            "El digest es más corto y fácil de recordar"
+          ],
+          "answer": "El digest identifica un contenido inmutable concreto",
+          "explanation": "Una etiqueta puede apuntar a distinto contenido con el tiempo; el digest garantiza qué se ejecuta."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué aporta una atestación de procedencia?",
+          "options": [
+            "Evidencia verificable de cómo, dónde y a partir de qué se construyó un artefacto",
+            "Una lista de usuarios con acceso al registro",
+            "La eliminación automática de vulnerabilidades"
+          ],
+          "answer": "Evidencia verificable de cómo, dónde y a partir de qué se construyó un artefacto",
+          "explanation": "La procedencia vincula el artefacto con su repositorio, commit y proceso de construcción."
+        }
+      ]
+    },
+    {
+      "position": 5,
+      "title": "Empaquetado de manifiestos y estrategia de promoción",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Empaquetar configuración de Kubernetes con Helm y Kustomize y definir una estrategia de promoción entre entornos basada en Git.",
+      "contents": [
+        "Manifiestos de Kubernetes y Deployments como base declarativa",
+        "Charts de Helm: plantillas, valores y dependencias",
+        "Kustomize: bases, overlays, parches y generadores",
+        "Cuándo elegir Helm, Kustomize o una combinación",
+        "Estructura de repositorio: carpetas por entorno frente a ramas por entorno",
+        "Promoción de versiones: actualización del tag o digest por pull request",
+        "Validación previa de manifiestos en CI",
+        "Clústeres locales de laboratorio con kind, k3d o minikube"
+      ],
+      "importance": "La forma de empaquetar y promover cambios determina la claridad de los despliegues, la facilidad de revisión y la capacidad de reproducir un entorno.",
+      "official_resources": [
+        {
+          "label": "Kubernetes: Deployments",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+        },
+        {
+          "label": "Helm: documentación oficial",
+          "url": "https://helm.sh/docs/"
+        },
+        {
+          "label": "Helm: guía de plantillas de charts",
+          "url": "https://helm.sh/docs/chart_template_guide/"
+        },
+        {
+          "label": "Kubernetes: gestión de objetos con Kustomize",
+          "url": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
+        },
+        {
+          "label": "Kustomize: referencia",
+          "url": "https://kubectl.docs.kubernetes.io/references/kustomize/"
+        },
+        {
+          "label": "kind: clústeres locales",
+          "url": "https://kind.sigs.k8s.io/"
+        },
+        {
+          "label": "k3d",
+          "url": "https://k3d.io/"
+        },
+        {
+          "label": "minikube: documentación",
+          "url": "https://minikube.sigs.k8s.io/docs/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "CNCF: charlas cloud native",
+          "url": "https://www.youtube.com/@cncf"
+        }
+      ],
+      "practical_activity": [
+        "Crear un clúster local con kind, k3d o minikube.",
+        "Empaquetar una aplicación con un chart de Helm y, en paralelo, con una base y overlays de Kustomize.",
+        "Organizar un repositorio de configuración con entornos dev, staging y prod.",
+        "Automatizar en Actions una pull request que actualice el digest de imagen en dev y documentar la promoción a staging."
+      ],
+      "deliverable_evidence": [
+        "Chart de Helm y estructura Kustomize versionados.",
+        "Repositorio de configuración con entornos separados.",
+        "Pull requests de promoción entre entornos.",
+        "Comparativa razonada entre Helm y Kustomize para el caso de laboratorio."
+      ],
+      "evaluation": "Quiz de Helm, Kustomize, estructura de repositorio y promoción.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué modelo de Kustomize permite variar la configuración por entorno sin duplicar la base?",
+          "options": [
+            "Copiar todos los manifiestos en cada entorno",
+            "Un único fichero con valores codificados a mano",
+            "Una base común con overlays por entorno"
+          ],
+          "answer": "Una base común con overlays por entorno",
+          "explanation": "Los overlays aplican parches sobre una base compartida."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cómo se promueve habitualmente una versión entre entornos en GitOps?",
+          "options": [
+            "Editando recursos desde la consola sin dejar registro",
+            "Mediante un cambio versionado en Git, revisado por pull request",
+            "Ejecutando comandos manuales en el clúster de producción"
+          ],
+          "answer": "Mediante un cambio versionado en Git, revisado por pull request",
+          "explanation": "La promoción es un cambio de estado deseado en Git que queda auditado y puede revertirse."
+        }
+      ]
+    },
+    {
+      "position": 6,
+      "title": "Argo CD: fundamentos",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Instalar Argo CD en un clúster local, definir Applications y operar la sincronización, la salud y la detección de deriva.",
+      "contents": [
+        "Arquitectura de Argo CD: servidor de API, repo server y application controller",
+        "Instalación en un clúster local y acceso a la interfaz y a la CLI",
+        "Application: origen, destino, proyecto y política de sincronización",
+        "Sincronización manual y automática, prune y self-heal",
+        "Estados de sincronización y de salud, y detección de deriva",
+        "Sync waves, hooks y orden de recursos",
+        "Ignorar diferencias legítimas y gestionar campos mutables",
+        "Buenas prácticas oficiales de uso"
+      ],
+      "importance": "Argo CD es un controlador GitOps ampliamente adoptado en Kubernetes. Comprender su modelo permite operar despliegues repetibles y detectar cambios fuera de Git.",
+      "official_resources": [
+        {
+          "label": "Argo CD: documentación",
+          "url": "https://argo-cd.readthedocs.io/en/stable/"
+        },
+        {
+          "label": "Argo CD: primeros pasos",
+          "url": "https://argo-cd.readthedocs.io/en/stable/getting_started/"
+        },
+        {
+          "label": "Argo CD: conceptos básicos",
+          "url": "https://argo-cd.readthedocs.io/en/stable/core_concepts/"
+        },
+        {
+          "label": "Argo CD: sincronización automática",
+          "url": "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/"
+        },
+        {
+          "label": "Argo CD: sync waves",
+          "url": "https://argo-cd.readthedocs.io/en/stable/user-guide/sync-waves/"
+        },
+        {
+          "label": "Argo CD: personalización de diff",
+          "url": "https://argo-cd.readthedocs.io/en/stable/user-guide/diffing/"
+        },
+        {
+          "label": "Argo CD: buenas prácticas",
+          "url": "https://argo-cd.readthedocs.io/en/stable/user-guide/best_practices/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Argo Project: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@ArgoProject"
+        },
+        {
+          "label": "CNCF: charlas cloud native",
+          "url": "https://www.youtube.com/@cncf"
+        }
+      ],
+      "practical_activity": [
+        "Instalar Argo CD en el clúster local y acceder a la interfaz mediante port-forward.",
+        "Crear una Application declarativa que sincronice el repositorio de configuración.",
+        "Modificar el clúster a mano para provocar deriva y observar la detección y la autocorrección con self-heal.",
+        "Probar sync waves con un recurso dependiente de otro."
+      ],
+      "deliverable_evidence": [
+        "Manifiesto de Application versionado.",
+        "Capturas del estado Synced y Healthy y de un caso OutOfSync.",
+        "Nota sobre prune y self-heal con sus riesgos.",
+        "Registro de una prueba de sync waves."
+      ],
+      "evaluation": "Quiz de Applications, sincronización, salud y deriva.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué significa que una Application esté OutOfSync?",
+          "options": [
+            "El estado real del clúster difiere del estado deseado en Git",
+            "El clúster no tiene conectividad a internet",
+            "La aplicación ha sido eliminada del repositorio"
+          ],
+          "answer": "El estado real del clúster difiere del estado deseado en Git",
+          "explanation": "OutOfSync indica diferencias entre los manifiestos de Git y los recursos desplegados."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué hace self-heal en la política de sincronización automática?",
+          "options": [
+            "Genera copias de seguridad cifradas",
+            "Reinicia todos los nodos del clúster",
+            "Revierte cambios manuales en el clúster para volver al estado de Git"
+          ],
+          "answer": "Revierte cambios manuales en el clúster para volver al estado de Git",
+          "explanation": "Con self-heal, Argo CD reconcilia de nuevo cuando el clúster se desvía del estado deseado."
+        }
+      ]
+    },
+    {
+      "position": 7,
+      "title": "Argo CD a escala: App of Apps, ApplicationSets y gobierno",
+      "level": "advanced",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Gestionar muchas aplicaciones y clústeres con App of Apps, ApplicationSets, proyectos y RBAC, aplicando aislamiento multiequipo.",
+      "contents": [
+        "Patrón App of Apps y bootstrap de clústeres",
+        "ApplicationSets: generadores de lista, de clústeres, de Git y de matriz",
+        "AppProjects: repositorios, destinos y recursos permitidos",
+        "RBAC de Argo CD y autenticación mediante SSO",
+        "Registro y gestión de varios clústeres",
+        "Notificaciones y sincronización con ventanas de mantenimiento",
+        "Copias de seguridad y recuperación ante desastres de Argo CD",
+        "Comparación con la gestión de múltiples clústeres en Flux"
+      ],
+      "importance": "A medida que crecen equipos y clústeres, la configuración manual de aplicaciones no escala. Los patrones declarativos y el aislamiento por proyecto controlan el riesgo y el esfuerzo operativo.",
+      "official_resources": [
+        {
+          "label": "Argo CD: arranque de clústeres (App of Apps)",
+          "url": "https://argo-cd.readthedocs.io/en/stable/operator-manual/cluster-bootstrapping/"
+        },
+        {
+          "label": "Argo CD: ApplicationSet",
+          "url": "https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/"
+        },
+        {
+          "label": "Argo CD: configuración declarativa y proyectos",
+          "url": "https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/"
+        },
+        {
+          "label": "Argo CD: RBAC",
+          "url": "https://argo-cd.readthedocs.io/en/stable/operator-manual/rbac/"
+        },
+        {
+          "label": "Argo CD: notificaciones",
+          "url": "https://argo-cd.readthedocs.io/en/stable/operator-manual/notifications/"
+        },
+        {
+          "label": "Argo CD: recuperación ante desastres",
+          "url": "https://argo-cd.readthedocs.io/en/stable/operator-manual/disaster_recovery/"
+        },
+        {
+          "label": "Flux: documentación (comparativa)",
+          "url": "https://fluxcd.io/flux/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Argo Project: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@ArgoProject"
+        },
+        {
+          "label": "CNCF: charlas cloud native",
+          "url": "https://www.youtube.com/@cncf"
+        }
+      ],
+      "practical_activity": [
+        "Crear una aplicación raíz que gestione varias aplicaciones hijas mediante App of Apps.",
+        "Generar aplicaciones por entorno con un ApplicationSet basado en carpetas del repositorio.",
+        "Definir dos AppProjects con restricciones de destino y de recursos, y un rol de solo lectura.",
+        "Simular un segundo clúster con otro clúster kind y registrarlo."
+      ],
+      "deliverable_evidence": [
+        "Estructura del repositorio con aplicación raíz y ApplicationSet.",
+        "Manifiestos de AppProject y política RBAC.",
+        "Diagrama de multiclúster y de límites de confianza.",
+        "Plan breve de recuperación de Argo CD."
+      ],
+      "evaluation": "Quiz de ApplicationSets, proyectos, RBAC y multiclúster.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué problema resuelve un ApplicationSet?",
+          "options": [
+            "Sustituir al servidor de API de Kubernetes",
+            "Generar y mantener muchas Applications a partir de una plantilla y generadores",
+            "Cifrar los secretos del repositorio"
+          ],
+          "answer": "Generar y mantener muchas Applications a partir de una plantilla y generadores",
+          "explanation": "Los generadores producen Applications para clústeres, carpetas o listas sin crearlas una a una."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué controla un AppProject?",
+          "options": [
+            "Qué repositorios, destinos y tipos de recurso puede usar un grupo de aplicaciones",
+            "El tamaño de las imágenes del registro",
+            "La versión del cliente kubectl local"
+          ],
+          "answer": "Qué repositorios, destinos y tipos de recurso puede usar un grupo de aplicaciones",
+          "explanation": "Los proyectos delimitan el alcance de cada equipo y reducen el riesgo entre inquilinos."
+        }
+      ]
+    },
+    {
+      "position": 8,
+      "title": "Gestión de secretos en GitOps",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Elegir y aplicar una estrategia de gestión de secretos compatible con GitOps sin almacenar valores sensibles en texto claro.",
+      "contents": [
+        "Limitaciones de los Secrets de Kubernetes y buenas prácticas",
+        "Secretos cifrados en Git: Sealed Secrets y SOPS",
+        "External Secrets Operator y sincronización desde un gestor externo",
+        "Rotación, revocación y auditoría de secretos",
+        "Compatibilidad con Argo CD y manifiestos que contienen datos sensibles",
+        "Detección de secretos expuestos en commits e historial",
+        "Matriz de decisión: complejidad operativa, dependencia externa y modelo de claves"
+      ],
+      "importance": "Un repositorio GitOps lo leen muchas personas y herramientas, y puede filtrarse. Sin una estrategia de secretos, la adopción de GitOps introduce fugas de credenciales.",
+      "official_resources": [
+        {
+          "label": "Kubernetes: Secrets",
+          "url": "https://kubernetes.io/docs/concepts/configuration/secret/"
+        },
+        {
+          "label": "Kubernetes: buenas prácticas para Secrets",
+          "url": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/"
+        },
+        {
+          "label": "Argo CD: gestión de secretos",
+          "url": "https://argo-cd.readthedocs.io/en/stable/operator-manual/secret-management/"
+        },
+        {
+          "label": "Sealed Secrets",
+          "url": "https://github.com/bitnami-labs/sealed-secrets"
+        },
+        {
+          "label": "External Secrets Operator",
+          "url": "https://external-secrets.io/latest/"
+        },
+        {
+          "label": "SOPS",
+          "url": "https://getsops.io/docs/"
+        },
+        {
+          "label": "GitHub Docs: escaneo de secretos",
+          "url": "https://docs.github.com/code-security/secret-scanning/introduction/about-secret-scanning"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "CNCF: charlas cloud native",
+          "url": "https://www.youtube.com/@cncf"
+        }
+      ],
+      "practical_activity": [
+        "Cifrar un secreto de laboratorio con Sealed Secrets o SOPS con claves de prueba y desplegarlo mediante Argo CD.",
+        "Revisar cómo expresaría ese secreto un ExternalSecret respecto a un almacén externo simulado.",
+        "Simular la rotación de un valor y comprobar la propagación a la aplicación.",
+        "Usar datos ficticios en todos los casos."
+      ],
+      "deliverable_evidence": [
+        "Manifiestos cifrados en el repositorio.",
+        "Descripción de la estrategia de claves y su custodia.",
+        "Matriz comparativa de las tres opciones.",
+        "Procedimiento de rotación documentado."
+      ],
+      "evaluation": "Quiz de estrategias de secretos y su integración con GitOps.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué hace Sealed Secrets?",
+          "options": [
+            "Convierte los secretos en variables públicas",
+            "Elimina la necesidad de clave de cifrado",
+            "Permite versionar secretos cifrados que solo el controlador del clúster puede descifrar"
+          ],
+          "answer": "Permite versionar secretos cifrados que solo el controlador del clúster puede descifrar",
+          "explanation": "El valor cifrado se almacena en Git y se descifra únicamente en el clúster destino."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué guarda un recurso ExternalSecret en Git?",
+          "options": [
+            "El historial completo de accesos",
+            "Una referencia al secreto en un gestor externo, no su valor",
+            "La contraseña en base64 sin cifrar"
+          ],
+          "answer": "Una referencia al secreto en un gestor externo, no su valor",
+          "explanation": "Base64 no es cifrado; External Secrets mantiene el valor en el almacén externo y lo sincroniza al clúster."
+        }
+      ]
+    },
+    {
+      "position": 9,
+      "title": "Entrega progresiva con Argo Rollouts",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Aplicar estrategias de entrega progresiva (canary y blue-green) con análisis automático y decisiones de promoción o aborto.",
+      "contents": [
+        "Limitaciones del Deployment estándar para despliegues graduales",
+        "Recurso Rollout y estrategia canary con pesos y pausas",
+        "Estrategia blue-green y vista previa de la nueva versión",
+        "AnalysisTemplate y AnalysisRun con métricas de Prometheus",
+        "Abortar y revertir automáticamente ante señales negativas",
+        "Integración con Argo CD y con controladores de tráfico",
+        "Feature flags frente a entrega progresiva a nivel de infraestructura",
+        "Criterios de éxito y límites de riesgo por servicio"
+      ],
+      "importance": "Una promoción binaria expone a todos los usuarios al riesgo a la vez. La entrega progresiva limita el radio de impacto y convierte la salud del servicio en criterio de decisión.",
+      "official_resources": [
+        {
+          "label": "Argo Rollouts: documentación",
+          "url": "https://argo-rollouts.readthedocs.io/en/stable/"
+        },
+        {
+          "label": "Argo Rollouts: instalación",
+          "url": "https://argo-rollouts.readthedocs.io/en/stable/installation/"
+        },
+        {
+          "label": "Argo Rollouts: canary",
+          "url": "https://argo-rollouts.readthedocs.io/en/stable/features/canary/"
+        },
+        {
+          "label": "Argo Rollouts: blue-green",
+          "url": "https://argo-rollouts.readthedocs.io/en/stable/features/bluegreen/"
+        },
+        {
+          "label": "Argo Rollouts: análisis",
+          "url": "https://argo-rollouts.readthedocs.io/en/stable/features/analysis/"
+        },
+        {
+          "label": "Prometheus: documentación",
+          "url": "https://prometheus.io/docs/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Argo Project: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@ArgoProject"
+        },
+        {
+          "label": "CNCF: charlas cloud native",
+          "url": "https://www.youtube.com/@cncf"
+        }
+      ],
+      "practical_activity": [
+        "Instalar Argo Rollouts en el clúster local.",
+        "Convertir un Deployment en un Rollout canary con pasos del 10, 50 y 100 por ciento.",
+        "Definir un análisis con una métrica sintética y forzar un fallo para comprobar el aborto.",
+        "Probar una variante blue-green y comparar el comportamiento de promoción."
+      ],
+      "deliverable_evidence": [
+        "Manifiestos de Rollout y de análisis.",
+        "Registro de una promoción correcta y de un aborto automático.",
+        "Tabla de criterios de éxito y umbrales con justificación.",
+        "Comparativa canary frente a blue-green."
+      ],
+      "evaluation": "Quiz de canary, blue-green y análisis automático.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué ocurre si un AnalysisRun falla durante un canary?",
+          "options": [
+            "El rollout se aborta y el tráfico vuelve a la versión estable",
+            "La nueva versión se promociona igualmente",
+            "Se eliminan los datos de la aplicación"
+          ],
+          "answer": "El rollout se aborta y el tráfico vuelve a la versión estable",
+          "explanation": "El análisis negativo es una señal para detener la promoción y revertir."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué caracteriza a una estrategia blue-green?",
+          "options": [
+            "Actualiza todos los pods sin conservar la versión anterior",
+            "Despliega solo en el entorno de desarrollo",
+            "Mantiene dos versiones completas y cambia el tráfico entre ellas"
+          ],
+          "answer": "Mantiene dos versiones completas y cambia el tráfico entre ellas",
+          "explanation": "La versión nueva se prepara en paralelo y se conmuta tras su validación."
+        }
+      ]
+    },
+    {
+      "position": 10,
+      "title": "Observabilidad del delivery, métricas DORA y respuesta a incidentes",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Medir y mejorar el rendimiento de entrega con métricas DORA, observar el estado de los despliegues y responder a incidentes con rollback y revisión posterior.",
+      "contents": [
+        "Las cuatro métricas clave de DORA: frecuencia de despliegue, plazo de entrega, tasa de fallos y tiempo de recuperación",
+        "Cómo obtener datos de GitHub, Actions y Argo CD sin atribuir rendimiento a personas",
+        "Métricas y notificaciones de Argo CD y alertas de pipelines fallidos",
+        "Estrategias de rollback: revertir commit, rollback de Application y rollback de Rollout",
+        "Runbooks para fallos de pipeline y de sincronización",
+        "Gestión de incidentes y revisión sin culpa",
+        "Auditoría: quién cambió qué, cuándo y con qué aprobación"
+      ],
+      "importance": "Sin medición y sin ruta de recuperación probada, el pipeline puede ser rápido pero no seguro. Las métricas guían la mejora y reducen el tiempo de resolución.",
+      "official_resources": [
+        {
+          "label": "DORA: métricas clave",
+          "url": "https://dora.dev/guides/dora-metrics-four-keys/"
+        },
+        {
+          "label": "Argo CD: notificaciones",
+          "url": "https://argo-cd.readthedocs.io/en/stable/operator-manual/notifications/"
+        },
+        {
+          "label": "Argo CD: métricas",
+          "url": "https://argo-cd.readthedocs.io/en/stable/operator-manual/metrics/"
+        },
+        {
+          "label": "GitHub Docs: registro de auditoría",
+          "url": "https://docs.github.com/organizations/keeping-your-organization-secure/managing-security-settings-for-your-organization/reviewing-the-audit-log-for-your-organization"
+        },
+        {
+          "label": "Prometheus: documentación",
+          "url": "https://prometheus.io/docs/"
+        },
+        {
+          "label": "Google SRE Workbook: postmortem",
+          "url": "https://sre.google/workbook/postmortem-culture/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "CNCF: charlas cloud native",
+          "url": "https://www.youtube.com/@cncf"
+        },
+        {
+          "label": "GitHub: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@github"
+        }
+      ],
+      "practical_activity": [
+        "Calcular las cuatro métricas DORA a partir del historial de un repositorio de laboratorio.",
+        "Configurar una notificación de Argo CD ante fallos de sincronización hacia un destino de prueba.",
+        "Provocar un despliegue defectuoso y recuperarlo mediante git revert y mediante rollback de Rollout.",
+        "Redactar un postmortem breve sin atribuir culpas personales."
+      ],
+      "deliverable_evidence": [
+        "Tabla de métricas DORA con método de cálculo.",
+        "Configuración de notificaciones.",
+        "Registro cronológico del incidente y de la recuperación.",
+        "Postmortem con acciones de mejora."
+      ],
+      "evaluation": "Quiz de DORA, rollback, notificaciones y auditoría.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuál de estas es una métrica DORA?",
+          "options": [
+            "Cantidad de reuniones semanales",
+            "Tiempo de recuperación ante fallos del servicio",
+            "Número de líneas de código por persona"
+          ],
+          "answer": "Tiempo de recuperación ante fallos del servicio",
+          "explanation": "DORA incluye frecuencia de despliegue, plazo de cambios, tasa de fallos de cambio y tiempo de recuperación."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuál es una vía de rollback coherente con GitOps?",
+          "options": [
+            "Revertir el cambio en Git y dejar que el controlador reconcilie",
+            "Editar recursos directamente en producción sin registro",
+            "Desactivar la auditoría para ganar velocidad"
+          ],
+          "answer": "Revertir el cambio en Git y dejar que el controlador reconcilie",
+          "explanation": "Revertir en Git mantiene el repositorio como fuente de verdad y deja trazabilidad."
+        }
+      ]
+    },
+    {
+      "position": 11,
+      "title": "Proyecto final: plataforma de entrega de commit a producción",
+      "level": "capstone",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Entregar una plataforma GitOps reproducible que lleve un cambio desde el commit hasta producción con promoción, políticas y evidencia de auditoría.",
+      "contents": [
+        "Aplicación de ejemplo, repositorio de código y repositorio de configuración",
+        "Pipeline de CI seguro: tests, análisis, imagen, SBOM, firma y procedencia",
+        "Promoción mediante pull request entre dev, staging y prod",
+        "Argo CD con ApplicationSets, proyectos y RBAC",
+        "Gestión de secretos y entrega progresiva con análisis",
+        "Políticas de admisión y verificación de firmas con Kyverno u OPA Gatekeeper",
+        "Observabilidad, métricas DORA, rollback y runbooks",
+        "Control de costes, portabilidad y límites de la solución"
+      ],
+      "importance": "El proyecto integra automatización, seguridad y operación en un flujo revisable de extremo a extremo y demuestra la capacidad de diseñar una plataforma de entrega fiable.",
+      "official_resources": [
+        {
+          "label": "OpenGitOps: principios",
+          "url": "https://opengitops.dev/"
+        },
+        {
+          "label": "GitHub Docs: GitHub Actions",
+          "url": "https://docs.github.com/actions"
+        },
+        {
+          "label": "Argo CD: documentación",
+          "url": "https://argo-cd.readthedocs.io/en/stable/"
+        },
+        {
+          "label": "Argo Rollouts: documentación",
+          "url": "https://argo-rollouts.readthedocs.io/en/stable/"
+        },
+        {
+          "label": "Sigstore: documentación",
+          "url": "https://docs.sigstore.dev/"
+        },
+        {
+          "label": "SLSA: especificación 1.0",
+          "url": "https://slsa.dev/spec/v1.0/"
+        },
+        {
+          "label": "Kyverno: documentación",
+          "url": "https://kyverno.io/docs/"
+        },
+        {
+          "label": "Open Policy Agent: documentación",
+          "url": "https://www.openpolicyagent.org/docs/"
+        },
+        {
+          "label": "DORA: métricas clave",
+          "url": "https://dora.dev/guides/dora-metrics-four-keys/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Argo Project: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@ArgoProject"
+        },
+        {
+          "label": "GitHub: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@github"
+        },
+        {
+          "label": "CNCF: charlas cloud native",
+          "url": "https://www.youtube.com/@cncf"
+        }
+      ],
+      "practical_activity": [
+        "Construir la plataforma en un clúster local con una aplicación ficticia y repositorios públicos de laboratorio.",
+        "Ejecutar un cambio completo: commit, pipeline, imagen firmada, promoción a staging y producción.",
+        "Aplicar una política que rechace imágenes sin firma y demostrar el rechazo.",
+        "Provocar un fallo en el canary, comprobar el aborto y la recuperación.",
+        "Presentar el resultado con una demostración y una lista priorizada de mejoras."
+      ],
+      "deliverable_evidence": [
+        "Repositorios con workflows, manifiestos y documentación reproducible.",
+        "Evidencias de pipeline, firma, procedencia y SBOM.",
+        "Registro de promoción, política de admisión y aborto automático.",
+        "Informe con métricas DORA, riesgos, costes y siguientes pasos."
+      ],
+      "evaluation": "Evaluación del proyecto por trazabilidad de extremo a extremo, seguridad del pipeline, calidad de la promoción, gobierno, recuperación y reproducibilidad.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué evidencia demuestra mejor la trazabilidad de extremo a extremo?",
+          "options": [
+            "Una captura aislada de la pantalla de inicio de la aplicación",
+            "Una lista de herramientas sin configuración",
+            "El vínculo verificable entre commit, imagen firmada, pull request de promoción y estado desplegado"
+          ],
+          "answer": "El vínculo verificable entre commit, imagen firmada, pull request de promoción y estado desplegado",
+          "explanation": "La cadena commit, artefacto, promoción y despliegue permite auditar qué se ejecuta y por qué."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué aporta una política de admisión que verifica firmas?",
+          "options": [
+            "Sustituye las pruebas automatizadas",
+            "Impide ejecutar imágenes que no procedan del pipeline confiable",
+            "Acelera la descarga de las imágenes"
+          ],
+          "answer": "Impide ejecutar imágenes que no procedan del pipeline confiable",
+          "explanation": "La verificación en el clúster aplica en el último paso la confianza que estableció el pipeline."
+        }
+      ]
+    }
+  ]
+}
