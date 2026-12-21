@@ -795,15 +795,6 @@ export default function AdminGroupsPage() {
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <h2 className="text-lg font-bold text-slate-950">{group.name}</h2>
-                              <span
-                                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${
-                                  group.scope === 'admin'
-                                    ? 'border-sky-200 bg-sky-50 text-sky-800'
-                                    : 'border-violet-200 bg-violet-50 text-violet-800'
-                                }`}
-                              >
-                                {group.scope === 'admin' ? 'Grupo base' : 'Subgrupo mentor'}
-                              </span>
                               {!group.can_edit && (
                                 <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
                                   Solo lectura
