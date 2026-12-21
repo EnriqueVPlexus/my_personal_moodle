@@ -172,7 +172,7 @@ function makeInMemoryGroupDeps() {
     }
   }
 
-  return { repo, directMentorStudents }
+  return { repo, directMentorStudents, groups }
 }
 
 describe('makeGroupService', () => {
@@ -293,5 +293,73 @@ describe('makeGroupService', () => {
     const renamed = await service.updateGroup(admin, mentorGroup.id, { name: 'Practicas Revisadas' })
     expect(renamed?.name).toBe('Practicas Revisadas')
     expect((await service.deleteGroup(admin, mentorGroup.id))?.id).toBe(mentorGroup.id)
+  })
+
+  it('keeps an admin edit of a mentor sub-group within the owning mentor scope', async () => {
+    const { repo } = makeInMemoryGroupDeps()
+    const service = makeGroupService({
+      groups: repo,
+      unitOfWork: { run: (work) => work({ groups: repo }) }
+    })
+
+    await service.createGroup(admin, { name: 'Grupo AWS', memberIds: [10, 11], mentorIds: [2] })
+    const subgroup = await service.createGroup(mentor1, {
+      name: 'Practicas',
+      memberIds: [10],
+      roadmapIds: [100]
+    })
+
+    // Student 30 is not supervised by mentor 1
+    await expect(
+      service.updateGroup(admin, subgroup.id, { memberIds: [10, 30] })
+    ).rejects.toMatchObject({ code: 'VALIDATION' })
+
+    // Roadmap 102 is managed by mentor 2, not mentor 1
+    await expect(
+      service.updateGroup(admin, subgroup.id, { roadmapIds: [100, 102] })
+    ).rejects.toMatchObject({ code: 'VALIDATION' })
+
+    // Additions inside mentor 1's scope are still allowed
+    const updated = await service.updateGroup(admin, subgroup.id, {
+      memberIds: [10, 11],
+      roadmapIds: [100, 101]
+    })
+    expect(updated?.member_ids).toEqual([10, 11])
+    expect(updated?.roadmap_ids).toEqual([100, 101])
+  })
+
+  it('lets a mentor keep saving a sub-group that already holds out-of-scope entries', async () => {
+    const { repo, groups } = makeInMemoryGroupDeps()
+    const service = makeGroupService({
+      groups: repo,
+      unitOfWork: { run: (work) => work({ groups: repo }) }
+    })
+
+    await service.createGroup(admin, { name: 'Grupo AWS', memberIds: [10, 11], mentorIds: [2] })
+    const subgroup = await service.createGroup(mentor1, {
+      name: 'Practicas',
+      memberIds: [10],
+      roadmapIds: [100]
+    })
+
+    // Simulate data written before scope enforcement existed
+    const stored = groups.get(subgroup.id)!
+    stored.memberIds = [10, 30]
+    stored.roadmapIds = [100, 102]
+
+    // The mentor UI always resends the full member and roadmap lists
+    const renamed = await service.updateGroup(mentor1, subgroup.id, {
+      name: 'Practicas v2',
+      memberIds: [10, 30, 11],
+      roadmapIds: [100, 102]
+    })
+    expect(renamed?.name).toBe('Practicas v2')
+    expect(renamed?.member_ids).toEqual([10, 30, 11])
+    expect(renamed?.roadmap_ids).toEqual([100, 102])
+
+    // New out-of-scope additions are still rejected
+    await expect(
+      service.updateGroup(mentor1, subgroup.id, { roadmapIds: [100, 102, 101, 999] })
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
 })

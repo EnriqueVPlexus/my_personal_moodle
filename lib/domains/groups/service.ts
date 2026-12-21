@@ -53,6 +53,12 @@ function normalizeUniqueIds(ids: number[] | undefined): number[] {
   return Array.from(new Set(ids.filter((id) => Number.isInteger(id) && id > 0)))
 }
 
+/** Ids present in `next` but not in `previous`: only these need scope checks. */
+function addedIds(next: number[], previous: number[]): number[] {
+  const previousSet = new Set(previous)
+  return next.filter((id) => !previousSet.has(id))
+}
+
 function canEditGroup(actor: GroupActor, group: GroupRecord): boolean {
   if (actor.role === 'admin') return true
   return group.scope === 'mentor' && group.created_by_user_id === actor.id
@@ -87,9 +93,19 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
       mentorsChanged: boolean
       roadmapsChanged: boolean
       coursesChanged: boolean
-    }
+    },
+    previous: {
+      memberIds: number[]
+      roadmapIds: number[]
+      /** Creator of a mentor-scoped group, whose scope bounds its members and roadmaps. */
+      ownerMentorId: number | null
+    } = { memberIds: [], roadmapIds: [], ownerMentorId: null }
   ): Promise<{ mentorIds: number[] }> {
     let resolvedMentorIds = effective.mentorIds
+    // Only newly added members/roadmaps are scope-checked, so entries that were
+    // already in the group (e.g. added by an admin) never block later edits.
+    const addedMemberIds = addedIds(effective.memberIds, previous.memberIds)
+    const addedRoadmapIds = addedIds(effective.roadmapIds, previous.roadmapIds)
 
     if (actor.role === 'mentor') {
       if (
@@ -110,9 +126,9 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
         )
       }
 
-      if (changed.membersChanged && effective.memberIds.length > 0) {
+      if (changed.membersChanged && addedMemberIds.length > 0) {
         const supervisableIds = new Set(await groups.listSupervisableStudentIdsForMentor(actor.id))
-        const unauthorized = effective.memberIds.filter((id) => !supervisableIds.has(id))
+        const unauthorized = addedMemberIds.filter((id) => !supervisableIds.has(id))
         if (unauthorized.length > 0) {
           throw new GroupDomainError(
             'FORBIDDEN',
@@ -121,9 +137,9 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
         }
       }
 
-      if (changed.roadmapsChanged && effective.roadmapIds.length > 0) {
+      if (changed.roadmapsChanged && addedRoadmapIds.length > 0) {
         const managedRoadmapIds = new Set(await groups.listManagedRoadmapIdsForMentor(actor.id))
-        const unauthorizedRoadmaps = effective.roadmapIds.filter((id) => !managedRoadmapIds.has(id))
+        const unauthorizedRoadmaps = addedRoadmapIds.filter((id) => !managedRoadmapIds.has(id))
         if (unauthorizedRoadmaps.length > 0) {
           throw new GroupDomainError(
             'FORBIDDEN',
@@ -181,6 +197,30 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
       const existingRoadmaps = await groups.findExistingRoadmapIds(effective.roadmapIds)
       if (existingRoadmaps.length !== effective.roadmapIds.length) {
         throw new GroupDomainError('VALIDATION', 'Uno o más roadmaps seleccionados no existen.')
+      }
+    }
+
+    // A mentor sub-group must stay within its owner's scope, or the owner could
+    // no longer save it and the member prune would silently undo the change.
+    if (targetScope === 'mentor' && previous.ownerMentorId !== null) {
+      const ownerId = previous.ownerMentorId
+      if (changed.membersChanged && addedMemberIds.length > 0) {
+        const supervisableIds = new Set(await groups.listSupervisableStudentIdsForMentor(ownerId))
+        if (addedMemberIds.some((id) => !supervisableIds.has(id))) {
+          throw new GroupDomainError(
+            'VALIDATION',
+            'En un grupo de mentor solo puedes añadir alumnos que ese mentor supervise.'
+          )
+        }
+      }
+      if (changed.roadmapsChanged && addedRoadmapIds.length > 0) {
+        const managedRoadmapIds = new Set(await groups.listManagedRoadmapIdsForMentor(ownerId))
+        if (addedRoadmapIds.some((id) => !managedRoadmapIds.has(id))) {
+          throw new GroupDomainError(
+            'VALIDATION',
+            'En un grupo de mentor solo puedes añadir roadmaps que ese mentor gestione.'
+          )
+        }
       }
     }
 
@@ -295,7 +335,12 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
           roadmapIds: effectiveRoadmapIds,
           courseIds: effectiveCourseIds
         },
-        { membersChanged, mentorsChanged, roadmapsChanged, coursesChanged }
+        { membersChanged, mentorsChanged, roadmapsChanged, coursesChanged },
+        {
+          memberIds: existing.member_ids,
+          roadmapIds: existing.roadmap_ids,
+          ownerMentorId: existing.scope === 'mentor' ? existing.created_by_user_id : null
+        }
       )
 
       const nowIso = now().toISOString()
