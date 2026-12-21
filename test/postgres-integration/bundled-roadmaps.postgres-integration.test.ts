@@ -45,7 +45,7 @@ describeIfPostgres('bundled roadmaps on an existing database (real postgres, thr
     await adminPool.end()
   })
 
-  it('adopts the 3 existing roadmaps and adds the 5 missing ones once, under concurrency', async () => {
+  it('adopts the 3 existing roadmaps and adds the 6 missing ones once, under concurrency', async () => {
     const racers = Array.from({ length: 6 }, () => {
       const client = new PostgresDb(url)
       clients.push(client)
@@ -53,13 +53,13 @@ describeIfPostgres('bundled roadmaps on an existing database (real postgres, thr
     })
     const results = await Promise.all(racers.map(client => ensureBundledRoadmaps(client)))
 
-    expect(results.reduce((sum, r) => sum + r.added.length, 0)).toBe(5)
+    expect(results.reduce((sum, r) => sum + r.added.length, 0)).toBe(6)
     expect(results.reduce((sum, r) => sum + r.adopted.length, 0)).toBe(3)
-    expect(Number((await first.get('SELECT COUNT(*) AS count FROM roadmaps')).count)).toBe(8)
+    expect(Number((await first.get('SELECT COUNT(*) AS count FROM roadmaps')).count)).toBe(9)
     expect(await first.all('SELECT title FROM roadmaps GROUP BY title HAVING COUNT(*) > 1')).toEqual([])
     expect(await first.all('SELECT roadmap_id, position FROM modules GROUP BY roadmap_id, position HAVING COUNT(*) > 1')).toEqual([])
-    expect(Number((await first.get('SELECT COUNT(*) AS count FROM bundled_roadmap_seeds')).count)).toBe(8)
-    expect(Number((await first.get("SELECT COUNT(*) AS count FROM audit_logs WHERE action = 'roadmap.seed_added'")).count)).toBe(5)
+    expect(Number((await first.get('SELECT COUNT(*) AS count FROM bundled_roadmap_seeds')).count)).toBe(9)
+    expect(Number((await first.get("SELECT COUNT(*) AS count FROM audit_logs WHERE action = 'roadmap.seed_added'")).count)).toBe(6)
     expect(Number((await first.get('SELECT COUNT(*) AS count FROM user_roadmap_access')).count)).toBe(0)
   })
 
@@ -69,7 +69,7 @@ describeIfPostgres('bundled roadmaps on an existing database (real postgres, thr
     const result = await ensureBundledRoadmaps(first)
 
     expect(result).toEqual({ added: [], adopted: [], skipped: [] })
-    expect(Number((await first.get('SELECT COUNT(*) AS count FROM roadmaps')).count)).toBe(7)
+    expect(Number((await first.get('SELECT COUNT(*) AS count FROM roadmaps')).count)).toBe(8)
     expect(await first.get("SELECT seed_key FROM bundled_roadmap_seeds WHERE seed_key = 'azure'")).toBeDefined()
   })
 })

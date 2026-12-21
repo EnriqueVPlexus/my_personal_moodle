@@ -32,7 +32,7 @@ describe('ensureBundledRoadmaps', () => {
     expect(new Set(bundledRoadmaps.map(entry => entry.seed.title)).size).toBe(bundledRoadmaps.length)
     expect(bundledRoadmaps.map(entry => entry.key)).toEqual([
       'aws', 'ai', 'devops', 'azure', 'kubernetesPlatform',
-      'devsecopsSupplyChain', 'sreObservabilityCloud', 'terraformOpenTofuCloudEngineers'
+      'devsecopsSupplyChain', 'sreObservabilityCloud', 'terraformOpenTofuCloudEngineers', 'gitopsCicdAdvanced'
     ])
   })
 
@@ -40,9 +40,9 @@ describe('ensureBundledRoadmaps', () => {
     const { db } = await setupDb()
     const result = await ensureBundledRoadmaps(db)
 
-    expect(result.added).toHaveLength(8)
-    expect(await count(db, 'roadmaps')).toBe(8)
-    expect(await trackedKeys(db)).toHaveLength(8)
+    expect(result.added).toHaveLength(9)
+    expect(await count(db, 'roadmaps')).toBe(9)
+    expect(await trackedKeys(db)).toHaveLength(9)
     expect(await count(db, 'audit_logs')).toBe(0)
     expect(await count(db, 'user_roadmap_access')).toBe(0)
   })
@@ -54,7 +54,7 @@ describe('ensureBundledRoadmaps', () => {
     const second = await ensureBundledRoadmaps(db)
 
     expect(second).toEqual({ added: [], adopted: [], skipped: [] })
-    expect(await count(db, 'roadmaps')).toBe(8)
+    expect(await count(db, 'roadmaps')).toBe(9)
     expect(await count(db, 'modules')).toBe(modules)
   })
 
@@ -68,9 +68,9 @@ describe('ensureBundledRoadmaps', () => {
     const result = await ensureBundledRoadmaps(db)
 
     expect(result.adopted.sort()).toEqual(['ai', 'aws', 'devops'])
-    expect(result.added).toHaveLength(5)
-    expect(await count(db, 'roadmaps')).toBe(8)
-    expect(await trackedKeys(db)).toHaveLength(8)
+    expect(result.added).toHaveLength(6)
+    expect(await count(db, 'roadmaps')).toBe(9)
+    expect(await trackedKeys(db)).toHaveLength(9)
     // Adopted roadmaps are not modified by the seed.
     expect(await count(db, `modules WHERE roadmap_id IN (SELECT id FROM roadmaps WHERE version = 'v9.9.9')`)).toBe(0)
     const aws = await db.get("SELECT description, version FROM roadmaps WHERE LOWER(TRIM(title)) = ?", [titleOf('aws').toLowerCase()])
@@ -80,7 +80,7 @@ describe('ensureBundledRoadmaps', () => {
     const azure = await db.get('SELECT id FROM roadmaps WHERE title = ?', [titleOf('azure')])
     expect(await count(db, `modules WHERE roadmap_id = ${azure.id}`)).toBeGreaterThan(0)
     const audit = await db.all<{ action: string; actor_user_id: number | null }>('SELECT action, actor_user_id FROM audit_logs')
-    expect(audit).toHaveLength(5)
+    expect(audit).toHaveLength(6)
     expect(audit.every(row => row.action === 'roadmap.seed_added' && row.actor_user_id === null)).toBe(true)
     // No student access is granted to the new roadmaps.
     expect(await count(db, 'user_roadmap_access')).toBe(0)
@@ -94,7 +94,7 @@ describe('ensureBundledRoadmaps', () => {
     const result = await ensureBundledRoadmaps(db)
 
     expect(result).toEqual({ added: [], adopted: [], skipped: [] })
-    expect(await count(db, 'roadmaps')).toBe(7)
+    expect(await count(db, 'roadmaps')).toBe(8)
     expect(await trackedKeys(db)).toContain('azure')
   })
 
@@ -105,7 +105,7 @@ describe('ensureBundledRoadmaps', () => {
 
     await ensureBundledRoadmaps(db)
 
-    expect(await count(db, 'roadmaps')).toBe(8)
+    expect(await count(db, 'roadmaps')).toBe(9)
     expect(await db.get('SELECT id FROM roadmaps WHERE title = ?', [titleOf('azure')])).toBeUndefined()
   })
 
@@ -121,7 +121,7 @@ describe('ensureBundledRoadmaps', () => {
     const result = await ensureBundledRoadmaps(db)
 
     expect(result.skipped).toEqual(['azure'])
-    expect(result.added).toHaveLength(6)
+    expect(result.added).toHaveLength(7)
     expect(await db.get('SELECT id FROM roadmaps WHERE title = ?', [titleOf('azure')])).toBeUndefined()
     expect(await trackedKeys(db)).toContain('azure')
   })
@@ -133,9 +133,9 @@ describe('ensureBundledRoadmaps', () => {
 
     const results = await Promise.all([db, ...others].map(client => ensureBundledRoadmaps(client)))
 
-    expect(results.reduce((sum, r) => sum + r.added.length, 0)).toBe(8)
-    expect(await count(db, 'roadmaps')).toBe(8)
-    expect(await trackedKeys(db)).toHaveLength(8)
+    expect(results.reduce((sum, r) => sum + r.added.length, 0)).toBe(9)
+    expect(await count(db, 'roadmaps')).toBe(9)
+    expect(await trackedKeys(db)).toHaveLength(9)
     expect(await db.all('SELECT title FROM roadmaps GROUP BY title HAVING COUNT(*) > 1')).toEqual([])
   })
 })
