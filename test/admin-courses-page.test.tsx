@@ -370,9 +370,24 @@ describe('/admin/courses management page', () => {
       assigned_groups: [{ id: 1, name: 'Grupo AWS', member_count: 4 }]
     }
 
+    const usersWithGroup = [
+      sampleUsers[0],
+      {
+        ...sampleUsers[1],
+        groups: [{ id: 1, name: 'Grupo AWS', scope: 'admin', membership: 'member' }]
+      },
+      {
+        ...sampleUsers[1],
+        id: 3,
+        email: 'luis@example.com',
+        name: 'Luis Libre',
+        groups: []
+      }
+    ]
+
     vi.spyOn(global, 'fetch').mockImplementation(async (url) => {
       if (url === '/api/admin/courses') return jsonResponse([groupAssignedCourse])
-      if (url === '/api/users') return jsonResponse(sampleUsers)
+      if (url === '/api/users') return jsonResponse(usersWithGroup)
       return jsonResponse({}, 404)
     })
 
@@ -386,5 +401,46 @@ describe('/admin/courses management page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
     expect(screen.getByText(/Además de los usuarios individuales seleccionados abajo, tienen acceso por grupo:/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Gestionar en Grupos' })).toHaveAttribute('href', '/admin/groups')
+    expect(screen.getByText('0 directos · 1 por grupo')).toBeInTheDocument()
+    expect(screen.getByText('Heredado: Grupo AWS')).toBeInTheDocument()
+
+    // Inherited-only user is visually checked and locked to prevent duplicate direct grants
+    const anaCheckbox = screen.getByLabelText(/Ana García/i) as HTMLInputElement
+    const luisCheckbox = screen.getByLabelText(/Luis Libre/i) as HTMLInputElement
+    expect(anaCheckbox.checked).toBe(true)
+    expect(anaCheckbox.disabled).toBe(true)
+
+    // "Seleccionar visibles" selects Admin + Luis Libre without adding Ana to direct assignments
+    fireEvent.click(screen.getByRole('button', { name: 'Seleccionar visibles' }))
+    expect(luisCheckbox.checked).toBe(true)
+    expect(screen.getByText('2 directos · 1 por grupo')).toBeInTheDocument()
+
+    // A user with BOTH a pre-existing direct grant and group inheritance stays editable to clean up
+    cleanup()
+    vi.resetModules()
+    mockAuth({ id: 1, email: 'admin@example.com', name: 'Admin', role: 'admin' })
+    vi.spyOn(global, 'fetch').mockImplementation(async (url) => {
+      if (url === '/api/admin/courses') {
+        return jsonResponse([{ ...groupAssignedCourse, assigned_user_ids: [2] }])
+      }
+      if (url === '/api/users') return jsonResponse(usersWithGroup)
+      return jsonResponse({}, 404)
+    })
+
+    const AdminCoursesPageOverlap = (await import('../pages/admin/courses')).default
+    render(<AdminCoursesPageOverlap />)
+    expect(await screen.findByText('Ciberseguridad Cloud')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    expect(screen.getByText('También directo (puedes desmarcar)')).toBeInTheDocument()
+    const overlapAnaCheckbox = screen.getByLabelText(/Ana García/i) as HTMLInputElement
+    expect(overlapAnaCheckbox.checked).toBe(true)
+    expect(overlapAnaCheckbox.disabled).toBe(false)
+
+    // Unchecking removes the redundant direct grant and locks it back as inherited-only
+    fireEvent.click(overlapAnaCheckbox)
+    expect(screen.getByText('0 directos · 1 por grupo')).toBeInTheDocument()
+    expect(overlapAnaCheckbox.checked).toBe(true)
+    expect(overlapAnaCheckbox.disabled).toBe(true)
+    expect(screen.queryByText('También directo (puedes desmarcar)')).not.toBeInTheDocument()
   })
 })

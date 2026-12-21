@@ -135,6 +135,9 @@ describe('/admin/users inherited group grants & filters', () => {
     expect(accessTrigger).toHaveTextContent('1 por grupo')
     fireEvent.click(accessTrigger)
     expect(within(anaCard).getByText('Heredado: Grupo AWS')).toBeInTheDocument()
+    const anaAwsCheckbox = within(anaCard).getByLabelText(/Cloud AWS/i) as HTMLInputElement
+    expect(anaAwsCheckbox.checked).toBe(true)
+    expect(anaAwsCheckbox.disabled).toBe(true)
 
     // Inspect Mentor 1 card -> Alumnos a cargo shows inherited supervision via Grupo AWS
     const mentorCardButton = screen.getByRole('button', { name: /Mentor 1/i })
@@ -146,6 +149,39 @@ describe('/admin/users inherited group grants & filters', () => {
     expect(studentsTrigger).toHaveTextContent('1 por grupo')
     fireEvent.click(studentsTrigger)
     expect(within(mentorCard).getByText('Heredado: Grupo AWS')).toBeInTheDocument()
+    const mentorAnaCheckbox = within(mentorCard).getByLabelText(/Ana AWS/i) as HTMLInputElement
+    expect(mentorAnaCheckbox.checked).toBe(true)
+    expect(mentorAnaCheckbox.disabled).toBe(true)
+  })
+
+  it('keeps redundant direct + inherited roadmap grants enabled so admins can uncheck them', async () => {
+    mockAuth({ id: 1, email: 'admin@example.com', name: 'Admin Root', role: 'admin' })
+
+    const overlapUser = {
+      ...sampleUsersPayload[1],
+      roadmap_access_ids: [10]
+    }
+
+    vi.spyOn(global, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString()
+      if (url === '/api/users') return jsonResponse([overlapUser])
+      if (url === '/api/roadmaps') return jsonResponse([{ id: 10, title: 'Cloud AWS' }])
+      return jsonResponse({}, 404)
+    })
+
+    const AdminUsersPage = (await import('../pages/admin/users')).default
+    render(<AdminUsersPage />)
+
+    const anaCardButton = await screen.findByRole('button', { name: /Ana AWS/i })
+    fireEvent.click(anaCardButton)
+    const anaCard = anaCardButton.parentElement!
+    const accessTrigger = within(anaCard).getByRole('button', { name: /Acceso a roadmaps/i })
+    expect(accessTrigger).toHaveTextContent('1 directo · 1 por grupo')
+    fireEvent.click(accessTrigger)
+    expect(within(anaCard).getByText('También directo (puedes desmarcar)')).toBeInTheDocument()
+    const awsCheckbox = within(anaCard).getByLabelText(/Cloud AWS/i) as HTMLInputElement
+    expect(awsCheckbox.checked).toBe(true)
+    expect(awsCheckbox.disabled).toBe(false)
   })
 
   it('counts inherited group roadmaps when mentors filter by roadmap on /admin/users', async () => {

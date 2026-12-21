@@ -142,22 +142,37 @@ function SearchableAssignmentList({
               <div className="grid max-h-56 gap-2 overflow-y-auto pr-1">
                 {matchingItems.length > 0 ? (
                   matchingItems.map(item => {
+                    const isDirectlySelected = selectedIds.includes(item.id)
                     const inheritedGroups = inheritedById?.[item.id]
+                    const isInherited = Boolean(inheritedGroups && inheritedGroups.length > 0)
+                    const isLockedByGroup = isInherited && !isDirectlySelected
                     return (
                       <label key={item.id} className="flex items-start gap-2 text-slate-700">
                         <input
                           type="checkbox"
-                          checked={selectedIds.includes(item.id)}
-                          disabled={disabled}
-                          onChange={e => onToggle(item.id, e.target.checked)}
-                          className="mt-1 h-4 w-4 rounded border-slate-300"
+                          checked={isDirectlySelected || isInherited}
+                          disabled={disabled || isLockedByGroup}
+                          title={
+                            isLockedByGroup
+                              ? `Asignación ya concedida vía ${inheritedGroups!.join(', ')}`
+                              : undefined
+                          }
+                          onChange={e => {
+                            if (!isLockedByGroup) onToggle(item.id, e.target.checked)
+                          }}
+                          className="mt-1 h-4 w-4 rounded border-slate-300 disabled:cursor-not-allowed disabled:opacity-60"
                         />
                         <span>
                           {item.label}
                           {item.hint && <span className="ml-1.5 text-xs text-slate-500">{item.hint}</span>}
-                          {inheritedGroups && inheritedGroups.length > 0 && (
+                          {isInherited && (
                             <span className="ml-1.5 inline-flex items-center rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-700">
-                              Heredado: {inheritedGroups.join(', ')}
+                              Heredado: {inheritedGroups!.join(', ')}
+                            </span>
+                          )}
+                          {isInherited && isDirectlySelected && (
+                            <span className="ml-1.5 inline-flex items-center rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
+                              También directo (puedes desmarcar)
                             </span>
                           )}
                         </span>

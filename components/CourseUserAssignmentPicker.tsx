@@ -1,16 +1,25 @@
 import React, { useMemo, useState } from 'react'
 
+export type AssignableUserGroup = {
+  id: number
+  name: string
+  scope: 'admin' | 'mentor'
+  membership: 'member' | 'mentor'
+}
+
 export type AssignableUser = {
   id: number
   name: string | null
   email: string
   role: string
   is_active: boolean
+  groups?: AssignableUserGroup[]
 }
 
 type Props = {
   users: AssignableUser[]
   selectedIds: number[]
+  inheritedGroupsByUserId?: Record<number, string[]>
   onChange: (ids: number[]) => void
   idPrefix: string
 }
@@ -25,7 +34,13 @@ const ROLE_LABELS: Record<string, string> = {
   user: 'Alumno'
 }
 
-export default function CourseUserAssignmentPicker({ users, selectedIds, onChange, idPrefix }: Props) {
+export default function CourseUserAssignmentPicker({
+  users,
+  selectedIds,
+  inheritedGroupsByUserId,
+  onChange,
+  idPrefix
+}: Props) {
   const [search, setSearch] = useState('')
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
 
@@ -39,6 +54,11 @@ export default function CourseUserAssignmentPicker({ users, selectedIds, onChang
     })
   }, [users, search])
 
+  const selectableVisibleUsers = useMemo(
+    () => filteredUsers.filter((u) => !(inheritedGroupsByUserId?.[u.id]?.length)),
+    [filteredUsers, inheritedGroupsByUserId]
+  )
+
   function toggleUser(userId: number) {
     if (selectedSet.has(userId)) {
       onChange(selectedIds.filter((id) => id !== userId))
@@ -49,7 +69,7 @@ export default function CourseUserAssignmentPicker({ users, selectedIds, onChang
 
   function selectAllVisible() {
     const next = new Set(selectedIds)
-    for (const user of filteredUsers) {
+    for (const user of selectableVisibleUsers) {
       next.add(user.id)
     }
     onChange(Array.from(next))
@@ -60,18 +80,23 @@ export default function CourseUserAssignmentPicker({ users, selectedIds, onChang
   }
 
   const count = selectedIds.length
+  const inheritedCount = Object.keys(inheritedGroupsByUserId || {}).length
 
   return (
     <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-slate-700">
-          {count === 1 ? '1 usuario seleccionado' : `${count} usuarios seleccionados`}
+          {inheritedCount > 0
+            ? `${count === 1 ? '1 directo' : `${count} directos`} · ${inheritedCount} por grupo`
+            : count === 1
+              ? '1 usuario seleccionado'
+              : `${count} usuarios seleccionados`}
         </span>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={selectAllVisible}
-            disabled={filteredUsers.length === 0}
+            disabled={selectableVisibleUsers.length === 0}
             className="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
           >
             Seleccionar visibles
@@ -105,20 +130,33 @@ export default function CourseUserAssignmentPicker({ users, selectedIds, onChang
         ) : (
           filteredUsers.map((user) => {
             const checkboxId = `${idPrefix}-user-${user.id}`
-            const checked = selectedSet.has(user.id)
+            const isDirectlySelected = selectedSet.has(user.id)
+            const inheritedGroups = inheritedGroupsByUserId?.[user.id] ?? []
+            const isInherited = inheritedGroups.length > 0
+            const isLockedByGroup = isInherited && !isDirectlySelected
             return (
               <label
                 key={user.id}
                 htmlFor={checkboxId}
-                className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm hover:bg-slate-50"
+                className={`flex items-center justify-between gap-3 px-3 py-2 text-sm ${
+                  isLockedByGroup ? 'cursor-default bg-slate-50/70' : 'cursor-pointer hover:bg-slate-50'
+                }`}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
                   <input
                     id={checkboxId}
                     type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleUser(user.id)}
-                    className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-sky-500"
+                    checked={isDirectlySelected || isInherited}
+                    disabled={isLockedByGroup}
+                    title={
+                      isLockedByGroup
+                        ? `Acceso ya concedido vía ${inheritedGroups.join(', ')}`
+                        : undefined
+                    }
+                    onChange={() => {
+                      if (!isLockedByGroup) toggleUser(user.id)
+                    }}
+                    className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-60"
                   />
                   <span className="min-w-0">
                     <span className="block truncate font-medium text-slate-900">
@@ -129,7 +167,17 @@ export default function CourseUserAssignmentPicker({ users, selectedIds, onChang
                     )}
                   </span>
                 </span>
-                <span className="flex shrink-0 items-center gap-1.5">
+                <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                  {isInherited && (
+                    <span className="rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-700">
+                      Heredado: {inheritedGroups.join(', ')}
+                    </span>
+                  )}
+                  {isInherited && isDirectlySelected && (
+                    <span className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
+                      También directo (puedes desmarcar)
+                    </span>
+                  )}
                   <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
                     {ROLE_LABELS[user.role] ?? user.role}
                   </span>

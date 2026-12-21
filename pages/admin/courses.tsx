@@ -63,7 +63,8 @@ function toAssignableUser(user: AdminUserWithAccess): AssignableUser {
     name: user.name ?? null,
     email: user.email,
     role: user.role ?? 'user',
-    is_active: Boolean(user.is_active)
+    is_active: Boolean(user.is_active),
+    groups: user.groups ?? []
   }
 }
 
@@ -724,6 +725,18 @@ export default function AdminCoursesPage() {
                       const durationLabel = formatCourseDuration(course.estimated_minutes)
                       const directCount = course.assigned_user_ids.length
                       const assignedGroups = course.assigned_groups ?? []
+                      const assignedGroupIds = new Set(assignedGroups.map((g) => g.id))
+                      const inheritedGroupsByUserId: Record<number, string[]> = {}
+                      if (assignedGroupIds.size > 0) {
+                        for (const candidate of users) {
+                          const matchingNames = (candidate.groups ?? [])
+                            .filter((g) => g.membership === 'member' && assignedGroupIds.has(g.id))
+                            .map((g) => g.name)
+                          if (matchingNames.length > 0) {
+                            inheritedGroupsByUserId[candidate.id] = Array.from(new Set(matchingNames))
+                          }
+                        }
+                      }
                       const assignedBadgeLabel = assignedGroups.length === 0
                         ? `Asignado (${directCount})`
                         : directCount === 0
@@ -1024,6 +1037,7 @@ export default function AdminCoursesPage() {
                                   <CourseUserAssignmentPicker
                                     users={users}
                                     selectedIds={editDraft.assignedUserIds}
+                                    inheritedGroupsByUserId={inheritedGroupsByUserId}
                                     onChange={(ids) =>
                                       setEditDraft((prev) => (prev ? { ...prev, assignedUserIds: ids } : prev))
                                     }
