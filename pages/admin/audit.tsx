@@ -10,7 +10,8 @@ import {
   entityLabel,
   formatAuditDayHeading,
   getAuditEventPresentation,
-  type AuditEventPresentation
+  type AuditEventPresentation,
+  type AuditNameLookup
 } from '../../lib/domains/audit/presentation'
 
 type AuditRow = AuditLogEntryContract
@@ -80,12 +81,49 @@ export default function AuditPage() {
   const [reloadNonce, setReloadNonce] = useState(0)
   const [expandedLogIds, setExpandedLogIds] = useState<Record<number, boolean>>({})
   const requestSeqRef = useRef(0)
+  const [names, setNames] = useState<AuditNameLookup>({})
 
   function toggleLogExpanded(id: number) {
     setExpandedLogIds(current => ({ ...current, [id]: !current[id] }))
   }
 
   const isDateRangeInvalid = Boolean(dateFrom && dateTo && dateFrom > dateTo)
+
+  // Resolve ids in event details to names; best effort, ids stay as "#id" if a list fails.
+  useEffect(() => {
+    if (!isAdmin) return
+    let cancelled = false
+    async function loadList(url: string): Promise<Array<Record<string, unknown>>> {
+      try {
+        const res = await fetch(url)
+        if (!res.ok) return []
+        const data: unknown = await res.json()
+        return Array.isArray(data) ? (data as Array<Record<string, unknown>>) : []
+      } catch {
+        return []
+      }
+    }
+    function toMap(rows: Array<Record<string, unknown>>, label: (row: Record<string, unknown>) => unknown) {
+      const map = new Map<number, string>()
+      for (const row of rows) {
+        const value = label(row)
+        if (row.id != null && typeof value === 'string' && value) map.set(Number(row.id), value)
+      }
+      return map
+    }
+    void Promise.all([loadList('/api/users'), loadList('/api/roadmaps'), loadList('/api/admin/courses')])
+      .then(([users, roadmaps, courses]) => {
+        if (cancelled) return
+        setNames({
+          users: toMap(users, row => row.name || row.email),
+          roadmaps: toMap(roadmaps, row => row.title),
+          courses: toMap(courses, row => row.title)
+        })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isAdmin])
 
   useEffect(() => {
     if (!isAdmin || isDateRangeInvalid) return
@@ -181,10 +219,10 @@ export default function AuditPage() {
   const presentationsById = useMemo(() => {
     const map = new Map<number, AuditEventPresentation>()
     for (const log of logs) {
-      map.set(log.id, getAuditEventPresentation(log))
+      map.set(log.id, getAuditEventPresentation(log, names))
     }
     return map
-  }, [logs])
+  }, [logs, names])
 
   const hasActiveFilters = Boolean(
     searchQuery.trim() || entityFilter !== 'all' || actionFilter !== 'all' || actorFilter !== 'all' || dateFrom || dateTo
@@ -427,7 +465,7 @@ export default function AuditPage() {
                     </div>
                     <div className="divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
                       {group.items.map(log => {
-                        const view = presentationsById.get(log.id) ?? getAuditEventPresentation(log)
+                        const view = presentationsById.get(log.id) ?? getAuditEventPresentation(log, names)
                         const isExpanded = Boolean(expandedLogIds[log.id])
                         const isoTimestamp =
                           typeof log.created_at === 'string' ? log.created_at : new Date(log.created_at).toISOString()

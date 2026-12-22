@@ -15,6 +15,20 @@ function jsonResponse(body: unknown, status = 200, headers?: Record<string, stri
   } as any
 }
 
+// The page also fetches user/roadmap/course names for the event details; only audit-log calls matter here.
+function auditUrls(fetchMock: { mock: { calls: unknown[][] } }): string[] {
+  return fetchMock.mock.calls.map(call => String(call[0])).filter(url => url.startsWith('/api/audit-logs'))
+}
+
+/** Serves audit-log responses in order and an empty list for the name lookups. */
+function queuedAuditFetch(responses: unknown[]) {
+  const queue = [...responses]
+  return async (input: RequestInfo | URL) => {
+    if (String(input).startsWith('/api/audit-logs')) return queue.shift() as any
+    return jsonResponse([])
+  }
+}
+
 function mockAdminAuth() {
   const authState = {
     user: { id: 1, email: 'admin@example.com', role: 'admin' as const },
@@ -238,6 +252,7 @@ describe('admin audit page search and filters', () => {
 
     const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
       const url = String(input)
+      if (!url.startsWith('/api/audit-logs')) return jsonResponse([])
       if (url.includes('from=')) {
         return jsonResponse(historicalLogs, 200, { 'X-Has-More': 'false' })
       }
@@ -248,8 +263,7 @@ describe('admin audit page search and filters', () => {
     render(<AuditPage />)
 
     expect(await screen.findByRole('heading', { name: 'Roadmap editado' })).toBeInTheDocument()
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(fetchMock).toHaveBeenLastCalledWith('/api/audit-logs')
+    expect(auditUrls(fetchMock)).toEqual(['/api/audit-logs'])
 
     const fromInput = screen.getByLabelText('Filtrar desde fecha') as HTMLInputElement
     const toInput = screen.getByLabelText('Filtrar hasta fecha') as HTMLInputElement
@@ -259,18 +273,18 @@ describe('admin audit page search and filters', () => {
     expect(screen.queryByRole('heading', { name: 'Roadmap editado' })).not.toBeInTheDocument()
 
     const expectedFrom = encodeURIComponent(new Date(2026, 3, 5, 0, 0, 0, 0).toISOString())
-    expect(fetchMock).toHaveBeenLastCalledWith(`/api/audit-logs?from=${expectedFrom}`)
+    expect(auditUrls(fetchMock).at(-1)).toBe(`/api/audit-logs?from=${expectedFrom}`)
 
     fireEvent.change(toInput, { target: { value: '2026-04-06' } })
     const expectedTo = encodeURIComponent(new Date(2026, 3, 6, 23, 59, 59, 999).toISOString())
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenLastCalledWith(`/api/audit-logs?from=${expectedFrom}&to=${expectedTo}`)
+      expect(auditUrls(fetchMock).at(-1)).toBe(`/api/audit-logs?from=${expectedFrom}&to=${expectedTo}`)
     })
 
-    const callsBeforeInvalid = fetchMock.mock.calls.length
+    const callsBeforeInvalid = auditUrls(fetchMock).length
     fireEvent.change(fromInput, { target: { value: '2026-04-20' } })
     expect(screen.getByRole('alert')).toHaveTextContent('La fecha «Desde» no puede ser posterior a la fecha «Hasta».')
-    expect(fetchMock).toHaveBeenCalledTimes(callsBeforeInvalid)
+    expect(auditUrls(fetchMock)).toHaveLength(callsBeforeInvalid)
   })
 
   it('loads more than 200 events with Cargar más eventos without duplicates and hides button when exhausted', async () => {
@@ -312,10 +326,10 @@ describe('admin audit page search and filters', () => {
       }
     ]
 
-    const fetchMock = vi
-      .spyOn(global, 'fetch')
-      .mockResolvedValueOnce(jsonResponse(page1, 200, { 'X-Has-More': 'true' }))
-      .mockResolvedValueOnce(jsonResponse(page2, 200, { 'X-Has-More': 'false' }))
+    const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(queuedAuditFetch([
+      jsonResponse(page1, 200, { 'X-Has-More': 'true' }),
+      jsonResponse(page2, 200, { 'X-Has-More': 'false' })
+    ]))
 
     const AuditPage = (await import('../pages/admin/audit')).default
     render(<AuditPage />)
@@ -327,10 +341,47 @@ describe('admin audit page search and filters', () => {
     fireEvent.click(loadMoreBtn)
 
     expect(await screen.findByRole('heading', { name: 'Setup admin inicial' })).toBeInTheDocument()
-    expect(fetchMock).toHaveBeenLastCalledWith('/api/audit-logs?limit=200&offset=2')
+    expect(auditUrls(fetchMock).at(-1)).toBe('/api/audit-logs?limit=200&offset=2')
     expect(screen.getAllByRole('heading', { name: 'Roadmap creado' })).toHaveLength(1)
     expect(screen.getByText('3 eventos')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cargar más eventos' })).not.toBeInTheDocument()
+  })
+
+  it('shows user and roadmap names instead of ids in event details', async () => {
+    mockAdminAuth()
+    const logs = [
+      {
+        id: 1,
+        actor_email: 'admin@plexus.es',
+        action: 'mentor.update_students',
+        entity_type: 'user',
+        entity_id: '3',
+        details: JSON.stringify({
+          email: 'mentor@plexus.es',
+          student_ids: [4],
+          released_subgroup_memberships: [
+            { group_id: 2, group_name: 'Prácticas IA', user_id: 5, roadmap_ids: [2], course_ids: [], access_preserved: true }
+          ]
+        }),
+        ip_address: null,
+        created_at: '2026-06-10T12:00:00.000Z'
+      }
+    ]
+    vi.spyOn(global, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url === '/api/users') return jsonResponse([{ id: 4, name: 'Ana García', email: 'ana@plexus.es' }, { id: 5, name: null, email: 'carlos@plexus.es' }])
+      if (url === '/api/roadmaps') return jsonResponse([{ id: 2, title: 'Roadmap IA' }])
+      if (url === '/api/admin/courses') return jsonResponse([])
+      return jsonResponse(logs, 200, { 'X-Has-More': 'false' })
+    })
+
+    const AuditPage = (await import('../pages/admin/audit')).default
+    render(<AuditPage />)
+
+    expect(await screen.findByRole('heading', { name: 'Alumnos de mentor actualizados' })).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { expanded: false }).at(-1)!)
+    expect(await screen.findByText('Ana García')).toBeInTheDocument()
+    expect(screen.getByText('carlos@plexus.es de «Prácticas IA» (conserva Roadmap IA como acceso directo)')).toBeInTheDocument()
   })
 
   it('refreshes events from offset 0 when clicking Actualizar', async () => {
@@ -361,10 +412,10 @@ describe('admin audit page search and filters', () => {
       ...initial
     ]
 
-    const fetchMock = vi
-      .spyOn(global, 'fetch')
-      .mockResolvedValueOnce(jsonResponse(initial, 200, { 'X-Has-More': 'false' }))
-      .mockResolvedValueOnce(jsonResponse(refreshed, 200, { 'X-Has-More': 'false' }))
+    const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(queuedAuditFetch([
+      jsonResponse(initial, 200, { 'X-Has-More': 'false' }),
+      jsonResponse(refreshed, 200, { 'X-Has-More': 'false' })
+    ]))
 
     const AuditPage = (await import('../pages/admin/audit')).default
     render(<AuditPage />)
@@ -373,8 +424,8 @@ describe('admin audit page search and filters', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Actualizar' }))
 
     expect(await screen.findByRole('heading', { name: 'Evidencia revisada' })).toBeInTheDocument()
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(fetchMock).toHaveBeenLastCalledWith('/api/audit-logs')
+    expect(auditUrls(fetchMock)).toHaveLength(2)
+    expect(auditUrls(fetchMock).at(-1)).toBe('/api/audit-logs')
     expect(screen.getByText('2 eventos', { selector: 'span.text-sm' })).toBeInTheDocument()
   })
 
