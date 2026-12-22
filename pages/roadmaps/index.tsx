@@ -85,6 +85,7 @@ export default function RoadmapsPage() {
   const [baseMetadata, setBaseMetadata] = useState<CatalogMetadata | null>(null)
   const [filteredMetadata, setFilteredMetadata] = useState<CatalogMetadata | null>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [mentorTab, setMentorTab] = useState<'mine' | 'other'>('mine')
   const requestId = useRef(0)
   const routerRef = useRef(router)
   routerRef.current = router
@@ -338,6 +339,15 @@ export default function RoadmapsPage() {
   }
 
   const showMentorSections = isMentor
+  const primaryMentorRoadmapsCount = managedRoadmaps.length + enrolledRoadmaps.length
+  const hasPrimaryMentorRoadmaps = primaryMentorRoadmapsCount > 0
+  const hasOtherRoadmaps = otherRoadmaps.length > 0
+  const showMentorTabs = hasPrimaryMentorRoadmaps && hasOtherRoadmaps
+  const effectiveMentorTab: 'mine' | 'other' = !hasPrimaryMentorRoadmaps && hasOtherRoadmaps
+    ? 'other'
+    : !hasOtherRoadmaps
+      ? 'mine'
+      : mentorTab
   const searchIsPending = queryValue(searchInput) !== appliedQuery
   const isRefreshing = loading || searchIsPending
   const showResults = hasLoaded && !error
@@ -580,55 +590,120 @@ export default function RoadmapsPage() {
               ) : showMentorSections ? (
                 <div
                   aria-busy={isRefreshing}
-                  className={`grid gap-8 transition-opacity ${isRefreshing ? 'pointer-events-none opacity-60' : ''}`}
+                  className={`grid gap-6 transition-opacity ${isRefreshing ? 'pointer-events-none opacity-60' : ''}`}
                 >
-                  {managedRoadmaps.length > 0 && (
-                    <section aria-labelledby="mentor-roadmaps-heading" className="grid gap-4">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h2 id="mentor-roadmaps-heading" className="text-lg font-semibold text-slate-950">
-                          Roadmaps a tu cargo
-                        </h2>
-                        <span className="text-xs font-medium text-slate-500">
-                          {managedRoadmaps.length} {managedRoadmaps.length === 1 ? 'roadmap' : 'roadmaps'}
-                        </span>
+                  {showMentorTabs && (
+                    <div className="border-b border-slate-200 pb-3">
+                      <div
+                        role="tablist"
+                        aria-label="Secciones de roadmaps"
+                        className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-1"
+                      >
+                        <button
+                          type="button"
+                          role="tab"
+                          id="mentor-tab-mine"
+                          aria-selected={effectiveMentorTab === 'mine'}
+                          aria-controls="mentor-roadmaps-panel"
+                          onClick={() => setMentorTab('mine')}
+                          className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-1 ${
+                            effectiveMentorTab === 'mine'
+                              ? 'bg-white text-slate-950 shadow-sm'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <span>Mis roadmaps</span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                              effectiveMentorTab === 'mine'
+                                ? 'bg-sky-50 text-sky-700'
+                                : 'bg-slate-200/80 text-slate-600'
+                            }`}
+                          >
+                            {primaryMentorRoadmapsCount}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          id="mentor-tab-other"
+                          aria-selected={effectiveMentorTab === 'other'}
+                          aria-controls="mentor-roadmaps-panel"
+                          onClick={() => setMentorTab('other')}
+                          className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-1 ${
+                            effectiveMentorTab === 'other'
+                              ? 'bg-white text-slate-950 shadow-sm'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <span>Otros roadmaps</span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                              effectiveMentorTab === 'other'
+                                ? 'bg-sky-50 text-sky-700'
+                                : 'bg-slate-200/80 text-slate-600'
+                            }`}
+                          >
+                            {otherRoadmaps.length}
+                          </span>
+                        </button>
                       </div>
-                      {renderRoadmapCards(managedRoadmaps, { isManaged: true })}
-                    </section>
+                    </div>
                   )}
 
-                  {enrolledRoadmaps.length > 0 && (
-                    <section
-                      aria-labelledby="enrolled-roadmaps-heading"
-                      className={`grid gap-4 ${managedRoadmaps.length > 0 ? 'border-t border-slate-200 pt-6' : ''}`}
-                    >
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h2 id="enrolled-roadmaps-heading" className="text-lg font-semibold text-slate-950">
-                          Roadmaps que estás cursando
-                        </h2>
-                        <span className="text-xs font-medium text-slate-500">
-                          {enrolledRoadmaps.length} {enrolledRoadmaps.length === 1 ? 'roadmap' : 'roadmaps'}
-                        </span>
-                      </div>
-                      {renderRoadmapCards(enrolledRoadmaps, { isEnrolled: true })}
-                    </section>
-                  )}
+                  <div
+                    id="mentor-roadmaps-panel"
+                    role="tabpanel"
+                    aria-labelledby={showMentorTabs ? (effectiveMentorTab === 'mine' ? 'mentor-tab-mine' : 'mentor-tab-other') : undefined}
+                    className="grid gap-8"
+                  >
+                    {effectiveMentorTab === 'mine' ? (
+                      <>
+                        {managedRoadmaps.length > 0 && (
+                          <section aria-labelledby="mentor-roadmaps-heading" className="grid gap-4">
+                            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                              <h2 id="mentor-roadmaps-heading" className="text-lg font-semibold text-slate-950">
+                                Roadmaps a tu cargo
+                              </h2>
+                              <span className="text-xs font-medium text-slate-500">
+                                {managedRoadmaps.length} {managedRoadmaps.length === 1 ? 'roadmap' : 'roadmaps'}
+                              </span>
+                            </div>
+                            {renderRoadmapCards(managedRoadmaps, { isManaged: true })}
+                          </section>
+                        )}
 
-                  {otherRoadmaps.length > 0 && (
-                    <section
-                      aria-labelledby="other-roadmaps-heading"
-                      className={`grid gap-4 ${managedRoadmaps.length > 0 || enrolledRoadmaps.length > 0 ? 'border-t border-slate-200 pt-6' : ''}`}
-                    >
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h2 id="other-roadmaps-heading" className="text-lg font-semibold text-slate-950">
-                          Otros roadmaps del catálogo
-                        </h2>
-                        <span className="text-xs font-medium text-slate-500">
-                          {otherRoadmaps.length} {otherRoadmaps.length === 1 ? 'roadmap' : 'roadmaps'}
-                        </span>
-                      </div>
-                      {renderRoadmapCards(otherRoadmaps)}
-                    </section>
-                  )}
+                        {enrolledRoadmaps.length > 0 && (
+                          <section
+                            aria-labelledby="enrolled-roadmaps-heading"
+                            className={`grid gap-4 ${managedRoadmaps.length > 0 ? 'border-t border-slate-200 pt-6' : ''}`}
+                          >
+                            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                              <h2 id="enrolled-roadmaps-heading" className="text-lg font-semibold text-slate-950">
+                                Roadmaps que estás cursando
+                              </h2>
+                              <span className="text-xs font-medium text-slate-500">
+                                {enrolledRoadmaps.length} {enrolledRoadmaps.length === 1 ? 'roadmap' : 'roadmaps'}
+                              </span>
+                            </div>
+                            {renderRoadmapCards(enrolledRoadmaps, { isEnrolled: true })}
+                          </section>
+                        )}
+                      </>
+                    ) : (
+                      <section aria-labelledby="other-roadmaps-heading" className="grid gap-4">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <h2 id="other-roadmaps-heading" className="text-lg font-semibold text-slate-950">
+                            Otros roadmaps del catálogo
+                          </h2>
+                          <span className="text-xs font-medium text-slate-500">
+                            {otherRoadmaps.length} {otherRoadmaps.length === 1 ? 'roadmap' : 'roadmaps'}
+                          </span>
+                        </div>
+                        {renderRoadmapCards(otherRoadmaps)}
+                      </section>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <div
