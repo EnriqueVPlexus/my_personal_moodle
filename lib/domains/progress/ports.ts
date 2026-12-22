@@ -101,6 +101,8 @@ export type EvidenceListFilter = {
   status?: EvidenceReviewStatus | null
   allowedUserIds?: number[] | null
   allowedRoadmapIds?: number[] | null
+  /** When set, restrict rows to this mentor's authorized (student, roadmap) pairs. */
+  pairScopeMentorId?: number | null
 }
 
 export interface EvidenceRepository {

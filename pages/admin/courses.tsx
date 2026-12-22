@@ -63,7 +63,8 @@ function toAssignableUser(user: AdminUserWithAccess): AssignableUser {
     name: user.name ?? null,
     email: user.email,
     role: user.role ?? 'user',
-    is_active: Boolean(user.is_active)
+    is_active: Boolean(user.is_active),
+    groups: user.groups ?? []
   }
 }
 
@@ -722,6 +723,25 @@ export default function AdminCoursesPage() {
                       const isEditing = editingId === course.id && editDraft !== null
                       const feedback = cardFeedback[course.id]
                       const durationLabel = formatCourseDuration(course.estimated_minutes)
+                      const directCount = course.assigned_user_ids.length
+                      const assignedGroups = course.assigned_groups ?? []
+                      const assignedGroupIds = new Set(assignedGroups.map((g) => g.id))
+                      const inheritedGroupsByUserId: Record<number, string[]> = {}
+                      if (assignedGroupIds.size > 0) {
+                        for (const candidate of users) {
+                          const matchingNames = (candidate.groups ?? [])
+                            .filter((g) => g.membership === 'member' && assignedGroupIds.has(g.id))
+                            .map((g) => g.name)
+                          if (matchingNames.length > 0) {
+                            inheritedGroupsByUserId[candidate.id] = Array.from(new Set(matchingNames))
+                          }
+                        }
+                      }
+                      const assignedBadgeLabel = assignedGroups.length === 0
+                        ? `Asignado (${directCount})`
+                        : directCount === 0
+                          ? `Asignado (${assignedGroups.length} ${assignedGroups.length === 1 ? 'grupo' : 'grupos'})`
+                          : `Asignado (${directCount} ${directCount === 1 ? 'usuario' : 'usuarios'} · ${assignedGroups.length} ${assignedGroups.length === 1 ? 'grupo' : 'grupos'})`
 
                       return (
                         <article key={course.id} className="panel p-5">
@@ -758,7 +778,7 @@ export default function AdminCoursesPage() {
                                   }`}
                                 >
                                   {course.visibility === 'assigned'
-                                    ? `Asignado (${course.assigned_user_ids.length})`
+                                    ? assignedBadgeLabel
                                     : COURSE_VISIBILITY_LABELS.all}
                                 </span>
                               </div>
@@ -778,6 +798,24 @@ export default function AdminCoursesPage() {
                                   .filter(Boolean)
                                   .join(' · ')}
                               </p>
+                              {assignedGroups.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-slate-600">
+                                  <span className="font-medium text-slate-700">Grupos con acceso:</span>
+                                  {assignedGroups.map((group) => (
+                                    <Link
+                                      key={group.id}
+                                      href={`/admin/groups?group=${group.id}`}
+                                      title={`Abrir el grupo «${group.name}»`}
+                                      className="inline-flex items-center rounded border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800 hover:bg-sky-100"
+                                    >
+                                      {group.name} ({group.member_count})
+                                    </Link>
+                                  ))}
+                                  {course.visibility === 'all' && (
+                                    <span className="text-slate-500">(actualmente visible para todos)</span>
+                                  )}
+                                </div>
+                              )}
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2">
@@ -984,14 +1022,37 @@ export default function AdminCoursesPage() {
                               </div>
 
                               {editDraft.visibility === 'assigned' && (
-                                <CourseUserAssignmentPicker
-                                  users={users}
-                                  selectedIds={editDraft.assignedUserIds}
-                                  onChange={(ids) =>
-                                    setEditDraft((prev) => (prev ? { ...prev, assignedUserIds: ids } : prev))
-                                  }
-                                  idPrefix={`edit-assign-${course.id}`}
-                                />
+                                <div className="space-y-2">
+                                  {assignedGroups.length > 0 && (
+                                    <p className="rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800">
+                                      Además de los usuarios individuales seleccionados abajo, tienen acceso por grupo:{' '}
+                                      <strong>
+                                        {assignedGroups.map((g, index) => (
+                                          <span key={g.id}>
+                                            {index > 0 && ', '}
+                                            <Link href={`/admin/groups?group=${g.id}`} className="underline">
+                                              {g.name}
+                                            </Link>
+                                            {` (${g.member_count})`}
+                                          </span>
+                                        ))}
+                                      </strong>
+                                      .{' '}
+                                      <Link href="/admin/groups" className="font-semibold text-sky-900 underline">
+                                        Gestionar en Grupos
+                                      </Link>
+                                    </p>
+                                  )}
+                                  <CourseUserAssignmentPicker
+                                    users={users}
+                                    selectedIds={editDraft.assignedUserIds}
+                                    inheritedGroupsByUserId={inheritedGroupsByUserId}
+                                    onChange={(ids) =>
+                                      setEditDraft((prev) => (prev ? { ...prev, assignedUserIds: ids } : prev))
+                                    }
+                                    idPrefix={`edit-assign-${course.id}`}
+                                  />
+                                </div>
                               )}
 
                               <div className="flex justify-end gap-2">

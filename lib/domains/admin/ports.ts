@@ -1,3 +1,4 @@
+import type { ConvertedGroup, ReleasedGroupRoadmap, ReleasedMembership } from '../groups/subgroupMaintenance'
 import type { UserRole } from '../auth/roles'
 import type {
   AdminDashboardData,
@@ -7,10 +8,27 @@ import type {
   UserActivityDetailResponse,
   UserActivityListResponse,
   UserCoreInsert,
+  UserGroupMembershipSummary,
   UserRoadmapAccess
 } from './types'
 
 /** Persistence port for user administration. `insert` throws DuplicateEmailError. */
+/** One SCORM access row: direct when group_id is null, otherwise inherited from that group. */
+export type CourseAccessRow = {
+  user_id: number
+  course_id: number
+  course_title: string
+  group_id: number | null
+  group_name: string | null
+}
+
+export type GroupSupervisedRoadmapRow = {
+  mentor_user_id: number
+  roadmap_id: number
+  group_id: number
+  group_name: string
+}
+
 export interface UserAdminRepository {
   findAll(): Promise<AdminUserRecord[]>
   findById(id: number): Promise<AdminUserRecord | undefined>
@@ -36,12 +54,32 @@ export interface UserAdminRepository {
   deleteMentorStudents(mentorUserId: number): Promise<void>
   deleteMentorStudentLinksForStudent(studentUserId: number): Promise<void>
   insertMentorStudentsMany(mentorUserId: number, studentIds: number[], createdAt: string): Promise<void>
+  findAllGroupMemberships?(): Promise<Array<{ user_id: number; id: number; name: string; scope: 'admin' | 'mentor'; membership: 'member' | 'mentor' }>>
+  findGroupMembershipsForUser?(userId: number): Promise<UserGroupMembershipSummary[]>
+  findAllInheritedRoadmapAccess?(): Promise<Array<{ user_id: number; roadmap_id: number; group_id: number; group_name: string }>>
+  findInheritedRoadmapAccessForUser?(userId: number): Promise<Array<{ roadmap_id: number; group_id: number; group_name: string }>>
+  findAllInheritedMentorStudents?(): Promise<Array<{ mentor_user_id: number; student_user_id: number; group_id: number; group_name: string }>>
+  findInheritedMentorStudentsForMentor?(mentorUserId: number): Promise<Array<{ student_user_id: number; group_id: number; group_name: string }>>
+  findAllCourseAccess?(): Promise<CourseAccessRow[]>
+  findCourseAccessForUser?(userId: number): Promise<CourseAccessRow[]>
+  findAllGroupSupervisedRoadmaps?(): Promise<GroupSupervisedRoadmapRow[]>
+  findGroupSupervisedRoadmapsForMentor?(mentorUserId: number): Promise<GroupSupervisedRoadmapRow[]>
+  deleteGroupMemberLinks?(userId: number): Promise<void>
+  deleteGroupMentorLinks?(userId: number): Promise<void>
+  /** Mentor demoted: their sub-groups become admin groups so learners keep access. */
+  convertMentorOwnedGroupsToAdmin?(mentorUserId: number, nowIso: string): Promise<ConvertedGroup[]>
+  /** Mentor-side change: drop stale sub-group links, keeping learners' access as direct grants. */
+  releaseMentorSubgroupMembers?(nowIso: string, mentorUserId?: number): Promise<ReleasedMembership[]>
+  /** Mentor lost managed roadmaps: drop them from their sub-groups, keeping members' access. */
+  releaseMentorSubgroupRoadmaps?(mentorUserId: number, nowIso: string): Promise<ReleasedGroupRoadmap[]>
 }
 
 export type DashboardOptions = {
   now?: Date
   allowedUserIds?: number[] | null
   allowedRoadmapIds?: number[] | null
+  /** When set, restrict rows to this mentor's authorized (student, roadmap) pairs. */
+  pairScopeMentorId?: number | null
 }
 
 export interface DashboardRepository {
@@ -53,11 +91,15 @@ export type UserActivityListOptions = {
   allowedRoles?: ('mentor' | 'user')[]
   allowedUserIds?: number[] | null
   allowedRoadmapIds?: number[] | null
+  /** When set, restrict rows to this mentor's authorized (student, roadmap) pairs. */
+  pairScopeMentorId?: number | null
 }
 
 export type UserActivityDetailOptions = {
   now?: Date
   allowedRoadmapIds?: number[] | null
+  /** When set, restrict rows to this mentor's authorized (student, roadmap) pairs. */
+  pairScopeMentorId?: number | null
 }
 
 export interface UserActivityRepository {

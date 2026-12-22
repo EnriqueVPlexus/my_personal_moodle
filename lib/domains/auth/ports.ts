@@ -43,6 +43,7 @@ export interface AccountRepository {
   listAccessibleRoadmapIds(userId: number): Promise<number[]>
   listManagedRoadmapIds(mentorUserId: number): Promise<number[]>
   listManagedStudentIds(mentorUserId: number): Promise<number[]>
+  listMentorStudentRoadmapPairs(mentorUserId: number): Promise<Array<{ student_user_id: number; roadmap_id: number }>>
   countUsers(): Promise<number>
   insertFirstAdmin(input: {
     email: string

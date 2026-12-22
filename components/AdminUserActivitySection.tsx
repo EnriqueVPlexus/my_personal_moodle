@@ -323,6 +323,29 @@ function UserActivityDetailDrawer({ userId, detail, loading, error, onRefresh }:
                         </span>
                       </div>
                     </div>
+                    {roadmap.access_origin && (roadmap.access_origin.direct || roadmap.access_origin.groups.length > 0) && (
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        Acceso:{' '}
+                        {roadmap.access_origin.direct && <span>asignación directa</span>}
+                        {roadmap.access_origin.direct && roadmap.access_origin.groups.length > 0 && ' · '}
+                        {roadmap.access_origin.groups.length > 0 && (
+                          <span>
+                            por grupo{' '}
+                            {roadmap.access_origin.groups.map((group, index) => (
+                              <React.Fragment key={group.id}>
+                                {index > 0 && ', '}
+                                <Link
+                                  href={`/admin/groups?group=${group.id}`}
+                                  className="font-medium text-sky-700 underline decoration-sky-300 underline-offset-2 hover:text-sky-900"
+                                >
+                                  {group.name}
+                                </Link>
+                              </React.Fragment>
+                            ))}
+                          </span>
+                        )}
+                      </p>
+                    )}
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
                       <div
                         className="h-full rounded-full bg-sky-600"

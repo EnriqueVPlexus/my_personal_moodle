@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { withApiErrors } from '../../../../lib/http/errors'
 import { createServices } from '../../../../lib/container'
+import { mentorScopeAllows } from '../../../../lib/domains/auth'
 import { writeAuditLog } from '../../../../lib/http/audit'
 import { getMentorScope, requireMentorOrAdmin } from '../../../../lib/http/auth'
 import { openDb } from '../../../../lib/persistence'
@@ -34,10 +35,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       return res.status(403).json({ error: 'No puedes revisar tus propias entregas.' })
     }
     const scope = await getMentorScope(actor.id, db)
-    if (
-      !scope.studentIds.includes(ownership.evidence.user_id) ||
-      !scope.roadmapIds.includes(ownership.roadmapId)
-    ) {
+    if (!mentorScopeAllows(scope, ownership.evidence.user_id, ownership.roadmapId)) {
       return res.status(403).json({ error: 'No tienes permisos para revisar esta evidencia.' })
     }
   }

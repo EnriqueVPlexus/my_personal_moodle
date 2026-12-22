@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRequest, withFakeTransaction, createResponse } from './helpers/api'
+import { mentorScopeFixture } from './helpers/mentorScope'
 
 const admin = { id: 1, email: 'admin@example.com', role: 'admin' as const }
 
@@ -153,6 +154,7 @@ describe('users API handlers', () => {
   it('lists and creates users as admin', async () => {
     const db = {
       all: vi.fn()
+        .mockResolvedValue([])
         .mockResolvedValueOnce([{ id: 1, email: 'admin@example.com', role: 'admin', is_active: 1 }])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([])
@@ -165,7 +167,7 @@ describe('users API handlers', () => {
       isValidRole: (role: unknown) => role === 'admin' || role === 'mentor' || role === 'user',
       requireAdmin: vi.fn().mockResolvedValue(admin),
       requireMentorOrAdmin: vi.fn().mockResolvedValue(admin),
-      getMentorScope: vi.fn().mockResolvedValue({ roadmapIds: [], studentIds: [] })
+      getMentorScope: vi.fn().mockResolvedValue(mentorScopeFixture({ roadmapIds: [], studentIds: [] }))
     }))
     vi.doMock('../lib/domains/auth/password', () => ({
       normalizeEmail: (email: string) => email.toLowerCase(),
@@ -212,7 +214,7 @@ describe('users API handlers', () => {
     vi.doMock('../lib/http/auth', () => ({
       requireAdmin: vi.fn().mockResolvedValue(admin),
       requireMentorOrAdmin: vi.fn().mockResolvedValue(admin),
-      getMentorScope: vi.fn().mockResolvedValue({ roadmapIds: [], studentIds: [] })
+      getMentorScope: vi.fn().mockResolvedValue(mentorScopeFixture({ roadmapIds: [], studentIds: [] }))
     }))
     vi.doMock('../lib/domains/auth/password', () => ({
       validatePassword: vi.fn().mockReturnValue(null),
@@ -259,7 +261,7 @@ describe('users API handlers', () => {
     vi.doMock('../lib/http/auth', () => ({
       requireAdmin: vi.fn().mockResolvedValue(admin),
       requireMentorOrAdmin: vi.fn().mockResolvedValue(admin),
-      getMentorScope: vi.fn().mockResolvedValue({ roadmapIds: [], studentIds: [] })
+      getMentorScope: vi.fn().mockResolvedValue(mentorScopeFixture({ roadmapIds: [], studentIds: [] }))
     }))
     const handler = (await import('../pages/api/users/[id]')).default
 
@@ -332,7 +334,7 @@ describe('users API handlers', () => {
     vi.doMock('../lib/http/auth', () => ({
       requireAdmin: vi.fn().mockResolvedValue(admin),
       requireMentorOrAdmin: vi.fn().mockResolvedValue(admin),
-      getMentorScope: vi.fn().mockResolvedValue({ roadmapIds: [], studentIds: [] })
+      getMentorScope: vi.fn().mockResolvedValue(mentorScopeFixture({ roadmapIds: [], studentIds: [] }))
     }))
     const handler = (await import('../pages/api/users/[id]')).default
 
@@ -375,7 +377,7 @@ describe('users API handlers', () => {
     vi.doMock('../lib/http/auth', () => ({
       requireAdmin: vi.fn().mockResolvedValue(admin),
       requireMentorOrAdmin: vi.fn().mockResolvedValue(admin),
-      getMentorScope: vi.fn().mockResolvedValue({ roadmapIds: [], studentIds: [] })
+      getMentorScope: vi.fn().mockResolvedValue(mentorScopeFixture({ roadmapIds: [], studentIds: [] }))
     }))
     const handler = (await import('../pages/api/users/[id]')).default
 
@@ -389,6 +391,7 @@ describe('users API handlers', () => {
     const mentor = { id: 10, email: 'mentor@example.com', role: 'mentor' as const, managed_roadmap_ids: [1] }
     const db = {
       all: vi.fn()
+        .mockResolvedValue([])
         .mockResolvedValueOnce([
           { id: 1, email: 'admin@example.com', role: 'admin', is_active: 1, can_view_all_roadmaps: 1 },
           { id: 2, email: 'ana@example.com', role: 'user', is_active: 1, can_view_all_roadmaps: 0 },
@@ -412,7 +415,7 @@ describe('users API handlers', () => {
         return null
       }),
       requireMentorOrAdmin: vi.fn().mockResolvedValue(mentor),
-      getMentorScope: vi.fn().mockResolvedValue({ roadmapIds: [1], studentIds: [2] })
+      getMentorScope: vi.fn().mockResolvedValue(mentorScopeFixture({ roadmapIds: [1], studentIds: [2] }))
     }))
     const handler = (await import('../pages/api/users/index')).default
 
@@ -442,6 +445,7 @@ describe('users API handlers', () => {
         .mockResolvedValueOnce({ id: 2, email: 'ana@example.com', role: 'user', is_active: 1 }) // findById target
         .mockResolvedValueOnce({ id: 2, email: 'ana@example.com', role: 'user', is_active: 1, can_view_all_roadmaps: 0 }), // userWithRoadmapAccess
       all: vi.fn()
+        .mockResolvedValue([])
         .mockResolvedValueOnce([{ id: 1 }]) // roadmaps.findExistingIds
         .mockResolvedValueOnce([{ roadmap_id: 99 }]) // tx.findRoadmapAccessIds (existing outside mentor scope)
         .mockResolvedValueOnce([{ roadmap_id: 99 }, { roadmap_id: 1 }]), // userWithRoadmapAccess findRoadmapAccessIds
@@ -451,7 +455,7 @@ describe('users API handlers', () => {
     vi.doMock('../lib/http/auth', () => ({
       requireAdmin: vi.fn(),
       requireMentorOrAdmin: vi.fn().mockResolvedValue(mentor),
-      getMentorScope: vi.fn().mockResolvedValue({ roadmapIds: [1], studentIds: [2] })
+      getMentorScope: vi.fn().mockResolvedValue(mentorScopeFixture({ roadmapIds: [1], studentIds: [2] }))
     }))
     const handler = (await import('../pages/api/users/[id]')).default
 
@@ -497,6 +501,6 @@ describe('users API handlers', () => {
       body: { action: 'set_roadmap_access', roadmap_ids: [88] }
     }), unassignedRoadmap)
     expect(unassignedRoadmap.statusCode).toBe(403)
-    expect(unassignedRoadmap.body.error).toBe('Solo puedes matricular o desmatricular alumnos en tus roadmaps asignados.')
+    expect(unassignedRoadmap.body.error).toBe('Solo puedes matricular o desmatricular a este alumno en los roadmaps que le supervisas.')
   })
 })

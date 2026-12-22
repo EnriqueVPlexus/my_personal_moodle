@@ -7,6 +7,27 @@ export type AuditDetailField = {
   value: string
 }
 
+/**
+ * Optional id -> display name maps so details read "Ana García" instead of "#4".
+ * Unknown ids (e.g. deleted rows) fall back to "#id".
+ */
+export type AuditNameLookup = {
+  users?: ReadonlyMap<number, string>
+  roadmaps?: ReadonlyMap<number, string>
+  courses?: ReadonlyMap<number, string>
+}
+
+const NO_NAMES: AuditNameLookup = {}
+
+function nameOf(map: ReadonlyMap<number, string> | undefined, id: unknown): string {
+  const name = map?.get(Number(id))
+  return name ? name : `#${String(id)}`
+}
+
+function namesOf(map: ReadonlyMap<number, string> | undefined, ids: unknown[]): string {
+  return ids.map(id => nameOf(map, id)).join(', ')
+}
+
 export type AuditEventPresentation = {
   title: string
   tone: AuditTone
@@ -33,7 +54,8 @@ export const ENTITY_LABELS: Record<string, string> = {
   lesson: 'Lecciones',
   evidence: 'Evidencias',
   issue: 'Incidencias',
-  course: 'Cursos de formación'
+  course: 'Cursos de formación',
+  group: 'Grupos'
 }
 
 export const ENTITY_SINGULAR_LABELS: Record<string, string> = {
@@ -43,7 +65,8 @@ export const ENTITY_SINGULAR_LABELS: Record<string, string> = {
   lesson: 'Lección',
   evidence: 'Evidencia',
   issue: 'Incidencia',
-  course: 'Curso'
+  course: 'Curso',
+  group: 'Grupo'
 }
 
 export const ACTION_LABELS: Record<string, string> = {
@@ -73,7 +96,10 @@ export const ACTION_LABELS: Record<string, string> = {
   'issue.update': 'Incidencia actualizada',
   'course.import': 'Curso SCORM importado',
   'course.update': 'Curso SCORM actualizado',
-  'course.delete': 'Curso SCORM eliminado'
+  'course.delete': 'Curso SCORM eliminado',
+  'group.create': 'Grupo creado',
+  'group.update': 'Grupo actualizado',
+  'group.delete': 'Grupo eliminado'
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -101,6 +127,9 @@ const FIELD_LABELS: Record<string, string> = {
   can_view_all_roadmaps: 'Acceso a roadmaps',
   roadmap_ids: 'Roadmaps asignados',
   student_ids: 'Alumnos asignados',
+  converted_groups_to_admin: 'Subgrupos convertidos en grupos admin',
+  released_subgroup_memberships: 'Alumnos sacados de subgrupos de mentor',
+  released_subgroup_roadmaps: 'Roadmaps retirados de subgrupos de mentor',
   title: 'Título',
   category: 'Categoría',
   topics: 'Temas',
@@ -128,7 +157,12 @@ const FIELD_LABELS: Record<string, string> = {
   visibility: 'Visibilidad',
   is_mandatory: 'Obligatorio',
   is_published: 'Publicado',
-  assigned_user_ids: 'Usuarios asignados'
+  assigned_user_ids: 'Usuarios asignados',
+  name: 'Nombre',
+  scope: 'Tipo de grupo',
+  member_ids: 'Alumnos',
+  mentor_ids: 'Mentores',
+  course_ids: 'Cursos SCORM'
 }
 
 const FIELD_ORDER = Object.keys(FIELD_LABELS)
@@ -238,12 +272,14 @@ function resolveEntityHref(entityType: string, entityId: string | null, action: 
   if (entityType === 'roadmap') return `/roadmaps/${entityId}`
   if (entityType === 'module') return `/modules/${entityId}`
   if (entityType === 'course') return `/courses/${entityId}`
+  if (entityType === 'group') return `/admin/groups?group=${entityId}`
   return null
 }
 
 function buildSummary(action: string, record: JsonRecord | null): string | null {
   const email = asString(record?.email)
   const title = asString(record?.title)
+  const name = asString(record?.name)
 
   const builders: Record<string, () => string | null> = {
     'auth.setup_admin': () =>
@@ -343,7 +379,10 @@ function buildSummary(action: string, record: JsonRecord | null): string | null 
       return title ? `Se importó el curso «${title}».` : 'Se importó un nuevo curso SCORM.'
     },
     'course.update': () => (title ? `Se actualizó la configuración del curso «${title}».` : 'Se actualizó un curso SCORM.'),
-    'course.delete': () => (title ? `Se eliminó el curso SCORM «${title}».` : 'Se eliminó un curso SCORM.')
+    'course.delete': () => (title ? `Se eliminó el curso SCORM «${title}».` : 'Se eliminó un curso SCORM.'),
+    'group.create': () => (name ? `Se creó el grupo «${name}».` : 'Se creó un nuevo grupo.'),
+    'group.update': () => (name ? `Se actualizó el grupo «${name}».` : 'Se actualizó un grupo.'),
+    'group.delete': () => (name ? `Se eliminó el grupo «${name}».` : 'Se eliminó un grupo.')
   }
 
   return builders[action]?.() ?? null
@@ -354,7 +393,8 @@ function buildTargetSummary(
   record: JsonRecord | null,
   entityRef: string,
   plainDetails: string | null,
-  fields: AuditDetailField[]
+  fields: AuditDetailField[],
+  names: AuditNameLookup = NO_NAMES
 ): string {
   const email = asString(record?.email)
   const title = asString(record?.title)
@@ -427,7 +467,7 @@ function buildTargetSummary(
       return (
         [
           verdict,
-          userId !== undefined && userId !== null ? `Alumno #${userId}` : null,
+          userId !== undefined && userId !== null ? `Alumno ${nameOf(names.users, userId)}` : null,
           moduleId !== undefined && moduleId !== null ? `Módulo #${moduleId}` : null
         ]
           .filter(Boolean)
@@ -442,7 +482,13 @@ function buildTargetSummary(
   return entityRef
 }
 
-function formatFieldValue(key: string, value: unknown, action: string, record: JsonRecord): string | null {
+function formatFieldValue(
+  key: string,
+  value: unknown,
+  action: string,
+  record: JsonRecord,
+  names: AuditNameLookup = NO_NAMES
+): string | null {
   if (key === 'previous_review_status' && action === 'evidence.review') {
     return translateReviewStatus(value, 'Sin revisar')
   }
@@ -459,18 +505,48 @@ function formatFieldValue(key: string, value: unknown, action: string, record: J
     if (value.length === 0) {
       return record.can_view_all_roadmaps === false || action === 'mentor.update_roadmaps' ? 'Ninguno' : null
     }
-    return value.map(id => `#${String(id)}`).join(', ')
+    return namesOf(names.roadmaps, value)
   }
   if (key === 'student_ids' && Array.isArray(value)) {
     if (value.length === 0) return 'Ninguno'
-    return value.map(id => `#${String(id)}`).join(', ')
+    return namesOf(names.users, value)
+  }
+  if ((key === 'member_ids' || key === 'mentor_ids' || key === 'assigned_user_ids') && Array.isArray(value)) {
+    return value.length > 0 ? namesOf(names.users, value) : null
+  }
+  if (key === 'course_ids' && Array.isArray(value)) {
+    return value.length > 0 ? namesOf(names.courses, value) : null
+  }
+  if (key === 'converted_groups_to_admin' && Array.isArray(value)) {
+    return value.map(item => {
+      const group = item as JsonRecord
+      const members = Array.isArray(group.member_ids) ? group.member_ids.length : 0
+      return `«${String(group.name ?? '')}» (${members} ${members === 1 ? 'alumno' : 'alumnos'})`
+    }).join('; ')
+  }
+  if (key === 'released_subgroup_memberships' && Array.isArray(value)) {
+    return value.map(item => {
+      const released = item as JsonRecord
+      const roadmaps = Array.isArray(released.roadmap_ids) ? namesOf(names.roadmaps, released.roadmap_ids) : ''
+      const outcome = released.access_preserved === true
+        ? (roadmaps ? `conserva ${roadmaps} como acceso directo` : 'sin accesos que conservar')
+        : (roadmaps ? `pierde ${roadmaps}` : 'sin accesos asociados')
+      return `${nameOf(names.users, released.user_id)} de «${String(released.group_name ?? '')}» (${outcome})`
+    }).join('; ')
+  }
+  if (key === 'released_subgroup_roadmaps' && Array.isArray(value)) {
+    return value.map(item => {
+      const released = item as JsonRecord
+      const kept = Array.isArray(released.preserved_for_user_ids) ? released.preserved_for_user_ids.length : 0
+      return `${nameOf(names.roadmaps, released.roadmap_id)} de «${String(released.group_name ?? '')}» (${kept} ${kept === 1 ? 'alumno lo conserva' : 'alumnos lo conservan'} como acceso directo)`
+    }).join('; ')
   }
   if (key === 'completed' && typeof value === 'boolean') {
     return value ? 'Sí' : 'No'
   }
-  if (key === 'roadmap_id' || key === 'module_id' || key === 'user_id') {
-    return `#${String(value)}`
-  }
+  if (key === 'roadmap_id') return nameOf(names.roadmaps, value)
+  if (key === 'user_id') return nameOf(names.users, value)
+  if (key === 'module_id') return `#${String(value)}`
   if (key === 'topics' && Array.isArray(value)) {
     return value.length > 0 ? value.map(String).join(', ') : null
   }
@@ -514,7 +590,8 @@ const ROW_SHOWN_KEYS_BY_ACTION: Record<string, readonly string[]> = {
 function buildFields(
   action: string,
   record: JsonRecord | null,
-  excludeKeys: ReadonlySet<string> = new Set()
+  excludeKeys: ReadonlySet<string> = new Set(),
+  names: AuditNameLookup = NO_NAMES
 ): AuditDetailField[] {
   if (!record) return []
 
@@ -525,7 +602,7 @@ function buildFields(
   const fields: AuditDetailField[] = []
   for (const key of orderedKeys) {
     if (excludeKeys.has(key)) continue
-    const formatted = formatFieldValue(key, record[key], action, record)
+    const formatted = formatFieldValue(key, record[key], action, record, names)
     if (formatted === null) continue
     fields.push({
       label: FIELD_LABELS[key] || key.replace(/_/g, ' '),
@@ -583,7 +660,10 @@ export function formatAuditDayHeading(dateKey: string): string {
   return new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium' }).format(date)
 }
 
-export function getAuditEventPresentation(log: AuditLogEntryContract): AuditEventPresentation {
+export function getAuditEventPresentation(
+  log: AuditLogEntryContract,
+  names: AuditNameLookup = NO_NAMES
+): AuditEventPresentation {
   const { record, plainDetails, rawJson } = parseDetailsPayload(log.details)
   const title = actionLabel(log.action)
   const tone = resolveTone(log.action, record)
@@ -593,9 +673,9 @@ export function getAuditEventPresentation(log: AuditLogEntryContract): AuditEven
   const entityRef = `${entityBadge}${entityId ? ` #${entityId}` : ''}`
   const entityHref = resolveEntityHref(log.entity_type, entityId, log.action)
   const summary = buildSummary(log.action, record)
-  const fields = buildFields(log.action, record)
-  const extraFields = buildFields(log.action, record, new Set(ROW_SHOWN_KEYS_BY_ACTION[log.action] ?? []))
-  const targetSummary = buildTargetSummary(log.action, record, entityRef, plainDetails, fields)
+  const fields = buildFields(log.action, record, new Set(), names)
+  const extraFields = buildFields(log.action, record, new Set(ROW_SHOWN_KEYS_BY_ACTION[log.action] ?? []), names)
+  const targetSummary = buildTargetSummary(log.action, record, entityRef, plainDetails, fields, names)
   const { formattedDate, formattedTime, exactDate } = formatAuditDate(log.created_at)
 
   const searchableText = [

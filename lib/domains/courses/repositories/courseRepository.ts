@@ -6,6 +6,7 @@ import {
   COURSE_VISIBILITIES,
   MAX_COURSE_CATEGORY_LENGTH,
   SCORM_VERSIONS,
+  type CourseAssignedGroupSummary,
   type CourseCategory,
   type CourseProgressStatus,
   type CourseVisibility,
@@ -205,6 +206,12 @@ function buildVisibilityPredicate(includeUnpublished: boolean): string {
          FROM training_course_access tca
          WHERE tca.course_id = tc.id
            AND tca.user_id = ?
+       ) OR EXISTS (
+         SELECT 1
+         FROM user_group_courses ugc
+         INNER JOIN user_group_members ugm ON ugm.group_id = ugc.group_id
+         WHERE ugc.course_id = tc.id
+           AND ugm.user_id = ?
        ))`
   return `${publishedClause} AND ${accessClause}`
 }
@@ -230,6 +237,34 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
       assignedMap.set(courseId, list)
     }
 
+    const groupRows = await db.all<{
+      course_id: number | string
+      id: number | string
+      name: string
+      member_count: number | string
+    }>(
+      `SELECT ugc.course_id,
+              ug.id,
+              ug.name,
+              COUNT(ugm.user_id) AS member_count
+       FROM user_group_courses ugc
+       INNER JOIN user_groups ug ON ug.id = ugc.group_id
+       LEFT JOIN user_group_members ugm ON ugm.group_id = ug.id
+       GROUP BY ugc.course_id, ug.id, ug.name
+       ORDER BY ugc.course_id ASC, LOWER(ug.name) ASC, ug.id ASC`
+    )
+    const assignedGroupsMap = new Map<number, CourseAssignedGroupSummary[]>()
+    for (const row of groupRows) {
+      const courseId = Number(row.course_id)
+      const list = assignedGroupsMap.get(courseId) ?? []
+      list.push({
+        id: Number(row.id),
+        name: String(row.name ?? ''),
+        member_count: Number(row.member_count ?? 0)
+      })
+      assignedGroupsMap.set(courseId, list)
+    }
+
     const statRows = await db.all<{ course_id: number; learners_started: number; learners_completed: number }>(
       `SELECT course_id,
               COALESCE(SUM(CASE WHEN status <> 'not_started' THEN 1 ELSE 0 END), 0) AS learners_started,
@@ -250,6 +285,7 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
       return {
         ...course,
         assigned_user_ids: assignedMap.get(course.id) ?? [],
+        assigned_groups: assignedGroupsMap.get(course.id) ?? [],
         learners_started: stats?.started ?? 0,
         learners_completed: stats?.completed ?? 0
       }
@@ -306,17 +342,36 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
     async findAdminById(id) {
       const course = await this.findById(id)
       if (!course) return null
-      const assigned = await this.getAssignedUserIds(id)
-      const statRow = await db.get<{ learners_started: number; learners_completed: number } | undefined>(
-        `SELECT COALESCE(SUM(CASE WHEN status <> 'not_started' THEN 1 ELSE 0 END), 0) AS learners_started,
-                COALESCE(SUM(CASE WHEN status IN ('completed', 'passed') THEN 1 ELSE 0 END), 0) AS learners_completed
-         FROM user_training_course_progress
-         WHERE course_id = ?`,
-        [id]
-      )
+      const [assigned, groupRows, statRow] = await Promise.all([
+        this.getAssignedUserIds(id),
+        db.all<{ id: number | string; name: string; member_count: number | string }>(
+          `SELECT ug.id,
+                  ug.name,
+                  COUNT(ugm.user_id) AS member_count
+           FROM user_group_courses ugc
+           INNER JOIN user_groups ug ON ug.id = ugc.group_id
+           LEFT JOIN user_group_members ugm ON ugm.group_id = ug.id
+           WHERE ugc.course_id = ?
+           GROUP BY ug.id, ug.name
+           ORDER BY LOWER(ug.name) ASC, ug.id ASC`,
+          [id]
+        ),
+        db.get<{ learners_started: number; learners_completed: number } | undefined>(
+          `SELECT COALESCE(SUM(CASE WHEN status <> 'not_started' THEN 1 ELSE 0 END), 0) AS learners_started,
+                  COALESCE(SUM(CASE WHEN status IN ('completed', 'passed') THEN 1 ELSE 0 END), 0) AS learners_completed
+           FROM user_training_course_progress
+           WHERE course_id = ?`,
+          [id]
+        )
+      ])
       return {
         ...course,
         assigned_user_ids: assigned,
+        assigned_groups: groupRows.map((row) => ({
+          id: Number(row.id),
+          name: String(row.name ?? ''),
+          member_count: Number(row.member_count ?? 0)
+        })),
         learners_started: Number(statRow?.learners_started ?? 0),
         learners_completed: Number(statRow?.learners_completed ?? 0)
       }
@@ -324,7 +379,7 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
 
     async listVisibleForUser(userId, options = {}) {
       const includeUnpublished = Boolean(options.includeUnpublished)
-      const params: unknown[] = includeUnpublished ? [userId] : [userId, userId]
+      const params: unknown[] = includeUnpublished ? [userId] : [userId, userId, userId]
       const rows = await db.all<Record<string, unknown>>(
         `${SELECT_VISIBLE_COURSE_COLUMNS}
          WHERE ${buildVisibilityPredicate(includeUnpublished)}
@@ -336,7 +391,7 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
 
     async findVisibleForUser(courseId, userId, options = {}) {
       const includeUnpublished = Boolean(options.includeUnpublished)
-      const params: unknown[] = includeUnpublished ? [userId, courseId] : [userId, courseId, userId]
+      const params: unknown[] = includeUnpublished ? [userId, courseId] : [userId, courseId, userId, userId]
       const row = await db.get<Record<string, unknown> | undefined>(
         `${SELECT_VISIBLE_COURSE_COLUMNS}
          WHERE tc.id = ? AND ${buildVisibilityPredicate(includeUnpublished)}`,
@@ -347,7 +402,7 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
 
     async hasUserAccess(courseId, userId, options = {}) {
       const includeUnpublished = Boolean(options.includeUnpublished)
-      const params: unknown[] = includeUnpublished ? [courseId] : [courseId, userId]
+      const params: unknown[] = includeUnpublished ? [courseId] : [courseId, userId, userId]
       const row = await db.get<{ id: number } | undefined>(
         `SELECT tc.id
          FROM training_courses tc

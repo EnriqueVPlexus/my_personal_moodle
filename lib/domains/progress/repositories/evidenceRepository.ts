@@ -3,6 +3,7 @@ import type { DatabaseClient } from '../../../persistence/database'
 import type { PostgresDb } from '../../../persistence/postgresDb'
 import { getQueryDatabase, UserModuleEvidencesTable } from '../../../persistence/kyselyDatabase'
 import { EvidenceReviewStatus, EvidenceType, EVIDENCE_REVIEW_STATUSES, ModuleEvidence } from '../evidences'
+import { mentorPairPredicate, mentorPairPredicateSql } from '../../auth/mentorPairScope'
 import type { EvidenceRepository } from '../ports'
 
 export type EvidenceRow = Selectable<UserModuleEvidencesTable>
@@ -201,6 +202,7 @@ export type EvidenceListFilters = {
   status?: EvidenceReviewStatus | null
   allowedUserIds?: number[] | null
   allowedRoadmapIds?: number[] | null
+  pairScopeMentorId?: number | null
 }
 
 export type EvidenceListRow = {
@@ -259,6 +261,11 @@ export async function listEvidences(db: DatabaseClient, filters: EvidenceListFil
       clauses.push(`m.roadmap_id IN (${filters.allowedRoadmapIds.map(() => '?').join(', ')})`)
       params.push(...filters.allowedRoadmapIds)
     }
+    if (filters.pairScopeMentorId) {
+      const pair = mentorPairPredicate('e.user_id', 'm.roadmap_id', filters.pairScopeMentorId)
+      clauses.push(pair.sql)
+      params.push(...pair.params)
+    }
 
     return db.all<EvidenceListRow>(
       `SELECT e.id, e.user_id, e.module_id, e.evidence_type, e.url, e.note,
@@ -302,6 +309,9 @@ export async function listEvidences(db: DatabaseClient, filters: EvidenceListFil
     )
     .$if(Boolean(filters.allowedRoadmapIds && filters.allowedRoadmapIds.length > 0), qb =>
       qb.where('m.roadmap_id', 'in', filters.allowedRoadmapIds as number[])
+    )
+    .$if(Boolean(filters.pairScopeMentorId), qb =>
+      qb.where(mentorPairPredicateSql('e.user_id', 'm.roadmap_id', filters.pairScopeMentorId as number))
     )
     .orderBy('e.updated_at', 'desc')
     .orderBy('e.id', 'desc')

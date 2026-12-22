@@ -125,6 +125,24 @@ function setup(users: AdminUserRecord[], roadmaps: number[] = [1, 2, 3]) {
     async insertMentorStudentsMany(mentorUserId, studentIds) {
       if (state.failOn === 'insertMentorStudentsMany') throw new Error('insertMentorStudentsMany failed')
       studentIds.forEach(studentId => state.mentorStudents.push({ mentor_user_id: mentorUserId, student_user_id: studentId }))
+    },
+    async deleteGroupMemberLinks(userId) {
+      state.calls.push(`deleteGroupMemberLinks:${userId}`)
+    },
+    async deleteGroupMentorLinks(userId) {
+      state.calls.push(`deleteGroupMentorLinks:${userId}`)
+    },
+    async convertMentorOwnedGroupsToAdmin(mentorUserId) {
+      state.calls.push(`convertMentorOwnedGroupsToAdmin:${mentorUserId}`)
+      return []
+    },
+    async releaseMentorSubgroupMembers(_nowIso, mentorUserId) {
+      state.calls.push(`releaseMentorSubgroupMembers:${mentorUserId ?? 'all'}`)
+      return []
+    },
+    async releaseMentorSubgroupRoadmaps(mentorUserId) {
+      state.calls.push(`releaseMentorSubgroupRoadmaps:${mentorUserId}`)
+      return []
     }
   }
 
@@ -316,16 +334,17 @@ describe('admin rules: role changes and mentor assignments', () => {
     expect(state.mentorStudents).toEqual([])
     expect(state.sessions).toEqual([1, 3])
 
-    // Re-attach student 3 to another mentor, then promote student 3 to mentor: old student grants & links clear.
+    // Re-attach student 3 to another mentor, then promote student 3 to mentor:
+    // a promoted student keeps their enrollments and mentor-student links.
     state.mentorStudents.push({ mentor_user_id: 99, student_user_id: 3 })
     const promotedStudent = await service.updateUser({ id: 1 }, 3, { action: 'set_role', role: 'mentor' })
     expect(promotedStudent).toMatchObject({
       status: 'ok',
-      user: { id: 3, role: 'mentor', can_view_all_roadmaps: 1, roadmap_access_ids: [] },
+      user: { id: 3, role: 'mentor', can_view_all_roadmaps: 1, roadmap_access_ids: [1] },
       audit: { action: 'user.update_role', details: { previous_role: 'user', role: 'mentor' } }
     })
-    expect(state.access).toEqual([])
-    expect(state.mentorStudents).toEqual([])
+    expect(state.access).toEqual([{ user_id: 3, roadmap_id: 1 }])
+    expect(state.mentorStudents).toEqual([{ mentor_user_id: 99, student_user_id: 3 }])
     // Promoting a mentor to admin also clears their learner enrollments and mentor-student links.
     state.access.push({ user_id: 3, roadmap_id: 2 })
     state.mentorRoadmaps.push({ mentor_user_id: 3, roadmap_id: 1 })
@@ -518,19 +537,25 @@ describe('admin use cases: users and passwords', () => {
       { user_id: 4, roadmap_id: 1 }
     )
 
-    expect(await service.listUsers({ allowedUserIds: [], visibleRoadmapIds: [1] })).toEqual([])
+    expect(await service.listUsers({ allowedUserIds: [], visibleRoadmapIdsByUser: { 3: [1] } })).toEqual([])
 
-    const scoped = await service.listUsers({ allowedUserIds: [1, 3, 4], visibleRoadmapIds: [1] })
+    // Pair rule: roadmap 1 is authorized for student 3, roadmaps 1 and 2 are not for mentor 4
+    const scoped = await service.listUsers({
+      allowedUserIds: [1, 3, 4],
+      visibleRoadmapIdsByUser: { 3: [1], 4: [] }
+    })
     expect(scoped).toHaveLength(2)
     expect(scoped[0]).toMatchObject({
       id: 3,
       role: 'user',
-      roadmap_access_ids: [1]
+      roadmap_access_ids: [1],
+      actionable_roadmap_ids: [1]
     })
     expect(scoped[1]).toMatchObject({
       id: 4,
       role: 'mentor',
-      roadmap_access_ids: [1]
+      roadmap_access_ids: [],
+      actionable_roadmap_ids: []
     })
   })
 
@@ -567,5 +592,28 @@ describe('admin use cases: users and passwords', () => {
       { user_id: 3, roadmap_id: 3 },
       { user_id: 3, roadmap_id: 2 }
     ])
+  })
+
+  it('cleans up group links and releases mentor sub-groups on role, mentor roadmap and mentor student updates', async () => {
+    const { service, state } = setup([
+      user(1, 'admin'),
+      user(2, 'mentor'),
+      user(3, 'user')
+    ], [1, 2])
+
+    await service.updateUser({ id: 1 }, 2, { action: 'set_mentor_roadmaps', roadmap_ids: [1] })
+    await service.updateUser({ id: 1 }, 2, { action: 'set_mentor_students', student_ids: [3] })
+    await service.updateUser({ id: 1 }, 2, { action: 'set_role', role: 'user' })
+    await service.updateUser({ id: 1 }, 3, { action: 'set_role', role: 'admin' })
+
+    expect(state.calls).toContain('releaseMentorSubgroupRoadmaps:2')
+    expect(state.calls).toContain('releaseMentorSubgroupMembers:2')
+    expect(state.calls).toContain('deleteGroupMentorLinks:2')
+    expect(state.calls).toContain('convertMentorOwnedGroupsToAdmin:2')
+    expect(state.calls).toContain('deleteGroupMemberLinks:3')
+    expect(state.calls).toContain('releaseMentorSubgroupMembers:all')
+    // Sub-groups are converted before the release so they are not emptied as stale
+    expect(state.calls.indexOf('convertMentorOwnedGroupsToAdmin:2'))
+      .toBeLessThan(state.calls.lastIndexOf('releaseMentorSubgroupMembers:all'))
   })
 })

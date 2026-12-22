@@ -53,6 +53,11 @@ const EXPECTED_TABLES = [
   'training_courses',
   'training_course_access',
   'user_training_course_progress',
+  'user_groups',
+  'user_group_members',
+  'user_group_mentors',
+  'user_group_roadmaps',
+  'user_group_courses',
   'rate_limits'
 ].sort()
 

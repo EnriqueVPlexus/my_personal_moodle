@@ -28,6 +28,17 @@ function getRoleBadge(role: string | null) {
   return { label: ROLE_LABELS.user, className: 'border border-slate-200 bg-white text-slate-700' }
 }
 
+/** What a role change does to this account (mirrors the set_role cascade in admin/service.ts). */
+function roleChangeHint(role: string | null) {
+  if (role === 'mentor') {
+    return 'Cambiar el rol cierra sus sesiones. Deja de gestionar sus roadmaps, sus alumnos a cargo y la mentoría de sus grupos; sus subgrupos pasan a ser grupos de admin y los alumnos conservan sus accesos. Si pasa a alumno, mantiene sus propias matrículas.'
+  }
+  if (role === 'admin') {
+    return 'Cambiar el rol cierra sus sesiones. Empezará sin matrículas ni grupos: asígnaselos después.'
+  }
+  return 'Cambiar el rol cierra sus sesiones. Si pasa a mentor, conserva sus matrículas y grupos. Si pasa a admin, se quitan sus matrículas y grupos (un admin ya ve todo).'
+}
+
 function normalizeSearchText(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 }
@@ -36,10 +47,52 @@ function toggleId(ids: number[], targetId: number, enabled: boolean) {
   return enabled ? Array.from(new Set([...ids, targetId])) : ids.filter(id => id !== targetId)
 }
 
+type GroupRef = { id: number; name: string }
+
+function groupHref(groupId: number) {
+  return `/admin/groups?group=${groupId}`
+}
+
+function toInheritedMap<T extends { groups?: GroupRef[] }>(
+  grants: T[] | undefined,
+  getId: (grant: T) => number
+): Record<number, GroupRef[]> {
+  const map: Record<number, GroupRef[]> = {}
+  for (const grant of grants || []) {
+    // Tolerate responses from before group ids were sent (rolling deploys).
+    const groups = grant.groups ?? []
+    if (groups.length > 0) {
+      map[getId(grant)] = groups
+    }
+  }
+  return map
+}
+
+/** Comma-separated links to each origin group, so staff can open the exact group to change it. */
+function GroupOriginLinks({ groups }: { groups: GroupRef[] }) {
+  return (
+    <>
+      {groups.map((group, index) => (
+        <React.Fragment key={group.id}>
+          {index > 0 && ', '}
+          <Link
+            href={groupHref(group.id)}
+            className="underline decoration-sky-300 underline-offset-2 hover:text-sky-900"
+            title={`Abrir el grupo «${group.name}»`}
+          >
+            {group.name}
+          </Link>
+        </React.Fragment>
+      ))}
+    </>
+  )
+}
+
 function SearchableAssignmentList({
   title,
   items,
   selectedIds,
+  inheritedById,
   query,
   onQueryChange,
   onToggle,
@@ -52,6 +105,7 @@ function SearchableAssignmentList({
   title: string
   items: AssignmentItem[]
   selectedIds: number[]
+  inheritedById?: Record<number, GroupRef[]>
   query: string
   onQueryChange: (value: string) => void
   onToggle: (id: number, enabled: boolean) => void
@@ -67,6 +121,7 @@ function SearchableAssignmentList({
     ? items.filter(item => normalizeSearchText(`${item.label} ${item.hint || ''}`).includes(normalizedQuery))
     : items
   const assignedCount = selectedIds.length
+  const inheritedEntriesCount = Object.keys(inheritedById || {}).length
 
   return (
     <div className="rounded-md border border-slate-200 bg-white">
@@ -78,13 +133,28 @@ function SearchableAssignmentList({
       >
         <span className="font-semibold text-slate-950">{title}</span>
         <span className="flex shrink-0 items-center gap-2 text-xs font-medium text-slate-500">
-          <span>{assignedCount} {assignedCount === 1 ? 'asignado' : 'asignados'}</span>
+          <span>
+            {inheritedEntriesCount > 0 && assignedCount > 0
+              ? `${assignedCount} ${assignedCount === 1 ? 'directo' : 'directos'} · ${inheritedEntriesCount} por grupo`
+              : inheritedEntriesCount > 0
+                ? `${inheritedEntriesCount} por grupo`
+                : `${assignedCount} ${assignedCount === 1 ? 'asignado' : 'asignados'}`}
+          </span>
           <span aria-hidden="true">{isOpen ? '▲' : '▼'}</span>
         </span>
       </button>
 
       {isOpen && (
         <div className="grid gap-2.5 border-t border-slate-200 p-3">
+          {inheritedEntriesCount > 0 && (
+            <p className="rounded border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs text-sky-800">
+              Las asignaciones marcadas como «Heredado» provienen de{' '}
+              <Link href="/admin/groups" className="font-semibold text-sky-900 underline">
+                Grupos
+              </Link>
+              .
+            </p>
+          )}
           {items.length === 0 ? (
             <p className="text-slate-500">{emptyListMessage}</p>
           ) : (
@@ -110,21 +180,44 @@ function SearchableAssignmentList({
               </div>
               <div className="grid max-h-56 gap-2 overflow-y-auto pr-1">
                 {matchingItems.length > 0 ? (
-                  matchingItems.map(item => (
-                    <label key={item.id} className="flex items-start gap-2 text-slate-700">
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.includes(item.id)}
-                        disabled={disabled}
-                        onChange={e => onToggle(item.id, e.target.checked)}
-                        className="mt-1 h-4 w-4 rounded border-slate-300"
-                      />
-                      <span>
-                        {item.label}
-                        {item.hint && <span className="ml-1.5 text-xs text-slate-500">{item.hint}</span>}
-                      </span>
-                    </label>
-                  ))
+                  matchingItems.map(item => {
+                    const isDirectlySelected = selectedIds.includes(item.id)
+                    const inheritedGroups = inheritedById?.[item.id]
+                    const isInherited = Boolean(inheritedGroups && inheritedGroups.length > 0)
+                    const isLockedByGroup = isInherited && !isDirectlySelected
+                    return (
+                      <label key={item.id} className="flex items-start gap-2 text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={isDirectlySelected || isInherited}
+                          disabled={disabled || isLockedByGroup}
+                          title={
+                            isLockedByGroup
+                              ? `Asignación ya concedida vía ${inheritedGroups!.map(group => group.name).join(', ')}`
+                              : undefined
+                          }
+                          onChange={e => {
+                            if (!isLockedByGroup) onToggle(item.id, e.target.checked)
+                          }}
+                          className="mt-1 h-4 w-4 rounded border-slate-300 disabled:cursor-not-allowed disabled:opacity-60"
+                        />
+                        <span>
+                          {item.label}
+                          {item.hint && <span className="ml-1.5 text-xs text-slate-500">{item.hint}</span>}
+                          {isInherited && (
+                            <span className="ml-1.5 inline-flex items-center rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-700">
+                              Heredado:&nbsp;<GroupOriginLinks groups={inheritedGroups!} />
+                            </span>
+                          )}
+                          {isInherited && isDirectlySelected && (
+                            <span className="ml-1.5 inline-flex items-center rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
+                              También directo (puedes desmarcar)
+                            </span>
+                          )}
+                        </span>
+                      </label>
+                    )
+                  })
                 ) : (
                   <p className="text-xs text-slate-500">{emptySearchMessage}</p>
                 )}
@@ -176,10 +269,14 @@ export default function AdminUsersPage() {
         if (!matchesEmail && !matchesName) return false
       }
       if (roleFilter !== 'all' && account.role !== roleFilter) return false
+      const effectiveRoadmapIds = new Set([
+        ...(account.roadmap_access_ids || []),
+        ...((account.inherited_roadmap_access || []).map(grant => grant.roadmap_id))
+      ])
       if (roadmapFilter === 'none') {
-        if ((account.roadmap_access_ids || []).length > 0) return false
+        if (effectiveRoadmapIds.size > 0) return false
       } else if (roadmapFilter !== 'all') {
-        if (!(account.roadmap_access_ids || []).includes(Number(roadmapFilter))) return false
+        if (!effectiveRoadmapIds.has(Number(roadmapFilter))) return false
       }
       if (statusFilter === 'active' && !account.is_active) return false
       if (statusFilter === 'inactive' && Boolean(account.is_active)) return false
@@ -191,10 +288,20 @@ export default function AdminUsersPage() {
     users.filter(candidate => candidate.role === 'user' || candidate.role === 'mentor')
   ), [users])
 
-  const visibleRoadmaps = useMemo(() => (
-    isAdmin ? roadmaps : roadmaps.filter(roadmap => managedRoadmapIds.includes(roadmap.id))
-  ), [isAdmin, roadmaps, managedRoadmapIds])
+  // Mentors see their managed roadmaps plus every roadmap they supervise some student in.
+  const visibleRoadmaps = useMemo(() => {
+    if (isAdmin) return roadmaps
+    const visibleIds = new Set(managedRoadmapIds)
+    for (const account of users) {
+      for (const roadmapId of account.actionable_roadmap_ids || []) visibleIds.add(roadmapId)
+    }
+    return roadmaps.filter(roadmap => visibleIds.has(roadmap.id))
+  }, [isAdmin, roadmaps, managedRoadmapIds, users])
 
+  const roadmapTitleById = useMemo(
+    () => new Map(roadmaps.map(roadmap => [roadmap.id, roadmap.title])),
+    [roadmaps]
+  )
   const roadmapItems = useMemo<AssignmentItem[]>(() => (
     visibleRoadmaps.map(roadmap => ({ id: roadmap.id, label: roadmap.title }))
   ), [visibleRoadmaps])
@@ -548,6 +655,15 @@ export default function AdminUsersPage() {
                 const isOwnAccount = account.id === user?.id
                 const isSavingAssignments = Boolean(accessSaving[account.id])
                 const managedSet = new Set(account.managed_roadmap_ids || [])
+                const inheritedRoadmapsById = toInheritedMap(
+                  account.inherited_roadmap_access,
+                  grant => grant.roadmap_id
+                )
+                const inheritedStudentsById = toInheritedMap(
+                  account.inherited_managed_students,
+                  grant => grant.student_user_id
+                )
+                const accountGroups = account.groups || []
                 const mentorStudentItems: AssignmentItem[] = account.role === 'mentor'
                   ? learnerCandidates
                     .filter(candidate => candidate.id !== account.id)
@@ -562,12 +678,21 @@ export default function AdminUsersPage() {
                       }
                     })
                   : []
-                const enrollmentRoadmapItems = account.role === 'mentor'
-                  ? roadmapItems.filter(item => !managedSet.has(item.id))
+                // Mentor viewers may only enroll in roadmaps authorized for this user (pair rule).
+                const actionableSet = !isAdmin && account.actionable_roadmap_ids
+                  ? new Set(account.actionable_roadmap_ids)
+                  : null
+                const accountRoadmapItems = actionableSet
+                  ? roadmapItems.filter(item => actionableSet.has(item.id))
                   : roadmapItems
-                const emptyEnrollmentMessage = account.role === 'mentor' && roadmapItems.length > 0
+                const enrollmentRoadmapItems = account.role === 'mentor'
+                  ? accountRoadmapItems.filter(item => !managedSet.has(item.id))
+                  : accountRoadmapItems
+                const emptyEnrollmentMessage = account.role === 'mentor' && accountRoadmapItems.length > 0
                   ? 'Este mentor ya gestiona todos los roadmaps disponibles.'
-                  : (isAdmin ? 'No hay roadmaps disponibles.' : 'No tienes roadmaps asignados para matricular alumnos.')
+                  : isAdmin
+                    ? 'No hay roadmaps disponibles.'
+                    : 'No supervisas a este usuario en ningún roadmap: asígnaselo como alumno directo o a través de un grupo.'
 
                 return (
                   <div key={account.id} className="rounded-lg border border-slate-200 bg-slate-50">
@@ -596,13 +721,40 @@ export default function AdminUsersPage() {
 
                     {isExpanded && (
                       <div className="grid gap-4 border-t border-slate-200 px-4 pb-4 pt-4 text-sm">
+                        {accountGroups.length > 0 && (
+                          <div className="rounded-md border border-slate-200 bg-white px-3 py-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-semibold text-slate-950">Grupos</span>
+                              <Link
+                                href="/admin/groups"
+                                className="text-xs font-semibold text-sky-700 hover:underline"
+                              >
+                                Gestionar grupos
+                              </Link>
+                            </div>
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {accountGroups.map(group => (
+                                <Link
+                                  key={`${group.id}-${group.membership}`}
+                                  href={groupHref(group.id)}
+                                  title={`Abrir el grupo «${group.name}»`}
+                                  className="inline-flex items-center rounded border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800 hover:border-sky-300 hover:bg-sky-100"
+                                >
+                                  {group.name}
+                                  {group.membership === 'mentor' ? ' · mentor' : ''}
+                                </Link>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
                         {isAdmin && (
                           <>
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div>
                                 <span className="font-semibold text-slate-950">Rol de la cuenta</span>
-                                <p className="text-xs text-slate-500">
-                                  Cambiar el rol cierra las sesiones activas y limpia las asignaciones del rol anterior.
+                                <p className="max-w-xl text-xs text-slate-500">
+                                  {roleChangeHint(account.role)}
                                 </p>
                               </div>
                               <select
@@ -654,6 +806,7 @@ export default function AdminUsersPage() {
                                   title="Alumnos a cargo"
                                   items={mentorStudentItems}
                                   selectedIds={account.managed_student_ids || []}
+                                  inheritedById={inheritedStudentsById}
                                   query={mentorStudentSearch[account.id] || ''}
                                   onQueryChange={value => setMentorStudentSearch(current => ({ ...current, [account.id]: value }))}
                                   onToggle={(studentId, enabled) => handleMentorStudentToggle(account, studentId, enabled)}
@@ -674,6 +827,7 @@ export default function AdminUsersPage() {
                               title={account.role === 'mentor' ? 'Roadmaps cursados como alumno' : 'Acceso a roadmaps'}
                               items={enrollmentRoadmapItems}
                               selectedIds={account.roadmap_access_ids || []}
+                              inheritedById={inheritedRoadmapsById}
                               query={roadmapAccessSearch[account.id] || ''}
                               onQueryChange={value => setRoadmapAccessSearch(current => ({ ...current, [account.id]: value }))}
                               onToggle={(roadmapId, enabled) => handleRoadmapToggle(account, roadmapId, enabled)}
@@ -692,6 +846,55 @@ export default function AdminUsersPage() {
                                 {account.role === 'mentor' ? 'Guardando asignaciones...' : 'Guardando acceso...'}
                               </p>
                             )}
+                          </div>
+                        )}
+
+                        {account.role === 'mentor' && (account.group_supervised_roadmaps || []).length > 0 && (
+                          <div className="rounded-md border border-slate-200 bg-white px-3 py-2.5">
+                            <span className="font-semibold text-slate-950">Supervisa por grupo</span>
+                            <p className="text-xs text-slate-500">
+                              Roadmaps en los que supervisa a los miembros de los grupos donde es mentor.
+                            </p>
+                            <ul className="mt-2 grid gap-1">
+                              {(account.group_supervised_roadmaps || []).map(entry => (
+                                <li key={entry.roadmap_id} className="text-slate-700">
+                                  {roadmapTitleById.get(entry.roadmap_id) || `Roadmap #${entry.roadmap_id}`}
+                                  <span className="ml-1.5 inline-flex items-center rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-700">
+                                    Por grupo:&nbsp;<GroupOriginLinks groups={entry.groups} />
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {account.role !== 'admin' && (account.course_access || []).length > 0 && (
+                          <div className="rounded-md border border-slate-200 bg-white px-3 py-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-semibold text-slate-950">Cursos SCORM</span>
+                              {isAdmin && (
+                                <Link href="/admin/courses" className="text-xs font-semibold text-sky-700 hover:underline">
+                                  Gestionar cursos
+                                </Link>
+                              )}
+                            </div>
+                            <ul className="mt-2 grid gap-1">
+                              {(account.course_access || []).map(course => (
+                                <li key={course.course_id} className="text-slate-700">
+                                  {course.course_title}
+                                  {course.direct && (
+                                    <span className="ml-1.5 inline-flex items-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+                                      Asignación directa
+                                    </span>
+                                  )}
+                                  {course.groups.length > 0 && (
+                                    <span className="ml-1.5 inline-flex items-center rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-700">
+                                      Heredado:&nbsp;<GroupOriginLinks groups={course.groups} />
+                                    </span>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
                           </div>
                         )}
 

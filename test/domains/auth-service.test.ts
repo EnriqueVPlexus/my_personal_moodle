@@ -122,6 +122,14 @@ function createFakes(now: () => Date) {
         .map(row => row.student_user_id)
         .sort((a, b) => a - b)
     },
+    async listMentorStudentRoadmapPairs(mentorUserId) {
+      // Direct pairs only: no groups in this in-memory fake
+      const students = state.mentorStudents.filter(row => row.mentor_user_id === mentorUserId)
+      const roadmaps = state.mentorRoadmaps.filter(row => row.mentor_user_id === mentorUserId)
+      return students.flatMap(student =>
+        roadmaps.map(roadmap => ({ student_user_id: student.student_user_id, roadmap_id: roadmap.roadmap_id }))
+      )
+    },
     async countUsers() {
       return state.users.length
     },
@@ -257,7 +265,12 @@ describe('auth service: sessions and authorization', () => {
       role: 'user',
       enrolled_roadmap_ids: [7]
     })
-    expect(await service.getMentorScope(2)).toEqual({ roadmapIds: [4, 10], studentIds: [3] })
+    expect(await service.getMentorScope(2)).toEqual({
+      roadmapIds: [4, 10],
+      studentIds: [3],
+      roadmapIdsByStudent: { 3: [4, 10] },
+      pairRoadmapIds: [4, 10]
+    })
 
     expect(await service.authorize(mentor.token, 'admin')).toEqual({ ok: false, reason: 'forbidden' })
     expect(await service.authorize(mentor.token, 'mentor')).toMatchObject({ ok: true, value: { id: 2, role: 'mentor' } })

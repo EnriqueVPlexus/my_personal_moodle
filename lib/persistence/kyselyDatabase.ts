@@ -245,6 +245,40 @@ export interface UserTrainingCourseProgressTable {
   updated_at: OptionalOnInsert<Date | string>
 }
 
+export interface UserGroupsTable {
+  id: Generated<number>
+  name: string
+  description: string | null
+  scope: OptionalOnInsert<string>
+  created_by_user_id: number | null
+  created_at: OptionalOnInsert<Date | string>
+  updated_at: OptionalOnInsert<Date | string>
+}
+
+export interface UserGroupMembersTable {
+  group_id: number
+  user_id: number
+  created_at: OptionalOnInsert<Date | string>
+}
+
+export interface UserGroupMentorsTable {
+  group_id: number
+  mentor_user_id: number
+  created_at: OptionalOnInsert<Date | string>
+}
+
+export interface UserGroupRoadmapsTable {
+  group_id: number
+  roadmap_id: number
+  created_at: OptionalOnInsert<Date | string>
+}
+
+export interface UserGroupCoursesTable {
+  group_id: number
+  course_id: number
+  created_at: OptionalOnInsert<Date | string>
+}
+
 export interface Database {
   roadmaps: RoadmapsTable
   roadmap_categories: RoadmapCategoriesTable
@@ -266,6 +300,11 @@ export interface Database {
   training_courses: TrainingCoursesTable
   training_course_access: TrainingCourseAccessTable
   user_training_course_progress: UserTrainingCourseProgressTable
+  user_groups: UserGroupsTable
+  user_group_members: UserGroupMembersTable
+  user_group_mentors: UserGroupMentorsTable
+  user_group_roadmaps: UserGroupRoadmapsTable
+  user_group_courses: UserGroupCoursesTable
 }
 
 const kyselyByPool = new WeakMap<Pool, Kysely<Database>>()

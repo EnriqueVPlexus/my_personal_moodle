@@ -319,4 +319,54 @@ describe('audit presentation', () => {
     expect(studentsCleared.targetSummary).toBe('mentor@plexus.es · Sin alumnos')
     expect(studentsCleared.fields).toContainEqual({ label: 'Alumnos asignados', value: 'Ninguno' })
   })
+
+  it('shows names instead of ids when a lookup is given, keeping "#id" for unknown ones', () => {
+    const names = {
+      users: new Map([[4, 'Ana García'], [5, 'Carlos López']]),
+      roadmaps: new Map([[2, 'Roadmap IA']]),
+      courses: new Map([[7, 'Seguridad Cloud']])
+    }
+
+    const students = getAuditEventPresentation(
+      makeLog({
+        action: 'mentor.update_students',
+        details: JSON.stringify({
+          email: 'mentor@plexus.es',
+          student_ids: [4, 99],
+          released_subgroup_memberships: [
+            { group_id: 2, group_name: 'Prácticas IA', user_id: 5, roadmap_ids: [2], course_ids: [], access_preserved: true }
+          ]
+        })
+      }),
+      names
+    )
+    expect(students.fields).toContainEqual({ label: 'Alumnos asignados', value: 'Ana García, #99' })
+    expect(students.fields.map(field => field.value)).toContain(
+      'Carlos López de «Prácticas IA» (conserva Roadmap IA como acceso directo)'
+    )
+
+    const groupCreated = getAuditEventPresentation(
+      makeLog({
+        action: 'group.create',
+        entity_type: 'group',
+        entity_id: '2',
+        details: JSON.stringify({ name: 'Prácticas IA', scope: 'mentor', member_ids: [5], mentor_ids: [4], roadmap_ids: [2], course_ids: [7] })
+      }),
+      names
+    )
+    const values = groupCreated.fields.map(field => `${field.label}: ${field.value}`)
+    expect(values).toEqual(expect.arrayContaining([
+      'Alumnos: Carlos López',
+      'Mentores: Ana García',
+      'Roadmaps asignados: Roadmap IA',
+      'Cursos SCORM: Seguridad Cloud'
+    ]))
+    expect(groupCreated.entityHref).toBe('/admin/groups?group=2')
+
+    // Without a lookup the ids are shown as before
+    const plain = getAuditEventPresentation(
+      makeLog({ action: 'mentor.update_students', details: JSON.stringify({ email: 'm@plexus.es', student_ids: [4] }) })
+    )
+    expect(plain.fields).toContainEqual({ label: 'Alumnos asignados', value: '#4' })
+  })
 })

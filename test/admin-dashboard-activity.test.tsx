@@ -613,7 +613,8 @@ describe('AdminDashboardPage user activity section', () => {
       roadmaps: [
         {
           ...anaDetailFixture.roadmaps[0],
-          has_access: true
+          has_access: true,
+          access_origin: { direct: true, groups: [{ id: 7, name: 'Grupo AWS' }] }
         },
         {
           roadmap_id: 12,
@@ -650,5 +651,8 @@ describe('AdminDashboardPage user activity section', () => {
     expect(within(detail).getByRole('link', { name: 'Azure Antiguo' })).toBeInTheDocument()
     expect(within(detail).getByText('Sin actividad (+14 días)')).toBeInTheDocument()
     expect(within(detail).getAllByText('Sin acceso')).toHaveLength(1)
+    // Staff traceability: where the access comes from, linking the exact group
+    expect(within(detail).getByText('asignación directa')).toBeInTheDocument()
+    expect(within(detail).getByRole('link', { name: 'Grupo AWS' })).toHaveAttribute('href', '/admin/groups?group=7')
   })
 })

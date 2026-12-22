@@ -15,6 +15,7 @@ export type {
   MentorScope,
   RoadmapReadScope
 } from './types'
+export { mentorScopeAllows } from './mentorPairScope'
 export {
   canUserManageRoadmap,
   canUserParticipateInRoadmap,

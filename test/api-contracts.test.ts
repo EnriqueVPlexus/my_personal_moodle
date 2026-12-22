@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ScormPackageError } from '../lib/domains/courses/types'
+import { GroupDomainError } from '../lib/domains/groups/types'
 import { methodsByPath, operations } from '../lib/contracts'
 import { createRequest, createResponse } from './helpers/api'
 import * as fx from './helpers/contractFixtures'
+import { mentorScopeFixture } from './helpers/mentorScope'
 
 /**
  * Contract tests: every handler runs with mocked services, and the body it
@@ -31,6 +33,8 @@ const handlers: Record<string, () => Promise<{ default: (req: any, res: any) => 
   '/api/admin/activity': () => import('../pages/api/admin/activity'),
   '/api/admin/courses': () => import('../pages/api/admin/courses'),
   '/api/admin/dashboard': () => import('../pages/api/admin/dashboard'),
+  '/api/admin/groups': () => import('../pages/api/admin/groups'),
+  '/api/admin/groups/{id}': () => import('../pages/api/admin/groups/[id]'),
   '/api/admin/users/{id}/activity': () => import('../pages/api/admin/users/[id]/activity'),
   '/api/audit-logs': () => import('../pages/api/audit-logs/index'),
   '/api/auth/login': () => import('../pages/api/auth/login'),
@@ -97,7 +101,7 @@ function arrangeSession(
     }),
     authorizeRead: vi.fn(async () => (readRequired && !role ? { ok: false, reason: 'unauthenticated' } : { ok: true, value: null })),
     resolveReadScope: vi.fn(async () => (readRequired && !role ? { ok: false, reason: 'unauthenticated' } : { ok: true, value: scope })),
-    getMentorScope: vi.fn(async () => ({ roadmapIds: [1], studentIds: [2] })),
+    getMentorScope: vi.fn(async () => mentorScopeFixture({ roadmapIds: [1], studentIds: [2] })),
     login: vi.fn(async () => ({ ok: true, user: { id: 2, email: 'ana@example.com', name: 'Ana', role: 'user' } })),
     needsSetup: vi.fn(async () => true),
     createFirstAdmin: vi.fn(async () => ({ status: 'created', userId: 1 })),
@@ -232,6 +236,13 @@ function arrangeServices() {
       getUserProgress: vi.fn(async () => fx.userCourseProgress),
       saveUserProgress: vi.fn(async () => fx.userCourseProgress),
       readContentFile: vi.fn(async () => ({ buffer: Buffer.from('<h1>SCORM</h1>'), resolvedPath: 'index.html' }))
+    },
+    groups: {
+      listGroups: vi.fn(async () => [fx.userGroupDetail]),
+      createGroup: vi.fn(async () => fx.userGroupDetail),
+      getGroup: vi.fn(async () => fx.userGroupDetail),
+      updateGroup: vi.fn(async () => ({ ...fx.userGroupDetail, released_memberships: [] })),
+      deleteGroup: vi.fn(async () => ({ ...fx.userGroupDetail, released_memberships: [] }))
     }
   }
 }
@@ -441,7 +452,7 @@ const calls: Array<[string, Call]> = [
   ['review evidence', { operationId: 'reviewEvidence', status: 200, req: { body: { review_status: 'aprobado', admin_comment: 'Bien' } } }],
   ['review evidence as mentor', { operationId: 'reviewEvidence', status: 200, role: 'mentor', req: { body: { review_status: 'aprobado', admin_comment: 'Bien' } } }],
   ['review evidence as mentor on own submission', { operationId: 'reviewEvidence', status: 403, role: 'mentor', arrange: () => { state.services.progress.findEvidenceOwnership = vi.fn(async () => ({ evidence: { ...fx.evidence, user_id: fx.mentor.id }, roadmapId: 1 })) }, req: { body: { review_status: 'aprobado' } } }],
-  ['review evidence as mentor outside scope', { operationId: 'reviewEvidence', status: 403, role: 'mentor', arrange: () => { state.auth.getMentorScope = vi.fn(async () => ({ roadmapIds: [99], studentIds: [2] })) }, req: { body: { review_status: 'aprobado' } } }],
+  ['review evidence as mentor outside scope', { operationId: 'reviewEvidence', status: 403, role: 'mentor', arrange: () => { state.auth.getMentorScope = vi.fn(async () => mentorScopeFixture({ roadmapIds: [99], studentIds: [2] })) }, req: { body: { review_status: 'aprobado' } } }],
   ['review evidence as learner', { operationId: 'reviewEvidence', status: 403, role: 'user', req: { body: { review_status: 'aprobado' } } }],
   ['review evidence invalid body', { operationId: 'reviewEvidence', status: 400, req: { body: { review_status: 'otro' } } }],
   ['review evidence missing', { operationId: 'reviewEvidence', status: 404, arrange: () => { state.services.progress.reviewEvidence = vi.fn(async () => null) }, req: { body: { review_status: 'aprobado' } } }],
@@ -535,6 +546,21 @@ const calls: Array<[string, Call]> = [
   ['get course content file', { operationId: 'getCourseContentFile', status: 200, role: 'user', req: { query: { id: '1', file: ['index.html'] } } }],
   ['get course content file missing', { operationId: 'getCourseContentFile', status: 404, role: 'user', arrange: () => { state.services.courses.readContentFile = vi.fn(async () => null) }, req: { query: { id: '1', file: ['missing.html'] } } }],
   ['get course content file traversal', { operationId: 'getCourseContentFile', status: 400, role: 'user', req: { query: { id: '1', file: ['..', 'secret'] } } }],
+
+  // Grupos
+  ['list groups as admin', { operationId: 'listGroups', status: 200 }],
+  ['list groups as mentor', { operationId: 'listGroups', status: 200, role: 'mentor' }],
+  ['list groups as learner', { operationId: 'listGroups', status: 403, role: 'user' }],
+  ['create group', { operationId: 'createGroup', status: 201, req: { body: { name: 'Grupo AWS', member_ids: [2], mentor_ids: [3], roadmap_ids: [1] } } }],
+  ['create group invalid body', { operationId: 'createGroup', status: 400, req: { body: { name: '' } } }],
+  ['create group domain forbidden', { operationId: 'createGroup', status: 403, role: 'mentor', arrange: () => { state.services.groups.createGroup = vi.fn(async () => { throw new GroupDomainError('FORBIDDEN', 'Solo puedes incluir alumnos supervisados.') }) }, req: { body: { name: 'ConjuntoPracticas', member_ids: [99] } } }],
+  ['get group', { operationId: 'getGroup', status: 200, role: 'mentor' }],
+  ['get group not found', { operationId: 'getGroup', status: 404, arrange: () => { state.services.groups.getGroup = vi.fn(async () => null) } }],
+  ['update group', { operationId: 'updateGroup', status: 200, req: { body: { name: 'Grupo AWS 2026', member_ids: [2] } } }],
+  ['update group empty body', { operationId: 'updateGroup', status: 400, req: { body: {} } }],
+  ['update group not found', { operationId: 'updateGroup', status: 404, arrange: () => { state.services.groups.updateGroup = vi.fn(async () => null) }, req: { body: { name: 'No existe' } } }],
+  ['delete group', { operationId: 'deleteGroup', status: 204 }],
+  ['delete group not found', { operationId: 'deleteGroup', status: 404, arrange: () => { state.services.groups.deleteGroup = vi.fn(async () => null) } }],
 
   // Unexpected failures: a throwing service must still answer the JSON 500 contract.
   ['dashboard throws', { operationId: 'getAdminDashboard', status: 500, arrange: () => throwFrom(state.services.admin, 'getDashboard') }],

@@ -21,7 +21,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     return res.status(200).json(await adminService.listUserActivity({
       allowedRoles: ['user', 'mentor'],
       allowedUserIds: scope.studentIds,
-      allowedRoadmapIds: scope.roadmapIds
+      allowedRoadmapIds: scope.pairRoadmapIds,
+      pairScopeMentorId: actor.id
     }))
   }
 
