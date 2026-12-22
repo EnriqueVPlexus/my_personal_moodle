@@ -28,6 +28,17 @@ function getRoleBadge(role: string | null) {
   return { label: ROLE_LABELS.user, className: 'border border-slate-200 bg-white text-slate-700' }
 }
 
+/** What a role change does to this account (mirrors the set_role cascade in admin/service.ts). */
+function roleChangeHint(role: string | null) {
+  if (role === 'mentor') {
+    return 'Cambiar el rol cierra sus sesiones. Deja de gestionar sus roadmaps, sus alumnos a cargo y la mentoría de sus grupos; sus subgrupos pasan a ser grupos de admin y los alumnos conservan sus accesos. Si pasa a alumno, mantiene sus propias matrículas.'
+  }
+  if (role === 'admin') {
+    return 'Cambiar el rol cierra sus sesiones. Empezará sin matrículas ni grupos: asígnaselos después.'
+  }
+  return 'Cambiar el rol cierra sus sesiones. Si pasa a mentor, conserva sus matrículas y grupos. Si pasa a admin, se quitan sus matrículas y grupos (un admin ya ve todo).'
+}
+
 function normalizeSearchText(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 }
@@ -36,17 +47,45 @@ function toggleId(ids: number[], targetId: number, enabled: boolean) {
   return enabled ? Array.from(new Set([...ids, targetId])) : ids.filter(id => id !== targetId)
 }
 
-function toInheritedMap<T extends { group_names: string[] }>(
+type GroupRef = { id: number; name: string }
+
+function groupHref(groupId: number) {
+  return `/admin/groups?group=${groupId}`
+}
+
+function toInheritedMap<T extends { groups?: GroupRef[] }>(
   grants: T[] | undefined,
   getId: (grant: T) => number
-): Record<number, string[]> {
-  const map: Record<number, string[]> = {}
+): Record<number, GroupRef[]> {
+  const map: Record<number, GroupRef[]> = {}
   for (const grant of grants || []) {
-    if (grant.group_names.length > 0) {
-      map[getId(grant)] = grant.group_names
+    // Tolerate responses from before group ids were sent (rolling deploys).
+    const groups = grant.groups ?? []
+    if (groups.length > 0) {
+      map[getId(grant)] = groups
     }
   }
   return map
+}
+
+/** Comma-separated links to each origin group, so staff can open the exact group to change it. */
+function GroupOriginLinks({ groups }: { groups: GroupRef[] }) {
+  return (
+    <>
+      {groups.map((group, index) => (
+        <React.Fragment key={group.id}>
+          {index > 0 && ', '}
+          <Link
+            href={groupHref(group.id)}
+            className="underline decoration-sky-300 underline-offset-2 hover:text-sky-900"
+            title={`Abrir el grupo «${group.name}»`}
+          >
+            {group.name}
+          </Link>
+        </React.Fragment>
+      ))}
+    </>
+  )
 }
 
 function SearchableAssignmentList({
@@ -66,7 +105,7 @@ function SearchableAssignmentList({
   title: string
   items: AssignmentItem[]
   selectedIds: number[]
-  inheritedById?: Record<number, string[]>
+  inheritedById?: Record<number, GroupRef[]>
   query: string
   onQueryChange: (value: string) => void
   onToggle: (id: number, enabled: boolean) => void
@@ -154,7 +193,7 @@ function SearchableAssignmentList({
                           disabled={disabled || isLockedByGroup}
                           title={
                             isLockedByGroup
-                              ? `Asignación ya concedida vía ${inheritedGroups!.join(', ')}`
+                              ? `Asignación ya concedida vía ${inheritedGroups!.map(group => group.name).join(', ')}`
                               : undefined
                           }
                           onChange={e => {
@@ -167,7 +206,7 @@ function SearchableAssignmentList({
                           {item.hint && <span className="ml-1.5 text-xs text-slate-500">{item.hint}</span>}
                           {isInherited && (
                             <span className="ml-1.5 inline-flex items-center rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-700">
-                              Heredado: {inheritedGroups!.join(', ')}
+                              Heredado:&nbsp;<GroupOriginLinks groups={inheritedGroups!} />
                             </span>
                           )}
                           {isInherited && isDirectlySelected && (
@@ -259,6 +298,10 @@ export default function AdminUsersPage() {
     return roadmaps.filter(roadmap => visibleIds.has(roadmap.id))
   }, [isAdmin, roadmaps, managedRoadmapIds, users])
 
+  const roadmapTitleById = useMemo(
+    () => new Map(roadmaps.map(roadmap => [roadmap.id, roadmap.title])),
+    [roadmaps]
+  )
   const roadmapItems = useMemo<AssignmentItem[]>(() => (
     visibleRoadmaps.map(roadmap => ({ id: roadmap.id, label: roadmap.title }))
   ), [visibleRoadmaps])
@@ -691,13 +734,15 @@ export default function AdminUsersPage() {
                             </div>
                             <div className="mt-2 flex flex-wrap gap-1.5">
                               {accountGroups.map(group => (
-                                <span
+                                <Link
                                   key={`${group.id}-${group.membership}`}
-                                  className="inline-flex items-center rounded border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800"
+                                  href={groupHref(group.id)}
+                                  title={`Abrir el grupo «${group.name}»`}
+                                  className="inline-flex items-center rounded border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800 hover:border-sky-300 hover:bg-sky-100"
                                 >
                                   {group.name}
                                   {group.membership === 'mentor' ? ' · mentor' : ''}
-                                </span>
+                                </Link>
                               ))}
                             </div>
                           </div>
@@ -708,8 +753,8 @@ export default function AdminUsersPage() {
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div>
                                 <span className="font-semibold text-slate-950">Rol de la cuenta</span>
-                                <p className="text-xs text-slate-500">
-                                  Cambiar el rol cierra las sesiones activas y limpia las asignaciones del rol anterior.
+                                <p className="max-w-xl text-xs text-slate-500">
+                                  {roleChangeHint(account.role)}
                                 </p>
                               </div>
                               <select
@@ -801,6 +846,55 @@ export default function AdminUsersPage() {
                                 {account.role === 'mentor' ? 'Guardando asignaciones...' : 'Guardando acceso...'}
                               </p>
                             )}
+                          </div>
+                        )}
+
+                        {account.role === 'mentor' && (account.group_supervised_roadmaps || []).length > 0 && (
+                          <div className="rounded-md border border-slate-200 bg-white px-3 py-2.5">
+                            <span className="font-semibold text-slate-950">Supervisa por grupo</span>
+                            <p className="text-xs text-slate-500">
+                              Roadmaps en los que supervisa a los miembros de los grupos donde es mentor.
+                            </p>
+                            <ul className="mt-2 grid gap-1">
+                              {(account.group_supervised_roadmaps || []).map(entry => (
+                                <li key={entry.roadmap_id} className="text-slate-700">
+                                  {roadmapTitleById.get(entry.roadmap_id) || `Roadmap #${entry.roadmap_id}`}
+                                  <span className="ml-1.5 inline-flex items-center rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-700">
+                                    Por grupo:&nbsp;<GroupOriginLinks groups={entry.groups} />
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {account.role !== 'admin' && (account.course_access || []).length > 0 && (
+                          <div className="rounded-md border border-slate-200 bg-white px-3 py-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-semibold text-slate-950">Cursos SCORM</span>
+                              {isAdmin && (
+                                <Link href="/admin/courses" className="text-xs font-semibold text-sky-700 hover:underline">
+                                  Gestionar cursos
+                                </Link>
+                              )}
+                            </div>
+                            <ul className="mt-2 grid gap-1">
+                              {(account.course_access || []).map(course => (
+                                <li key={course.course_id} className="text-slate-700">
+                                  {course.course_title}
+                                  {course.direct && (
+                                    <span className="ml-1.5 inline-flex items-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+                                      Asignación directa
+                                    </span>
+                                  )}
+                                  {course.groups.length > 0 && (
+                                    <span className="ml-1.5 inline-flex items-center rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-700">
+                                      Heredado:&nbsp;<GroupOriginLinks groups={course.groups} />
+                                    </span>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
                           </div>
                         )}
 

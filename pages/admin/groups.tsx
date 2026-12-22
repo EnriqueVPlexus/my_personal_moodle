@@ -394,6 +394,9 @@ export default function AdminGroupsPage() {
 
   const [searchQuery, setSearchQuery] = useState('')
   const [scopeFilter, setScopeFilter] = useState<'all' | 'admin' | 'mentor'>('all')
+  // Deep link from user/course cards (`/admin/groups?group=<id>`): open and highlight that group.
+  const [highlightedGroupId, setHighlightedGroupId] = useState<number | null>(null)
+  const [deepLinkNotice, setDeepLinkNotice] = useState('')
 
   const loadData = useCallback(async () => {
     setLoadingData(true)
@@ -450,6 +453,29 @@ export default function AdminGroupsPage() {
     }
     void loadData()
   }, [authLoading, user, canAccess, router, loadData])
+
+  const deepLinkGroupId = useMemo(() => {
+    const raw = Array.isArray(router.query.group) ? router.query.group[0] : router.query.group
+    const parsed = Number(raw)
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : null
+  }, [router.query.group])
+
+  useEffect(() => {
+    if (loadingData || deepLinkGroupId === null) return
+    if (!groups.some(group => group.id === deepLinkGroupId)) {
+      setDeepLinkNotice('El grupo enlazado no existe o no tienes permiso para verlo.')
+      return
+    }
+    setDeepLinkNotice('')
+    setSearchQuery('')
+    setScopeFilter('all')
+    setExpandedGroupIds(current => ({ ...current, [deepLinkGroupId]: true }))
+    setHighlightedGroupId(deepLinkGroupId)
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(`group-${deepLinkGroupId}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [loadingData, deepLinkGroupId, groups])
 
   const candidateMembers = useMemo<GroupCandidateUser[]>(() => {
     const byId = new Map<number, GroupCandidateUser>()
@@ -774,6 +800,12 @@ export default function AdminGroupsPage() {
                 </div>
               </section>
 
+              {deepLinkNotice && (
+                <p role="status" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                  {deepLinkNotice}
+                </p>
+              )}
+
               {loadingData ? (
                 <div className="panel p-8 text-center text-sm text-slate-500">Cargando grupos…</div>
               ) : filteredGroups.length === 0 ? (
@@ -790,7 +822,11 @@ export default function AdminGroupsPage() {
                     const isDeleting = deletingId === group.id
 
                     return (
-                      <article key={group.id} className="panel p-5">
+                      <article
+                        key={group.id}
+                        id={`group-${group.id}`}
+                        className={`panel scroll-mt-24 p-5 ${highlightedGroupId === group.id ? 'ring-2 ring-sky-400' : ''}`}
+                      >
                         <div className="flex flex-wrap items-start justify-between gap-4">
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">

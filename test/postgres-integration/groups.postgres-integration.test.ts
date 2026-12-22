@@ -238,17 +238,53 @@ describeIfPostgres('user_groups service, RBAC & inherited access (real postgres)
     expect(studentARow?.groups).toEqual([
       { id: groupAws.id, name: `${marker} Grupo AWS`, scope: 'admin', membership: 'member' }
     ])
+    const awsRef = { id: groupAws.id, name: `${marker} Grupo AWS` }
+    const devopsRef = { id: groupDevops.id, name: `${marker} Grupo DevOps` }
     expect(studentARow?.inherited_roadmap_access).toEqual([
-      { roadmap_id: roadmapAwsId, group_names: [`${marker} Grupo AWS`] }
+      { roadmap_id: roadmapAwsId, group_names: [awsRef.name], groups: [awsRef] }
     ])
     expect(mentor1Row?.inherited_managed_students).toEqual([
-      { student_user_id: studentAId, group_names: [`${marker} Grupo AWS`] },
-      { student_user_id: studentBId, group_names: [`${marker} Grupo DevOps`] }
+      { student_user_id: studentAId, group_names: [awsRef.name], groups: [awsRef] },
+      { student_user_id: studentBId, group_names: [devopsRef.name], groups: [devopsRef] }
     ])
+    // Traceability: SCORM origin and roadmaps supervised through groups
+    expect(studentARow?.course_access).toEqual([
+      expect.objectContaining({ course_id: courseAwsId, direct: false, groups: [awsRef] })
+    ])
+    expect(mentor1Row?.group_supervised_roadmaps).toEqual(
+      [
+        { roadmap_id: roadmapAwsId, groups: [awsRef] },
+        { roadmap_id: roadmapDevopsId, groups: [devopsRef] }
+      ].sort((a, b) => a.roadmap_id - b.roadmap_id)
+    )
+
+    // Mentor-scoped listUsers hides unrelated groups and SCORM course_access on Postgres
+    const privateHrGroup = await groupService.createGroup(adminActor, {
+      name: `${marker} Privado RRHH`,
+      memberIds: [studentAId],
+      mentorIds: [],
+      roadmapIds: [],
+      courseIds: [courseAwsId]
+    })
+    createdGroupIds.push(privateHrGroup.id)
+    const mentorScopedList = await adminService.listUsers({
+      allowedUserIds: [studentAId],
+      visibleRoadmapIdsByUser: { [studentAId]: [roadmapAwsId] },
+      viewerMentorId: mentor1Id
+    })
+    expect(mentorScopedList[0]?.groups).toEqual([
+      { id: groupAws.id, name: `${marker} Grupo AWS`, scope: 'admin', membership: 'member' }
+    ])
+    expect(mentorScopedList[0]?.course_access).toEqual([])
+    await groupService.deleteGroup(adminActor, privateHrGroup.id)
 
     // Dashboard activity reflects inherited roadmap access
     const activityBefore = await activityRepo.getDetail(studentAId)
     expect(activityBefore?.roadmaps.find((r) => r.roadmap_id === roadmapAwsId)?.has_access).toBe(true)
+    expect(activityBefore?.roadmaps.find((r) => r.roadmap_id === roadmapAwsId)?.access_origin).toEqual({
+      direct: false,
+      groups: [{ id: groupAws.id, name: `${marker} Grupo AWS` }]
+    })
 
     // Mentor 1 dynamically inherits supervision over Grupo AWS + Grupo DevOps members only
     const managedStudentsBefore = await accountRepo.listManagedStudentIds(mentor1Id)

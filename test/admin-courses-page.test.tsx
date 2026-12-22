@@ -396,7 +396,7 @@ describe('/admin/courses management page', () => {
 
     expect(await screen.findByText('Ciberseguridad Cloud')).toBeInTheDocument()
     expect(screen.getByText('Asignado (1 grupo)')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Grupo AWS (4)' })).toHaveAttribute('href', '/admin/groups')
+    expect(screen.getByRole('link', { name: 'Grupo AWS (4)' })).toHaveAttribute('href', '/admin/groups?group=1')
 
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
     expect(screen.getByText(/Además de los usuarios individuales seleccionados abajo, tienen acceso por grupo:/i)).toBeInTheDocument()

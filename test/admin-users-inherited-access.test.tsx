@@ -44,6 +44,12 @@ function mockAuth(user: any = null, managedRoadmapIds: number[] = []) {
   }))
 }
 
+async function openCard(name: RegExp) {
+  const button = await screen.findByRole('button', { name })
+  fireEvent.click(button)
+  return button.parentElement!
+}
+
 function jsonResponse(body: unknown, status = 200) {
   return {
     ok: status >= 200 && status < 300,
@@ -67,7 +73,7 @@ const sampleUsersPayload = [
     managed_student_ids: [],
     groups: [{ id: 1, name: 'Grupo AWS', scope: 'admin', membership: 'mentor' }],
     inherited_roadmap_access: [],
-    inherited_managed_students: [{ student_user_id: 10, group_names: ['Grupo AWS'] }]
+    inherited_managed_students: [{ student_user_id: 10, group_names: ['Grupo AWS'], groups: [{ id: 1, name: 'Grupo AWS' }] }]
   },
   {
     id: 10,
@@ -82,7 +88,7 @@ const sampleUsersPayload = [
     managed_roadmap_ids: [],
     managed_student_ids: [],
     groups: [{ id: 1, name: 'Grupo AWS', scope: 'admin', membership: 'member' }],
-    inherited_roadmap_access: [{ roadmap_id: 10, group_names: ['Grupo AWS'] }],
+    inherited_roadmap_access: [{ roadmap_id: 10, group_names: ['Grupo AWS'], groups: [{ id: 1, name: 'Grupo AWS' }] }],
     inherited_managed_students: []
   },
   {
@@ -128,13 +134,15 @@ describe('/admin/users inherited group grants & filters', () => {
     const anaCardButton = await screen.findByRole('button', { name: /Ana AWS/i })
     fireEvent.click(anaCardButton)
     const anaCard = anaCardButton.parentElement!
-    expect(within(anaCard).getByText('Grupo AWS')).toBeInTheDocument()
+    expect(within(anaCard).getByRole('link', { name: 'Grupo AWS' })).toHaveAttribute('href', '/admin/groups?group=1')
     expect(within(anaCard).getByRole('link', { name: 'Gestionar grupos' })).toHaveAttribute('href', '/admin/groups')
 
     const accessTrigger = within(anaCard).getByRole('button', { name: /Acceso a roadmaps/i })
     expect(accessTrigger).toHaveTextContent('1 por grupo')
     fireEvent.click(accessTrigger)
-    expect(within(anaCard).getByText('Heredado: Grupo AWS')).toBeInTheDocument()
+    const anaCardBadge = within(anaCard).getByText(/Heredado:/)
+    expect(anaCardBadge).toHaveTextContent('Heredado: Grupo AWS')
+    expect(within(anaCardBadge).getByRole('link', { name: 'Grupo AWS' })).toHaveAttribute('href', '/admin/groups?group=1')
     const anaAwsCheckbox = within(anaCard).getByLabelText(/Cloud AWS/i) as HTMLInputElement
     expect(anaAwsCheckbox.checked).toBe(true)
     expect(anaAwsCheckbox.disabled).toBe(true)
@@ -148,7 +156,9 @@ describe('/admin/users inherited group grants & filters', () => {
     const studentsTrigger = within(mentorCard).getByRole('button', { name: /Alumnos a cargo/i })
     expect(studentsTrigger).toHaveTextContent('1 por grupo')
     fireEvent.click(studentsTrigger)
-    expect(within(mentorCard).getByText('Heredado: Grupo AWS')).toBeInTheDocument()
+    const mentorCardBadge = within(mentorCard).getByText(/Heredado:/)
+    expect(mentorCardBadge).toHaveTextContent('Heredado: Grupo AWS')
+    expect(within(mentorCardBadge).getByRole('link', { name: 'Grupo AWS' })).toHaveAttribute('href', '/admin/groups?group=1')
     const mentorAnaCheckbox = within(mentorCard).getByLabelText(/Ana AWS/i) as HTMLInputElement
     expect(mentorAnaCheckbox.checked).toBe(true)
     expect(mentorAnaCheckbox.disabled).toBe(true)
@@ -182,6 +192,68 @@ describe('/admin/users inherited group grants & filters', () => {
     const awsCheckbox = within(anaCard).getByLabelText(/Cloud AWS/i) as HTMLInputElement
     expect(awsCheckbox.checked).toBe(true)
     expect(awsCheckbox.disabled).toBe(false)
+  })
+
+  it('shows SCORM course origin and roadmaps a mentor supervises through groups, linking each group', async () => {
+    mockAuth({ id: 1, email: 'admin@example.com', name: 'Admin Root', role: 'admin' })
+
+    const anaWithCourses = {
+      ...sampleUsersPayload[1],
+      course_access: [
+        { course_id: 50, course_title: 'Seguridad Cloud', direct: false, groups: [{ id: 1, name: 'Grupo AWS' }] },
+        { course_id: 51, course_title: 'Prevención', direct: true, groups: [] }
+      ]
+    }
+    const mentorWithSupervision = {
+      ...sampleUsersPayload[0],
+      group_supervised_roadmaps: [{ roadmap_id: 10, groups: [{ id: 1, name: 'Grupo AWS' }] }]
+    }
+
+    vi.spyOn(global, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString()
+      if (url === '/api/users') return jsonResponse([mentorWithSupervision, anaWithCourses])
+      if (url === '/api/roadmaps') return jsonResponse([{ id: 10, title: 'Cloud AWS' }])
+      return jsonResponse({}, 404)
+    })
+
+    const AdminUsersPage = (await import('../pages/admin/users')).default
+    render(<AdminUsersPage />)
+
+    const anaCardButton = await screen.findByRole('button', { name: /Ana AWS/i })
+    fireEvent.click(anaCardButton)
+    const anaCard = anaCardButton.parentElement!
+    const coursesSection = within(anaCard).getByText('Cursos SCORM').closest('div')!.parentElement!
+    const inheritedCourse = within(coursesSection).getByText('Seguridad Cloud').closest('li')!
+    expect(within(inheritedCourse).getByRole('link', { name: 'Grupo AWS' })).toHaveAttribute('href', '/admin/groups?group=1')
+    const directCourse = within(coursesSection).getByText('Prevención').closest('li')!
+    expect(within(directCourse).getByText('Asignación directa')).toBeInTheDocument()
+    expect(within(directCourse).queryByRole('link')).not.toBeInTheDocument()
+
+    const mentorCardButton = screen.getByRole('button', { name: /Mentor 1/i })
+    fireEvent.click(mentorCardButton)
+    const mentorCard = mentorCardButton.parentElement!
+    const supervised = within(mentorCard).getByText('Supervisa por grupo').parentElement!
+    const supervisedItem = within(supervised).getByText('Cloud AWS').closest('li')!
+    expect(within(supervisedItem).getByRole('link', { name: 'Grupo AWS' })).toHaveAttribute('href', '/admin/groups?group=1')
+  })
+
+  it('explains what a role change does for each current role', async () => {
+    mockAuth({ id: 1, email: 'admin@example.com', name: 'Admin Root', role: 'admin' })
+    vi.spyOn(global, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString()
+      if (url === '/api/users') return jsonResponse([sampleUsersPayload[0], sampleUsersPayload[1]])
+      if (url === '/api/roadmaps') return jsonResponse([{ id: 10, title: 'Cloud AWS' }])
+      return jsonResponse({}, 404)
+    })
+
+    const AdminUsersPage = (await import('../pages/admin/users')).default
+    render(<AdminUsersPage />)
+
+    const mentorCard = await openCard(/Mentor 1/i)
+    expect(within(mentorCard).getByText(/sus subgrupos pasan a ser grupos de admin y los alumnos conservan sus accesos/)).toBeInTheDocument()
+    const learnerCard = await openCard(/Ana AWS/i)
+    expect(within(learnerCard).getByText(/Si pasa a mentor, conserva sus matrículas y grupos/)).toBeInTheDocument()
+    expect(screen.queryByText(/limpia las asignaciones del rol anterior/)).not.toBeInTheDocument()
   })
 
   it('counts inherited group roadmaps when mentors filter by roadmap on /admin/users', async () => {

@@ -322,28 +322,32 @@ async function buildSummaries(
 
   const accessRows = hasEmptyRoadmapScope
     ? []
-    : await db.all<{ user_id: number | string; roadmap_id: number | string }>(
-      `SELECT user_id, roadmap_id
+    : await db.all<{
+      user_id: number | string
+      roadmap_id: number | string
+      group_id: number | string | null
+      group_name: string | null
+    }>(
+      `SELECT user_id, roadmap_id, CAST(NULL AS INTEGER) AS group_id, CAST(NULL AS TEXT) AS group_name
        FROM user_roadmap_access
        WHERE user_id IN (${placeholders(userIds)})
-       UNION
-       SELECT ugm.user_id, ugr.roadmap_id
+       UNION ALL
+       SELECT ugm.user_id, ugr.roadmap_id, ug.id AS group_id, ug.name AS group_name
        FROM user_group_members ugm
        INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugm.group_id
+       INNER JOIN user_groups ug ON ug.id = ugm.group_id
        WHERE ugm.user_id IN (${placeholders(userIds)})`,
       [...userIds, ...userIds]
     )
 
-  const accessByUser = new Map<number, Set<number>>()
+  // Per (user, roadmap): whether a direct grant exists and which groups grant it.
+  const accessOriginByKey = new Map<string, { direct: boolean; groups: Map<number, string> }>()
   for (const row of accessRows) {
-    const uid = Number(row.user_id)
-    const rid = Number(row.roadmap_id)
-    let set = accessByUser.get(uid)
-    if (!set) {
-      set = new Set<number>()
-      accessByUser.set(uid, set)
-    }
-    set.add(rid)
+    const key = `${Number(row.user_id)}:${Number(row.roadmap_id)}`
+    const origin = accessOriginByKey.get(key) ?? { direct: false, groups: new Map<number, string>() }
+    if (row.group_id == null) origin.direct = true
+    else origin.groups.set(Number(row.group_id), String(row.group_name ?? ''))
+    accessOriginByKey.set(key, origin)
   }
 
   const roadmapsByUser = new Map<number, UserRoadmapActivityEntry[]>()
@@ -357,7 +361,13 @@ async function buildSummaries(
     const completedAt = toIso(row.completed_at as Date | string | null)
     const currentModuleId = row.current_module_id == null ? null : Number(row.current_module_id)
     const role = roleByUser.get(uid) ?? 'user'
-    const hasAccess = role === 'admin' || role === 'mentor' || Boolean(accessByUser.get(uid)?.has(rid))
+    const origin = accessOriginByKey.get(`${uid}:${rid}`)
+    const hasAccess = role === 'admin' || role === 'mentor' || Boolean(origin)
+    const accessOrigin = {
+      direct: Boolean(origin?.direct),
+      groups: Array.from(origin?.groups ?? [], ([id, name]) => ({ id, name }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }) || a.id - b.id)
+    }
 
     const status = resolveRoadmapStatusAt({
       now,
@@ -374,6 +384,7 @@ async function buildSummaries(
       roadmap_title: String(row.roadmap_title || ''),
       status,
       has_access: hasAccess,
+      access_origin: accessOrigin,
       completed_lessons_count: completedLessonsCount,
       total_lessons_count: totalLessonsCount,
       progress_percentage: progressPercentage(completedLessonsCount, totalLessonsCount),

@@ -13,6 +13,22 @@ import type {
 } from './types'
 
 /** Persistence port for user administration. `insert` throws DuplicateEmailError. */
+/** One SCORM access row: direct when group_id is null, otherwise inherited from that group. */
+export type CourseAccessRow = {
+  user_id: number
+  course_id: number
+  course_title: string
+  group_id: number | null
+  group_name: string | null
+}
+
+export type GroupSupervisedRoadmapRow = {
+  mentor_user_id: number
+  roadmap_id: number
+  group_id: number
+  group_name: string
+}
+
 export interface UserAdminRepository {
   findAll(): Promise<AdminUserRecord[]>
   findById(id: number): Promise<AdminUserRecord | undefined>
@@ -40,10 +56,14 @@ export interface UserAdminRepository {
   insertMentorStudentsMany(mentorUserId: number, studentIds: number[], createdAt: string): Promise<void>
   findAllGroupMemberships?(): Promise<Array<{ user_id: number; id: number; name: string; scope: 'admin' | 'mentor'; membership: 'member' | 'mentor' }>>
   findGroupMembershipsForUser?(userId: number): Promise<UserGroupMembershipSummary[]>
-  findAllInheritedRoadmapAccess?(): Promise<Array<{ user_id: number; roadmap_id: number; group_name: string }>>
-  findInheritedRoadmapAccessForUser?(userId: number): Promise<Array<{ roadmap_id: number; group_name: string }>>
-  findAllInheritedMentorStudents?(): Promise<Array<{ mentor_user_id: number; student_user_id: number; group_name: string }>>
-  findInheritedMentorStudentsForMentor?(mentorUserId: number): Promise<Array<{ student_user_id: number; group_name: string }>>
+  findAllInheritedRoadmapAccess?(): Promise<Array<{ user_id: number; roadmap_id: number; group_id: number; group_name: string }>>
+  findInheritedRoadmapAccessForUser?(userId: number): Promise<Array<{ roadmap_id: number; group_id: number; group_name: string }>>
+  findAllInheritedMentorStudents?(): Promise<Array<{ mentor_user_id: number; student_user_id: number; group_id: number; group_name: string }>>
+  findInheritedMentorStudentsForMentor?(mentorUserId: number): Promise<Array<{ student_user_id: number; group_id: number; group_name: string }>>
+  findAllCourseAccess?(): Promise<CourseAccessRow[]>
+  findCourseAccessForUser?(userId: number): Promise<CourseAccessRow[]>
+  findAllGroupSupervisedRoadmaps?(): Promise<GroupSupervisedRoadmapRow[]>
+  findGroupSupervisedRoadmapsForMentor?(mentorUserId: number): Promise<GroupSupervisedRoadmapRow[]>
   deleteGroupMemberLinks?(userId: number): Promise<void>
   deleteGroupMentorLinks?(userId: number): Promise<void>
   /** Mentor demoted: their sub-groups become admin groups so learners keep access. */

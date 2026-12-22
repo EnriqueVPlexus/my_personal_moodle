@@ -279,8 +279,10 @@ export const adminUserWithAccess = {
   managed_roadmap_ids: [],
   managed_student_ids: [],
   groups: [{ id: 1, name: 'Grupo AWS', scope: 'admin' as const, membership: 'member' as const }],
-  inherited_roadmap_access: [{ roadmap_id: 1, group_names: ['Grupo AWS'] }],
-  inherited_managed_students: []
+  inherited_roadmap_access: [{ roadmap_id: 1, group_names: ['Grupo AWS'], groups: [{ id: 1, name: 'Grupo AWS' }] }],
+  inherited_managed_students: [],
+  course_access: [{ course_id: 3, course_title: 'Ciberseguridad', direct: true, groups: [{ id: 1, name: 'Grupo AWS' }] }],
+  group_supervised_roadmaps: []
 }
 
 export const dashboard = {
@@ -382,6 +384,7 @@ export const userActivityDetail = {
     roadmap_title: 'AWS',
     status: 'in_progress',
     has_access: true,
+    access_origin: { direct: false, groups: [{ id: 1, name: 'Grupo AWS' }] },
     completed_lessons_count: 2,
     total_lessons_count: 5,
     progress_percentage: 40,

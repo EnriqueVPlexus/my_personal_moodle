@@ -19,7 +19,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       const scope = await getMentorScope(actor.id, db)
       return res.status(200).json(await adminService.listUsers({
         allowedUserIds: scope.studentIds,
-        visibleRoadmapIdsByUser: scope.roadmapIdsByStudent
+        visibleRoadmapIdsByUser: scope.roadmapIdsByStudent,
+        viewerMentorId: actor.id
       }))
     }
     return res.status(200).json(await adminService.listUsers())

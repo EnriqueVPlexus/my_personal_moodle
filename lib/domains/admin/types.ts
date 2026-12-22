@@ -65,14 +65,36 @@ export type UserGroupMembershipSummary = {
   membership: 'member' | 'mentor'
 }
 
+/** A group something was inherited from (staff-only traceability). */
+export type GroupOriginRef = {
+  id: number
+  name: string
+}
+
 export type InheritedRoadmapGrant = {
   roadmap_id: number
   group_names: string[]
+  groups: GroupOriginRef[]
 }
 
 export type InheritedStudentGrant = {
   student_user_id: number
   group_names: string[]
+  groups: GroupOriginRef[]
+}
+
+/** A SCORM course a user can open and where that access comes from. */
+export type UserCourseAccess = {
+  course_id: number
+  course_title: string
+  direct: boolean
+  groups: GroupOriginRef[]
+}
+
+/** A roadmap a mentor supervises through the groups they mentor. */
+export type GroupSupervisedRoadmap = {
+  roadmap_id: number
+  groups: GroupOriginRef[]
 }
 
 export type UserCoreInsert = {
@@ -127,6 +149,8 @@ export type UserRoadmapActivityEntry = {
   roadmap_title: string
   status: string
   has_access: boolean
+  /** Staff-only traceability: direct grant and/or the groups granting this roadmap. */
+  access_origin: { direct: boolean; groups: GroupOriginRef[] }
   completed_lessons_count: number
   total_lessons_count: number
   progress_percentage: number

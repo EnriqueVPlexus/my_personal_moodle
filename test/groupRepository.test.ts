@@ -228,6 +228,11 @@ describe('groupRepository & inherited access (sqlite backend)', () => {
         now: new Date('2026-03-06T10:00:00.000Z')
       })
       expect(detail?.roadmaps.find((r) => r.roadmap_id === awsRoadmapId)?.has_access).toBe(true)
+      // Staff traceability: the activity entry says which group grants the access
+      expect(detail?.roadmaps.find((r) => r.roadmap_id === awsRoadmapId)?.access_origin).toEqual({
+        direct: false,
+        groups: [{ id: awsGroupId, name: 'Grupo AWS' }]
+      })
 
       // Mentor 1 supervises both Ana and Borja across both Admin groups
       expect(await accountRepo.listManagedStudentIds(mentor1Id)).toEqual([anaId, borjaId])
@@ -331,12 +336,59 @@ describe('groupRepository & inherited access (sqlite backend)', () => {
       const mentorUser = users.find((u) => u.id === mentor1Id)
       expect(anaUser?.groups?.map((g) => g.name)).toEqual(['ConjuntoPracticas', 'Grupo AWS'])
       expect(anaUser?.inherited_roadmap_access).toEqual([
-        { roadmap_id: awsRoadmapId, group_names: ['ConjuntoPracticas', 'Grupo AWS'] }
+        {
+          roadmap_id: awsRoadmapId,
+          group_names: ['ConjuntoPracticas', 'Grupo AWS'],
+          groups: [
+            { id: conjunto.id, name: 'ConjuntoPracticas' },
+            { id: awsGroup.id, name: 'Grupo AWS' }
+          ]
+        }
       ])
       expect(mentorUser?.inherited_managed_students).toEqual([
-        { student_user_id: anaId, group_names: ['Grupo AWS'] },
-        { student_user_id: borjaId, group_names: ['Grupo DevOps'] }
+        { student_user_id: anaId, group_names: ['Grupo AWS'], groups: [{ id: awsGroup.id, name: 'Grupo AWS' }] },
+        { student_user_id: borjaId, group_names: ['Grupo DevOps'], groups: [{ id: devopsGroup.id, name: 'Grupo DevOps' }] }
       ])
+
+      // Traceability: SCORM origin, roadmaps supervised through groups, origin in Activity
+      expect(anaUser?.course_access).toEqual([
+        expect.objectContaining({ course_id: courseId, direct: false, groups: [{ id: awsGroup.id, name: 'Grupo AWS' }] })
+      ])
+      expect(mentorUser?.group_supervised_roadmaps).toEqual([
+        // The mentor who created ConjuntoPracticas is its mentor, so both groups are listed
+        {
+          roadmap_id: awsRoadmapId,
+          groups: [
+            { id: conjunto.id, name: 'ConjuntoPracticas' },
+            { id: awsGroup.id, name: 'Grupo AWS' }
+          ]
+        },
+        { roadmap_id: devopsRoadmapId, groups: [{ id: devopsGroup.id, name: 'Grupo DevOps' }] }
+      ].sort((a, b) => a.roadmap_id - b.roadmap_id))
+
+      // Mentor-scoped listUsers hides unrelated groups (e.g. private HR groups) and SCORM course_access
+      const hrPrivateGroup = await groupService.createGroup(adminActor, {
+        name: 'Grupo Privado RRHH',
+        memberIds: [anaId],
+        mentorIds: [],
+        roadmapIds: [],
+        courseIds: [courseId]
+      })
+      const mentorScopedUsers = await adminService.listUsers({
+        allowedUserIds: [anaId],
+        visibleRoadmapIdsByUser: { [anaId]: [awsRoadmapId] },
+        viewerMentorId: mentor1Id
+      })
+      expect(mentorScopedUsers[0]?.groups?.map((g) => g.name)).toEqual(['ConjuntoPracticas', 'Grupo AWS'])
+      expect(mentorScopedUsers[0]?.course_access).toEqual([])
+      const adminUsersWithHr = await adminService.listUsers()
+      expect(adminUsersWithHr.find((u) => u.id === anaId)?.groups?.map((g) => g.name)).toEqual([
+        'ConjuntoPracticas',
+        'Grupo AWS',
+        'Grupo Privado RRHH'
+      ])
+      expect(adminUsersWithHr.find((u) => u.id === anaId)?.course_access?.length).toBe(1)
+      await groupService.deleteGroup(adminActor, hrPrivateGroup.id)
 
       // Removing Ana from Grupo AWS auto-prunes Ana from ConjuntoPracticas
       await groupService.updateGroup(adminActor, awsGroup.id, { memberIds: [] })

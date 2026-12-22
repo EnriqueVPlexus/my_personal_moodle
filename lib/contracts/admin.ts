@@ -20,14 +20,34 @@ export const userGroupMembershipSummarySchema = z.object({
   membership: z.enum(['member', 'mentor'])
 })
 
+/** A group an access comes from, so staff can jump to it (`/admin/groups?group=<id>`). */
+export const groupOriginRefSchema = z.object({
+  id: z.number().int(),
+  name: z.string()
+})
+
 export const inheritedRoadmapGrantSchema = z.object({
   roadmap_id: z.number().int(),
-  group_names: z.array(z.string())
+  group_names: z.array(z.string()),
+  groups: z.array(groupOriginRefSchema)
 })
 
 export const inheritedStudentGrantSchema = z.object({
   student_user_id: z.number().int(),
-  group_names: z.array(z.string())
+  group_names: z.array(z.string()),
+  groups: z.array(groupOriginRefSchema)
+})
+
+export const userCourseAccessSchema = z.object({
+  course_id: z.number().int(),
+  course_title: z.string(),
+  direct: z.boolean(),
+  groups: z.array(groupOriginRefSchema)
+})
+
+export const groupSupervisedRoadmapSchema = z.object({
+  roadmap_id: z.number().int(),
+  groups: z.array(groupOriginRefSchema)
 })
 
 /** `GET /api/users` rows and user mutation responses: the user plus their roadmap and mentor assignments. */
@@ -38,6 +58,8 @@ export const adminUserWithAccessSchema = adminUserSchema.extend({
   groups: z.array(userGroupMembershipSummarySchema).optional(),
   inherited_roadmap_access: z.array(inheritedRoadmapGrantSchema).optional(),
   inherited_managed_students: z.array(inheritedStudentGrantSchema).optional(),
+  course_access: z.array(userCourseAccessSchema).optional(),
+  group_supervised_roadmaps: z.array(groupSupervisedRoadmapSchema).optional(),
   actionable_roadmap_ids: z.array(z.number().int()).optional()
 })
 
@@ -147,6 +169,10 @@ export const userRoadmapActivitySchema = z.object({
   roadmap_title: z.string(),
   status: z.string(),
   has_access: z.boolean(),
+  access_origin: z.object({
+    direct: z.boolean(),
+    groups: z.array(groupOriginRefSchema)
+  }),
   completed_lessons_count: z.number().int(),
   total_lessons_count: z.number().int(),
   progress_percentage: z.number().int(),

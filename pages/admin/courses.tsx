@@ -804,7 +804,8 @@ export default function AdminCoursesPage() {
                                   {assignedGroups.map((group) => (
                                     <Link
                                       key={group.id}
-                                      href="/admin/groups"
+                                      href={`/admin/groups?group=${group.id}`}
+                                      title={`Abrir el grupo «${group.name}»`}
                                       className="inline-flex items-center rounded border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800 hover:bg-sky-100"
                                     >
                                       {group.name} ({group.member_count})
@@ -1026,7 +1027,15 @@ export default function AdminCoursesPage() {
                                     <p className="rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800">
                                       Además de los usuarios individuales seleccionados abajo, tienen acceso por grupo:{' '}
                                       <strong>
-                                        {assignedGroups.map((g) => `${g.name} (${g.member_count})`).join(', ')}
+                                        {assignedGroups.map((g, index) => (
+                                          <span key={g.id}>
+                                            {index > 0 && ', '}
+                                            <Link href={`/admin/groups?group=${g.id}`} className="underline">
+                                              {g.name}
+                                            </Link>
+                                            {` (${g.member_count})`}
+                                          </span>
+                                        ))}
                                       </strong>
                                       .{' '}
                                       <Link href="/admin/groups" className="font-semibold text-sky-900 underline">

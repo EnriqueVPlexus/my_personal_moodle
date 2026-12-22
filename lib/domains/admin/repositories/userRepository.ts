@@ -9,7 +9,7 @@ import {
   releaseUnmanagedMentorSubgroupRoadmaps
 } from '../../groups/subgroupMaintenance'
 import { DuplicateEmailError } from '../errors'
-import type { UserAdminRepository } from '../ports'
+import type { CourseAccessRow, GroupSupervisedRoadmapRow, UserAdminRepository } from '../ports'
 import type {
   MentorRoadmapAssignment,
   MentorStudentAssignment,
@@ -438,6 +438,50 @@ export async function insertMentorStudentsMany(
   }
 }
 
+
+/** Direct SCORM assignments (group_id NULL) plus SCORM courses inherited from groups. */
+const COURSE_ACCESS_SQL = `
+  SELECT tca.user_id AS user_id, tc.id AS course_id, tc.title AS course_title,
+         CAST(NULL AS INTEGER) AS group_id, CAST(NULL AS TEXT) AS group_name
+  FROM training_course_access tca
+  INNER JOIN training_courses tc ON tc.id = tca.course_id
+  UNION ALL
+  SELECT ugm.user_id AS user_id, tc.id AS course_id, tc.title AS course_title,
+         ug.id AS group_id, ug.name AS group_name
+  FROM user_group_members ugm
+  INNER JOIN user_group_courses ugc ON ugc.group_id = ugm.group_id
+  INNER JOIN user_groups ug ON ug.id = ugm.group_id
+  INNER JOIN training_courses tc ON tc.id = ugc.course_id
+`
+
+/** Roadmaps a mentor supervises because they mentor a group that includes them. */
+const GROUP_SUPERVISED_ROADMAPS_SQL = `
+  SELECT ugment.mentor_user_id AS mentor_user_id, ugr.roadmap_id AS roadmap_id,
+         ug.id AS group_id, ug.name AS group_name
+  FROM user_group_mentors ugment
+  INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugment.group_id
+  INNER JOIN user_groups ug ON ug.id = ugment.group_id
+`
+
+function mapCourseAccessRows(rows: Array<Record<string, unknown>>): CourseAccessRow[] {
+  return rows.map(row => ({
+    user_id: Number(row.user_id),
+    course_id: Number(row.course_id),
+    course_title: String(row.course_title ?? ''),
+    group_id: row.group_id == null ? null : Number(row.group_id),
+    group_name: row.group_name == null ? null : String(row.group_name)
+  }))
+}
+
+function mapGroupSupervisedRows(rows: Array<Record<string, unknown>>): GroupSupervisedRoadmapRow[] {
+  return rows.map(row => ({
+    mentor_user_id: Number(row.mentor_user_id),
+    roadmap_id: Number(row.roadmap_id),
+    group_id: Number(row.group_id),
+    group_name: String(row.group_name ?? '')
+  }))
+}
+
 export function createUserAdminRepository(db: DatabaseClient): UserAdminRepository {
   return {
     findAll: () => findAllUsers(db),
@@ -524,8 +568,8 @@ export function createUserAdminRepository(db: DatabaseClient): UserAdminReposito
     },
 
     async findAllInheritedRoadmapAccess() {
-      const rows = await db.all<{ user_id: number | string; roadmap_id: number | string; group_name: string }>(
-        `SELECT ugm.user_id, ugr.roadmap_id, ug.name AS group_name
+      const rows = await db.all<{ user_id: number | string; roadmap_id: number | string; group_id: number | string; group_name: string }>(
+        `SELECT ugm.user_id, ugr.roadmap_id, ug.id AS group_id, ug.name AS group_name
          FROM user_group_members ugm
          INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugm.group_id
          INNER JOIN user_groups ug ON ug.id = ugm.group_id
@@ -534,13 +578,14 @@ export function createUserAdminRepository(db: DatabaseClient): UserAdminReposito
       return rows.map(row => ({
         user_id: Number(row.user_id),
         roadmap_id: Number(row.roadmap_id),
+        group_id: Number(row.group_id),
         group_name: String(row.group_name ?? '')
       }))
     },
 
     async findInheritedRoadmapAccessForUser(userId) {
-      const rows = await db.all<{ roadmap_id: number | string; group_name: string }>(
-        `SELECT ugr.roadmap_id, ug.name AS group_name
+      const rows = await db.all<{ roadmap_id: number | string; group_id: number | string; group_name: string }>(
+        `SELECT ugr.roadmap_id, ug.id AS group_id, ug.name AS group_name
          FROM user_group_members ugm
          INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugm.group_id
          INNER JOIN user_groups ug ON ug.id = ugm.group_id
@@ -550,13 +595,14 @@ export function createUserAdminRepository(db: DatabaseClient): UserAdminReposito
       )
       return rows.map(row => ({
         roadmap_id: Number(row.roadmap_id),
+        group_id: Number(row.group_id),
         group_name: String(row.group_name ?? '')
       }))
     },
 
     async findAllInheritedMentorStudents() {
-      const rows = await db.all<{ mentor_user_id: number | string; student_user_id: number | string; group_name: string }>(
-        `SELECT ugment.mentor_user_id, ugm.user_id AS student_user_id, ug.name AS group_name
+      const rows = await db.all<{ mentor_user_id: number | string; student_user_id: number | string; group_id: number | string; group_name: string }>(
+        `SELECT ugment.mentor_user_id, ugm.user_id AS student_user_id, ug.id AS group_id, ug.name AS group_name
          FROM user_group_mentors ugment
          INNER JOIN user_groups ug ON ug.id = ugment.group_id
          INNER JOIN user_group_members ugm ON ugm.group_id = ugment.group_id
@@ -567,13 +613,14 @@ export function createUserAdminRepository(db: DatabaseClient): UserAdminReposito
       return rows.map(row => ({
         mentor_user_id: Number(row.mentor_user_id),
         student_user_id: Number(row.student_user_id),
+        group_id: Number(row.group_id),
         group_name: String(row.group_name ?? '')
       }))
     },
 
     async findInheritedMentorStudentsForMentor(mentorUserId) {
-      const rows = await db.all<{ student_user_id: number | string; group_name: string }>(
-        `SELECT ugm.user_id AS student_user_id, ug.name AS group_name
+      const rows = await db.all<{ student_user_id: number | string; group_id: number | string; group_name: string }>(
+        `SELECT ugm.user_id AS student_user_id, ug.id AS group_id, ug.name AS group_name
          FROM user_group_mentors ugment
          INNER JOIN user_groups ug ON ug.id = ugment.group_id
          INNER JOIN user_group_members ugm ON ugm.group_id = ugment.group_id
@@ -585,8 +632,41 @@ export function createUserAdminRepository(db: DatabaseClient): UserAdminReposito
       )
       return rows.map(row => ({
         student_user_id: Number(row.student_user_id),
+        group_id: Number(row.group_id),
         group_name: String(row.group_name ?? '')
       }))
+    },
+
+    async findAllCourseAccess() {
+      return mapCourseAccessRows(await db.all<Record<string, unknown>>(
+        `${COURSE_ACCESS_SQL}
+         ORDER BY user_id ASC, course_id ASC`
+      ))
+    },
+
+    async findCourseAccessForUser(userId) {
+      return mapCourseAccessRows(await db.all<Record<string, unknown>>(
+        `SELECT * FROM (${COURSE_ACCESS_SQL}) AS course_access
+         WHERE user_id = ?
+         ORDER BY course_id ASC`,
+        [userId]
+      ))
+    },
+
+    async findAllGroupSupervisedRoadmaps() {
+      return mapGroupSupervisedRows(await db.all<Record<string, unknown>>(
+        `${GROUP_SUPERVISED_ROADMAPS_SQL}
+         ORDER BY mentor_user_id ASC, roadmap_id ASC`
+      ))
+    },
+
+    async findGroupSupervisedRoadmapsForMentor(mentorUserId) {
+      return mapGroupSupervisedRows(await db.all<Record<string, unknown>>(
+        `SELECT * FROM (${GROUP_SUPERVISED_ROADMAPS_SQL}) AS supervised
+         WHERE mentor_user_id = ?
+         ORDER BY roadmap_id ASC`,
+        [mentorUserId]
+      ))
     },
 
     async deleteGroupMemberLinks(userId) {

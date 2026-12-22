@@ -116,6 +116,48 @@ describe('/admin/groups management page', () => {
     vi.resetModules()
     nextRouterMock.pathname = '/admin/groups'
     nextRouterMock.asPath = '/admin/groups'
+    nextRouterMock.query = {}
+  })
+
+  it('opens and highlights the group linked from user/course cards via ?group=<id>', async () => {
+    mockAuth({ id: 1, email: 'admin@example.com', name: 'Admin Root', role: 'admin' })
+    nextRouterMock.query = { group: '2' }
+    vi.spyOn(global, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString()
+      if (url === '/api/admin/groups') return jsonResponse([awsGroup, devopsGroup])
+      if (url === '/api/users') return jsonResponse(sampleUsers)
+      if (url === '/api/roadmaps') return jsonResponse(sampleRoadmaps)
+      if (url === '/api/admin/courses') return jsonResponse(sampleCourses)
+      return jsonResponse({}, 404)
+    })
+
+    const AdminGroupsPage = (await import('../pages/admin/groups')).default
+    const { container } = render(<AdminGroupsPage />)
+
+    await waitFor(() => {
+      expect(container.querySelector('#group-2')).toHaveClass('ring-2')
+    })
+    expect(container.querySelector('#group-1')).not.toHaveClass('ring-2')
+    const linkedCard = container.querySelector('#group-2') as HTMLElement
+    expect(within(linkedCard).getAllByRole('button').some((b) => b.getAttribute('aria-expanded') === 'true')).toBe(true)
+  })
+
+  it('explains when the linked group does not exist or is not visible', async () => {
+    mockAuth({ id: 1, email: 'admin@example.com', name: 'Admin Root', role: 'admin' })
+    nextRouterMock.query = { group: '99' }
+    vi.spyOn(global, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString()
+      if (url === '/api/admin/groups') return jsonResponse([awsGroup])
+      if (url === '/api/users') return jsonResponse(sampleUsers)
+      if (url === '/api/roadmaps') return jsonResponse(sampleRoadmaps)
+      if (url === '/api/admin/courses') return jsonResponse(sampleCourses)
+      return jsonResponse({}, 404)
+    })
+
+    const AdminGroupsPage = (await import('../pages/admin/groups')).default
+    render(<AdminGroupsPage />)
+
+    expect(await screen.findByText('El grupo enlazado no existe o no tienes permiso para verlo.')).toBeInTheDocument()
   })
 
   it('redirects anonymous visitors and blocks plain learners without fetching', async () => {
