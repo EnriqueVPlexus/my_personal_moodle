@@ -432,8 +432,10 @@ exactamente con `version` de `package.json` (también para prerelease:
 manuales.
 
 1. Probar en local desde `develop`: construir la imagen con tag `local`
-   (`docker build -t cantera-hub:local .`), poner `CANTERA_VERSION=local` en
-   `.env.docker` y levantar con `docker compose --env-file .env.docker up -d`.
+   (`docker build -t ghcr.io/enriquevplexus/cantera-hub:local .`; el nombre
+   debe coincidir con la `image` del compose), poner `CANTERA_VERSION=local` en
+   `.env.docker` (o pasarlo por la shell, que tiene prioridad) y levantar con
+   `docker compose --env-file .env.docker up -d --pull never`.
 2. Fusionar `develop` en `main` (con `main` actualizado y probado).
 3. Primera release (la versión actual de `package.json` ya es `0.1.0`):
    `git tag v0.1.0 && git push origin v0.1.0`.
