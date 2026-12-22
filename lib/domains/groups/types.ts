@@ -4,7 +4,7 @@ export type GroupScope = (typeof GROUP_SCOPES)[number]
 export const MAX_GROUP_NAME_LENGTH = 120
 export const MAX_GROUP_DESCRIPTION_LENGTH = 500
 
-export type GroupDomainErrorCode = 'VALIDATION' | 'FORBIDDEN' | 'NOT_FOUND'
+export type GroupDomainErrorCode = 'VALIDATION' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT'
 
 /** Domain error raised for group validation or authorization failures. */
 export class GroupDomainError extends Error {

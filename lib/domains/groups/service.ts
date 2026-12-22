@@ -41,6 +41,16 @@ function normalizeRequiredName(raw: string): string {
   return trimmed
 }
 
+/** Comparison key for group names: case, accents and repeated spaces do not make two names different. */
+export function groupNameKey(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+}
+
 function normalizeOptionalDescription(raw: string | null | undefined): string | null {
   if (typeof raw !== 'string') return null
   const trimmed = raw.trim()
@@ -84,6 +94,18 @@ function toGroupDetail(actor: GroupActor, group: GroupRecord): UserGroupDetail {
 export function makeGroupService(ports: GroupServicePorts, config: GroupServiceConfig = {}) {
   const { groups, unitOfWork } = ports
   const now = config.now ?? (() => new Date())
+
+  /** Names are unique across all groups, so "Heredado: X" always points to one group. */
+  async function assertNameAvailable(name: string, ownId: number | null): Promise<void> {
+    const key = groupNameKey(name)
+    const clash = (await groups.listAll()).find((group) => group.id !== ownId && groupNameKey(group.name) === key)
+    if (clash) {
+      throw new GroupDomainError(
+        'CONFLICT',
+        `Ya existe un grupo llamado «${clash.name}». Elige otro nombre para poder distinguirlos.`
+      )
+    }
+  }
 
   async function validateReferences(
     actor: GroupActor,
@@ -283,6 +305,8 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
         }
       )
 
+      await assertNameAvailable(name, null)
+
       const nowIso = now().toISOString()
       const createdId = await unitOfWork.run(async (repos) => {
         const groupId = await repos.groups.create({
@@ -319,6 +343,10 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
       }
 
       const nextName = input.name !== undefined ? normalizeRequiredName(input.name) : undefined
+      // Only a real rename is checked, so groups that already share a name stay editable.
+      if (nextName !== undefined && groupNameKey(nextName) !== groupNameKey(existing.name)) {
+        await assertNameAvailable(nextName, existing.id)
+      }
       const nextDescription =
         input.description !== undefined ? normalizeOptionalDescription(input.description) : undefined
 

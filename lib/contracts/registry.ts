@@ -1075,7 +1075,8 @@ export const operations: ApiOperation[] = [
     request: { body: createGroupBodySchema },
     responses: {
       201: json('Grupo creado.', userGroupDetailSchema),
-      400: error('Datos o referencias del grupo no válidas.')
+      400: error('Datos o referencias del grupo no válidas.'),
+      409: error('Ya existe un grupo con ese nombre; se compara sin distinguir mayúsculas, tildes ni espacios repetidos (`Ya existe un grupo llamado «…». Elige otro nombre para poder distinguirlos.`).')
     }
   }),
   operation({
@@ -1105,7 +1106,8 @@ export const operations: ApiOperation[] = [
     responses: {
       200: json('Grupo actualizado.', userGroupDetailSchema),
       400: error('Datos o referencias del grupo no válidas.'),
-      404: notFound('Grupo no encontrado.')
+      404: notFound('Grupo no encontrado.'),
+      409: error('El nuevo nombre ya lo usa otro grupo (`Ya existe un grupo llamado «…». Elige otro nombre para poder distinguirlos.`).')
     }
   }),
   operation({

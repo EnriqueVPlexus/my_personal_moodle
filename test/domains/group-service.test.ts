@@ -295,6 +295,34 @@ describe('makeGroupService', () => {
     expect((await service.deleteGroup(admin, mentorGroup.id))?.id).toBe(mentorGroup.id)
   })
 
+  it('rejects group names already in use, ignoring case, accents and repeated spaces', async () => {
+    const { repo, groups } = makeInMemoryGroupDeps()
+    const service = makeGroupService({
+      groups: repo,
+      unitOfWork: { run: (work) => work({ groups: repo }) }
+    })
+
+    const aws = await service.createGroup(admin, { name: 'Cohorte Sept AWS' })
+    await expect(service.createGroup(admin, { name: 'Cohorte Sept AWS' })).rejects.toMatchObject({ code: 'CONFLICT' })
+    await expect(service.createGroup(mentor1, { name: '  cohorte   sépt aws ' })).rejects.toMatchObject({
+      code: 'CONFLICT',
+      message: 'Ya existe un grupo llamado «Cohorte Sept AWS». Elige otro nombre para poder distinguirlos.'
+    })
+
+    // Renaming onto another group's name is rejected; renaming to a new name works
+    const devops = await service.createGroup(admin, { name: 'Cohorte DevOps' })
+    await expect(service.updateGroup(admin, devops.id, { name: 'COHORTE SEPT AWS' })).rejects.toMatchObject({ code: 'CONFLICT' })
+    expect((await service.updateGroup(admin, devops.id, { name: 'Cohorte DevOps 2027' }))?.name).toBe('Cohorte DevOps 2027')
+
+    // Saving a group under its own name (or a case variant of it) is not a clash
+    expect((await service.updateGroup(admin, aws.id, { name: 'cohorte sept aws' }))?.name).toBe('cohorte sept aws')
+
+    // Groups that already shared a name before the rule stay editable while the name is untouched
+    groups.get(devops.id)!.name = 'cohorte sept aws'
+    const legacy = await service.updateGroup(admin, devops.id, { name: 'cohorte sept aws', description: 'Legado' })
+    expect(legacy?.description).toBe('Legado')
+  })
+
   it('keeps an admin edit of a mentor sub-group within the owning mentor scope', async () => {
     const { repo } = makeInMemoryGroupDeps()
     const service = makeGroupService({
