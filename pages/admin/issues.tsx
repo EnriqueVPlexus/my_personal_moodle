@@ -12,6 +12,8 @@ import {
 } from '../../lib/domains/issues/types'
 import {
   formatIssueDate,
+  formatIssueDayHeading,
+  formatIssueTime,
   ISSUE_CATEGORY_BADGE_CLASSES,
   ISSUE_CATEGORY_LABELS,
   ISSUE_STATUS_BADGE_CLASSES,
@@ -158,6 +160,22 @@ export default function AdminIssuesPage() {
       return sortOrder === 'newest' ? b.id - a.id : a.id - b.id
     })
   }, [issues, statusFilter, categoryFilter, searchQuery, dateFrom, dateTo, sortOrder, isDateRangeInvalid])
+
+  const groupedIssues = useMemo(() => {
+    const groups: Array<{ dateKey: string; label: string; items: IssueReport[] }> = []
+    const byKey = new Map<string, { dateKey: string; label: string; items: IssueReport[] }>()
+    for (const issue of filteredIssues) {
+      const dateKey = toLocalDateKey(issue.created_at) ?? 'unknown'
+      let group = byKey.get(dateKey)
+      if (!group) {
+        group = { dateKey, label: formatIssueDayHeading(dateKey), items: [] }
+        byKey.set(dateKey, group)
+        groups.push(group)
+      }
+      group.items.push(issue)
+    }
+    return groups
+  }, [filteredIssues])
 
   function clearFilters() {
     setStatusFilter('all')
@@ -443,8 +461,19 @@ export default function AdminIssuesPage() {
               No hay incidencias que coincidan con los filtros actuales.
             </div>
           ) : (
-            <div className="grid gap-3">
-              {filteredIssues.map(issue => {
+            <div className="grid gap-5">
+              {groupedIssues.map(group => (
+                <section key={group.dateKey} aria-label={group.label} className="grid gap-2.5">
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
+                      {group.label}
+                    </h2>
+                    <span className="text-xs text-slate-400">
+                      {group.items.length} {group.items.length === 1 ? 'incidencia' : 'incidencias'}
+                    </span>
+                  </div>
+                  <div className="grid gap-3">
+                    {group.items.map(issue => {
                 const isExpanded = Boolean(expandedIds[issue.id])
                 const draft = drafts[issue.id] ?? { status: issue.status, admin_note: issue.admin_note || '' }
                 const feedback = cardFeedback[issue.id]
@@ -479,7 +508,13 @@ export default function AdminIssuesPage() {
                         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
                           <span>{reporterLabel}</span>
                           <span aria-hidden="true">·</span>
-                          <span>{formatIssueDate(issue.created_at)}</span>
+                          <time
+                            dateTime={issue.created_at}
+                            title={formatIssueDate(issue.created_at)}
+                            className="tabular-nums"
+                          >
+                            {formatIssueTime(issue.created_at) || formatIssueDate(issue.created_at)}
+                          </time>
                           {issue.page_path && (
                             <>
                               <span aria-hidden="true">·</span>
@@ -538,9 +573,9 @@ export default function AdminIssuesPage() {
                           </dl>
 
                           <div className="pt-3">
-                            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                               Descripción del aviso
-                            </h2>
+                            </h3>
                             <p className="mt-1.5 whitespace-pre-wrap leading-6 text-slate-800">{issue.description}</p>
                           </div>
                         </div>
@@ -636,7 +671,10 @@ export default function AdminIssuesPage() {
                     )}
                   </div>
                 )
-              })}
+                    })}
+                  </div>
+                </section>
+              ))}
             </div>
           )}
         </section>

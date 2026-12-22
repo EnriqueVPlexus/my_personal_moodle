@@ -1,7 +1,8 @@
 import React from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { IssueReport } from '../lib/domains/issues/types'
+import { formatIssueDayHeading } from '../lib/domains/issues/presentation'
 
 type AuthState = {
   user: any
@@ -289,5 +290,71 @@ describe('AdminIssuesPage (/admin/issues)', () => {
     expect(toInput).toHaveValue('')
     expect(sortSelect).toHaveValue('newest')
     expect(screen.getByText('Mostrando 2 de 2 incidencias')).toBeInTheDocument()
+  })
+
+  it('groups issue cards by day with headings and counts, respecting sort order and filters', async () => {
+    mockAuth({ user: adminUser, isAdmin: true })
+    const multiDayIssues: IssueReport[] = [
+      {
+        ...sampleIssues[0],
+        id: 21,
+        title: 'Fallo carga de vídeo',
+        status: 'open',
+        created_at: '2026-12-14T11:30:00.000Z',
+        updated_at: '2026-12-14T11:30:00.000Z'
+      },
+      {
+        ...sampleIssues[1],
+        id: 22,
+        title: 'Errata en módulo 2',
+        status: 'resolved',
+        created_at: '2026-12-14T08:15:00.000Z',
+        updated_at: '2026-12-14T08:15:00.000Z'
+      },
+      {
+        ...sampleIssues[0],
+        id: 23,
+        title: 'Botón duplicado en filtros',
+        status: 'open',
+        created_at: '2026-12-10T10:00:00.000Z',
+        updated_at: '2026-12-10T10:00:00.000Z'
+      }
+    ]
+
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce(jsonResponse(multiDayIssues))
+
+    const AdminIssuesPage = (await import('../pages/admin/issues')).default
+    render(<AdminIssuesPage />)
+
+    const dec14Label = formatIssueDayHeading('2026-12-14')
+    const dec10Label = formatIssueDayHeading('2026-12-10')
+
+    const dec14Heading = await screen.findByRole('heading', { level: 2, name: dec14Label })
+    const dec10Heading = screen.getByRole('heading', { level: 2, name: dec10Label })
+    expect(dec14Heading.compareDocumentPosition(dec10Heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    const dec14Section = screen.getByRole('region', { name: dec14Label })
+    const dec10Section = screen.getByRole('region', { name: dec10Label })
+
+    expect(within(dec14Section).getByText('2 incidencias')).toBeInTheDocument()
+    expect(within(dec14Section).getByText('Fallo carga de vídeo')).toBeInTheDocument()
+    expect(within(dec14Section).getByText('Errata en módulo 2')).toBeInTheDocument()
+    expect(within(dec14Section).queryByText('Botón duplicado en filtros')).not.toBeInTheDocument()
+
+    expect(within(dec10Section).getByText('1 incidencia')).toBeInTheDocument()
+    expect(within(dec10Section).getByText('Botón duplicado en filtros')).toBeInTheDocument()
+    expect(within(dec10Section).queryByText('Fallo carga de vídeo')).not.toBeInTheDocument()
+
+    // Reversing sort order reverses the day headings as well
+    fireEvent.change(screen.getByLabelText('Ordenar por fecha'), { target: { value: 'oldest' } })
+    const dec10First = screen.getByRole('heading', { level: 2, name: dec10Label })
+    const dec14Second = screen.getByRole('heading', { level: 2, name: dec14Label })
+    expect(dec10First.compareDocumentPosition(dec14Second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    // Filtering out every issue from a day removes that day's section
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'resolved' } })
+    expect(screen.getByRole('region', { name: dec14Label })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: dec14Label })).getByText('1 incidencia')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: dec10Label })).not.toBeInTheDocument()
   })
 })
