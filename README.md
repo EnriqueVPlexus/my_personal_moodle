@@ -49,7 +49,7 @@ npm run dev
 
 La aplicación se abre normalmente en `http://localhost:3000`. Si el puerto está ocupado, Next.js usará otro disponible.
 
-Por defecto, `.env.example` configura PostgreSQL local en Docker. `npm run db:dev:up` levanta el contenedor persistente y aplica las migraciones; al abrir la app por primera vez se siembran los roadmaps incluidos si la base está vacía y, si existen `ADMIN_EMAIL` y `ADMIN_PASSWORD`, se crea o actualiza una cuenta admin inicial. Los datos existentes de `data/dev.db` ya se copiaron a esta PostgreSQL local. Desde ahora, los cambios se guardan en PostgreSQL; SQLite no se sincroniza automáticamente. Las sesiones activas no se copian, así que hay que iniciar sesión de nuevo. Para usar SQLite de forma aislada, deja `DATABASE_URL` vacía en `.env.local`.
+Por defecto, `.env.example` configura PostgreSQL local en Docker. `npm run db:dev:up` levanta el contenedor persistente y aplica las migraciones; al abrir la app por primera vez se siembran los roadmaps incluidos si la base está vacía y, si existen `ADMIN_EMAIL` y `ADMIN_PASSWORD`, se crea una cuenta admin inicial con esa contraseña; si el email ya existe, solo se le asigna el rol admin y se reactiva, pero su contraseña no cambia (para eso, usa el reseteo de contraseña en Admin → Usuarios). Los datos existentes de `data/dev.db` ya se copiaron a esta PostgreSQL local. Desde ahora, los cambios se guardan en PostgreSQL; SQLite no se sincroniza automáticamente. Las sesiones activas no se copian, así que hay que iniciar sesión de nuevo. Para usar SQLite de forma aislada, deja `DATABASE_URL` vacía en `.env.local`.
 
 ## Setup Inicial
 
@@ -78,7 +78,8 @@ NEXT_PUBLIC_COMPANY_LOGO=/brand/company-logo.png
 Notas:
 
 - Puedes dejar `ADMIN_EMAIL` y `ADMIN_PASSWORD` vacíos y crear el primer admin desde `/setup`.
-- `ADMIN_PASSWORD` debe tener al menos 12 caracteres.
+- `ADMIN_PASSWORD` debe tener al menos 12 caracteres; si no, se ignora y se registra un aviso en el log.
+- `ADMIN_PASSWORD` solo se usa al crear la cuenta: no sirve para cambiar la contraseña de un admin que ya existe.
 - `AUTH_SETUP_TOKEN` es especialmente importante en producción.
 - `AUTH_PASSWORD_PEPPER` endurece los hashes, pero si se cambia después de crear usuarios las contraseñas existentes dejarán de validar.
 - `REQUIRE_AUTH_FOR_READS` viene activado por defecto (`true`): las consultas de roadmaps, módulos, lecciones y quizzes requieren iniciar sesión. Solo es lectura pública si se define explícitamente `REQUIRE_AUTH_FOR_READS=false`.
