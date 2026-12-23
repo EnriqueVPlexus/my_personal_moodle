@@ -328,7 +328,7 @@ Quizzes del seed: los módulos del roadmap AWS cargan el quiz de `seeds/awsRoadm
 
 Cada lección tiene `description` (directrices cortas, texto plano, máx. 5000) y `content`
 (material de estudio en Markdown GFM, nullable, máx. 50 000 caracteres; migración
-`0013_lesson_content`). Se muestra en el panel de la lección con `components/MarkdownContent.tsx`
+`0014_lesson_content`). Se muestra en el panel de la lección con `components/MarkdownContent.tsx`
 (`react-markdown` + `remark-gfm`; el HTML en bruto **no** se renderiza y los enlaces abren en
 pestaña nueva con `rel="noopener noreferrer"`). Admins y mentores lo editan desde la propia lección
 o vía API (`content` en `POST /api/lessons` y `PUT /api/lessons/{id}`). La importación/exportación

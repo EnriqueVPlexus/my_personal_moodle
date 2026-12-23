@@ -188,7 +188,7 @@ describeIfPostgres('migration 0005: roadmap content fixes (real postgres, throwa
       '0010_user_connection_sessions',
       '0011_issue_reports',
       '0012_scorm_courses',
-      '0013_lesson_content'
+      '0014_lesson_content'
     ])
 
     const aws = seedFor(AWS_TITLE)
