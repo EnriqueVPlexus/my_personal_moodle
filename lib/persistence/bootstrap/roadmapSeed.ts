@@ -10,6 +10,7 @@ import { getSeedQuizForModule } from './seeds/quizBanks'
 import { DEFAULT_ROADMAP_VERSION, normalizePublishedAt, normalizeRoadmapVersion } from '../../domains/content/version'
 import { normalizeModuleLevel, parseDurationWeeks } from '../../domains/content/metadata'
 import { CATALOG_SEED_LOCK, withBootstrapLock } from './bootstrapLock'
+import type { DatabaseClient } from '../database'
 import { saveRoadmapMetadata } from '../../domains/content/repositories/metadataRepository'
 
 type LearningResource = {
@@ -161,16 +162,25 @@ const typedTerraformOpenTofuCloudEngineersRoadmapSeed: RoadmapSeed = {
   }))
 }
 
-const roadmapSeeds: RoadmapSeed[] = [
-  awsRoadmapSeed,
-  aiRoadmapSeed,
-  devopsRoadmapSeed,
-  typedAzureRoadmapSeed,
-  typedKubernetesPlatformRoadmapSeed,
-  typedDevsecopsSupplyChainRoadmapSeed,
-  typedSreObservabilityCloudRoadmapSeed,
-  typedTerraformOpenTofuCloudEngineersRoadmapSeed
+/**
+ * Bundled roadmaps with a STABLE key. The key (never the title, which admins
+ * may rename and migrations have changed) identifies a bundled roadmap in
+ * `bundled_roadmap_seeds`. Never change an existing key; only append new ones.
+ */
+export type BundledRoadmap = { key: string; seed: RoadmapSeed }
+
+export const bundledRoadmaps: BundledRoadmap[] = [
+  { key: 'aws', seed: awsRoadmapSeed },
+  { key: 'ai', seed: aiRoadmapSeed },
+  { key: 'devops', seed: devopsRoadmapSeed },
+  { key: 'azure', seed: typedAzureRoadmapSeed },
+  { key: 'kubernetesPlatform', seed: typedKubernetesPlatformRoadmapSeed },
+  { key: 'devsecopsSupplyChain', seed: typedDevsecopsSupplyChainRoadmapSeed },
+  { key: 'sreObservabilityCloud', seed: typedSreObservabilityCloudRoadmapSeed },
+  { key: 'terraformOpenTofuCloudEngineers', seed: typedTerraformOpenTofuCloudEngineersRoadmapSeed }
 ]
+
+const roadmapSeeds: RoadmapSeed[] = bundledRoadmaps.map(entry => entry.seed)
 
 const seedMetadata: Record<string, { category: string; topics: string[] }> = {
   'Roadmap AWS para cantera junior DevOps': {
@@ -246,28 +256,115 @@ export const seedModuleLevels: Record<string, string[]> = {
   ]
 }
 
-export async function seedRoadmaps(db: any) {
-  // Only bootstrap the catalog when the table is completely empty. Once any
-  // roadmap exists (seeded or admin-created), never touch it again on
-  // startup: otherwise every process restart/cold start would overwrite
-  // fields an admin edited through the UI, reverting their changes.
-  //
-  // The check and the inserts run in ONE transaction under a catalog-wide
-  // lock, and the emptiness check happens AFTER the lock is held: several
-  // processes (or concurrent first requests) starting on an empty database
-  // would otherwise all see an empty table and seed the catalog in parallel,
-  // duplicating roadmaps and modules.
-  await withBootstrapLock(db, CATALOG_SEED_LOCK, async (tx) => {
-    const { count } = await tx.get('SELECT COUNT(*) AS count FROM roadmaps')
-    if (Number(count) > 0) return
+const normalizeTitle = (value: unknown) => String(value ?? '').trim().toLowerCase()
 
-    for (const seed of roadmapSeeds) {
-      await seedRoadmap(tx, seed)
+export type EnsureBundledRoadmapsResult = { added: string[]; adopted: string[]; skipped: string[] }
+
+/**
+ * Makes sure every bundled roadmap exists in the catalog, without ever
+ * touching what an admin did with it afterwards.
+ *
+ * `bundled_roadmap_seeds` records which bundled roadmaps (by stable key) were
+ * ever seeded or adopted in this database. For each key NOT yet recorded:
+ *  - a roadmap with the same (trimmed, case-insensitive) title exists: it is
+ *    adopted (recorded, not modified);
+ *  - an audit entry shows an admin already deleted a roadmap with that title
+ *    (`roadmap.delete`): it is recorded as a tombstone and NOT recreated;
+ *  - otherwise the full roadmap is created exactly like a fresh seed.
+ * A recorded key is never processed again, so a roadmap an admin deleted
+ * (the row survives with `roadmap_id` NULL) is not resurrected and one they
+ * renamed is not duplicated.
+ *
+ * Everything runs in ONE transaction under the catalog-wide lock and the
+ * tracking table is read AFTER the lock is held, so concurrent starts
+ * (several processes, SQLite or Postgres) never insert a roadmap twice.
+ * Newly created roadmaps get NO student access: grants stay explicit.
+ */
+export async function ensureBundledRoadmaps(
+  db: DatabaseClient,
+  bundled: BundledRoadmap[] = bundledRoadmaps
+): Promise<EnsureBundledRoadmapsResult> {
+  return withBootstrapLock(db, CATALOG_SEED_LOCK, async (tx) => {
+    const result: EnsureBundledRoadmapsResult = { added: [], adopted: [], skipped: [] }
+    const tracked = new Set(
+      (await tx.all<{ seed_key: string }>('SELECT seed_key FROM bundled_roadmap_seeds')).map(row => row.seed_key)
+    )
+    const pending = bundled.filter(entry => !tracked.has(entry.key))
+    if (pending.length === 0) return result
+
+    const existingRoadmaps = await tx.all<{ id: number; title: string }>('SELECT id, title FROM roadmaps ORDER BY id')
+    // A brand-new database (nothing tracked, no roadmaps) is plain first-time
+    // seeding: no audit noise. Audit only additions to an existing install.
+    const freshDatabase = tracked.size === 0 && existingRoadmaps.length === 0
+    const deletedTitles = await loadDeletedRoadmapTitles(tx)
+
+    for (const { key, seed } of pending) {
+      const title = normalizeTitle(seed.title)
+      const match = existingRoadmaps.find(row => normalizeTitle(row.title) === title)
+
+      if (match) {
+        await recordBundledSeed(tx, key, match.id)
+        result.adopted.push(key)
+        continue
+      }
+      if (deletedTitles.has(title)) {
+        await recordBundledSeed(tx, key, null)
+        result.skipped.push(key)
+        continue
+      }
+
+      const roadmapId = await seedRoadmap(tx, seed)
+      await recordBundledSeed(tx, key, roadmapId)
+      result.added.push(key)
+      if (!freshDatabase) await logSeedAdded(tx, key, seed.title, roadmapId)
     }
+
+    return result
   })
 }
 
-async function seedRoadmap(db: any, seed: RoadmapSeed) {
+async function recordBundledSeed(tx: DatabaseClient, key: string, roadmapId: number | null) {
+  await tx.run('INSERT INTO bundled_roadmap_seeds (seed_key, roadmap_id) VALUES (?, ?)', [key, roadmapId])
+}
+
+/** Normalized titles of roadmaps an admin deleted before the tombstone table existed. */
+async function loadDeletedRoadmapTitles(tx: DatabaseClient): Promise<Set<string>> {
+  const titles = new Set<string>()
+  const rows = await tx.all<{ details: string | null }>(
+    "SELECT details FROM audit_logs WHERE action = 'roadmap.delete'"
+  )
+  for (const row of rows) {
+    try {
+      const title = JSON.parse(row.details ?? '')?.title
+      if (typeof title === 'string' && title.trim()) titles.add(normalizeTitle(title))
+    } catch {
+      // Unparseable details: no usable signal, ignore the row.
+    }
+  }
+  return titles
+}
+
+/** System audit entry (no actor) for a roadmap added by a later release. */
+async function logSeedAdded(tx: DatabaseClient, key: string, title: string, roadmapId: number) {
+  console.info(`Bundled roadmap added to the catalog: ${title} (${key})`)
+  await tx.run(
+    `INSERT INTO audit_logs (actor_user_id, actor_email, action, entity_type, entity_id, details, ip_address, user_agent, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      null,
+      null, // no actor: the audit UI shows "Sistema"
+      'roadmap.seed_added',
+      'roadmap',
+      String(roadmapId),
+      JSON.stringify({ title, seed_key: key }),
+      null,
+      null,
+      new Date().toISOString()
+    ]
+  )
+}
+
+async function seedRoadmap(db: any, seed: RoadmapSeed): Promise<number> {
   const roadmapColumns = buildRoadmapColumns(seed)
   const normalizedModules = seed.modules.map((moduleSeed, index) => normalizeModuleSeed(
     moduleSeed,
@@ -383,6 +480,8 @@ async function seedRoadmap(db: any, seed: RoadmapSeed) {
       await ensureSeededModuleLessons(db, moduleId, normalizedModule)
     }
   }
+
+  return roadmapId
 }
 
 function parseModuleStringList(input: unknown): string[] {

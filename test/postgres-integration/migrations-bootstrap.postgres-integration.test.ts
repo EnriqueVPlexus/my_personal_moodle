@@ -58,7 +58,8 @@ const EXPECTED_TABLES = [
   'user_group_mentors',
   'user_group_roadmaps',
   'user_group_courses',
-  'rate_limits'
+  'rate_limits',
+  'bundled_roadmap_seeds'
 ].sort()
 
 describeIfPostgres('migrateToLatest bootstraps an empty schema (real postgres, throwaway schema)', () => {

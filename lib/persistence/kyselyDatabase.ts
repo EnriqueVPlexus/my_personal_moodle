@@ -280,6 +280,12 @@ export interface UserGroupCoursesTable {
   created_at: OptionalOnInsert<Date | string>
 }
 
+export interface BundledRoadmapSeedsTable {
+  seed_key: string
+  roadmap_id: number | null
+  seeded_at: OptionalOnInsert<Date | string>
+}
+
 export interface Database {
   roadmaps: RoadmapsTable
   roadmap_categories: RoadmapCategoriesTable
@@ -306,6 +312,7 @@ export interface Database {
   user_group_mentors: UserGroupMentorsTable
   user_group_roadmaps: UserGroupRoadmapsTable
   user_group_courses: UserGroupCoursesTable
+  bundled_roadmap_seeds: BundledRoadmapSeedsTable
 }
 
 const kyselyByPool = new WeakMap<Pool, Kysely<Database>>()

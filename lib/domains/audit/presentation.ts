@@ -82,6 +82,7 @@ export const ACTION_LABELS: Record<string, string> = {
   'roadmap.create': 'Roadmap creado',
   'roadmap.update': 'Roadmap editado',
   'roadmap.delete': 'Roadmap eliminado',
+  'roadmap.seed_added': 'Roadmap incluido añadido al catálogo',
   'roadmap.import_create': 'Roadmap importado (nuevo)',
   'roadmap.import_update': 'Roadmap importado (actualizado)',
   'module.create': 'Módulo creado',
@@ -346,6 +347,7 @@ function buildSummary(action: string, record: JsonRecord | null): string | null 
     'roadmap.create': () => (title ? `Se creó el roadmap «${title}».` : 'Se creó un nuevo roadmap.'),
     'roadmap.update': () => (title ? `Se editó el roadmap «${title}».` : 'Se editó el roadmap.'),
     'roadmap.delete': () => (title ? `Se eliminó el roadmap «${title}».` : 'Se eliminó el roadmap.'),
+    'roadmap.seed_added': () => (title ? `Se añadió al catálogo el roadmap incluido «${title}».` : 'Se añadió un roadmap incluido al catálogo.'),
     'roadmap.import_create': () => {
       const count = asNumber(record?.created_modules) ?? asNumber(record?.modules)
       if (title && count !== null) return `Se importó el nuevo roadmap «${title}» con ${count} módulos.`
@@ -454,6 +456,7 @@ function buildTargetSummary(
     'roadmap.create': () => [title, asString(record?.category)].filter(Boolean).join(' · ') || entityRef,
     'roadmap.update': () => [title, asString(record?.category)].filter(Boolean).join(' · ') || entityRef,
     'roadmap.delete': () => title || entityRef,
+    'roadmap.seed_added': () => title || entityRef,
     'roadmap.import_create': () => {
       const count = asNumber(record?.created_modules) ?? asNumber(record?.modules)
       return [title, count !== null ? `${count} módulos` : null].filter(Boolean).join(' · ') || entityRef
@@ -604,6 +607,7 @@ const ROW_SHOWN_KEYS_BY_ACTION: Record<string, readonly string[]> = {
   'roadmap.create': ['title', 'category'],
   'roadmap.update': ['title', 'category'],
   'roadmap.delete': ['title'],
+  'roadmap.seed_added': ['title'],
   'roadmap.import_create': ['title'],
   'roadmap.import_update': ['title'],
   'module.create': ['title', 'level'],
