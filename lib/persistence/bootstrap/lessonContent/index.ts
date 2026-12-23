@@ -3,6 +3,7 @@ import aws from './aws.json'
 import azure from './azure.json'
 import devops from './devops.json'
 import devsecops from './devsecops.json'
+import ai from './ai.json'
 
 /**
  * Bundled lesson study material (Markdown), one JSON file per roadmap.
@@ -23,4 +24,4 @@ import devsecops from './devsecops.json'
  * `lessons.content` when it is NULL/empty, so admin edits are never overwritten.
  * Keep each lesson under 50_000 characters (same limit as the API).
  */
-export const lessonContentSets: LessonContentSet[] = [aws, azure, devops, devsecops]
+export const lessonContentSets: LessonContentSet[] = [aws, azure, devops, devsecops, ai]
