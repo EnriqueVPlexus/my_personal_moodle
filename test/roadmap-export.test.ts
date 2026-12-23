@@ -48,6 +48,7 @@ async function setupDb(): Promise<DatabaseClient> {
     INSERT INTO lessons (id, module_id, title, description, completed) VALUES
       (101, 15, 'Evaluación de prompts', 'Compara dos técnicas de evaluación y documenta ejemplos.', 0),
       (102, 15, 'Métricas', NULL, 0);
+    UPDATE lessons SET content = '# Evaluación\n\nTexto **Markdown**.' WHERE id = 101;
   `)
 
   return db
@@ -77,8 +78,12 @@ describe('roadmap JSON export', () => {
       official_resources: [{ label: 'Doc oficial', url: 'https://example.com' }],
       practical_activity: ['Crear dashboard'],
       lessons: [
-        { title: 'Evaluación de prompts', description: 'Compara dos técnicas de evaluación y documenta ejemplos.' },
-        { title: 'Métricas', description: null }
+        {
+          title: 'Evaluación de prompts',
+          description: 'Compara dos técnicas de evaluación y documenta ejemplos.',
+          content: '# Evaluación\n\nTexto **Markdown**.'
+        },
+        { title: 'Métricas', description: null, content: null }
       ]
     })
 
@@ -87,9 +92,38 @@ describe('roadmap JSON export', () => {
 
     const reimported = await persistRoadmapImport(db, validation.roadmap!, 'update')
     expect(reimported.updated_modules).toBe(1)
-    expect(await db.all('SELECT id, title, description FROM lessons WHERE module_id = 15 ORDER BY id')).toEqual([
-      { id: 101, title: 'Evaluación de prompts', description: 'Compara dos técnicas de evaluación y documenta ejemplos.' },
-      { id: 102, title: 'Métricas', description: null }
+    expect(await db.all('SELECT id, title, description, content FROM lessons WHERE module_id = 15 ORDER BY id')).toEqual([
+      {
+        id: 101,
+        title: 'Evaluación de prompts',
+        description: 'Compara dos técnicas de evaluación y documenta ejemplos.',
+        content: '# Evaluación\n\nTexto **Markdown**.'
+      },
+      { id: 102, title: 'Métricas', description: null, content: null }
+    ])
+  })
+
+  it('imports lesson content on update, keeping existing content when the payload omits it', async () => {
+    const db = await setupDb()
+    const exported = await exportRoadmapAsJson(db, 7)
+    const roadmap = validateRoadmapImport({
+      ...exported,
+      modules: exported!.modules.map(module => ({
+        ...module,
+        lessons: [
+          { title: 'Evaluación de prompts' },
+          { title: 'Métricas', content: '## Métricas\n\nNuevo material.' },
+          { title: 'Nueva', content: 'Texto nuevo' }
+        ]
+      }))
+    })
+    expect(roadmap.valid).toBe(true)
+
+    await persistRoadmapImport(db, roadmap.roadmap!, 'update')
+    expect(await db.all('SELECT title, content FROM lessons WHERE module_id = 15 ORDER BY id')).toEqual([
+      { title: 'Evaluación de prompts', content: '# Evaluación\n\nTexto **Markdown**.' },
+      { title: 'Métricas', content: '## Métricas\n\nNuevo material.' },
+      { title: 'Nueva', content: 'Texto nuevo' }
     ])
 
     await db.close()

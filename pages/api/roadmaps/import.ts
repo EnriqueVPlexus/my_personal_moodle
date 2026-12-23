@@ -45,7 +45,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     return res.status(409).json({ error: message, code: outcome.code })
   }
 
-  const { result } = outcome
+  const { lessons_content_added, lessons_content_modified, ...result } = outcome.result
   await writeAuditLog({
     db,
     req,
@@ -57,7 +57,9 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       title: validation.roadmap.title,
       modules: validation.roadmap.modules.length,
       created_modules: result.created_modules,
-      updated_modules: result.updated_modules
+      updated_modules: result.updated_modules,
+      lessons_content_added,
+      lessons_content_modified
     }
   })
   return res.status(strategy === 'create' ? 201 : 200).json(result)

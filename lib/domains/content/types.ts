@@ -54,6 +54,8 @@ export type LessonRecord = {
   module_id: number
   title: string
   description?: string | null
+  /** Study material as Markdown. */
+  content?: string | null
   completed: number
 }
 
@@ -166,6 +168,13 @@ export type TopicRecord = { key: string; label: string }
 
 export type ImportExisting = { id: number; title: string } | undefined
 
-export type ImportResult = { roadmap_id: number; created_modules: number; updated_modules: number }
+export type ImportResult = {
+  roadmap_id: number
+  created_modules: number
+  updated_modules: number
+  /** Audit-only counters (not part of the HTTP response): lessons whose study material changed. */
+  lessons_content_added: number
+  lessons_content_modified: number
+}
 
 export type { NormalizedRoadmapImport, RoadmapImportStrategy }

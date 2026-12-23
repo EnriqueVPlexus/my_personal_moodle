@@ -337,6 +337,14 @@ describe('module schemas', () => {
 })
 
 describe('lesson schemas', () => {
+  it('validates the optional Markdown content of a lesson', () => {
+    expect(createLessonBodySchema.parse({ title: 'x', module_id: 1, content: ' # Tema ' }).content).toBe('# Tema')
+    expect(updateLessonBodySchema.parse({ title: 'x', content: null }).content).toBeNull()
+    expect(updateLessonBodySchema.parse({ title: 'x' }).content).toBeUndefined()
+    expect(messagesOf(updateLessonBodySchema, { title: 'x', content: 'x'.repeat(50_001) })).toEqual(['El campo «contenido» no puede superar 50000 caracteres.'])
+    expect(messagesOf(createLessonBodySchema, { title: 'x', module_id: 1, content: 5 })).toEqual(['El campo «contenido» debe ser un texto.'])
+  })
+
   it('validates lesson creation', () => {
     expect(createLessonBodySchema.parse({ title: ' Intro ', module_id: '2' })).toEqual({ title: 'Intro', module_id: 2 })
     expect(issuesOf(createLessonBodySchema, {}).map(issue => issue.path)).toEqual(['title', 'module_id'])

@@ -6,6 +6,7 @@ import { getRoadmapReadScope, requireMentorOrAdmin, requireRoadmapManager } from
 import { openDb } from '../../../lib/persistence'
 import { createLessonBodySchema, lessonListQuerySchema } from '../../../lib/validation/lessons'
 import { parseOrRespond } from '../../../lib/validation/http'
+import { describeLessonContentChange } from '../../../lib/domains/content/lessonContent'
 import { methodNotAllowed } from '../../../lib/http/methods'
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -31,12 +32,13 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       if (roadmapId === null) return res.status(404).json({ error: 'Módulo no encontrado.' })
       if (!requireRoadmapManager(actor, roadmapId, res)) return
     }
-    const { title, module_id, description } = body
+    const { title, module_id, description, content: lessonContent } = body
 
     const created = await content.createLesson({
       module_id,
       title,
-      ...(description !== undefined ? { description: description || null } : {})
+      ...(description !== undefined ? { description: description || null } : {}),
+      ...(lessonContent !== undefined ? { content: lessonContent || null } : {})
     })
     await writeAuditLog({
       db,
@@ -47,6 +49,18 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       entityId: created.id,
       details: { title, module_id }
     })
+    const contentChange = describeLessonContentChange(null, lessonContent)
+    if (contentChange) {
+      await writeAuditLog({
+        db,
+        req,
+        user: actor,
+        action: 'lesson.content_update',
+        entityType: 'lesson',
+        entityId: created.id,
+        details: { title, module_id, ...contentChange, previous_content: null }
+      })
+    }
     return res.status(201).json(created.lesson)
   }
 

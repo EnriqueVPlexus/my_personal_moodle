@@ -535,7 +535,7 @@ export const operations: ApiOperation[] = [
     path: '/api/lessons/{id}',
     tag: 'Catálogo',
     summary: 'Actualizar una lección',
-    description: 'Registra `lesson.update` en la auditoría. Si se omite `completed` se guarda `false`.',
+    description: 'Registra `lesson.update` en la auditoría. Si se omite `completed` se guarda `false`. Si el material de estudio (`content`) cambia, registra además `lesson.content_update` con el Markdown anterior.',
     auth: 'mentor',
     request: { params: lessonIdQuerySchema, body: updateLessonBodySchema },
     responses: {
@@ -826,6 +826,7 @@ export const operations: ApiOperation[] = [
     description:
       'Registros de auditoría ordenados del más reciente al más antiguo. ' +
       'Admite filtro por rango de fechas (`from`, `to`) y paginación (`limit`, `offset`). ' +
+      'Las entradas `lesson.content_update` guardan el Markdown anterior en `details.previous_content`, que el listado omite salvo con `include_previous_content=true`. ' +
       'La cabecera `X-Has-More` indica si existen más registros.',
     auth: 'admin',
     request: { query: auditLogsQuerySchema },

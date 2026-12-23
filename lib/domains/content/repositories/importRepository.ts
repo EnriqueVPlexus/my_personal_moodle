@@ -5,6 +5,7 @@ import {
   type NormalizedRoadmapImport,
   type RoadmapImportStrategy
 } from '../import'
+import { describeLessonContentChange } from '../lessonContent'
 import type { ModuleLevel } from '../metadata'
 import type { ImportRepository } from '../ports'
 import { saveRoadmapMetadata } from './metadataRepository'
@@ -65,6 +66,16 @@ async function applyRoadmapImport(
   await saveRoadmapMetadata(db, roadmapId, roadmap.category, roadmap.topics)
   let createdModules = 0
   let updatedModules = 0
+  let contentAdded = 0
+  let contentModified = 0
+  const countContentChange = (previous: unknown, next: unknown) => {
+    const change = describeLessonContentChange(
+      typeof previous === 'string' ? previous : null,
+      typeof next === 'string' ? next : null
+    )
+    if (change?.change === 'added') contentAdded += 1
+    else if (change?.change === 'modified') contentModified += 1
+  }
   for (const moduleItem of roadmap.modules) {
     let moduleRow = await db.get(
       'SELECT id FROM modules WHERE roadmap_id = ? AND position = ?',
@@ -119,12 +130,14 @@ async function applyRoadmapImport(
 
     if (moduleId) {
       if (moduleItem.lessons !== undefined) {
-        const existingRows = await db.all('SELECT id, title FROM lessons WHERE module_id = ? ORDER BY id', [moduleId])
+        const existingRows = await db.all('SELECT id, title, content FROM lessons WHERE module_id = ? ORDER BY id', [moduleId])
         const existingByTitle = new Map<string, number>()
+        const existingContent = new Map<number, unknown>()
         for (const row of existingRows) {
           const normalized = String(row.title || '').trim().toLowerCase()
           if (normalized && !existingByTitle.has(normalized)) {
             existingByTitle.set(normalized, Number(row.id))
+            existingContent.set(Number(row.id), row.content)
           }
         }
 
@@ -136,14 +149,17 @@ async function applyRoadmapImport(
 
           const existingId = existingByTitle.get(normalized)
           if (existingId) {
+            // A null import content keeps the stored one (COALESCE), so it is not a change.
+            if (lesson.content != null) countContentChange(existingContent.get(existingId), lesson.content)
             await db.run(
-              'UPDATE lessons SET title = ?, description = ? WHERE id = ?',
-              [lesson.title, lesson.description, existingId]
+              'UPDATE lessons SET title = ?, description = ?, content = COALESCE(?, content) WHERE id = ?',
+              [lesson.title, lesson.description, lesson.content, existingId]
             )
           } else {
+            countContentChange(null, lesson.content)
             await db.run(
-              'INSERT INTO lessons (module_id, title, description, completed) VALUES (?, ?, ?, 0)',
-              [moduleId, lesson.title, lesson.description]
+              'INSERT INTO lessons (module_id, title, description, content, completed) VALUES (?, ?, ?, ?, 0)',
+              [moduleId, lesson.title, lesson.description, lesson.content]
             )
           }
         }
@@ -163,7 +179,13 @@ async function applyRoadmapImport(
     }
   }
 
-  return { roadmap_id: Number(roadmapId), created_modules: createdModules, updated_modules: updatedModules }
+  return {
+    roadmap_id: Number(roadmapId),
+    created_modules: createdModules,
+    updated_modules: updatedModules,
+    lessons_content_added: contentAdded,
+    lessons_content_modified: contentModified
+  }
 }
 
 function parseJsonArray(value: unknown): any[] {
@@ -223,12 +245,12 @@ export async function exportRoadmapAsJson(
     [roadmapId]
   )
 
-  const lessonsByModule = new Map<number, Array<{ title: string; description: string | null }>>()
+  const lessonsByModule = new Map<number, Array<{ title: string; description: string | null; content: string | null }>>()
   if (moduleRows.length > 0) {
     const moduleIds = moduleRows.map((m: any) => Number(m.id))
     const placeholders = moduleIds.map(() => '?').join(', ')
     const lessonRows = await db.all(
-      `SELECT module_id, title, description
+      `SELECT module_id, title, description, content
        FROM lessons
        WHERE module_id IN (${placeholders})
        ORDER BY id`,
@@ -239,7 +261,8 @@ export async function exportRoadmapAsJson(
       const list = lessonsByModule.get(modId) ?? []
       list.push({
         title: String(row.title || ''),
-        description: row.description ? String(row.description) : null
+        description: row.description ? String(row.description) : null,
+        content: row.content ? String(row.content) : null
       })
       lessonsByModule.set(modId, list)
     }

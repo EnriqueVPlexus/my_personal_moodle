@@ -91,6 +91,7 @@ export const ACTION_LABELS: Record<string, string> = {
   'lesson.create': 'Lección creada',
   'lesson.update': 'Lección editada',
   'lesson.delete': 'Lección eliminada',
+  'lesson.content_update': 'Material de estudio editado',
   'evidence.review': 'Evidencia revisada',
   'issue.create': 'Incidencia reportada',
   'issue.update': 'Incidencia actualizada',
@@ -141,6 +142,13 @@ const FIELD_LABELS: Record<string, string> = {
   created_modules: 'Módulos creados',
   updated_modules: 'Módulos actualizados',
   completed: 'Completada',
+  change: 'Cambio',
+  chars_before: 'Caracteres antes',
+  chars_after: 'Caracteres después',
+  chars: 'Caracteres',
+  description_changed: 'Descripción modificada',
+  lessons_content_added: 'Lecciones con material añadido',
+  lessons_content_modified: 'Lecciones con material modificado',
   questions_count: 'Preguntas',
   pass_percentage: 'Aprobado mínimo (%)',
   max_attempts: 'Máximo de intentos',
@@ -244,6 +252,7 @@ function resolveTone(action: string, record: JsonRecord | null): AuditTone {
     return 'info'
   }
   if (action.endsWith('.delete') || action === 'user.deactivate') return 'danger'
+  if (action === 'lesson.content_update') return record?.change === 'removed' ? 'warning' : 'info'
   if (action === 'user.reset_password') return 'warning'
   if (
     action.endsWith('.create') ||
@@ -361,6 +370,15 @@ function buildSummary(action: string, record: JsonRecord | null): string | null 
       return title ? `Se editó la lección «${title}».` : 'Se editó la lección.'
     },
     'lesson.delete': () => (title ? `Se eliminó la lección «${title}».` : 'Se eliminó la lección.'),
+    'lesson.content_update': () => {
+      const verb =
+        record?.change === 'added' ? 'añadió' : record?.change === 'removed' ? 'eliminó' : 'modificó'
+      const before = asNumber(record?.chars_before)
+      const after = asNumber(record?.chars_after)
+      const counts = before !== null && after !== null ? ` (${before} → ${after} caracteres)` : ''
+      const lesson = title ? `la lección «${title}»` : 'una lección'
+      return `Se ${verb} el material de estudio de ${lesson}${counts}.`
+    },
     'evidence.review': () => {
       const verdict = translateReviewStatus(record?.review_status)
       const userId = record?.user_id
@@ -460,6 +478,11 @@ function buildTargetSummary(
       return [title, statusText].filter(Boolean).join(' · ') || entityRef
     },
     'lesson.delete': () => title || entityRef,
+    'lesson.content_update': () => {
+      const change =
+        record?.change === 'added' ? 'Añadido' : record?.change === 'removed' ? 'Eliminado' : 'Modificado'
+      return [title, change].filter(Boolean).join(' · ') || entityRef
+    },
     'evidence.review': () => {
       const verdict = translateReviewStatus(record?.review_status)
       const userId = record?.user_id
@@ -493,6 +516,11 @@ function formatFieldValue(
     return translateReviewStatus(value, 'Sin revisar')
   }
   if (value === null || value === undefined || value === '') return null
+  // Full previous Markdown is kept in the stored entry for recovery; never rendered as a field.
+  if (key === 'previous_content') return null
+  if (key === 'change') {
+    return value === 'added' ? 'Añadido' : value === 'removed' ? 'Eliminado' : value === 'modified' ? 'Modificado' : String(value)
+  }
 
   if (key === 'role' || key === 'previous_role') return translateRole(value)
   if (key === 'level') return translateLevel(value)
@@ -584,6 +612,7 @@ const ROW_SHOWN_KEYS_BY_ACTION: Record<string, readonly string[]> = {
   'lesson.create': ['title'],
   'lesson.update': ['title', 'completed'],
   'lesson.delete': ['title'],
+  'lesson.content_update': ['title', 'change'],
   'evidence.review': ['review_status', 'user_id', 'module_id']
 }
 

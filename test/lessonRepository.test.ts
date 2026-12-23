@@ -79,6 +79,12 @@ describe('lesson repository', () => {
       title: 'Sin directrices',
       description: null
     })
+    await repo.updateLesson(db, lessonId, { title: 'Con material', content: '# Tema', completed: false })
+    expect(await repo.findLessonById(db, lessonId)).toMatchObject({ content: '# Tema' })
+    await repo.updateLesson(db, lessonId, { title: 'Con material', completed: false })
+    expect(await repo.findLessonById(db, lessonId)).toMatchObject({ content: '# Tema' })
+    await repo.updateLesson(db, lessonId, { title: 'Con material', content: null, completed: false })
+    expect(await repo.findLessonById(db, lessonId)).toMatchObject({ content: null })
     expect(await repo.updateLesson(db, 999999, { title: 'No existe', completed: false })).toBe(0)
 
     const deleted = await repo.deleteLesson(db, lessonId)

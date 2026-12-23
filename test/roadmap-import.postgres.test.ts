@@ -101,7 +101,7 @@ describe('persistRoadmapImport (postgres backend)', () => {
 
     const result = await persistRoadmapImport(db, roadmap, 'create')
 
-    expect(result).toEqual({ roadmap_id: 1, created_modules: 1, updated_modules: 0 })
+    expect(result).toMatchObject({ roadmap_id: 1, created_modules: 1, updated_modules: 0 })
     // A single checked-out client handled every statement in the transaction.
     expect(connectMock).toHaveBeenCalledTimes(1)
     expect(queryMock).not.toHaveBeenCalled()

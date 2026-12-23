@@ -53,7 +53,7 @@ lib/
     postgresDb.ts           PostgresDb (pool cacheado, traducción SQLite -> Postgres) y PostgresTransaction.
     kyselyDatabase.ts       Esquema Kysely compartido.
     sqliteSchema.ts         Migración idempotente de SQLite.
-    bootstrap/              Seed de roadmaps y admin inicial (+ seeds/*.json y banco de quizzes).
+    bootstrap/              Seed de roadmaps y admin inicial (+ seeds/*.json y banco de quizzes) y backfill idempotente del material de estudio de las lecciones (lessonContent/).
   domains/
     auth/                   Sesiones, login, setup, contraseñas, rate limit, alcance de lectura.
     content/                Roadmaps, módulos, lecciones, catálogo/búsqueda/metadatos, import/export, definición de quizzes.

@@ -149,6 +149,14 @@ describeIfPostgres('migrateToLatest bootstraps an empty schema (real postgres, t
     expect(tableNames).toEqual(EXPECTED_TABLES)
   })
 
+  it('adds the nullable lessons.content column', async () => {
+    const columns = await sql<{ column_name: string; is_nullable: string }>`
+      SELECT column_name, is_nullable FROM information_schema.columns
+      WHERE table_schema = ${schemaName} AND table_name = 'lessons' AND column_name = 'content'
+    `.execute(db)
+    expect(columns.rows).toEqual([{ column_name: 'content', is_nullable: 'YES' }])
+  })
+
   it('is idempotent: a second run has nothing pending and does not error', async () => {
     const migrator = createMigrator()
     const { error, results } = await migrator.migrateToLatest()

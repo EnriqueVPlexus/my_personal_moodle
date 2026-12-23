@@ -1,0 +1,23 @@
+import type { LessonContentSet } from '../lessonContentBackfill'
+import aws from './aws.json'
+
+/**
+ * Bundled lesson study material (Markdown), one JSON file per roadmap.
+ *
+ * To add content: create `<roadmap-slug>.json` in this folder, import it below
+ * and add it to `lessonContentSets`. File format (see LessonContentSet):
+ *
+ *   {
+ *     "roadmapTitle": "Roadmap desde 0 a DevOps Junior",
+ *     "modules": {
+ *       "<exact module title>": {
+ *         "<exact lesson title>": "# Markdown...\n\nBody of the lesson."
+ *       }
+ *     }
+ *   }
+ *
+ * Titles are matched case-insensitively after trimming. The backfill only fills
+ * `lessons.content` when it is NULL/empty, so admin edits are never overwritten.
+ * Keep each lesson under 50_000 characters (same limit as the API).
+ */
+export const lessonContentSets: LessonContentSet[] = [aws]
