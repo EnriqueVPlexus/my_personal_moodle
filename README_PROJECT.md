@@ -318,11 +318,15 @@ porque la imagen de producción solo incluye `migrations/`.
 - `topics`
 - `roadmap_topics`
 
-También siembra el catálogo inicial (8 roadmaps: AWS, Azure, Kubernetes/OpenShift, DevSecOps, SRE y observabilidad cloud, Terraform/OpenTofu, IA para SRE/DevOps v2.0 y DevOps Junior) desde `lib/persistence/bootstrap/seeds/` (lógica en `lib/persistence/bootstrap/`), solo si la tabla `roadmaps` está vacía.
+También siembra el catálogo inicial (8 roadmaps: AWS, Azure, Kubernetes/OpenShift, DevSecOps, SRE y observabilidad cloud, Terraform/OpenTofu, IA para SRE/DevOps v2.0 y DevOps Junior) desde `lib/persistence/bootstrap/seeds/` (lógica en `lib/persistence/bootstrap/`).
 
-El arranque (`openDb()`) memoiza una única inicialización en vuelo por proceso, y `seedRoadmaps`/`seedInitialAdmin` se ejecutan en una transacción bajo un advisory lock de PostgreSQL (`pg_advisory_xact_lock`, `lib/persistence/bootstrap/bootstrapLock.ts`), comprobando «tabla vacía» después de obtener el lock. Así varias peticiones o procesos en el primer arranque no siembran el catálogo varias veces. En SQLite, `BEGIN IMMEDIATE` ya serializa las escrituras.
+**Roadmaps incluidos nuevos en bases existentes.** En cada arranque, `ensureBundledRoadmaps` añade los roadmaps incluidos que falten. Cada uno tiene una clave estable (`aws`, `ai`, `devops`, `azure`, `kubernetesPlatform`, `devsecopsSupplyChain`, `sreObservabilityCloud`, `terraformOpenTofuCloudEngineers`; solo se añaden claves nuevas, nunca se cambian) y la tabla `bundled_roadmap_seeds` (migración `0015`) recuerda qué claves se sembraron o adoptaron ya en esa base. Para cada clave aún no registrada: si existe un roadmap con el mismo título (sin distinguir mayúsculas ni espacios) se **adopta** (se registra, sin modificarlo); si no, se **crea** completo como en una base nueva. Una clave registrada no se vuelve a tocar: un roadmap que un admin borró no reaparece (la fila de `bundled_roadmap_seeds` sobrevive con `roadmap_id` nulo, sin clave foránea) y uno que renombró no se duplica. Los roadmaps añadidos a una base existente dejan una entrada de auditoría del sistema (`roadmap.seed_added`, sin actor) y un `console.info`. **No se da acceso a ningún alumno**: los permisos siguen siendo explícitos (`user_roadmap_access` o grupos).
 
-Quizzes del seed: los módulos del roadmap AWS cargan el quiz de `seeds/awsRoadmapQuizzes.json` (5 preguntas), emparejado por **título exacto** del módulo (`getSeedQuizForModule` en `seeds/quizBanks.ts`); el resto cae en la pregunta única de `quizBanks.ts`. El test `test/aws-quiz-attachment.test.ts` falla si un módulo AWS se queda sin su quiz o si un quiz queda huérfano. El roadmap AWS tiene 12 módulos (el segundo, tras «Fundamentos cloud», trata cuenta, AWS Free Tier y costes). El seed solo corre con la base vacía: las instalaciones existentes reciben los cambios de contenido mediante migraciones de datos (`0005_roadmap_content_fixes`).
+Limitación conocida: en el **primer arranque con esta funcionalidad** aún no hay marcas de borrado, así que un roadmap incluido que un admin hubiera borrado o renombrado antes se vuelve a crear (el renombrado, como un roadmap nuevo; el borrado solo se evita si quedó la entrada de auditoría `roadmap.delete` con su título, que se usa como señal). Desde ese arranque en adelante el comportamiento es el descrito arriba.
+
+El arranque (`openDb()`) memoiza una única inicialización en vuelo por proceso, y `ensureBundledRoadmaps`/`seedInitialAdmin` se ejecutan en una transacción bajo un advisory lock de PostgreSQL (`pg_advisory_xact_lock`, `lib/persistence/bootstrap/bootstrapLock.ts`), leyendo `bundled_roadmap_seeds` después de obtener el lock. Así varias peticiones o procesos al arrancar no siembran un roadmap varias veces. En SQLite, `BEGIN IMMEDIATE` ya serializa las escrituras.
+
+Quizzes del seed: los módulos del roadmap AWS cargan el quiz de `seeds/awsRoadmapQuizzes.json` (5 preguntas), emparejado por **título exacto** del módulo (`getSeedQuizForModule` en `seeds/quizBanks.ts`); el resto cae en la pregunta única de `quizBanks.ts`. El test `test/aws-quiz-attachment.test.ts` falla si un módulo AWS se queda sin su quiz o si un quiz queda huérfano. El roadmap AWS tiene 12 módulos (el segundo, tras «Fundamentos cloud», trata cuenta, AWS Free Tier y costes). El seed no modifica roadmaps ya existentes: las instalaciones existentes reciben los cambios de contenido mediante migraciones de datos (`0005_roadmap_content_fixes`).
 
 ### Material de estudio de las lecciones
 
@@ -349,7 +353,7 @@ de roadmaps lo incluye (`lessons[].content`; en `update`, un `content` ausente c
 }
 ```
 
-En cada arranque (`openDb()`, tras `seedRoadmaps`, bajo el advisory lock `LESSON_CONTENT_LOCK`)
+En cada arranque (`openDb()`, tras `ensureBundledRoadmaps`, bajo el advisory lock `LESSON_CONTENT_LOCK`)
 `backfillLessonContent` rellena `lessons.content` **solo** donde esté `NULL` o en blanco,
 emparejando roadmap, módulo y lección por título (sin distinguir mayúsculas ni espacios
 extremos). Nunca sobrescribe lo editado por un admin ni crea filas; sin ficheros de contenido
@@ -460,6 +464,11 @@ docker compose --env-file .env.docker up -d
 
 `migrate` se vuelve a ejecutar y aplica solo las migraciones pendientes. Para
 fijar versión: `CANTERA_VERSION=1.2.3` en `.env.docker` (por defecto `latest`).
+
+Al arrancar, la nueva versión también **añade los roadmaps incluidos que falten**
+en tu base (con su material de estudio), sin tocar los que ya tienes ni recrear los
+que borraste. Los alumnos **no** los ven hasta que les concedas acceso (a ellos o a
+su grupo) desde el panel de administración.
 
 ### Publicar una versión nueva
 

@@ -258,6 +258,12 @@ export async function migrateSqliteSchema(db: any) {
 
     CREATE INDEX IF NOT EXISTS idx_user_group_courses_course_id ON user_group_courses(course_id);
 
+    CREATE TABLE IF NOT EXISTS bundled_roadmap_seeds (
+      seed_key TEXT PRIMARY KEY,
+      roadmap_id INTEGER,
+      seeded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TABLE IF NOT EXISTS roadmap_categories (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       key TEXT NOT NULL UNIQUE,

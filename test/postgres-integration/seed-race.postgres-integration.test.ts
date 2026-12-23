@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Pool } from 'pg'
 import { PostgresDb } from '../../lib/persistence/postgresDb'
-import { seedRoadmaps } from '../../lib/persistence/bootstrap/roadmapSeed'
+import { ensureBundledRoadmaps } from '../../lib/persistence/bootstrap/roadmapSeed'
 import { seedInitialAdmin } from '../../lib/persistence/bootstrap/adminSeed'
 
 /**
@@ -58,7 +58,7 @@ describeIfPostgres('concurrent catalog seeding (real postgres, throwaway databas
       return client
     })
     await Promise.all(racers.map(async (client) => {
-      await seedRoadmaps(client)
+      await ensureBundledRoadmaps(client)
       await seedInitialAdmin(client)
     }))
 
