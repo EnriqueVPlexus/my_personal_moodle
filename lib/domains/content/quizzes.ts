@@ -78,7 +78,7 @@ export type AttemptEligibility = {
   pass_percentage: number
 }
 
-const PASSING_PERCENTAGE = 70
+export const PASSING_PERCENTAGE = 70
 
 /** How many questions one attempt shows, drawn from the module's bank. */
 export const QUIZ_QUESTIONS_PER_ATTEMPT = 5
