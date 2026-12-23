@@ -916,6 +916,13 @@
       "duration_weeks": 4,
       "goal": "Publicar portfolio demostrable que conecte IA, SRE, DevOps, Kubernetes, observabilidad y seguridad.",
       "importance_for_sre_devops": "El mercado valora más una demo productiva con README, arquitectura y operación que una lista de cursos.",
+      "topics": [
+        "Cómo afrontar el proyecto final",
+        "Proyecto: AI Incident Copilot",
+        "Proyecto: Runbook RAG Assistant",
+        "Proyecto: LLMOps Starter Kit",
+        "Posicionamiento profesional: CV, LinkedIn y demo"
+      ],
       "portfolio_projects": [
         {
           "name": "AI Incident Copilot",
