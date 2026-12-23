@@ -1,4 +1,5 @@
 import type { LessonContentSet } from '../lessonContentBackfill'
+import aws from './aws.json'
 
 /**
  * Bundled lesson study material (Markdown), one JSON file per roadmap.
@@ -19,4 +20,4 @@ import type { LessonContentSet } from '../lessonContentBackfill'
  * `lessons.content` when it is NULL/empty, so admin edits are never overwritten.
  * Keep each lesson under 50_000 characters (same limit as the API).
  */
-export const lessonContentSets: LessonContentSet[] = []
+export const lessonContentSets: LessonContentSet[] = [aws]

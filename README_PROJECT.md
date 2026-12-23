@@ -358,6 +358,9 @@ existentes en el siguiente arranque. Si un texto supera el límite, esa lección
 registra un aviso con roadmap, módulo y lección (el arranque no falla); un test unitario sobre
 `lessonContentSets` lo detecta antes de publicar.
 
+Estado: con material completo, *Roadmap AWS para cantera junior DevOps* (`aws.json`, 76
+lecciones en 12 módulos). El resto de roadmaps todavía no tiene material.
+
 Los administradores pueden limitar cada cuenta de usuario a una selección de
 roadmaps mediante `user_roadmap_access`; las cuentas admin conservan acceso total.
 
