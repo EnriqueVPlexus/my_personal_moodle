@@ -119,6 +119,12 @@ export default function AdminDashboardPage() {
                 <p className="text-xs text-slate-500">
                   Actualizado el {formatDate(dashboard.generated_at)}
                 </p>
+                <Link
+                  href="/admin/reports"
+                  className="rounded-md bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+                >
+                  Exportar reportes
+                </Link>
                 <button
                   type="button"
                   onClick={load}

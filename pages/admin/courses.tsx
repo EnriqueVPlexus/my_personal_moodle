@@ -434,12 +434,20 @@ export default function AdminCoursesPage() {
                 o a usuarios concretos.
               </p>
             </div>
-            <Link
-              href="/courses"
-              className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-100"
-            >
-              Ver catálogo de alumnos
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/admin/reports?type=course_compliance"
+                className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-100"
+              >
+                Exportar cumplimiento
+              </Link>
+              <Link
+                href="/courses"
+                className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-100"
+              >
+                Ver catálogo de alumnos
+              </Link>
+            </div>
           </div>
 
           {!authLoading && user && !isAdmin ? (

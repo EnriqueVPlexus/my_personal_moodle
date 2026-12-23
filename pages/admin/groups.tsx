@@ -708,6 +708,9 @@ export default function AdminGroupsPage() {
             </div>
             {canAccess && (
               <div className="flex flex-wrap gap-2">
+                <Link href="/admin/reports?type=group_summary" className="secondary-action">
+                  Exportar reporte
+                </Link>
                 <Link href="/admin/users" className="secondary-action">
                   {isAdmin ? 'Ir a Usuarios' : 'Mis alumnos'}
                 </Link>
