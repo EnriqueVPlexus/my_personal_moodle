@@ -364,7 +364,8 @@ registra un aviso con roadmap, módulo y lección (el arranque no falla); un tes
 
 Estado: con material completo, *Roadmap AWS para cantera junior DevOps* (`aws.json`, 76
 lecciones en 12 módulos) y *Microsoft Azure: fundamentos y servicios principales*
-(`azure.json`, 72 lecciones en 12 módulos). El resto de roadmaps todavía no tiene material.
+(`azure.json`, 72 lecciones en 12 módulos) y *Roadmap desde 0 a DevOps Junior* (`devops.json`,
+82 lecciones en 12 módulos). El resto de roadmaps todavía no tiene material.
 
 Los administradores pueden limitar cada cuenta de usuario a una selección de
 roadmaps mediante `user_roadmap_access`; las cuentas admin conservan acceso total.
