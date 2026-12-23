@@ -7,6 +7,7 @@ import {
   normalizeTopics,
   parseDurationWeeks
 } from './metadata'
+import { LESSON_CONTENT_MAX_LENGTH } from './lessonContent'
 import { publishedAtField, roadmapVersionField } from './roadmapFields'
 
 /**
@@ -19,7 +20,7 @@ import { publishedAtField, roadmapVersionField } from './roadmapFields'
  */
 
 export type ImportLink = { label: string; url?: string }
-export type ImportLesson = { title: string; description: string | null }
+export type ImportLesson = { title: string; description: string | null; content: string | null }
 export type ImportQuizQuestion = {
   question: string
   answer: string
@@ -69,7 +70,7 @@ const MSG = {
   linkList: 'Debe ser una lista de recursos.',
   link: 'Debe ser texto o un objeto con label y url opcional.',
   lessonList: 'Debe ser una lista de lecciones.',
-  lesson: 'Cada lección debe ser texto o un objeto con title y description opcional.',
+  lesson: 'Cada lección debe ser texto o un objeto con title y, opcionalmente, description y content.',
   url: 'La URL debe comenzar por http:// o https://.',
   weights: 'Debe ser un objeto de etiqueta y peso.',
   weight: 'Cada peso debe tener etiqueta y texto.',
@@ -172,7 +173,8 @@ const linkList = z
 const lessonObject = z.object(
   {
     title: requiredText(200),
-    description: optionalText(5000)
+    description: optionalText(5000),
+    content: optionalText(LESSON_CONTENT_MAX_LENGTH)
   },
   { error: MSG.lesson }
 )
@@ -180,14 +182,14 @@ const lessonObject = z.object(
 /** A lesson is a non-empty string (its title) or `{ title, description? }`. */
 const importLesson = z
   .preprocess(value => (typeof value === 'string' && value.trim() ? { title: value.trim() } : value), lessonObject)
-  .transform((value): ImportLesson => ({ title: value.title, description: value.description }))
+  .transform((value): ImportLesson => ({ title: value.title, description: value.description, content: value.content }))
 
 const lessonList = limitItems(
   z.array(importLesson, { error: MSG.lessonList }),
   atMost(100, tooManyItems(100)),
   { maxItems: 100 }
 )
-  .meta({ description: 'Lista opcional de lecciones del módulo: texto o `{ title, description? }`.' })
+  .meta({ description: 'Lista opcional de lecciones del módulo: texto o `{ title, description?, content? }` (`content` es Markdown).' })
   .optional()
 
 const evaluationWeights = z

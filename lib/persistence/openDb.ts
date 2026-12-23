@@ -7,6 +7,7 @@ import { migrateSqliteSchema } from './sqliteSchema'
 import { NestedTransactionError, TransactionClosedError, createMutex, runInTransaction } from './transaction'
 import { seedRoadmaps } from './bootstrap/roadmapSeed'
 import { seedInitialAdmin } from './bootstrap/adminSeed'
+import { backfillLessonContent } from './bootstrap/lessonContentBackfill'
 
 const DATA_DIR = path.resolve(process.cwd(), 'data')
 const DB_FILE = path.join(DATA_DIR, 'dev.db')
@@ -22,6 +23,7 @@ function ensureInitialized(db: DatabaseClient): Promise<void> {
     initPromise = (async () => {
       if (db instanceof PostgresDb) await db.migrate()
       await seedRoadmaps(db)
+      await backfillLessonContent(db)
       await seedInitialAdmin(db)
     })().catch((error) => {
       initPromise = null

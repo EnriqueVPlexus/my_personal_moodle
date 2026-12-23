@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/router'
 import Layout from '../../components/Layout'
 import LessonForm from '../../components/LessonForm'
+import MarkdownContent from '../../components/MarkdownContent'
 import ModuleEvidencePanel, { ModuleEvidence, getDeliveryStatusPresentation } from '../../components/ModuleEvidencePanel'
 import ModuleLearningContent from '../../components/ModuleLearningContent'
 import ModuleQuizEditor from '../../components/ModuleQuizEditor'
@@ -245,6 +246,7 @@ export default function ModulePage() {
   const [editingLessonId, setEditingLessonId] = useState<number | null>(null)
   const [editLessonTitle, setEditLessonTitle] = useState('')
   const [editLessonDescription, setEditLessonDescription] = useState('')
+  const [editLessonContent, setEditLessonContent] = useState('')
   const [lessonAdminBusyId, setLessonAdminBusyId] = useState<number | null>(null)
   const [lessonAdminError, setLessonAdminError] = useState('')
   const [expandedLessonIds, setExpandedLessonIds] = useState<number[]>([])
@@ -459,6 +461,7 @@ export default function ModulePage() {
     setEditingLessonId(lesson.id)
     setEditLessonTitle(lesson.title)
     setEditLessonDescription(lesson.description || '')
+    setEditLessonContent(lesson.content || '')
     setLessonAdminError('')
   }
 
@@ -466,6 +469,7 @@ export default function ModulePage() {
     setEditingLessonId(null)
     setEditLessonTitle('')
     setEditLessonDescription('')
+    setEditLessonContent('')
     setLessonAdminError('')
   }
 
@@ -479,7 +483,8 @@ export default function ModulePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: editLessonTitle,
-          description: editLessonDescription
+          description: editLessonDescription,
+          content: editLessonContent
         })
       })
       const data = await res.json().catch(() => ({}))
@@ -490,6 +495,7 @@ export default function ModulePage() {
       setEditingLessonId(null)
       setEditLessonTitle('')
       setEditLessonDescription('')
+      setEditLessonContent('')
       await load()
     } catch {
       setLessonAdminError('No se pudo conectar con el servidor.')
@@ -960,6 +966,7 @@ export default function ModulePage() {
               lessons.map((l, lessonIndex) => {
                 const isExpanded = expandedLessonIds.includes(l.id)
                 const lessonDescription = l.description?.trim() || ''
+                const lessonContent = l.content?.trim() || ''
 
                 return (
                   <div key={l.id} className="overflow-hidden rounded-md border border-slate-200 bg-slate-50">
@@ -980,6 +987,15 @@ export default function ModulePage() {
                             rows={3}
                             placeholder="Directrices para el alumno (ej. Haz una búsqueda sobre X e Y y compáralos entre sí)"
                             className="form-field w-full"
+                          />
+                          <textarea
+                            aria-label="Editar material de estudio (Markdown)"
+                            value={editLessonContent}
+                            onChange={e => setEditLessonContent(e.target.value)}
+                            rows={12}
+                            maxLength={50000}
+                            placeholder="Material de estudio en Markdown (títulos, listas, enlaces, bloques de código...). No se admite HTML."
+                            className="form-field w-full font-mono text-xs"
                           />
                           <div className="flex flex-wrap items-center gap-2">
                             <button
@@ -1019,7 +1035,9 @@ export default function ModulePage() {
                                 Lección {lessonIndex + 1}
                               </span>
                               <span className="text-xs font-medium text-sky-700">
-                                {lessonDescription
+                                {lessonContent
+                                  ? (isExpanded ? 'Ocultar material ▴' : 'Ver material ▾')
+                                  : lessonDescription
                                   ? (isExpanded ? 'Ocultar directrices ▴' : 'Ver directrices ▾')
                                   : (isExpanded ? 'Ocultar ▴' : 'Ver detalle ▾')}
                               </span>
@@ -1072,19 +1090,31 @@ export default function ModulePage() {
 
                     {isExpanded && editingLessonId !== l.id && (
                       <div className="border-t border-slate-200 bg-white p-4 text-sm text-slate-700">
-                        {lessonDescription ? (
-                          <div>
-                            <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                              Directrices de la lección
-                            </h3>
-                            <p className="mt-1.5 whitespace-pre-wrap leading-6 text-slate-700">{lessonDescription}</p>
+                        {lessonContent || lessonDescription ? (
+                          <div className="space-y-4">
+                            {lessonDescription && (
+                              <div>
+                                <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                                  Directrices de la lección
+                                </h3>
+                                <p className="mt-1.5 whitespace-pre-wrap leading-6 text-slate-700">{lessonDescription}</p>
+                              </div>
+                            )}
+                            {lessonContent && (
+                              <div>
+                                <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                                  Material de estudio
+                                </h3>
+                                <MarkdownContent className="mt-1.5">{lessonContent}</MarkdownContent>
+                              </div>
+                            )}
                           </div>
                         ) : (
                           <div className="flex flex-wrap items-center justify-between gap-3">
                             <p className="text-slate-600">
                               {canParticipateInThisModule
-                                ? 'Sin directrices específicas todavía. Apóyate en la guía y recursos del módulo y marca la lección como completada al terminar.'
-                                : 'Sin directrices específicas todavía.'}
+                                ? 'Esta lección todavía no tiene material de estudio. Apóyate en la guía y recursos del módulo y marca la lección como completada al terminar.'
+                                : 'Esta lección todavía no tiene material de estudio.'}
                             </p>
                             {canManageThisModule && (
                               <button
@@ -1092,7 +1122,7 @@ export default function ModulePage() {
                                 onClick={() => startEditLesson(l)}
                                 className="secondary-action px-3 py-1.5 text-xs shrink-0"
                               >
-                                Añadir directrices
+                                Añadir material
                               </button>
                             )}
                           </div>

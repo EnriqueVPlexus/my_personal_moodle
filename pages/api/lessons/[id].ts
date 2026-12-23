@@ -6,6 +6,7 @@ import { getRoadmapReadScope, requireMentorOrAdmin, requireRoadmapManager } from
 import { openDb } from '../../../lib/persistence'
 import { parseOrRespond } from '../../../lib/validation/http'
 import { lessonIdQuerySchema, updateLessonBodySchema } from '../../../lib/validation/lessons'
+import { describeLessonContentChange } from '../../../lib/domains/content/lessonContent'
 import { methodNotAllowed } from '../../../lib/http/methods'
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -38,13 +39,14 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       if (roadmapId === null) return res.status(404).json({ error: 'Lección no encontrada.' })
       if (!requireRoadmapManager(actor, roadmapId, res)) return
     }
-    const { title, description } = body
+    const { title, description, content: lessonContent } = body
     const completed = body.completed ?? false
 
     const updated = await content.updateLesson(id, {
       title,
       completed,
-      ...(description !== undefined ? { description: description || null } : {})
+      ...(description !== undefined ? { description: description || null } : {}),
+      ...(lessonContent !== undefined ? { content: lessonContent || null } : {})
     })
     if (!updated) return res.status(404).json({ error: 'Lección no encontrada.' })
 
@@ -55,8 +57,32 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       action: 'lesson.update',
       entityType: 'lesson',
       entityId: String(id),
-      details: { title, completed }
+      details: {
+        title,
+        completed,
+        description_changed:
+          description !== undefined && (description || null) !== (updated.previous.description || null)
+      }
     })
+    // Study material changes get their own entry, with the previous Markdown so it is recoverable.
+    const contentChange =
+      lessonContent === undefined ? null : describeLessonContentChange(updated.previous.content, lessonContent)
+    if (contentChange) {
+      await writeAuditLog({
+        db,
+        req,
+        user: actor,
+        action: 'lesson.content_update',
+        entityType: 'lesson',
+        entityId: String(id),
+        details: {
+          title,
+          module_id: updated.previous.module_id ?? null,
+          ...contentChange,
+          previous_content: updated.previous.content || null
+        }
+      })
+    }
     return res.status(200).json(updated.lesson)
   }
 
@@ -79,7 +105,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       action: 'lesson.delete',
       entityType: 'lesson',
       entityId: String(id),
-      details: { title: lesson?.title || null, module_id: lesson?.module_id || null }
+      details: {
+        title: lesson?.title || null,
+        module_id: lesson?.module_id || null,
+        chars: (lesson.content ?? '').trim().length,
+        previous_content: lesson.content?.trim() ? lesson.content : null
+      }
     })
     return res.status(204).end()
   }

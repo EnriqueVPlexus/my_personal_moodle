@@ -125,7 +125,7 @@ que queda pendiente (manejo de errores no uniforme en todas las rutas de
 - **Lecciones**: tareas simples asociadas a módulos, marcables como completadas por admin.
 - **Progreso personal**: seguimiento por usuario de roadmaps iniciados, lecciones completadas y tiempo de estudio acumulado.
 - **Usuarios**: cuentas con rol `admin` o `user`.
-- **Auditoría**: registro de acciones sensibles como altas, cambios y borrados.
+- **Auditoría**: registro de acciones sensibles como altas, cambios y borrados. Los cambios en el material de estudio de una lección (Markdown) se registran como `lesson.content_update` (añadido/modificado/eliminado, con nº de caracteres y el Markdown anterior en `details.previous_content`); borrar una lección guarda también su material. `GET /api/audit-logs` omite `previous_content` salvo con `?include_previous_content=true`.
 
 ## Roles Y Acceso
 
@@ -323,6 +323,40 @@ También siembra el catálogo inicial (8 roadmaps: AWS, Azure, Kubernetes/OpenSh
 El arranque (`openDb()`) memoiza una única inicialización en vuelo por proceso, y `seedRoadmaps`/`seedInitialAdmin` se ejecutan en una transacción bajo un advisory lock de PostgreSQL (`pg_advisory_xact_lock`, `lib/persistence/bootstrap/bootstrapLock.ts`), comprobando «tabla vacía» después de obtener el lock. Así varias peticiones o procesos en el primer arranque no siembran el catálogo varias veces. En SQLite, `BEGIN IMMEDIATE` ya serializa las escrituras.
 
 Quizzes del seed: los módulos del roadmap AWS cargan el quiz de `seeds/awsRoadmapQuizzes.json` (5 preguntas), emparejado por **título exacto** del módulo (`getSeedQuizForModule` en `seeds/quizBanks.ts`); el resto cae en la pregunta única de `quizBanks.ts`. El test `test/aws-quiz-attachment.test.ts` falla si un módulo AWS se queda sin su quiz o si un quiz queda huérfano. El roadmap AWS tiene 12 módulos (el segundo, tras «Fundamentos cloud», trata cuenta, AWS Free Tier y costes). El seed solo corre con la base vacía: las instalaciones existentes reciben los cambios de contenido mediante migraciones de datos (`0005_roadmap_content_fixes`).
+
+### Material de estudio de las lecciones
+
+Cada lección tiene `description` (directrices cortas, texto plano, máx. 5000) y `content`
+(material de estudio en Markdown GFM, nullable, máx. 50 000 caracteres; migración
+`0013_lesson_content`). Se muestra en el panel de la lección con `components/MarkdownContent.tsx`
+(`react-markdown` + `remark-gfm`; el HTML en bruto **no** se renderiza y los enlaces abren en
+pestaña nueva con `rel="noopener noreferrer"`). Admins y mentores lo editan desde la propia lección
+o vía API (`content` en `POST /api/lessons` y `PUT /api/lessons/{id}`). La importación/exportación
+de roadmaps lo incluye (`lessons[].content`; en `update`, un `content` ausente conserva el existente).
+
+**Contenido incluido en el repositorio (para autores).** Los textos viven en
+`lib/persistence/bootstrap/lessonContent/`: un JSON por roadmap, registrado en `index.ts`
+(`lessonContentSets`):
+
+```json
+{
+  "roadmapTitle": "Roadmap desde 0 a DevOps Junior",
+  "modules": {
+    "<título exacto del módulo>": {
+      "<título exacto de la lección>": "# Tema\n\nTexto en **Markdown**, basado en la documentación oficial."
+    }
+  }
+}
+```
+
+En cada arranque (`openDb()`, tras `seedRoadmaps`, bajo el advisory lock `LESSON_CONTENT_LOCK`)
+`backfillLessonContent` rellena `lessons.content` **solo** donde esté `NULL` o en blanco,
+emparejando roadmap, módulo y lección por título (sin distinguir mayúsculas ni espacios
+extremos). Nunca sobrescribe lo editado por un admin ni crea filas; sin ficheros de contenido
+no hace nada. Añadir o ampliar contenido no requiere migración: llega a bases nuevas y
+existentes en el siguiente arranque. Si un texto supera el límite, esa lección se omite y se
+registra un aviso con roadmap, módulo y lección (el arranque no falla); un test unitario sobre
+`lessonContentSets` lo detecta antes de publicar.
 
 Los administradores pueden limitar cada cuenta de usuario a una selección de
 roadmaps mediante `user_roadmap_access`; las cuentas admin conservan acceso total.

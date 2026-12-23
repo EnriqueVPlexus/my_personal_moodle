@@ -229,16 +229,24 @@ describe('roadmap JSON import validation', () => {
         lessons: [
           'Solo título',
           { title: 'Con directrices', description: 'Compara X e Y con un ejemplo real.' },
-          { title: 'Descripción vacía', description: '   ' }
+          { title: 'Descripción vacía', description: '   ' },
+          { title: 'Con material', content: '  # Tema\n\nTexto  ' }
         ]
       }]
     })
     expect(valid.valid).toBe(true)
     expect(valid.roadmap?.modules[0].lessons).toEqual([
-      { title: 'Solo título', description: null },
-      { title: 'Con directrices', description: 'Compara X e Y con un ejemplo real.' },
-      { title: 'Descripción vacía', description: null }
+      { title: 'Solo título', description: null, content: null },
+      { title: 'Con directrices', description: 'Compara X e Y con un ejemplo real.', content: null },
+      { title: 'Descripción vacía', description: null, content: null },
+      { title: 'Con material', description: null, content: '# Tema\n\nTexto' }
     ])
+
+    const tooLong = validateRoadmapImport({
+      title: 'Material largo',
+      modules: [{ title: 'Módulo 1', lessons: [{ title: 'Larga', content: 'x'.repeat(50_001) }] }]
+    })
+    expect(tooLong.valid).toBe(false)
 
     const invalid = validateRoadmapImport({
       title: 'Lecciones inválidas',
@@ -262,7 +270,7 @@ describe('roadmap JSON import persistence', () => {
 
     const result = await persistRoadmapImport(db, roadmap, 'create')
 
-    expect(result).toEqual({ roadmap_id: 1, created_modules: 1, updated_modules: 0 })
+    expect(result).toMatchObject({ roadmap_id: 1, created_modules: 1, updated_modules: 0 })
     expect(await db.get('SELECT title, category_id FROM roadmaps WHERE id = 1')).toMatchObject({
       title: 'Plataforma Cloud', category_id: 1
     })
@@ -290,7 +298,7 @@ describe('roadmap JSON import persistence', () => {
     }).roadmap!
     const result = await persistRoadmapImport(db, changed, 'update')
 
-    expect(result).toEqual({ roadmap_id: 1, created_modules: 1, updated_modules: 1 })
+    expect(result).toMatchObject({ roadmap_id: 1, created_modules: 1, updated_modules: 1 })
     expect(await db.get('SELECT description FROM roadmaps WHERE id = 1')).toEqual({ description: 'Actualizada' })
     expect((await db.all('SELECT title FROM modules ORDER BY position')).map((row: any) => row.title)).toEqual([
       'Fundamentos nuevos', 'Automatización', 'Conservar'

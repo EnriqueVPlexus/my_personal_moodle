@@ -25,6 +25,7 @@ export async function migrateSqliteSchema(db: any) {
       module_id INTEGER NOT NULL,
       title TEXT NOT NULL,
       description TEXT,
+      content TEXT,
       completed INTEGER DEFAULT 0,
       FOREIGN KEY (module_id) REFERENCES modules(id) ON DELETE CASCADE
     );
@@ -348,6 +349,7 @@ export async function migrateSqliteSchema(db: any) {
   await ensureColumn(db, 'modules', 'quiz_cooldown_minutes', 'INTEGER')
 
   await ensureColumn(db, 'lessons', 'description', 'TEXT')
+  await ensureColumn(db, 'lessons', 'content', 'TEXT')
 
   await ensureColumn(db, 'user_module_evidences', 'review_status', "TEXT NOT NULL DEFAULT 'pendiente'")
   await ensureColumn(db, 'user_module_evidences', 'admin_comment', 'TEXT')

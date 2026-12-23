@@ -52,6 +52,7 @@ export interface LessonsTable {
   module_id: number
   title: string
   description: OptionalOnInsert<string>
+  content: OptionalOnInsert<string>
   completed: Generated<number>
 }
 

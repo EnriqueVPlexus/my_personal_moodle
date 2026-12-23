@@ -83,7 +83,7 @@ describe('lessonRepository (postgres backend)', () => {
 
     const { pool, client } = createFakePool(async (sql, params) => {
       expect(sql).toContain('insert into')
-      expect(params).toEqual([5, 'New lesson', 'Compara X e Y', 0])
+      expect(params).toEqual([5, 'New lesson', 'Compara X e Y', null, 0])
       return { command: 'INSERT', rowCount: 1, rows: [{ id: 99 }] }
     })
 

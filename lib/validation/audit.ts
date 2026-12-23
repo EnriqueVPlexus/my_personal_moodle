@@ -113,7 +113,19 @@ function parseIntRangeParam(
     .meta({ type: 'integer', minimum: min, maximum: max, description })
 }
 
+const includePreviousContentParam = z
+  .unknown()
+  .transform((value): boolean => value === 'true' || value === '1')
+  .optional()
+  .transform(value => value ?? false)
+  .meta({
+    type: 'boolean',
+    description:
+      'Si es `true`, incluye el Markdown anterior (`previous_content`) en los registros de material de estudio; por defecto se omite para no engordar el listado.'
+  })
+
 export const auditLogsQuerySchema = queryObject({
+  include_previous_content: includePreviousContentParam,
   from: parseAuditDateParam('from', 'start'),
   to: parseAuditDateParam('to', 'end'),
   limit: parseIntRangeParam(

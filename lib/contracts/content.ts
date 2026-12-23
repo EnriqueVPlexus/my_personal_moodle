@@ -60,6 +60,7 @@ export const lessonRecordSchema = z.object({
   module_id: z.number().int(),
   title: z.string(),
   description: nullableText.optional(),
+  content: nullableText.optional().meta({ description: 'Material de estudio en Markdown (sin HTML en bruto).' }),
   completed: z.number()
 })
 
@@ -80,7 +81,7 @@ export const catalogMetadataSchema = z.object({
 // --- Import / export -------------------------------------------------------
 
 const importLinkSchema = z.object({ label: z.string(), url: z.string().optional() })
-const importLessonSchema = z.object({ title: z.string(), description: nullableText })
+const importLessonSchema = z.object({ title: z.string(), description: nullableText, content: nullableText })
 
 const importQuizQuestionSchema = z.object({
   question: z.string(),

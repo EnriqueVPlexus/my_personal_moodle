@@ -4,6 +4,7 @@ import type { DatabaseClient } from '../database'
 // by the whole database, so keep them distinctive).
 export const CATALOG_SEED_LOCK = 7266301001
 export const ADMIN_SEED_LOCK = 7266301002
+export const LESSON_CONTENT_LOCK = 7266301003
 
 /**
  * Runs `work` in a transaction that is exclusive across connections AND

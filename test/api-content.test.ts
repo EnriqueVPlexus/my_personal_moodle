@@ -556,11 +556,11 @@ describe('content API handlers', () => {
     )
     expect(db.run).toHaveBeenCalledWith(
       expect.stringContaining('INSERT INTO lessons'),
-      [1, 'Security Groups', null, 0]
+      [1, 'Security Groups', null, null, 0]
     )
     expect(db.run).not.toHaveBeenCalledWith(
       expect.stringContaining('INSERT INTO lessons'),
-      [1, 'AMIs', null, 0]
+      [1, 'AMIs', null, null, 0]
     )
   })
 
@@ -835,12 +835,12 @@ describe('content API handlers', () => {
     const postRes = createResponse()
     await handler(createRequest({
       method: 'POST',
-      body: { title: 'SSH', module_id: 1, description: 'Compara SSH por contraseña vs clave pública' }
+      body: { title: 'SSH', module_id: 1, description: 'Compara SSH por contraseña vs clave pública', content: '# SSH\n\nClaves **públicas**.' }
     }), postRes)
     expect(postRes.statusCode).toBe(201)
     expect(db.run).toHaveBeenCalledWith(
       expect.stringContaining('INSERT INTO lessons'),
-      [1, 'SSH', 'Compara SSH por contraseña vs clave pública', 0]
+      [1, 'SSH', 'Compara SSH por contraseña vs clave pública', '# SSH\n\nClaves **públicas**.', 0]
     )
   })
 

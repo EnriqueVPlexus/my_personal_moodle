@@ -519,11 +519,12 @@ export function makeContentService(ports: ContentPorts) {
       return lessonBody
     },
 
-    async createLesson(draft: { module_id: number; title: string; description?: string | null }) {
+    async createLesson(draft: { module_id: number; title: string; description?: string | null; content?: string | null }) {
       const id = await lessons.insert({
         module_id: draft.module_id,
         title: draft.title,
-        ...(draft.description !== undefined ? { description: draft.description || null } : {})
+        ...(draft.description !== undefined ? { description: draft.description || null } : {}),
+        ...(draft.content !== undefined ? { content: draft.content || null } : {})
       })
       const lesson = await lessons.findById(id)
       const cleanTitle = draft.title.trim()
@@ -541,18 +542,21 @@ export function makeContentService(ports: ContentPorts) {
 
     async updateLesson(
       id: number,
-      changes: { title: string; description?: string | null; completed: boolean }
-    ): Promise<{ lesson: LessonRecord | undefined } | null> {
+      changes: { title: string; description?: string | null; content?: string | null; completed: boolean }
+    ): Promise<{ lesson: LessonRecord | undefined; previous: LessonRecord } | null> {
       const previous = await lessons.findById(id)
       if (!previous) return null
 
       const hasDescription = changes.description !== undefined
       const normalizedDescription = hasDescription ? (changes.description || null) : undefined
+      const hasContent = changes.content !== undefined
+      const normalizedContent = hasContent ? (changes.content || null) : undefined
 
       const updatedRows = await lessons.update(id, {
         title: changes.title,
         completed: changes.completed,
-        ...(hasDescription ? { description: normalizedDescription } : {})
+        ...(hasDescription ? { description: normalizedDescription } : {}),
+        ...(hasContent ? { content: normalizedContent } : {})
       })
       if (!updatedRows) return null
 
@@ -580,10 +584,12 @@ export function makeContentService(ports: ContentPorts) {
       }
 
       return {
+        previous,
         lesson: {
           ...previous,
           title: changes.title,
           description: hasDescription ? (normalizedDescription ?? null) : (previous.description ?? null),
+          content: hasContent ? (normalizedContent ?? null) : (previous.content ?? null),
           completed: changes.completed ? 1 : 0
         }
       }
