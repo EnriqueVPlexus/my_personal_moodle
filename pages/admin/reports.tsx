@@ -106,16 +106,24 @@ const STATUSES_BY_TYPE: Record<ReportType, ReportProgressStatus[]> = {
 }
 
 const STATUS_BADGE_CLASSES: Record<string, string> = {
-  'Completado': 'border-emerald-200 bg-emerald-50 text-emerald-800',
-  'Superado': 'border-emerald-200 bg-emerald-50 text-emerald-800',
-  'Aprobado': 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  Completado: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  Superado: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  Aprobado: 'border-emerald-200 bg-emerald-50 text-emerald-800',
   'En curso': 'border-sky-200 bg-sky-50 text-sky-800',
-  'Pendiente': 'border-amber-200 bg-amber-50 text-amber-800',
-  'Inactivo': 'border-amber-200 bg-amber-50 text-amber-800',
+  Pendiente: 'border-amber-200 bg-amber-50 text-amber-800',
+  Inactivo: 'border-amber-200 bg-amber-50 text-amber-800',
   'No empezado': 'border-slate-200 bg-slate-100 text-slate-700',
   'Sin entregar': 'border-slate-200 bg-slate-100 text-slate-600',
-  'Suspenso': 'border-rose-200 bg-rose-50 text-rose-800',
+  Suspenso: 'border-rose-200 bg-rose-50 text-rose-800',
   'Requiere cambios': 'border-rose-200 bg-rose-50 text-rose-800'
+}
+
+const KPI_GRID_CLASSES: Record<number, string> = {
+  1: 'grid-cols-1',
+  2: 'grid-cols-2',
+  3: 'grid-cols-2 sm:grid-cols-3',
+  4: 'grid-cols-2 sm:grid-cols-4',
+  5: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
 }
 
 function normalizeText(value: string): string {
@@ -176,7 +184,8 @@ function MultiFilterDropdown({
   placeholder,
   items,
   selectedIds,
-  onChange
+  onChange,
+  compact = false
 }: {
   id: string
   label: string
@@ -184,6 +193,7 @@ function MultiFilterDropdown({
   items: FilterOptionItem[]
   selectedIds: number[]
   onChange: (next: number[]) => void
+  compact?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -228,25 +238,33 @@ function MultiFilterDropdown({
     selectedIds.length === 0
       ? placeholder
       : selectedIds.length === 1
-        ? (items.find(item => item.id === selectedIds[0])?.label ?? '1 seleccionado')
-        : `${selectedIds.length} seleccionados`
+        ? (items.find(item => item.id === selectedIds[0])?.label ?? '1 sel.')
+        : `${selectedIds.length} sel.`
 
   return (
-    <div ref={wrapperRef} className="relative">
-      <label htmlFor={id} className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-        {label}
-      </label>
+    <div ref={wrapperRef} className="relative min-w-0">
+      {!compact && (
+        <label htmlFor={id} className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+          {label}
+        </label>
+      )}
       <button
         id={id}
         type="button"
+        aria-label={compact ? label : undefined}
         aria-expanded={open}
         onClick={() => setOpen(current => !current)}
-        className="mt-1 flex w-full items-center justify-between gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-left text-sm text-slate-800 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500"
+        className={`${compact ? 'h-[38px]' : 'mt-1'} flex w-full items-center justify-between gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-left text-sm text-slate-800 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500`}
       >
         <span className={`truncate ${selectedIds.length === 0 ? 'text-slate-500' : 'font-medium text-slate-900'}`}>
           {buttonText}
         </span>
-        <span aria-hidden="true" className="shrink-0 text-xs text-slate-400">
+        {selectedIds.length > 0 && compact && (
+          <span className="shrink-0 rounded-full bg-sky-100 px-1.5 py-0.5 text-[11px] font-semibold text-sky-800">
+            {selectedIds.length}
+          </span>
+        )}
+        <span aria-hidden="true" className="shrink-0 text-[10px] text-slate-400">
           {open ? '▲' : '▼'}
         </span>
       </button>
@@ -270,7 +288,7 @@ function MultiFilterDropdown({
                   <label
                     key={item.id}
                     className={`flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-xs transition ${
-                      checked ? 'bg-sky-50 text-sky-900' : 'hover:bg-slate-50 text-slate-700'
+                      checked ? 'bg-sky-50 text-sky-900' : 'text-slate-700 hover:bg-slate-50'
                     }`}
                   >
                     <input
@@ -300,6 +318,70 @@ function MultiFilterDropdown({
               </button>
             </div>
           )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PresetsDropdown({ onSelect }: { onSelect: (preset: ReportPreset) => void }) {
+  const [open, setOpen] = useState(false)
+  const wrapperRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    if (open) {
+      document.addEventListener('mousedown', handleClickOutside)
+      document.addEventListener('keydown', handleKeyDown)
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [open])
+
+  return (
+    <div ref={wrapperRef} className="relative shrink-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(current => !current)}
+        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500"
+      >
+        <span>Plantillas rápidas</span>
+        <span aria-hidden="true" className="text-[10px] text-slate-400">
+          {open ? '▲' : '▼'}
+        </span>
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          aria-label="Plantillas rápidas"
+          className="absolute right-0 z-30 mt-1.5 w-80 overflow-hidden rounded-lg border border-slate-200 bg-white p-1.5 shadow-lg"
+        >
+          {REPORT_PRESETS.map(preset => (
+            <button
+              key={preset.id}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false)
+                onSelect(preset)
+              }}
+              className="w-full rounded-md px-3 py-2 text-left transition hover:bg-sky-50 focus:bg-sky-50 focus:outline-none"
+            >
+              <span className="block text-xs font-semibold text-slate-900">{preset.label}</span>
+              <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">{preset.description}</span>
+            </button>
+          ))}
         </div>
       )}
     </div>
@@ -340,6 +422,9 @@ export default function AdminReportsPage() {
     'evidences'
   ])
 
+  const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(false)
+  const [columnsOpen, setColumnsOpen] = useState(false)
+
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(DEFAULT_REPORT_PAGE_SIZE)
   const [initializedFromQuery, setInitializedFromQuery] = useState(false)
@@ -367,7 +452,8 @@ export default function AdminReportsPage() {
     return filtered.length > 0 ? filtered : [...availableColumnGroups]
   }, [availableColumnGroups, columnGroups])
 
-  // Apply initial query string (contextual links from Dashboard, Groups, Courses)
+  const hasCustomColumns = activeColumnGroups.length < availableColumnGroups.length
+
   useEffect(() => {
     if (!router.isReady || initializedFromQuery) return
     const qType = typeof router.query.type === 'string' ? router.query.type : ''
@@ -393,7 +479,6 @@ export default function AdminReportsPage() {
     setInitializedFromQuery(true)
   }, [router.isReady, router.query, initializedFromQuery])
 
-  // Load filter options once authorized
   useEffect(() => {
     if (!canAccess) return
     let cancelled = false
@@ -473,7 +558,7 @@ export default function AdminReportsPage() {
     if (dateFrom) params.set('dateFrom', dateFrom)
     if (dateTo) params.set('dateTo', dateTo)
     if (search.trim()) params.set('search', search.trim())
-    if (activeColumnGroups.length < availableColumnGroups.length) {
+    if (hasCustomColumns) {
       params.set('columnGroups', activeColumnGroups.join(','))
     }
     return params
@@ -495,8 +580,8 @@ export default function AdminReportsPage() {
     dateFrom,
     dateTo,
     search,
-    activeColumnGroups,
-    availableColumnGroups.length
+    hasCustomColumns,
+    activeColumnGroups
   ])
 
   const loadPreview = useCallback(async () => {
@@ -658,24 +743,158 @@ export default function AdminReportsPage() {
     }
   }
 
+  const showCourseInMainRow = reportType === 'course_compliance'
+  const showEvalKindInMainRow = reportType === 'evaluations'
+  const showCourseInAdvanced = reportType === 'user_summary' || reportType === 'group_summary'
+  const showRoadmapFilter = reportType !== 'course_compliance' && reportType !== 'evaluations'
+  const showRoadmapInAdvanced = reportType === 'evaluations'
+  const showProgressRange = reportType !== 'evaluations'
+  const showInactivityThreshold =
+    reportType === 'roadmap_progress' || reportType === 'user_summary' || reportType === 'group_summary'
+  const availableStatuses = STATUSES_BY_TYPE[reportType]
+
+  const advancedFilterCount =
+    statuses.length +
+    userIds.length +
+    mentorIds.length +
+    (showCourseInAdvanced ? courseIds.length : 0) +
+    (showRoadmapInAdvanced ? roadmapIds.length : 0) +
+    (roleFilter !== 'all' ? 1 : 0) +
+    (accountStatus !== 'all' ? 1 : 0) +
+    (mandatoryOnly && reportType === 'course_compliance' ? 1 : 0) +
+    (showInactivityThreshold && inactivityDays !== DEFAULT_REPORT_INACTIVITY_DAYS ? 1 : 0) +
+    (minProgress ? 1 : 0) +
+    (maxProgress ? 1 : 0) +
+    (dateFrom ? 1 : 0) +
+    (dateTo ? 1 : 0)
+
+  const activeChips = useMemo(() => {
+    const chips: Array<{ key: string; label: string; onRemove: () => void }> = []
+    if (mandatoryOnly && reportType === 'course_compliance') {
+      chips.push({
+        key: 'mandatory',
+        label: 'Solo obligatorios',
+        onRemove: () => {
+          setMandatoryOnly(false)
+          setPage(1)
+        }
+      })
+    }
+    for (const status of statuses) {
+      chips.push({
+        key: `status-${status}`,
+        label: `Estado: ${REPORT_PROGRESS_STATUS_LABELS[status]}`,
+        onRemove: () => toggleStatus(status)
+      })
+    }
+    if (accountStatus !== 'all') {
+      chips.push({
+        key: 'account',
+        label: accountStatus === 'active' ? 'Cuentas activas' : 'Cuentas desactivadas',
+        onRemove: () => {
+          setAccountStatus('all')
+          setPage(1)
+        }
+      })
+    }
+    if (roleFilter !== 'all') {
+      const labels = { user: 'Solo alumnos', mentor: 'Solo mentores', admin: 'Solo admins' }
+      chips.push({
+        key: 'role',
+        label: labels[roleFilter],
+        onRemove: () => {
+          setRoleFilter('all')
+          setPage(1)
+        }
+      })
+    }
+    if (inactivityDays !== DEFAULT_REPORT_INACTIVITY_DAYS && showInactivityThreshold) {
+      chips.push({
+        key: 'inactivity',
+        label: `Inactivo > ${inactivityDays}d`,
+        onRemove: () => {
+          setInactivityDays(DEFAULT_REPORT_INACTIVITY_DAYS)
+          setPage(1)
+        }
+      })
+    }
+    if (minProgress || maxProgress) {
+      chips.push({
+        key: 'progress-range',
+        label: `Progreso: ${minProgress || 0}% – ${maxProgress || 100}%`,
+        onRemove: () => {
+          setMinProgress('')
+          setMaxProgress('')
+          setPage(1)
+        }
+      })
+    }
+    if (dateFrom || dateTo) {
+      chips.push({
+        key: 'date-range',
+        label: `Fecha: ${dateFrom || '…'} → ${dateTo || '…'}`,
+        onRemove: () => {
+          setDateFrom('')
+          setDateTo('')
+          setPage(1)
+        }
+      })
+    }
+    if (userIds.length > 0) {
+      chips.push({
+        key: 'users',
+        label: `${userIds.length} ${userIds.length === 1 ? 'usuario' : 'usuarios'}`,
+        onRemove: () => {
+          setUserIds([])
+          setPage(1)
+        }
+      })
+    }
+    if (mentorIds.length > 0) {
+      chips.push({
+        key: 'mentors',
+        label: `${mentorIds.length} ${mentorIds.length === 1 ? 'mentor' : 'mentores'}`,
+        onRemove: () => {
+          setMentorIds([])
+          setPage(1)
+        }
+      })
+    }
+    if (hasCustomColumns) {
+      chips.push({
+        key: 'columns',
+        label: `Columnas: ${activeColumnGroups.length}/${availableColumnGroups.length}`,
+        onRemove: () => setColumnGroups([...availableColumnGroups])
+      })
+    }
+    return chips
+  }, [
+    mandatoryOnly,
+    reportType,
+    statuses,
+    accountStatus,
+    roleFilter,
+    inactivityDays,
+    showInactivityThreshold,
+    minProgress,
+    maxProgress,
+    dateFrom,
+    dateTo,
+    userIds.length,
+    mentorIds.length,
+    hasCustomColumns,
+    activeColumnGroups.length,
+    availableColumnGroups
+  ])
+
   const hasActiveFilters = Boolean(
     roadmapIds.length ||
       courseIds.length ||
       groupIds.length ||
-      userIds.length ||
-      mentorIds.length ||
-      statuses.length ||
-      roleFilter !== 'all' ||
-      accountStatus !== 'all' ||
-      mandatoryOnly ||
-      evaluationKind !== 'all' ||
-      inactivityDays !== DEFAULT_REPORT_INACTIVITY_DAYS ||
-      minProgress ||
-      maxProgress ||
-      dateFrom ||
-      dateTo ||
       search.trim() ||
-      activeColumnGroups.length < availableColumnGroups.length
+      (showEvalKindInMainRow && evaluationKind !== 'all') ||
+      advancedFilterCount > 0 ||
+      hasCustomColumns
   )
 
   const roadmapOptions: FilterOptionItem[] = useMemo(
@@ -743,12 +962,7 @@ export default function AdminReportsPage() {
     )
   }
 
-  const availableStatuses = STATUSES_BY_TYPE[reportType]
-  const showRoadmapFilter = reportType !== 'course_compliance'
-  const showCourseFilter = reportType === 'course_compliance' || reportType === 'user_summary' || reportType === 'group_summary'
-  const showProgressRange = reportType !== 'evaluations'
-  const showInactivityThreshold =
-    reportType === 'roadmap_progress' || reportType === 'user_summary' || reportType === 'group_summary'
+  const summaryColsClass = preview ? (KPI_GRID_CLASSES[preview.summary.length] ?? 'grid-cols-2 sm:grid-cols-4') : ''
 
   return (
     <Layout>
@@ -758,16 +972,14 @@ export default function AdminReportsPage() {
 
       <main>
         <section className="app-band">
-          <div className="container flex flex-col gap-4 py-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="container flex flex-col gap-4 py-6 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sky-700">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700">
                 {isAdmin ? 'Admin · Reportes y exportación' : 'Mentor · Reportes de tu ámbito'}
               </p>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Centro de reportes</h1>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-                {isAdmin
-                  ? 'Configura filtros con total granularidad, previsualiza resultados y descarga informes completos en Excel, CSV o JSON.'
-                  : 'Consulta y descarga el progreso, cumplimiento y evaluaciones de tus alumnos, grupos y roadmaps asignados.'}
+              <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-slate-950">Centro de reportes</h1>
+              <p className="mt-1 max-w-2xl text-sm text-slate-600">
+                {descriptor.description}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -777,31 +989,33 @@ export default function AdminReportsPage() {
                 onClick={() => void handleExport('xlsx')}
                 className="rounded-md bg-slate-950 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {exportingFormat === 'xlsx' ? 'Generando Excel...' : 'Descargar Excel (.xlsx)'}
+                {exportingFormat === 'xlsx' ? 'Generando...' : 'Descargar Excel (.xlsx)'}
               </button>
-              <button
-                type="button"
-                disabled={Boolean(exportingFormat || validationError)}
-                onClick={() => void handleExport('csv')}
-                className="rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {exportingFormat === 'csv' ? 'Generando...' : 'CSV'}
-              </button>
-              <button
-                type="button"
-                disabled={Boolean(exportingFormat || validationError)}
-                onClick={() => void handleExport('json')}
-                className="rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {exportingFormat === 'json' ? 'Generando...' : 'JSON'}
-              </button>
+              <div className="inline-flex overflow-hidden rounded-md border border-slate-300 bg-white shadow-sm">
+                <button
+                  type="button"
+                  disabled={Boolean(exportingFormat || validationError)}
+                  onClick={() => void handleExport('csv')}
+                  className="border-r border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {exportingFormat === 'csv' ? '...' : 'CSV'}
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(exportingFormat || validationError)}
+                  onClick={() => void handleExport('json')}
+                  className="px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {exportingFormat === 'json' ? '...' : 'JSON'}
+                </button>
+              </div>
             </div>
           </div>
         </section>
 
-        <div className="container space-y-6 py-8">
+        <div className="container space-y-4 py-6">
           {optionsError && (
-            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
               {optionsError}
             </div>
           )}
@@ -809,7 +1023,7 @@ export default function AdminReportsPage() {
           {exportFeedback && (
             <div
               role={exportFeedback.type === 'error' ? 'alert' : 'status'}
-              className={`rounded-lg border px-4 py-3 text-sm ${
+              className={`rounded-lg border px-4 py-2.5 text-sm ${
                 exportFeedback.type === 'error'
                   ? 'border-red-200 bg-red-50 text-red-700'
                   : 'border-emerald-200 bg-emerald-50 text-emerald-800'
@@ -819,33 +1033,14 @@ export default function AdminReportsPage() {
             </div>
           )}
 
-          {/* Presets */}
-          <section aria-labelledby="report-presets-heading" className="space-y-3">
-            <h2 id="report-presets-heading" className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-              Reportes rápidos
-            </h2>
-            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-              {REPORT_PRESETS.map(preset => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => applyPreset(preset)}
-                  className="panel p-3.5 text-left transition hover:border-sky-300 hover:bg-sky-50/40 focus:outline-none focus:ring-2 focus:ring-sky-500"
-                >
-                  <span className="block text-sm font-semibold text-slate-900">{preset.label}</span>
-                  <span className="mt-1 block text-xs leading-5 text-slate-500">{preset.description}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          {/* Report type tabs */}
-          <section className="panel space-y-5 p-5">
-            <div className="border-b border-slate-200 pb-4">
+          {/* Compact configuration card */}
+          <section className="panel space-y-3 p-4">
+            {/* Row 1: Report type segmented tabs + Presets dropdown */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div
                 role="tablist"
                 aria-label="Tipo de reporte"
-                className="flex flex-wrap gap-1.5"
+                className="inline-flex flex-wrap gap-0.5 rounded-lg border border-slate-200 bg-slate-100/80 p-1"
               >
                 {(options?.report_types ?? REPORT_TYPE_DESCRIPTORS).map(item => {
                   const selected = reportType === item.type
@@ -856,10 +1051,10 @@ export default function AdminReportsPage() {
                       role="tab"
                       aria-selected={selected}
                       onClick={() => handleSelectType(item.type)}
-                      className={`rounded-md px-3.5 py-2 text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-sky-500 ${
+                      className={`rounded-md px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-sky-500 ${
                         selected
-                          ? 'bg-slate-950 text-white shadow-sm'
-                          : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                          ? 'bg-white text-slate-950 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-950'
                       }`}
                     >
                       {item.label}
@@ -867,334 +1062,447 @@ export default function AdminReportsPage() {
                   )
                 })}
               </div>
-              <p className="mt-2.5 text-sm text-slate-600">{descriptor.description}</p>
+              <PresetsDropdown onSelect={applyPreset} />
             </div>
 
-            {/* Filters grid */}
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <label htmlFor="reports-search" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                  Buscar
-                </label>
-                <input
-                  id="reports-search"
-                  type="search"
-                  value={search}
-                  onChange={e => {
-                    setSearch(e.target.value)
-                    setPage(1)
-                  }}
-                  placeholder="Usuario, email, roadmap, grupo..."
-                  className="mt-1 form-field bg-white"
-                />
-              </div>
-
-              {showRoadmapFilter && (
-                <MultiFilterDropdown
-                  id="reports-roadmaps"
-                  label="Roadmaps"
-                  placeholder="Todos los roadmaps"
-                  items={roadmapOptions}
-                  selectedIds={roadmapIds}
-                  onChange={next => {
-                    setRoadmapIds(next)
-                    setPage(1)
-                  }}
-                />
-              )}
-
-              {showCourseFilter && (
-                <MultiFilterDropdown
-                  id="reports-courses"
-                  label="Cursos SCORM"
-                  placeholder="Todos los cursos"
-                  items={courseOptions}
-                  selectedIds={courseIds}
-                  onChange={next => {
-                    setCourseIds(next)
-                    setPage(1)
-                  }}
-                />
-              )}
-
-              <MultiFilterDropdown
-                id="reports-groups"
-                label="Grupos"
-                placeholder="Todos los grupos"
-                items={groupOptions}
-                selectedIds={groupIds}
-                onChange={next => {
-                  setGroupIds(next)
+            {/* Row 2: Minimal main toolbar */}
+            <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
+              <input
+                id="reports-search"
+                type="search"
+                aria-label="Buscar"
+                value={search}
+                onChange={e => {
+                  setSearch(e.target.value)
                   setPage(1)
                 }}
+                placeholder="Buscar usuario, email, roadmap, grupo..."
+                className="h-[38px] min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
 
-              <MultiFilterDropdown
-                id="reports-users"
-                label="Usuarios"
-                placeholder="Todos los usuarios"
-                items={userOptions}
-                selectedIds={userIds}
-                onChange={next => {
-                  setUserIds(next)
-                  setPage(1)
-                }}
-              />
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:shrink-0 lg:items-center">
+                {showRoadmapFilter && (
+                  <div className="lg:w-48">
+                    <MultiFilterDropdown
+                      id="reports-roadmaps"
+                      label="Roadmaps"
+                      placeholder="Todos los roadmaps"
+                      items={roadmapOptions}
+                      selectedIds={roadmapIds}
+                      compact
+                      onChange={next => {
+                        setRoadmapIds(next)
+                        setPage(1)
+                      }}
+                    />
+                  </div>
+                )}
 
-              {isAdmin && mentorOptions.length > 0 && (
-                <MultiFilterDropdown
-                  id="reports-mentors"
-                  label="Mentor responsable"
-                  placeholder="Todos los mentores"
-                  items={mentorOptions}
-                  selectedIds={mentorIds}
-                  onChange={next => {
-                    setMentorIds(next)
-                    setPage(1)
-                  }}
-                />
-              )}
+                {showCourseInMainRow && (
+                  <div className="lg:w-48">
+                    <MultiFilterDropdown
+                      id="reports-courses"
+                      label="Cursos SCORM"
+                      placeholder="Todos los cursos"
+                      items={courseOptions}
+                      selectedIds={courseIds}
+                      compact
+                      onChange={next => {
+                        setCourseIds(next)
+                        setPage(1)
+                      }}
+                    />
+                  </div>
+                )}
 
-              <div>
-                <label htmlFor="reports-account-status" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                  Estado de cuenta
-                </label>
-                <select
-                  id="reports-account-status"
-                  value={accountStatus}
-                  onChange={e => {
-                    setAccountStatus(e.target.value as ReportAccountStatus)
-                    setPage(1)
-                  }}
-                  className="mt-1 form-field bg-white"
-                >
-                  <option value="all">Todas</option>
-                  <option value="active">Solo activas</option>
-                  <option value="inactive">Solo desactivadas</option>
-                </select>
-              </div>
-
-              {isAdmin && reportType !== 'group_summary' && (
-                <div>
-                  <label htmlFor="reports-role" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    Rol
-                  </label>
-                  <select
-                    id="reports-role"
-                    value={roleFilter}
-                    onChange={e => {
-                      setRoleFilter(e.target.value as 'all' | 'user' | 'mentor' | 'admin')
-                      setPage(1)
-                    }}
-                    className="mt-1 form-field bg-white"
-                  >
-                    <option value="all">Alumnos y mentores</option>
-                    <option value="user">Solo alumnos</option>
-                    <option value="mentor">Solo mentores</option>
-                    <option value="admin">Solo administradores</option>
-                  </select>
-                </div>
-              )}
-
-              {reportType === 'evaluations' && (
-                <div>
-                  <label htmlFor="reports-eval-kind" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    Tipo de evaluación
-                  </label>
+                {showEvalKindInMainRow && (
                   <select
                     id="reports-eval-kind"
+                    aria-label="Tipo de evaluación"
                     value={evaluationKind}
                     onChange={e => {
                       setEvaluationKind(e.target.value as ReportEvaluationKind)
                       setPage(1)
                     }}
-                    className="mt-1 form-field bg-white"
+                    className="h-[38px] rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 shadow-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500 lg:w-48"
                   >
                     <option value="all">Evidencias y quizzes</option>
                     <option value="evidences">Solo evidencias</option>
                     <option value="quizzes">Solo quizzes</option>
                   </select>
-                </div>
-              )}
+                )}
 
-              {showInactivityThreshold && (
-                <div>
-                  <label htmlFor="reports-inactivity-days" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    Inactivo tras (días)
-                  </label>
-                  <input
-                    id="reports-inactivity-days"
-                    type="number"
-                    min={1}
-                    max={365}
-                    value={inactivityDays}
-                    onChange={e => {
-                      const val = Number(e.target.value)
-                      setInactivityDays(Number.isFinite(val) ? Math.max(1, Math.min(365, val)) : DEFAULT_REPORT_INACTIVITY_DAYS)
+                <div className="lg:w-44">
+                  <MultiFilterDropdown
+                    id="reports-groups"
+                    label="Grupos"
+                    placeholder="Todos los grupos"
+                    items={groupOptions}
+                    selectedIds={groupIds}
+                    compact
+                    onChange={next => {
+                      setGroupIds(next)
                       setPage(1)
                     }}
-                    className="mt-1 form-field bg-white"
                   />
                 </div>
-              )}
-
-              {showProgressRange && (
-                <>
-                  <div>
-                    <label htmlFor="reports-min-progress" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                      Progreso mín. (%)
-                    </label>
-                    <input
-                      id="reports-min-progress"
-                      type="number"
-                      min={0}
-                      max={100}
-                      placeholder="0"
-                      value={minProgress}
-                      onChange={e => {
-                        setMinProgress(e.target.value)
-                        setPage(1)
-                      }}
-                      className="mt-1 form-field bg-white"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="reports-max-progress" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                      Progreso máx. (%)
-                    </label>
-                    <input
-                      id="reports-max-progress"
-                      type="number"
-                      min={0}
-                      max={100}
-                      placeholder="100"
-                      value={maxProgress}
-                      onChange={e => {
-                        setMaxProgress(e.target.value)
-                        setPage(1)
-                      }}
-                      className="mt-1 form-field bg-white"
-                    />
-                  </div>
-                </>
-              )}
-
-              <div>
-                <label htmlFor="reports-date-from" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                  Desde
-                </label>
-                <input
-                  id="reports-date-from"
-                  type="date"
-                  value={dateFrom}
-                  max={dateTo || undefined}
-                  onChange={e => {
-                    setDateFrom(e.target.value)
-                    setPage(1)
-                  }}
-                  className="mt-1 form-field bg-white"
-                />
               </div>
 
-              <div>
-                <label htmlFor="reports-date-to" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                  Hasta
-                </label>
-                <input
-                  id="reports-date-to"
-                  type="date"
-                  value={dateTo}
-                  min={dateFrom || undefined}
-                  onChange={e => {
-                    setDateTo(e.target.value)
-                    setPage(1)
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  aria-expanded={advancedFiltersOpen}
+                  aria-controls="reports-advanced-filters"
+                  onClick={() => {
+                    setAdvancedFiltersOpen(current => !current)
+                    setColumnsOpen(false)
                   }}
-                  className="mt-1 form-field bg-white"
-                />
+                  className={`inline-flex h-[38px] items-center gap-1.5 rounded-md border px-3 text-xs font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-sky-500 ${
+                    advancedFiltersOpen || advancedFilterCount > 0
+                      ? 'border-sky-300 bg-sky-50 text-sky-900'
+                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <span>Más filtros</span>
+                  {advancedFilterCount > 0 && (
+                    <span className="rounded-full bg-sky-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      {advancedFilterCount}
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  aria-expanded={columnsOpen}
+                  aria-controls="reports-columns-panel"
+                  onClick={() => {
+                    setColumnsOpen(current => !current)
+                    setAdvancedFiltersOpen(false)
+                  }}
+                  className={`inline-flex h-[38px] items-center gap-1.5 rounded-md border px-3 text-xs font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-sky-500 ${
+                    columnsOpen || hasCustomColumns
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <span>Columnas</span>
+                  {hasCustomColumns && (
+                    <span className="text-[10px] opacity-80">
+                      {activeColumnGroups.length}/{availableColumnGroups.length}
+                    </span>
+                  )}
+                </button>
               </div>
             </div>
 
-            {/* Extra toggles & statuses */}
-            <div className="flex flex-wrap items-center gap-4 border-t border-slate-100 pt-4">
-              {reportType === 'course_compliance' && (
-                <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={mandatoryOnly}
-                    onChange={e => {
-                      setMandatoryOnly(e.target.checked)
+            {/* Collapsible: Advanced filters */}
+            {advancedFiltersOpen && (
+              <div
+                id="reports-advanced-filters"
+                className="space-y-4 rounded-lg border border-slate-200 bg-slate-50/70 p-4"
+              >
+                {(availableStatuses.length > 0 || reportType === 'course_compliance') && (
+                  <div className="flex flex-wrap items-center gap-3 border-b border-slate-200/80 pb-3">
+                    {reportType === 'course_compliance' && (
+                      <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={mandatoryOnly}
+                          onChange={e => {
+                            setMandatoryOnly(e.target.checked)
+                            setPage(1)
+                          }}
+                          className="rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+                        />
+                        Solo cursos obligatorios
+                      </label>
+                    )}
+
+                    {availableStatuses.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                          Estado:
+                        </span>
+                        {availableStatuses.map(status => {
+                          const active = statuses.includes(status)
+                          return (
+                            <button
+                              key={status}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => toggleStatus(status)}
+                              className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
+                                active
+                                  ? 'border-sky-600 bg-sky-600 text-white'
+                                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                              }`}
+                            >
+                              {REPORT_PROGRESS_STATUS_LABELS[status]}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <MultiFilterDropdown
+                    id="reports-users"
+                    label="Usuarios"
+                    placeholder="Todos los usuarios"
+                    items={userOptions}
+                    selectedIds={userIds}
+                    onChange={next => {
+                      setUserIds(next)
                       setPage(1)
                     }}
-                    className="rounded border-slate-300 text-sky-600 focus:ring-sky-500"
                   />
-                  Solo cursos obligatorios
-                </label>
-              )}
 
-              {availableStatuses.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Estados:</span>
-                  {availableStatuses.map(status => {
-                    const active = statuses.includes(status)
-                    return (
-                      <button
-                        key={status}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => toggleStatus(status)}
-                        className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                          active
-                            ? 'border-sky-600 bg-sky-600 text-white'
-                            : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        {REPORT_PROGRESS_STATUS_LABELS[status]}
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
+                  {isAdmin && mentorOptions.length > 0 && (
+                    <MultiFilterDropdown
+                      id="reports-mentors"
+                      label="Mentor responsable"
+                      placeholder="Todos los mentores"
+                      items={mentorOptions}
+                      selectedIds={mentorIds}
+                      onChange={next => {
+                        setMentorIds(next)
+                        setPage(1)
+                      }}
+                    />
+                  )}
 
-            {/* Column group picker */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Columnas:</span>
-                {availableColumnGroups.map(groupKey => {
-                  const meta = options?.column_groups.find(item => item.key === groupKey)
-                  const label = meta?.label ?? groupKey
-                  const checked = activeColumnGroups.includes(groupKey)
-                  return (
-                    <label
-                      key={groupKey}
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition ${
-                        checked
-                          ? 'border-slate-900 bg-slate-900 text-white'
-                          : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
-                      }`}
+                  {showCourseInAdvanced && (
+                    <MultiFilterDropdown
+                      id="reports-courses-adv"
+                      label="Cursos SCORM"
+                      placeholder="Todos los cursos"
+                      items={courseOptions}
+                      selectedIds={courseIds}
+                      onChange={next => {
+                        setCourseIds(next)
+                        setPage(1)
+                      }}
+                    />
+                  )}
+
+                  {showRoadmapInAdvanced && (
+                    <MultiFilterDropdown
+                      id="reports-roadmaps-adv"
+                      label="Roadmaps"
+                      placeholder="Todos los roadmaps"
+                      items={roadmapOptions}
+                      selectedIds={roadmapIds}
+                      onChange={next => {
+                        setRoadmapIds(next)
+                        setPage(1)
+                      }}
+                    />
+                  )}
+
+                  <div>
+                    <label htmlFor="reports-account-status" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                      Estado de cuenta
+                    </label>
+                    <select
+                      id="reports-account-status"
+                      value={accountStatus}
+                      onChange={e => {
+                        setAccountStatus(e.target.value as ReportAccountStatus)
+                        setPage(1)
+                      }}
+                      className="mt-1 form-field bg-white"
                     >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleColumnGroup(groupKey)}
-                        className="sr-only"
-                      />
-                      <span>{label}</span>
-                    </label>
-                  )
-                })}
-              </div>
+                      <option value="all">Todas</option>
+                      <option value="active">Solo activas</option>
+                      <option value="inactive">Solo desactivadas</option>
+                    </select>
+                  </div>
 
-              {hasActiveFilters && (
+                  {isAdmin && reportType !== 'group_summary' && (
+                    <div>
+                      <label htmlFor="reports-role" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        Rol
+                      </label>
+                      <select
+                        id="reports-role"
+                        value={roleFilter}
+                        onChange={e => {
+                          setRoleFilter(e.target.value as 'all' | 'user' | 'mentor' | 'admin')
+                          setPage(1)
+                        }}
+                        className="mt-1 form-field bg-white"
+                      >
+                        <option value="all">Alumnos y mentores</option>
+                        <option value="user">Solo alumnos</option>
+                        <option value="mentor">Solo mentores</option>
+                        <option value="admin">Solo administradores</option>
+                      </select>
+                    </div>
+                  )}
+
+                  {showInactivityThreshold && (
+                    <div>
+                      <label htmlFor="reports-inactivity-days" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        Inactivo tras (días)
+                      </label>
+                      <input
+                        id="reports-inactivity-days"
+                        type="number"
+                        min={1}
+                        max={365}
+                        value={inactivityDays}
+                        onChange={e => {
+                          const val = Number(e.target.value)
+                          setInactivityDays(Number.isFinite(val) ? Math.max(1, Math.min(365, val)) : DEFAULT_REPORT_INACTIVITY_DAYS)
+                          setPage(1)
+                        }}
+                        className="mt-1 form-field bg-white"
+                      />
+                    </div>
+                  )}
+
+                  {showProgressRange && (
+                    <>
+                      <div>
+                        <label htmlFor="reports-min-progress" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                          Progreso mín. (%)
+                        </label>
+                        <input
+                          id="reports-min-progress"
+                          type="number"
+                          min={0}
+                          max={100}
+                          placeholder="0"
+                          value={minProgress}
+                          onChange={e => {
+                            setMinProgress(e.target.value)
+                            setPage(1)
+                          }}
+                          className="mt-1 form-field bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="reports-max-progress" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                          Progreso máx. (%)
+                        </label>
+                        <input
+                          id="reports-max-progress"
+                          type="number"
+                          min={0}
+                          max={100}
+                          placeholder="100"
+                          value={maxProgress}
+                          onChange={e => {
+                            setMaxProgress(e.target.value)
+                            setPage(1)
+                          }}
+                          className="mt-1 form-field bg-white"
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  <div>
+                    <label htmlFor="reports-date-from" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                      Desde
+                    </label>
+                    <input
+                      id="reports-date-from"
+                      type="date"
+                      value={dateFrom}
+                      max={dateTo || undefined}
+                      onChange={e => {
+                        setDateFrom(e.target.value)
+                        setPage(1)
+                      }}
+                      className="mt-1 form-field bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="reports-date-to" className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                      Hasta
+                    </label>
+                    <input
+                      id="reports-date-to"
+                      type="date"
+                      value={dateTo}
+                      min={dateFrom || undefined}
+                      onChange={e => {
+                        setDateTo(e.target.value)
+                        setPage(1)
+                      }}
+                      className="mt-1 form-field bg-white"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Collapsible: Column groups */}
+            {columnsOpen && (
+              <div
+                id="reports-columns-panel"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5"
+              >
+                <div className="space-y-1.5">
+                  <p className="text-xs text-slate-600">
+                    Elige qué bloques se muestran en la tabla y se incluyen en el archivo exportado.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {availableColumnGroups.map(groupKey => {
+                      const meta = options?.column_groups.find(item => item.key === groupKey)
+                      const label = meta?.label ?? groupKey
+                      const checked = activeColumnGroups.includes(groupKey)
+                      return (
+                        <label
+                          key={groupKey}
+                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold transition ${
+                            checked
+                              ? 'border-slate-900 bg-slate-900 text-white'
+                              : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleColumnGroup(groupKey)}
+                            className="sr-only"
+                          />
+                          <span>{label}</span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Active filter chips */}
+            {hasActiveFilters && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                {activeChips.map(chip => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    onClick={chip.onRemove}
+                    className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-800 transition hover:bg-sky-100"
+                  >
+                    <span>{chip.label}</span>
+                    <span aria-hidden="true" className="text-sky-500">×</span>
+                  </button>
+                ))}
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="text-xs font-semibold text-sky-700 hover:underline"
+                  className="ml-1 text-xs font-semibold text-slate-500 hover:text-slate-800 hover:underline"
                 >
-                  Limpiar filtros
+                  Limpiar todo
                 </button>
-              )}
-            </div>
+              </div>
+            )}
 
             {validationError && (
               <p role="alert" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
@@ -1203,38 +1511,43 @@ export default function AdminReportsPage() {
             )}
           </section>
 
-          {/* KPI Summary */}
+          {/* Compact single-bar KPI summary */}
           {preview && !validationError && (
-            <section aria-label="Resumen de métricas" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <section
+              aria-label="Resumen de métricas"
+              className={`panel grid divide-y divide-slate-100 overflow-hidden sm:divide-x sm:divide-y-0 ${summaryColsClass}`}
+            >
               {preview.summary.map(metric => (
-                <article key={metric.key} className="panel p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{metric.label}</p>
-                  <p className="mt-1.5 text-2xl font-bold text-slate-950">{metric.value}</p>
-                  {metric.detail && <p className="mt-0.5 text-xs text-slate-500">{metric.detail}</p>}
-                </article>
+                <div key={metric.key} className="px-4 py-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">{metric.label}</p>
+                  <div className="mt-1 flex items-baseline gap-2">
+                    <span className="text-xl font-bold tabular-nums text-slate-950">{metric.value}</span>
+                    {metric.detail && <span className="text-xs font-medium text-slate-500">{metric.detail}</span>}
+                  </div>
+                </div>
               ))}
             </section>
           )}
 
           {/* Preview table */}
           <section className="panel overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-2.5">
               <div className="text-sm text-slate-600">
                 {loadingPreview ? (
                   'Actualizando vista previa...'
                 ) : preview ? (
                   <>
                     <strong className="font-semibold text-slate-900">{preview.total_rows}</strong>{' '}
-                    {preview.total_rows === 1 ? 'registro encontrado' : 'registros encontrados'}
+                    {preview.total_rows === 1 ? 'registro' : 'registros'}
                   </>
                 ) : (
                   'Vista previa del reporte'
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+              <div className="flex items-center gap-2 text-xs text-slate-600">
                 <label htmlFor="reports-page-size" className="font-medium">
-                  Filas por página
+                  Mostrar
                 </label>
                 <select
                   id="reports-page-size"
@@ -1319,7 +1632,7 @@ export default function AdminReportsPage() {
                   </table>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/60 px-4 py-3 text-xs text-slate-600">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/60 px-4 py-2.5 text-xs text-slate-600">
                   <span>
                     Página <strong className="text-slate-900">{preview.page}</strong> de{' '}
                     <strong className="text-slate-900">{preview.total_pages}</strong>

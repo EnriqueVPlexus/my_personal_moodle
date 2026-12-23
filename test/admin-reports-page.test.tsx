@@ -150,25 +150,43 @@ describe('AdminReportsPage (/admin/reports)', () => {
     expect(screen.getByText('Total participaciones')).toBeInTheDocument()
     expect(screen.getByText('100%')).toBeInTheDocument()
 
-    // Apply HR mandatory SCORM preset
-    fireEvent.click(screen.getByRole('button', { name: /Cumplimiento SCORM obligatorio/i }))
+    // Advanced filters and column picker start collapsed to keep the view uncluttered
+    const moreFiltersBtn = screen.getByRole('button', { name: /Más filtros/i })
+    const columnsBtn = screen.getByRole('button', { name: /Columnas/i })
+    expect(moreFiltersBtn).toHaveAttribute('aria-expanded', 'false')
+    expect(columnsBtn).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByLabelText('Desde')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'No empezado' })).not.toBeInTheDocument()
+
+    // Open Presets dropdown and apply HR mandatory SCORM preset
+    fireEvent.click(screen.getByRole('button', { name: /Plantillas rápidas/i }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Cumplimiento SCORM obligatorio/i }))
     await waitFor(() => {
       const calls = fetchMock.mock.calls.map(([url]) => String(url))
       expect(calls.some(u => u.includes('type=course_compliance') && u.includes('mandatoryOnly=true'))).toBe(true)
     })
+    expect(screen.getByRole('button', { name: /Solo obligatorios/i })).toBeInTheDocument()
 
-    // Toggle status chip and check query parameter
+    // Expand advanced filters, toggle status chip and validate date range
+    fireEvent.click(moreFiltersBtn)
+    expect(moreFiltersBtn).toHaveAttribute('aria-expanded', 'true')
     fireEvent.click(screen.getByRole('button', { name: 'No empezado' }))
     await waitFor(() => {
       const calls = fetchMock.mock.calls.map(([url]) => String(url))
       expect(calls.some(u => u.includes('statuses=not_started'))).toBe(true)
     })
 
-    // Invalid date range shows warning alert
+    // Invalid date range shows warning alert and disables export
     fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-12-20' } })
     fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-12-10' } })
     expect(await screen.findByRole('alert')).toHaveTextContent('La fecha «Desde» no puede ser posterior a «Hasta».')
     expect(screen.getByRole('button', { name: 'Descargar Excel (.xlsx)' })).toBeDisabled()
+
+    // Column groups panel opens cleanly and collapses advanced filters
+    fireEvent.click(columnsBtn)
+    expect(columnsBtn).toHaveAttribute('aria-expanded', 'true')
+    expect(moreFiltersBtn).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByText(/Elige qué bloques se muestran en la tabla/i)).toBeInTheDocument()
   })
 
   it('shows mentor scope banner and exports XLSX/CSV with feedback', async () => {
