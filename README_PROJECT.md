@@ -338,6 +338,8 @@ pestaña nueva con `rel="noopener noreferrer"`). Admins y mentores lo editan des
 o vía API (`content` en `POST /api/lessons` y `PUT /api/lessons/{id}`). La importación/exportación
 de roadmaps lo incluye (`lessons[].content`; en `update`, un `content` ausente conserva el existente).
 
+**Módulo final del roadmap de IA.** «Proyecto final y posicionamiento profesional» define `topics` en el seed y tiene 5 lecciones (cómo afrontar el proyecto, los 3 proyectos y el posicionamiento profesional); antes el seed lo convertía en 26 fragmentos de una línea. Las bases existentes se actualizan con la migración `0016_ai_capstone_lessons` (Postgres) y `restructureAiCapstoneLessons` al arrancar (SQLite, que no ejecuta migraciones): solo reemplazan los 26 fragmentos si siguen intactos y ninguno tiene progreso (lección completada, fila en `user_lesson_progress` o `current_lesson_id`); si no, avisan con `console.warn` y no tocan nada.
+
 **Contenido incluido en el repositorio (para autores).** Los textos viven en
 `lib/persistence/bootstrap/lessonContent/`: un JSON por roadmap, registrado en `index.ts`
 (`lessonContentSets`):
@@ -370,6 +372,7 @@ Estado del material incluido (el resto de roadmaps todavía no tiene material):
 | Microsoft Azure: fundamentos y servicios principales | `azure.json` | 72 (12 módulos) |
 | Roadmap desde 0 a DevOps Junior | `devops.json` | 82 (12 módulos) |
 | DevSecOps y seguridad de la cadena de suministro | `devsecops.json` | 73 (12 módulos) |
+| Roadmap IA para SRE/DevOps - Versión 2.0 | `ai.json` | 93 (11 módulos) |
 
 Los administradores pueden limitar cada cuenta de usuario a una selección de
 roadmaps mediante `user_roadmap_access`; las cuentas admin conservan acceso total.
