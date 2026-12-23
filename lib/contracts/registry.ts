@@ -26,6 +26,7 @@ import {
   moduleListQuerySchema,
   quizAttemptBodySchema,
   quizModuleQuerySchema,
+  reportPreviewQueryContractSchema,
   reviewEvidenceBodySchema,
   roadmapCatalogQuerySchema,
   roadmapIdQuerySchema,
@@ -70,6 +71,11 @@ import {
   trainingCourseWithProgressSchema
 } from './courses'
 import { userGroupDetailSchema, userGroupListResponseSchema } from './groups'
+import {
+  reportExportBinarySchema,
+  reportFilterOptionsSchema,
+  reportPreviewResponseSchema
+} from './reports'
 import {
   errorBodySchema,
   messageBodySchema,
@@ -1124,6 +1130,51 @@ export const operations: ApiOperation[] = [
     responses: {
       204: noContent('Grupo eliminado.'),
       404: notFound('Grupo no encontrado.')
+    }
+  }),
+
+  // --- Reportes --------------------------------------------------------------
+  operation({
+    operationId: 'getReportOptions',
+    method: 'get',
+    path: '/api/admin/reports/options',
+    tag: 'Reportes',
+    summary: 'Listar opciones de filtrado disponibles para reportes',
+    description:
+      'Devuelve tipos de reporte, bloques de columnas, roadmaps, cursos SCORM, grupos, usuarios y mentores visibles según el rol (admin: todo; mentor: su ámbito asignado).',
+    auth: 'mentor',
+    responses: {
+      200: json('Opciones de filtrado para reportes.', reportFilterOptionsSchema)
+    }
+  }),
+  operation({
+    operationId: 'previewAdminReport',
+    method: 'get',
+    path: '/api/admin/reports/preview',
+    tag: 'Reportes',
+    summary: 'Previsualizar un reporte paginado con resumen KPI',
+    description:
+      'Genera la vista previa paginada del reporte indicado aplicando filtros combinables y selección de bloques de columnas. No registra auditoría.',
+    auth: 'mentor',
+    request: { query: reportPreviewQueryContractSchema },
+    responses: {
+      200: json('Vista previa paginada del reporte.', reportPreviewResponseSchema),
+      400: error('Parámetros o rangos de filtro no válidos.')
+    }
+  }),
+  operation({
+    operationId: 'exportAdminReport',
+    method: 'get',
+    path: '/api/admin/reports/export',
+    tag: 'Reportes',
+    summary: 'Descargar un reporte en XLSX, CSV o JSON',
+    description:
+      'Exporta todas las filas que cumplen los filtros en Excel (.xlsx con hojas Resumen y Datos), CSV UTF-8 con BOM (protegido frente a inyección de fórmulas) o JSON. Registra `report.export` en auditoría.',
+    auth: 'mentor',
+    request: { query: reportPreviewQueryContractSchema },
+    responses: {
+      200: attachment('Archivo de reporte descargado (.xlsx, .csv o .json).', 'application/octet-stream', reportExportBinarySchema),
+      400: error('Parámetros o rangos de filtro no válidos.')
     }
   }),
 
