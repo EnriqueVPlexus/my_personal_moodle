@@ -18,7 +18,7 @@
     "Automatizar flujos de plan y apply con identidad de workload, aprobación y trazabilidad."
   ],
   "methodology": [
-    "El itinerario contiene 15 módulos, organizados en cinco bloques: fundamentos e HCL (1-4), estado y reutilización (5-7), patrones cloud (8-10), calidad, seguridad y operación (11-14) y proyecto final (15).",
+    "El itinerario contiene 15 módulos, organizados en cinco bloques: fundamentos y HCL (1-4), estado y reutilización (5-7), patrones cloud (8-10), calidad y seguridad (11-13) y automatización y proyecto final (14-15).",
     "Se asume manejo básico de terminal, Git, redes y conceptos cloud. No es necesario haber administrado previamente un entorno de producción.",
     "Los ejercicios de AWS, Azure y Google Cloud se pueden resolver con configuración, documentación y terraform plan. No se requiere crear recursos de pago.",
     "Terraform y OpenTofu comparten gran parte del lenguaje y los flujos de trabajo; revisar compatibilidad, versiones, providers y lockfiles para cada proyecto.",
@@ -684,12 +684,12 @@
         { "label": "OpenTofu: state encryption", "url": "https://opentofu.org/docs/language/state/encryption/" }
       ],
       "support_videos": [
-        { "label": "Open Policy Agent community", "url": "https://www.youtube.com/@OpenPolicyAgent" }
+        { "label": "Open Policy Agent community", "url": "https://www.youtube.com/@openpolicyagent8458" }
       ],
       "practical_activity": [
         "Escanear una configuración propia de laboratorio y priorizar hallazgos con contexto.",
         "Crear una regla de política de ejemplo que rechace una configuración no permitida.",
-        "Trazar dónde podrían persistir secretos y proponer controles de acceso, cifrado y redacción."
+        "Trazar dónde podrían persistir secretos y proponer controles de acceso, cifrado y enmascarado."
       ],
       "deliverable_evidence": [
         "Informe de escaneo IaC con resultados confirmados y excepciones justificadas.",
@@ -724,7 +724,7 @@
       "contents": [
         "Pipeline de fmt, validate, tests, análisis y plan",
         "Revisión y publicación de planes como artefactos sensibles",
-        "Aprobaciones y separación de duties",
+        "Aprobaciones y segregación de funciones",
         "Credenciales efímeras y OIDC",
         "Apply controlado, concurrencia y locking",
         "Drift detection y operación periódica"

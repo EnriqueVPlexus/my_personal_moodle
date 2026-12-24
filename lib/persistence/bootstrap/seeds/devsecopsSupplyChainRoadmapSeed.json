@@ -3,9 +3,9 @@
   "description": "Itinerario práctico para integrar seguridad en el ciclo de vida de software y proteger la cadena de suministro desde el código hasta el despliegue cloud. Cubre modelado de amenazas, dependencias, secretos, SBOM, builds, procedencia, firma de artefactos, CI/CD, contenedores, IaC y políticas de despliegue. Los laboratorios usan repositorios y artefactos de ejemplo, sin pruebas contra sistemas de terceros.",
   "category": "Cloud y DevOps",
   "topics": ["DevSecOps", "Seguridad de la cadena de suministro", "SBOM", "SLSA", "Sigstore", "Seguridad cloud", "CI/CD", "Infrastructure as Code"],
-  "duration": "14 semanas",
-  "duration_weeks_min": 14,
-  "duration_weeks_max": 16,
+  "duration": "13 semanas",
+  "duration_weeks_min": 13,
+  "duration_weeks_max": 15,
   "version": "v1.0.0",
   "published_at": "2026-12-07T00:00:00.000Z",
   "objectives": [

@@ -39,6 +39,8 @@ export type RoadmapSeed = {
   category?: string
   topics?: string[]
   duration?: string
+  duration_weeks_min?: number
+  duration_weeks_max?: number
   description?: string
   positioning_goal?: string
   target_profile?: string[]
@@ -572,12 +574,12 @@ export function buildRoadmapColumns(seed: RoadmapSeed) {
 
   return {
     description: seed.description ?? seed.positioning_goal ?? null,
-    duration: seed.duration ?? null,
+    duration: displayedDuration,
     objectives: JSON.stringify(normalizeRoadmapObjectives(seed)),
     methodology: JSON.stringify(normalizeRoadmapMethodology(seed)),
     evaluation_weights: JSON.stringify(evaluationWeights),
-    duration_weeks_min: parsedRoadmapDuration.min ?? (moduleDuration.min || null),
-    duration_weeks_max: parsedRoadmapDuration.max ?? (moduleDuration.max || null)
+    duration_weeks_min: seed.duration_weeks_min ?? parsedRoadmapDuration.min ?? (moduleDuration.min || null),
+    duration_weeks_max: seed.duration_weeks_max ?? parsedRoadmapDuration.max ?? (moduleDuration.max || null)
   }
 }
 
@@ -663,11 +665,15 @@ export function normalizeModuleSeed(
 ) {
   const project = moduleSeed.project ?? moduleSeed.portfolio_projects
   const resources = moduleSeed.resources ?? []
+  const isSupportCourse = (resource: LearningResource) =>
+    resource.type === 'linkedin_learning' ||
+    resource.type === 'udemy_business_search' ||
+    resource.type === 'udemy_business'
   const officialResources = moduleSeed.official_resources ?? resources
-    .filter(resource => resource.type !== 'linkedin_learning' && resource.type !== 'udemy_business_search')
+    .filter(resource => !isSupportCourse(resource))
     .map(toLearningLink)
   const supportResources = moduleSeed.support_videos ?? resources
-    .filter(resource => resource.type === 'linkedin_learning' || resource.type === 'udemy_business_search')
+    .filter(isSupportCourse)
     .map(toLearningLink)
 
   const duration = moduleSeed.duration ?? (
@@ -741,5 +747,5 @@ function normalizeProjectActivity(
 
 function normalizeQuizEvaluation(quiz?: Array<{ question: string; answer: string }>) {
   if (!quiz?.length) return 'Evaluación mediante revisión de entregables y defensa técnica.'
-  return quiz.map(item => `${item.question} ${item.answer}`).join(' ')
+  return 'Evaluación mediante quiz del módulo, revisión de entregables y defensa técnica.'
 }

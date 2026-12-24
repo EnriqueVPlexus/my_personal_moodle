@@ -3,7 +3,7 @@
   "description": "Itinerario progresivo para diseñar y operar servicios cloud fiables con prácticas SRE. Cubre SLIs/SLOs, presupuestos de error, métricas, logs, trazas, OpenTelemetry, alertas, gestión de incidentes, resiliencia, costes y observabilidad nativa en AWS, Azure y Google Cloud. Los laboratorios son agnósticos de proveedor y no requieren desplegar recursos de pago.",
   "category": "Cloud y DevOps",
   "topics": ["SRE", "Cloud", "Observabilidad", "SLO", "OpenTelemetry", "Prometheus", "Gestión de incidentes", "Fiabilidad"],
-  "duration": "16 semanas",
+  "duration": "17 semanas",
   "duration_weeks_min": 14,
   "duration_weeks_max": 18,
   "version": "v1.0.0",
@@ -79,8 +79,8 @@
         {
           "type": "multiple_choice",
           "question": "¿Qué caracteriza principalmente al toil?",
-          "options": ["Trabajo operativo manual, repetitivo y escalable que no aporta valor duradero", "Cualquier tarea de desarrollo de producto", "Una alerta que siempre requiere una llamada"],
-          "answer": "Trabajo operativo manual, repetitivo y escalable que no aporta valor duradero",
+          "options": ["Trabajo operativo manual y repetitivo que crece con el tamaño del servicio y no aporta valor duradero", "Cualquier tarea de desarrollo de producto", "Una alerta que siempre requiere una llamada"],
+          "answer": "Trabajo operativo manual y repetitivo que crece con el tamaño del servicio y no aporta valor duradero",
           "explanation": "Reducir toil libera capacidad para trabajo de ingeniería que mejora de forma duradera la operación."
         }
       ]
@@ -104,13 +104,13 @@
       "official_resources": [
         { "label": "Google SRE Book: Service Level Objectives", "url": "https://sre.google/sre-book/service-level-objectives/" },
         { "label": "Google SRE Workbook: Implementing SLOs", "url": "https://sre.google/workbook/implementing-slos/" },
-        { "label": "Google SRE Workbook: SLO Engineering", "url": "https://sre.google/workbook/slo-engineering/" }
+        { "label": "Google SRE Workbook: SLO Engineering", "url": "https://sre.google/workbook/slo-engineering-case-studies/" }
       ],
       "support_videos": [
         { "label": "Google Cloud Tech: reliability engineering", "url": "https://www.youtube.com/@googlecloudtech" }
       ],
       "practical_activity": [
-        "Definir SLIs de disponibilidad y latencia para un API de ejemplo indicando población, eventos buenos y ventana.",
+        "Definir SLIs de disponibilidad y latencia para una API de ejemplo indicando población, eventos buenos y ventana.",
         "Calcular el presupuesto de error disponible para objetivos mensuales ficticios.",
         "Proponer una política de actuación al consumir presupuesto sin convertirla en una prohibición automática de cambios."
       ],
@@ -123,7 +123,7 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Cuál es un ejemplo de SLI orientado al usuario para un API?",
+          "question": "¿Cuál es un ejemplo de SLI orientado al usuario para una API?",
           "options": ["Porcentaje de solicitudes elegibles completadas correctamente dentro del umbral de latencia", "Número de servidores comprados este año", "Cantidad de líneas de configuración"],
           "answer": "Porcentaje de solicitudes elegibles completadas correctamente dentro del umbral de latencia",
           "explanation": "Un SLI mide un aspecto cuantificable de la experiencia del servicio para una población y periodo definidos."
@@ -255,7 +255,7 @@
         "Niveles de severidad y logging con propósito",
         "Correlación con trace_id, span_id y atributos de servicio",
         "Enriquecimiento y centralización de logs",
-        "Redacción de secretos y datos sensibles",
+        "Enmascarado de secretos y datos sensibles",
         "Retención, muestreo, volumen y coste de almacenamiento"
       ],
       "importance": "Los logs explican eventos concretos, pero su valor depende del contexto y de controles que eviten filtrar datos o elevar innecesariamente el coste.",
@@ -266,7 +266,7 @@
         { "label": "Google Cloud: Logging overview", "url": "https://cloud.google.com/logging/docs/overview" }
       ],
       "support_videos": [
-        { "label": "OpenTelemetry: community talks", "url": "https://www.youtube.com/@opentelemetry" }
+        { "label": "OpenTelemetry: community talks", "url": "https://www.youtube.com/@otel-official" }
       ],
       "practical_activity": [
         "Transformar ejemplos de logs no estructurados a eventos JSON con campos coherentes.",
@@ -276,7 +276,7 @@
       "deliverable_evidence": [
         "Esquema de logging con campos obligatorios y convenciones de nombres.",
         "Consultas de ejemplo para investigar una degradación.",
-        "Checklist de privacidad, redacción y retención."
+        "Checklist de privacidad, enmascarado y retención."
       ],
       "evaluation": "Quiz de logs estructurados, correlación, privacidad y políticas de retención.",
       "quiz": [
@@ -290,9 +290,9 @@
         {
           "type": "multiple_choice",
           "question": "¿Qué práctica es adecuada para evitar exponer secretos en logs?",
-          "options": ["Redactarlos antes de exportar y evitar registrarlos innecesariamente", "Guardar el token completo para mejorar el diagnóstico", "Conservar indefinidamente todos los eventos"],
-          "answer": "Redactarlos antes de exportar y evitar registrarlos innecesariamente",
-          "explanation": "Los logs deben limitarse a datos necesarios y excluir o redactar credenciales e información sensible."
+          "options": ["Enmascararlos antes de exportar y evitar registrarlos innecesariamente", "Guardar el token completo para mejorar el diagnóstico", "Conservar indefinidamente todos los eventos"],
+          "answer": "Enmascararlos antes de exportar y evitar registrarlos innecesariamente",
+          "explanation": "Los logs deben limitarse a datos necesarios y excluir o enmascarar credenciales e información sensible."
         }
       ]
     },
@@ -319,7 +319,7 @@
         { "label": "OpenTelemetry: Sampling", "url": "https://opentelemetry.io/docs/concepts/sampling/" }
       ],
       "support_videos": [
-        { "label": "OpenTelemetry: community talks", "url": "https://www.youtube.com/@opentelemetry" },
+        { "label": "OpenTelemetry: community talks", "url": "https://www.youtube.com/@otel-official" },
         { "label": "CNCF: observability talks", "url": "https://www.youtube.com/@cncf" }
       ],
       "practical_activity": [
@@ -550,7 +550,7 @@
         {
           "type": "multiple_choice",
           "question": "¿Qué elemento hace más segura una prueba de resiliencia?",
-          "options": ["Alcance autorizado, impacto acotado, señales y criterio de parada", "Ejecutarla directamente en producción sin comunicación", "Aumentar carga hasta que un componente falle sin monitoreo"],
+          "options": ["Alcance autorizado, impacto acotado, señales y criterio de parada", "Ejecutarla directamente en producción sin comunicación", "Aumentar carga hasta que un componente falle sin monitorización"],
           "answer": "Alcance autorizado, impacto acotado, señales y criterio de parada",
           "explanation": "Las pruebas requieren controles explícitos, observabilidad y una forma segura de detenerlas."
         },
@@ -641,7 +641,7 @@
         { "label": "Google Cloud Architecture Framework", "url": "https://cloud.google.com/architecture/framework" }
       ],
       "support_videos": [
-        { "label": "OpenTelemetry: community talks", "url": "https://www.youtube.com/@opentelemetry" },
+        { "label": "OpenTelemetry: community talks", "url": "https://www.youtube.com/@otel-official" },
         { "label": "CNCF: cloud native talks", "url": "https://www.youtube.com/@cncf" }
       ],
       "practical_activity": [

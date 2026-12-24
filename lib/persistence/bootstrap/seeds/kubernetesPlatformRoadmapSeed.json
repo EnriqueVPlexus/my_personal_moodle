@@ -23,7 +23,7 @@
     "Usar documentación pública oficial de Kubernetes y Red Hat. OpenShift se describe con documentación versión 4.22 cuando corresponde; confirmar la versión instalada antes de ejecutar procedimientos.",
     "Los laboratorios se pueden realizar con un clúster local o uno de formación ya disponible. No se presupone una cuenta cloud ni una suscripción de pago.",
     "No exponer credenciales, secretos, direcciones internas ni datos de otros equipos en evidencias.",
-    "Los videos de Kubernetes Community, CNCF y Red Hat son complementarios y opcionales."
+    "Los vídeos de Kubernetes Community, CNCF y Red Hat son complementarios y opcionales."
   ],
   "evaluation_weights": {
     "Quizzes por módulo": "20%",
@@ -126,7 +126,7 @@
         {
           "type": "multiple_choice",
           "question": "¿Qué utiliza principalmente el scheduler para comprobar si un Pod cabe en un nodo?",
-          "options": ["Los requests declarados y los recursos allocatable", "Los límites máximos de todas las namespaces", "El consumo promedio de CPU del último mes"],
+          "options": ["Los requests declarados y los recursos allocatable", "Los límites máximos de todos los namespaces", "El consumo promedio de CPU del último mes"],
           "answer": "Los requests declarados y los recursos allocatable",
           "explanation": "El scheduler compara los requests de los Pods con la capacidad allocatable disponible del nodo."
         },
@@ -543,7 +543,7 @@
         "Analizar salida ficticia de ClusterOperators y ordenar los siguientes pasos de diagnóstico."
       ],
       "deliverable_evidence": [
-        "Change plan con prerequisitos, responsables, criterios de abortar y comunicaciones.",
+        "Change plan con prerrequisitos, responsables, criterios de abortar y comunicaciones.",
         "Runbook de node drain que detalle impacto esperado en workloads.",
         "Matriz síntoma, evidencia, componente responsable y ruta de escalado."
       ],
