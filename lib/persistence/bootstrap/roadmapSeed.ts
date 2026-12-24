@@ -6,6 +6,7 @@ import kubernetesPlatformRoadmapSeed from './seeds/kubernetesPlatformRoadmapSeed
 import devsecopsSupplyChainRoadmapSeed from './seeds/devsecopsSupplyChainRoadmapSeed.json'
 import sreObservabilityCloudRoadmapSeed from './seeds/sreObservabilityCloudRoadmapSeed.json'
 import terraformOpenTofuCloudEngineersRoadmapSeed from './seeds/terraformOpenTofuCloudEngineersRoadmapSeed.json'
+import gitopsCicdAdvancedRoadmapSeed from './seeds/gitopsCicdAdvancedRoadmapSeed.json'
 import { getSeedQuizForModule } from './seeds/quizBanks'
 import { DEFAULT_ROADMAP_VERSION, normalizePublishedAt, normalizeRoadmapVersion } from '../../domains/content/version'
 import { normalizeModuleLevel, parseDurationWeeks } from '../../domains/content/metadata'
@@ -162,6 +163,17 @@ const typedTerraformOpenTofuCloudEngineersRoadmapSeed: RoadmapSeed = {
   }))
 }
 
+const typedGitopsCicdAdvancedRoadmapSeed: RoadmapSeed = {
+  ...gitopsCicdAdvancedRoadmapSeed,
+  modules: gitopsCicdAdvancedRoadmapSeed.modules.map(module => ({
+    ...module,
+    quiz: module.quiz.map(question => {
+      assertRoadmapQuizType(question.type)
+      return { ...question, type: question.type }
+    })
+  }))
+}
+
 /**
  * Bundled roadmaps with a STABLE key. The key (never the title, which admins
  * may rename and migrations have changed) identifies a bundled roadmap in
@@ -177,7 +189,8 @@ export const bundledRoadmaps: BundledRoadmap[] = [
   { key: 'kubernetesPlatform', seed: typedKubernetesPlatformRoadmapSeed },
   { key: 'devsecopsSupplyChain', seed: typedDevsecopsSupplyChainRoadmapSeed },
   { key: 'sreObservabilityCloud', seed: typedSreObservabilityCloudRoadmapSeed },
-  { key: 'terraformOpenTofuCloudEngineers', seed: typedTerraformOpenTofuCloudEngineersRoadmapSeed }
+  { key: 'terraformOpenTofuCloudEngineers', seed: typedTerraformOpenTofuCloudEngineersRoadmapSeed },
+  { key: 'gitopsCicdAdvanced', seed: typedGitopsCicdAdvancedRoadmapSeed }
 ]
 
 const roadmapSeeds: RoadmapSeed[] = bundledRoadmaps.map(entry => entry.seed)
@@ -214,6 +227,10 @@ const seedMetadata: Record<string, { category: string; topics: string[] }> = {
   'Terraform y OpenTofu para Cloud Engineers': {
     category: 'Cloud y DevOps',
     topics: ['Terraform', 'OpenTofu', 'Infrastructure as Code', 'AWS', 'Microsoft Azure', 'Google Cloud', 'State Management', 'Cloud Governance']
+  },
+  'GitOps y CI/CD avanzado con GitHub Actions y Argo CD': {
+    category: 'Cloud y DevOps',
+    topics: ['GitOps', 'CI/CD', 'GitHub Actions', 'Argo CD', 'Kubernetes', 'Supply Chain Security', 'Progressive Delivery', 'Platform Engineering']
   }
 }
 
@@ -253,6 +270,10 @@ export const seedModuleLevels: Record<string, string[]> = {
     'beginner', 'beginner', 'beginner', 'beginner', 'intermediate', 'intermediate',
     'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate', 'advanced',
     'advanced', 'advanced', 'capstone'
+  ],
+  'GitOps y CI/CD avanzado con GitHub Actions y Argo CD': [
+    'beginner', 'beginner', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
+    'intermediate', 'advanced', 'advanced', 'advanced', 'advanced', 'capstone'
   ]
 }
 

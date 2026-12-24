@@ -70,6 +70,7 @@ describe('SQLite database bootstrap', () => {
     const devsecopsSupplyChainRoadmap = await db.get('SELECT title FROM roadmaps WHERE title = ?', ['DevSecOps y seguridad de la cadena de suministro'])
     const sreObservabilityCloudRoadmap = await db.get('SELECT title FROM roadmaps WHERE title = ?', ['SRE y observabilidad para entornos cloud'])
     const terraformOpenTofuCloudEngineersRoadmap = await db.get('SELECT title FROM roadmaps WHERE title = ?', ['Terraform y OpenTofu para Cloud Engineers'])
+    const gitopsCicdAdvancedRoadmap = await db.get('SELECT title FROM roadmaps WHERE title = ?', ['GitOps y CI/CD avanzado con GitHub Actions y Argo CD'])
     const roadmapTotal = await db.get('SELECT COUNT(*) AS count FROM roadmaps')
     const devopsRoadmap = await db.get('SELECT title FROM roadmaps WHERE title = ?', ['Roadmap desde 0 a DevOps Junior'])
     const moduleCounts = await db.all(`
@@ -124,7 +125,8 @@ describe('SQLite database bootstrap', () => {
     expect(devsecopsSupplyChainRoadmap.title).toBe('DevSecOps y seguridad de la cadena de suministro')
     expect(sreObservabilityCloudRoadmap.title).toBe('SRE y observabilidad para entornos cloud')
     expect(terraformOpenTofuCloudEngineersRoadmap.title).toBe('Terraform y OpenTofu para Cloud Engineers')
-    expect(roadmapTotal.count).toBe(8)
+    expect(gitopsCicdAdvancedRoadmap.title).toBe('GitOps y CI/CD avanzado con GitHub Actions y Argo CD')
+    expect(roadmapTotal.count).toBe(9)
     expect(await db.get('SELECT id FROM roadmaps WHERE title = ?', ['IA para DevOps'])).toBeUndefined()
     expect(devopsRoadmap.title).toBe('Roadmap desde 0 a DevOps Junior')
     expect(modulesByRoadmap['Roadmap AWS para cantera junior DevOps']).toBe(12)
@@ -135,6 +137,7 @@ describe('SQLite database bootstrap', () => {
     expect(modulesByRoadmap['DevSecOps y seguridad de la cadena de suministro']).toBe(12)
     expect(modulesByRoadmap['SRE y observabilidad para entornos cloud']).toBe(12)
     expect(modulesByRoadmap['Terraform y OpenTofu para Cloud Engineers']).toBe(15)
+    expect(modulesByRoadmap['GitOps y CI/CD avanzado con GitHub Actions y Argo CD']).toBe(12)
     expect(admin.role).toBe('admin')
     expect(admin.is_active).toBe(1)
     expect(admin.password_hash).toMatch(/^scrypt:/)
@@ -213,10 +216,10 @@ describe('SQLite database bootstrap', () => {
     const admins = await db.get('SELECT COUNT(*) AS count FROM users WHERE email = ?', ['admin@example.com'])
     const modules = await db.get('SELECT COUNT(*) AS count FROM modules')
 
-    expect(roadmaps.count).toBe(8)
+    expect(roadmaps.count).toBe(9)
     expect(duplicateRoadmaps).toEqual([])
     expect(duplicateModules).toEqual([])
-    expect(modules.count).toBe(98)
+    expect(modules.count).toBe(110)
     expect(admins.count).toBe(1)
 
     await Promise.all(dbs.map(client => client.close()))
@@ -270,6 +273,10 @@ describe('SQLite database bootstrap', () => {
       'SELECT COUNT(*) AS count FROM roadmaps WHERE title = ?',
       ['Terraform y OpenTofu para Cloud Engineers']
     )
+    const gitopsCicdAdvancedRoadmapCount = await secondDb.get(
+      'SELECT COUNT(*) AS count FROM roadmaps WHERE title = ?',
+      ['GitOps y CI/CD avanzado con GitHub Actions y Argo CD']
+    )
     const moduleCount = await secondDb.get('SELECT COUNT(*) AS count FROM modules')
     const adminCount = await secondDb.get('SELECT COUNT(*) AS count FROM users WHERE email = ?', ['admin@example.com'])
     const roadmapProgressTable = await secondDb.get(
@@ -293,7 +300,8 @@ describe('SQLite database bootstrap', () => {
     expect(devsecopsSupplyChainRoadmapCount.count).toBe(1)
     expect(sreObservabilityCloudRoadmapCount.count).toBe(1)
     expect(terraformOpenTofuCloudEngineersRoadmapCount.count).toBe(1)
-    expect(moduleCount.count).toBe(98)
+    expect(gitopsCicdAdvancedRoadmapCount.count).toBe(1)
+    expect(moduleCount.count).toBe(110)
     expect(adminCount.count).toBe(1)
     expect(roadmapProgressTable.name).toBe('user_roadmap_progress')
     expect(lessonProgressIndexes.map((index: any) => index.name)).toEqual(expect.arrayContaining([
@@ -318,7 +326,7 @@ describe('SQLite database bootstrap', () => {
       'idx_user_module_evidences_updated_at'
     ]))
     expect(moduleIndexes.map((index: any) => index.name)).toContain('idx_modules_roadmap_id')
-    expect(roadmapTopicCount.count).toBe(60)
+    expect(roadmapTopicCount.count).toBe(68)
     expect(duplicateTopics).toEqual([])
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('ADMIN_PASSWORD ignored'))
 
