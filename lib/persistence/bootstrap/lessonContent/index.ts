@@ -7,6 +7,7 @@ import ai from './ai.json'
 import kubernetes from './kubernetes.json'
 import sre from './sre.json'
 import terraform from './terraform.json'
+import gitops from './gitops.json'
 
 /**
  * Bundled lesson study material (Markdown), one JSON file per roadmap.
@@ -27,4 +28,4 @@ import terraform from './terraform.json'
  * `lessons.content` when it is NULL/empty, so admin edits are never overwritten.
  * Keep each lesson under 50_000 characters (same limit as the API).
  */
-export const lessonContentSets: LessonContentSet[] = [aws, azure, devops, devsecops, ai, kubernetes, sre, terraform]
+export const lessonContentSets: LessonContentSet[] = [aws, azure, devops, devsecops, ai, kubernetes, sre, terraform, gitops]

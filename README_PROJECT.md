@@ -366,7 +366,7 @@ existentes en el siguiente arranque. Si un texto supera el límite, esa lección
 registra un aviso con roadmap, módulo y lección (el arranque no falla); un test unitario sobre
 `lessonContentSets` lo detecta antes de publicar.
 
-Estado del material incluido (el resto de roadmaps todavía no tiene material):
+Estado del material incluido (todos los roadmaps incluidos tienen material):
 
 | Roadmap | Fichero | Lecciones |
 | --- | --- | --- |
@@ -378,6 +378,7 @@ Estado del material incluido (el resto de roadmaps todavía no tiene material):
 | Kubernetes y OpenShift para Platform Engineers | `kubernetes.json` | 72 (12 módulos) |
 | SRE y observabilidad para entornos cloud | `sre.json` | 73 (12 módulos) |
 | Terraform y OpenTofu para Cloud Engineers | `terraform.json` | 91 (15 módulos) |
+| GitOps y CI/CD avanzado con GitHub Actions y Argo CD | `gitops.json` | 90 (12 módulos) |
 
 Los administradores pueden limitar cada cuenta de usuario a una selección de
 roadmaps mediante `user_roadmap_access`; las cuentas admin conservan acceso total.
