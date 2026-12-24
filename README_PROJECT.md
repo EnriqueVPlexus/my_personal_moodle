@@ -375,6 +375,7 @@ Estado del material incluido (el resto de roadmaps todavía no tiene material):
 | Roadmap IA para SRE/DevOps - Versión 2.0 | `ai.json` | 93 (11 módulos) |
 | Kubernetes y OpenShift para Platform Engineers | `kubernetes.json` | 72 (12 módulos) |
 | SRE y observabilidad para entornos cloud | `sre.json` | 73 (12 módulos) |
+| Terraform y OpenTofu para Cloud Engineers | `terraform.json` | 91 (15 módulos) |
 
 Los administradores pueden limitar cada cuenta de usuario a una selección de
 roadmaps mediante `user_roadmap_access`; las cuentas admin conservan acceso total.
