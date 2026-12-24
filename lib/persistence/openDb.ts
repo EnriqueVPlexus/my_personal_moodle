@@ -9,6 +9,7 @@ import { ensureBundledRoadmaps } from './bootstrap/roadmapSeed'
 import { seedInitialAdmin } from './bootstrap/adminSeed'
 import { restructureAiCapstoneLessons } from './bootstrap/aiCapstoneLessons'
 import { backfillLessonContent } from './bootstrap/lessonContentBackfill'
+import { fixSreResourceUrl } from './bootstrap/sreResourceUrlFix'
 
 const DATA_DIR = path.resolve(process.cwd(), 'data')
 const DB_FILE = path.join(DATA_DIR, 'dev.db')
@@ -23,7 +24,10 @@ function ensureInitialized(db: DatabaseClient): Promise<void> {
   if (!initPromise) {
     initPromise = (async () => {
       if (db instanceof PostgresDb) await db.migrate()
-      else await restructureAiCapstoneLessons(db)
+      else {
+        await restructureAiCapstoneLessons(db)
+        await fixSreResourceUrl(db)
+      }
       await ensureBundledRoadmaps(db)
       await backfillLessonContent(db)
       await seedInitialAdmin(db)

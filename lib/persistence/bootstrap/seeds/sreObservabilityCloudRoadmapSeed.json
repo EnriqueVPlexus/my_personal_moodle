@@ -104,7 +104,7 @@
       "official_resources": [
         { "label": "Google SRE Book: Service Level Objectives", "url": "https://sre.google/sre-book/service-level-objectives/" },
         { "label": "Google SRE Workbook: Implementing SLOs", "url": "https://sre.google/workbook/implementing-slos/" },
-        { "label": "Google SRE Workbook: SLO Engineering", "url": "https://sre.google/workbook/slo-engineering/" }
+        { "label": "Google SRE Workbook: SLO Engineering Case Studies", "url": "https://sre.google/workbook/slo-engineering-case-studies/" }
       ],
       "support_videos": [
         { "label": "Google Cloud Tech: reliability engineering", "url": "https://www.youtube.com/@googlecloudtech" }

@@ -103,7 +103,7 @@ describeIfPostgres('migration 0016: AI capstone lessons (real postgres, throwawa
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => { })
     const info = vi.spyOn(console, 'info').mockImplementation(() => { })
 
-    const { error, results } = await migrator().migrateToLatest()
+    const { error, results } = await migrator().migrateTo('0016_ai_capstone_lessons')
     expect(error).toBeUndefined()
     expect(results?.map(r => r.migrationName)).toEqual(['0016_ai_capstone_lessons'])
 
