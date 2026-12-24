@@ -340,6 +340,8 @@ de roadmaps lo incluye (`lessons[].content`; en `update`, un `content` ausente c
 
 **Módulo final del roadmap de IA.** «Proyecto final y posicionamiento profesional» define `topics` en el seed y tiene 5 lecciones (cómo afrontar el proyecto, los 3 proyectos y el posicionamiento profesional); antes el seed lo convertía en 26 fragmentos de una línea. Las bases existentes se actualizan con la migración `0016_ai_capstone_lessons` (Postgres) y `restructureAiCapstoneLessons` al arrancar (SQLite, que no ejecuta migraciones): solo reemplazan los 26 fragmentos si siguen intactos y ninguno tiene progreso (lección completada, fila en `user_lesson_progress` o `current_lesson_id`); si no, avisan con `console.warn` y no tocan nada.
 
+**Enlace roto en el roadmap de SRE.** El recurso oficial «SLO Engineering» del módulo «SLI, SLO y presupuestos de error» devolvía HTTP 404; ahora apunta a `https://sre.google/workbook/slo-engineering-case-studies/`. Las bases existentes se actualizan con la migración `0017_sre_slo_engineering_url` (Postgres) y `fixSreResourceUrl` al arrancar (SQLite): solo cambian ese enlace, conservan el resto de recursos y su orden (y la etiqueta si un administrador la modificó), y son idempotentes.
+
 **Contenido incluido en el repositorio (para autores).** Los textos viven en
 `lib/persistence/bootstrap/lessonContent/`: un JSON por roadmap, registrado en `index.ts`
 (`lessonContentSets`):
