@@ -443,8 +443,8 @@
           "url": "https://docs.sigstore.dev/cosign/signing/overview/"
         },
         {
-          "label": "SLSA: especificación 1.0",
-          "url": "https://slsa.dev/spec/v1.0/"
+          "label": "SLSA: especificación 1.2",
+          "url": "https://slsa.dev/spec/v1.2/"
         },
         {
           "label": "GitHub Docs: atestaciones de artefactos y procedencia",
@@ -1109,8 +1109,8 @@
           "url": "https://docs.sigstore.dev/"
         },
         {
-          "label": "SLSA: especificación 1.0",
-          "url": "https://slsa.dev/spec/v1.0/"
+          "label": "SLSA: especificación 1.2",
+          "url": "https://slsa.dev/spec/v1.2/"
         },
         {
           "label": "Kyverno: documentación",
