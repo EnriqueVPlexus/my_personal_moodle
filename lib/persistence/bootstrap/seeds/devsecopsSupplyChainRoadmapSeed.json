@@ -362,7 +362,7 @@
       ],
       "importance": "La procedencia verificable ayuda a responder quién construyó un artefacto, desde qué fuente y mediante qué proceso, reduciendo la aceptación de builds no confiables.",
       "official_resources": [
-        { "label": "SLSA specification", "url": "https://slsa.dev/spec/v1.1/" },
+        { "label": "SLSA specification", "url": "https://slsa.dev/spec/v1.2/" },
         { "label": "SLSA: provenance", "url": "https://slsa.dev/provenance/" },
         { "label": "GitHub: artifact attestations", "url": "https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations" }
       ],
@@ -626,7 +626,7 @@
       "importance": "El proyecto integra controles de código, build y despliegue y demuestra que la seguridad puede formar parte del flujo habitual sin perder trazabilidad.",
       "official_resources": [
         { "label": "NIST SSDF", "url": "https://csrc.nist.gov/Projects/ssdf" },
-        { "label": "SLSA specification", "url": "https://slsa.dev/spec/v1.1/" },
+        { "label": "SLSA specification", "url": "https://slsa.dev/spec/v1.2/" },
         { "label": "Sigstore documentation", "url": "https://docs.sigstore.dev/" },
         { "label": "OpenSSF Scorecard", "url": "https://scorecard.dev/" },
         { "label": "OWASP CI/CD Security Cheat Sheet", "url": "https://cheatsheetseries.owasp.org/cheatsheets/CI_CD_Security_Cheat_Sheet.html" }

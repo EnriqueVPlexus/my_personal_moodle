@@ -344,6 +344,8 @@ de roadmaps lo incluye (`lessons[].content`; en `update`, un `content` ausente c
 
 **Enlace retirado en el roadmap de GitOps.** El recurso oficial «SLSA: especificación 1.0» de los módulos «Imágenes de contenedor: SBOM, firma y procedencia» y «Proyecto final: plataforma de entrega de commit a producción» apuntaba a una versión retirada; ahora es «SLSA: especificación 1.2» (`https://slsa.dev/spec/v1.2/`). Las bases existentes se actualizan con la migración `0018_gitops_slsa_spec_url` (Postgres) y `fixGitopsSlsaUrl` al arrancar (SQLite): solo cambian ese enlace, conservan el resto de recursos y su orden (y la etiqueta si un administrador la modificó), y son idempotentes.
 
+**Enlace retirado en el roadmap de DevSecOps.** El recurso oficial «SLSA specification» de los módulos «Builds seguros, reproducibles y con procedencia» y «Proyecto final: pipeline de entrega verificable» apuntaba a la versión 1.1, ya retirada; ahora apunta a `https://slsa.dev/spec/v1.2/`. Las bases existentes se actualizan con la migración `0019_devsecops_slsa_spec_url` (Postgres) y `fixDevsecopsSlsaUrl` al arrancar (SQLite), con las mismas garantías que los arreglos anteriores.
+
 **Contenido incluido en el repositorio (para autores).** Los textos viven en
 `lib/persistence/bootstrap/lessonContent/`: un JSON por roadmap, registrado en `index.ts`
 (`lessonContentSets`):

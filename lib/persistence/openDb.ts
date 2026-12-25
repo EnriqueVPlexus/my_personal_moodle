@@ -11,6 +11,7 @@ import { restructureAiCapstoneLessons } from './bootstrap/aiCapstoneLessons'
 import { backfillLessonContent } from './bootstrap/lessonContentBackfill'
 import { fixSreResourceUrl } from './bootstrap/sreResourceUrlFix'
 import { fixGitopsSlsaUrl } from './bootstrap/gitopsSlsaUrlFix'
+import { fixDevsecopsSlsaUrl } from './bootstrap/devsecopsSlsaUrlFix'
 
 const DATA_DIR = path.resolve(process.cwd(), 'data')
 const DB_FILE = path.join(DATA_DIR, 'dev.db')
@@ -29,6 +30,7 @@ function ensureInitialized(db: DatabaseClient): Promise<void> {
         await restructureAiCapstoneLessons(db)
         await fixSreResourceUrl(db)
         await fixGitopsSlsaUrl(db)
+        await fixDevsecopsSlsaUrl(db)
       }
       await ensureBundledRoadmaps(db)
       await backfillLessonContent(db)
