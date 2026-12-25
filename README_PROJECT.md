@@ -342,6 +342,8 @@ de roadmaps lo incluye (`lessons[].content`; en `update`, un `content` ausente c
 
 **Enlace roto en el roadmap de SRE.** El recurso oficial «SLO Engineering» del módulo «SLI, SLO y presupuestos de error» devolvía HTTP 404; ahora apunta a `https://sre.google/workbook/slo-engineering-case-studies/`. Las bases existentes se actualizan con la migración `0017_sre_slo_engineering_url` (Postgres) y `fixSreResourceUrl` al arrancar (SQLite): solo cambian ese enlace, conservan el resto de recursos y su orden (y la etiqueta si un administrador la modificó), y son idempotentes.
 
+**Enlace retirado en el roadmap de GitOps.** El recurso oficial «SLSA: especificación 1.0» de los módulos «Imágenes de contenedor: SBOM, firma y procedencia» y «Proyecto final: plataforma de entrega de commit a producción» apuntaba a una versión retirada; ahora es «SLSA: especificación 1.2» (`https://slsa.dev/spec/v1.2/`). Las bases existentes se actualizan con la migración `0018_gitops_slsa_spec_url` (Postgres) y `fixGitopsSlsaUrl` al arrancar (SQLite): solo cambian ese enlace, conservan el resto de recursos y su orden (y la etiqueta si un administrador la modificó), y son idempotentes.
+
 **Contenido incluido en el repositorio (para autores).** Los textos viven en
 `lib/persistence/bootstrap/lessonContent/`: un JSON por roadmap, registrado en `index.ts`
 (`lessonContentSets`):
