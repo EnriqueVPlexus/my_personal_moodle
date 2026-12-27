@@ -1,0 +1,1298 @@
+{
+  "title": "Introducción a Cloud Computing",
+  "description": "Itinerario de entrada, neutral respecto al proveedor, para quien empieza en la nube sin experiencia previa. Explica los conceptos fundamentales y compara AWS, Azure y Google Cloud: modelos de servicio, infraestructura global, costes, identidad, cómputo, almacenamiento, redes, bases de datos, disponibilidad, seguridad y migración. Termina con un proyecto de arquitectura y la elección del siguiente roadmap (Roadmap AWS para cantera junior DevOps o Microsoft Azure: fundamentos y servicios principales). Las prácticas no requieren recursos cloud de pago.",
+  "category": "Cloud y DevOps",
+  "topics": [
+    "Cloud Computing",
+    "Cloud",
+    "AWS",
+    "Microsoft Azure",
+    "Google Cloud",
+    "Arquitectura cloud",
+    "Seguridad",
+    "Gestión de costes"
+  ],
+  "duration": "13 semanas",
+  "duration_weeks_min": 12,
+  "duration_weeks_max": 14,
+  "version": "v1.0.0",
+  "published_at": "2026-12-27T00:00:00.000Z",
+  "objectives": [
+    "Explicar qué es cloud computing y sus modelos de servicio y despliegue.",
+    "Distinguir las responsabilidades del proveedor y del cliente.",
+    "Relacionar los servicios básicos equivalentes de AWS, Azure y Google Cloud.",
+    "Controlar el coste desde el primer día con alertas, estimaciones y limpieza.",
+    "Aplicar mínimo privilegio, MFA, cifrado y gestión de secretos.",
+    "Diseñar una arquitectura web sencilla, disponible y observable.",
+    "Elegir con criterio el proveedor y el itinerario en el que profundizar."
+  ],
+  "methodology": [
+    "Cada módulo introduce conceptos, los compara entre proveedores y los aplica en un ejercicio o laboratorio.",
+    "No se requiere experiencia previa en la nube. Ayuda manejar el navegador y tener nociones básicas de informática; las prácticas en terminal son guiadas y breves.",
+    "No hace falta gastar dinero: los laboratorios usan diagramas, calculadoras de precios y herramientas locales.",
+    "El uso de cuentas cloud es opcional. Antes de crear cualquier recurso, configura alertas de presupuesto, revisa las condiciones vigentes de la oferta gratuita y elimina los recursos al terminar; las alertas avisan, pero no limitan el gasto.",
+    "Los entornos de práctica en navegador, como Google Skills o Microsoft Learn, cambian de condiciones: algunos ejercicios pueden pedir créditos o una suscripción propia. Compruébalo antes de empezar.",
+    "No se citan precios, cuotas gratuitas ni porcentajes de SLA como hechos: cambian con el tiempo y deben consultarse en las páginas oficiales.",
+    "Las evidencias deben usar datos ficticios o anonimizados; nunca incluir identificadores de cuenta, claves, facturas reales ni datos personales.",
+    "Los vídeos oficiales son material complementario opcional."
+  ],
+  "evaluation_weights": {
+    "Quizzes por módulo": "20%",
+    "Laboratorios y prácticas": "35%",
+    "Análisis, diagramas y evidencias": "25%",
+    "Proyecto final": "20%"
+  },
+  "modules": [
+    {
+      "position": 0,
+      "title": "Qué es cloud computing",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Explicar qué es la computación en la nube con la definición del NIST y distinguir sus ventajas, sus inconvenientes y su impacto económico.",
+      "contents": [
+        "De los servidores propios a la nube: centros de datos, virtualización y servicios bajo demanda",
+        "La definición del NIST (SP 800-145) y por qué sirve como referencia neutral",
+        "Características esenciales: autoservicio bajo demanda y amplio acceso por red",
+        "Características esenciales: agrupación de recursos, elasticidad rápida y servicio medido",
+        "Ventajas habituales: agilidad, alcance global y capacidad ajustada a la demanda",
+        "Inconvenientes y riesgos: dependencia del proveedor, conectividad, control y costes inesperados",
+        "CapEx frente a OpEx: inversión inicial y pago por uso",
+        "Cuándo la nube no es la mejor opción"
+      ],
+      "importance": "Antes de aprender nombres de servicios conviene saber qué problema resuelve la nube y qué no resuelve. Este vocabulario se usa en el resto del itinerario.",
+      "official_resources": [
+        {
+          "label": "NIST SP 800-145: definición de cloud computing",
+          "url": "https://csrc.nist.gov/pubs/sp/800/145/final"
+        },
+        {
+          "label": "AWS: qué es cloud computing",
+          "url": "https://aws.amazon.com/es/what-is-cloud-computing/"
+        },
+        {
+          "label": "Azure: qué es la informática en la nube",
+          "url": "https://azure.microsoft.com/es-es/resources/cloud-computing-dictionary/what-is-cloud-computing"
+        },
+        {
+          "label": "Google Cloud: qué es cloud computing",
+          "url": "https://cloud.google.com/learn/what-is-cloud-computing"
+        },
+        {
+          "label": "Microsoft Learn: ruta de conceptos de la nube",
+          "url": "https://learn.microsoft.com/es-es/training/paths/microsoft-azure-fundamentals-describe-cloud-concepts/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Microsoft Learn: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@MicrosoftLearn"
+        },
+        {
+          "label": "Amazon Web Services: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@amazonwebservices"
+        }
+      ],
+      "practical_activity": [
+        "Elegir tres aplicaciones que uses a diario y razonar qué parte de ellas se apoya probablemente en la nube.",
+        "Relacionar cada característica esencial del NIST con un ejemplo concreto.",
+        "Comparar, para una tienda pequeña ficticia, comprar un servidor propio frente a pagar por uso, indicando supuestos sin inventar precios."
+      ],
+      "deliverable_evidence": [
+        "Tabla de características del NIST con ejemplos.",
+        "Nota de una página con ventajas, inconvenientes y CapEx frente a OpEx para el caso ficticio."
+      ],
+      "evaluation": "Quiz sobre la definición del NIST y el modelo económico.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Según el NIST, ¿cuál de estas es una característica esencial de la nube?",
+          "options": [
+            "Contrato anual obligatorio",
+            "Servicio medido",
+            "Hardware propiedad del cliente"
+          ],
+          "answer": "Servicio medido",
+          "explanation": "El NIST cita cinco: autoservicio bajo demanda, amplio acceso por red, agrupación de recursos, elasticidad rápida y servicio medido."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué describe mejor un gasto operativo (OpEx) en la nube?",
+          "options": [
+            "Comprar servidores y amortizarlos durante años",
+            "Construir un centro de datos propio",
+            "Pagar de forma recurrente según el consumo",
+            "Adquirir una licencia perpetua por adelantado"
+          ],
+          "answer": "Pagar de forma recurrente según el consumo",
+          "explanation": "El pago por uso se trata como gasto recurrente, frente a la inversión inicial del CapEx."
+        }
+      ]
+    },
+    {
+      "position": 1,
+      "title": "Modelos de servicio, despliegue y responsabilidad compartida",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Diferenciar IaaS, PaaS, SaaS y serverless, los modelos de despliegue y qué responsabilidades conserva el cliente en cada caso.",
+      "contents": [
+        "IaaS: infraestructura que configura el cliente",
+        "PaaS y SaaS: menos gestión a cambio de menos control",
+        "FaaS y serverless: código y servicios sin administrar servidores",
+        "Modelos de despliegue del NIST: nube privada, comunitaria, pública e híbrida",
+        "Multicloud: motivos, costes y complejidad añadida",
+        "Modelo de responsabilidad compartida y cómo cambia según el modelo de servicio",
+        "Lo que sigue siendo del cliente: datos, identidades y configuración"
+      ],
+      "importance": "Elegir el modelo de servicio determina cuánto trabajo y cuánto riesgo asume el equipo. Muchos incidentes nacen de suponer que el proveedor se ocupa de algo que no le corresponde.",
+      "official_resources": [
+        {
+          "label": "NIST SP 800-145 (PDF)",
+          "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-145.pdf"
+        },
+        {
+          "label": "AWS: modelo de responsabilidad compartida",
+          "url": "https://aws.amazon.com/compliance/shared-responsibility-model/"
+        },
+        {
+          "label": "Azure: responsabilidad compartida en la nube",
+          "url": "https://learn.microsoft.com/es-es/azure/security/fundamentals/shared-responsibility"
+        },
+        {
+          "label": "Google Cloud: responsabilidad y destino compartidos",
+          "url": "https://docs.cloud.google.com/architecture/framework/security/shared-responsibility-shared-fate"
+        },
+        {
+          "label": "Google Cloud: IaaS, PaaS y SaaS",
+          "url": "https://cloud.google.com/learn/paas-vs-iaas-vs-saas"
+        },
+        {
+          "label": "Microsoft Learn: tipos de servicios en la nube",
+          "url": "https://learn.microsoft.com/es-es/training/modules/describe-cloud-service-types/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Microsoft Learn: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@MicrosoftLearn"
+        },
+        {
+          "label": "Google Cloud Tech: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@googlecloudtech"
+        }
+      ],
+      "practical_activity": [
+        "Clasificar diez servicios o productos conocidos como IaaS, PaaS, SaaS o FaaS y justificar cada caso.",
+        "Dibujar una matriz de responsabilidades para una máquina virtual, una base de datos gestionada y un correo como servicio.",
+        "Proponer un modelo de despliegue para tres escenarios ficticios y explicar el motivo."
+      ],
+      "deliverable_evidence": [
+        "Tabla de clasificación razonada.",
+        "Matriz de responsabilidad compartida y propuesta de despliegue."
+      ],
+      "evaluation": "Quiz sobre modelos de servicio y responsabilidad compartida.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Si usas una máquina virtual en IaaS, ¿quién suele encargarse de actualizar el sistema operativo invitado?",
+          "options": [
+            "El cliente",
+            "El proveedor, siempre",
+            "Nadie, se actualiza solo en cualquier caso"
+          ],
+          "answer": "El cliente",
+          "explanation": "En IaaS el proveedor protege la infraestructura; el sistema operativo invitado y lo que hay encima son responsabilidad del cliente."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué es una nube híbrida?",
+          "options": [
+            "Usar dos cuentas en el mismo proveedor",
+            "Un servicio SaaS con versión gratuita y de pago",
+            "Una nube pública sin conexión a internet",
+            "La combinación de dos o más infraestructuras distintas, como privada y pública, que permiten portar datos o aplicaciones"
+          ],
+          "answer": "La combinación de dos o más infraestructuras distintas, como privada y pública, que permiten portar datos o aplicaciones",
+          "explanation": "El NIST define la nube híbrida como una composición de infraestructuras distintas unidas por tecnología que permite la portabilidad."
+        }
+      ]
+    },
+    {
+      "position": 2,
+      "title": "Infraestructura global: regiones, zonas y edge",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Comprender cómo organizan los proveedores su infraestructura y elegir ubicación según latencia, disponibilidad, coste y requisitos de datos.",
+      "contents": [
+        "Centros de datos, regiones y zonas de disponibilidad",
+        "Equivalencias y diferencias entre AWS, Azure y Google Cloud",
+        "Latencia: distancia, red y experiencia de usuario",
+        "Edge y CDN: acercar el contenido a las personas",
+        "Criterios para elegir región: usuarios, servicios disponibles, coste y normativa",
+        "Residencia y soberanía de datos; protección de datos personales en la UE",
+        "Fallos de zona y fallos de región"
+      ],
+      "importance": "La ubicación condiciona la latencia, la resiliencia, el precio y el cumplimiento legal, y cambiarla después suele ser costoso.",
+      "official_resources": [
+        {
+          "label": "AWS: regiones y zonas de disponibilidad",
+          "url": "https://aws.amazon.com/about-aws/global-infrastructure/regions_az/"
+        },
+        {
+          "label": "Azure: regiones",
+          "url": "https://learn.microsoft.com/es-es/azure/reliability/regions-overview"
+        },
+        {
+          "label": "Azure: zonas de disponibilidad",
+          "url": "https://learn.microsoft.com/es-es/azure/reliability/availability-zones-overview"
+        },
+        {
+          "label": "Google Cloud: geografía y regiones",
+          "url": "https://docs.cloud.google.com/docs/geography-and-regions"
+        },
+        {
+          "label": "Amazon CloudFront: introducción",
+          "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+        },
+        {
+          "label": "Azure Front Door: introducción",
+          "url": "https://learn.microsoft.com/es-es/azure/frontdoor/front-door-overview"
+        },
+        {
+          "label": "Google Cloud CDN: introducción",
+          "url": "https://docs.cloud.google.com/cdn/docs/overview"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Amazon Web Services: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@amazonwebservices"
+        },
+        {
+          "label": "Microsoft Azure: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@MicrosoftAzure"
+        },
+        {
+          "label": "Google Cloud Tech: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@googlecloudtech"
+        }
+      ],
+      "practical_activity": [
+        "Localizar en la documentación oficial las regiones cercanas a España de los tres proveedores.",
+        "Elegir región para una aplicación ficticia con usuarios europeos y justificarlo con latencia, servicios y residencia de datos.",
+        "Dibujar el recorrido de una petición con y sin CDN."
+      ],
+      "deliverable_evidence": [
+        "Comparativa de regiones de los tres proveedores con fuentes y fecha de consulta.",
+        "Diagrama y justificación de la región elegida."
+      ],
+      "evaluation": "Quiz sobre regiones, zonas y residencia de datos.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Para qué sirve repartir una aplicación entre varias zonas de disponibilidad de una región?",
+          "options": [
+            "Para eliminar la necesidad de copias de seguridad",
+            "Para que el coste sea siempre menor",
+            "Para seguir funcionando ante el fallo de una zona"
+          ],
+          "answer": "Para seguir funcionando ante el fallo de una zona",
+          "explanation": "Las zonas están aisladas entre sí; repartir la carga protege frente a fallos de una, pero no sustituye a las copias."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué aporta principalmente una CDN?",
+          "options": [
+            "Servir contenido desde ubicaciones cercanas al usuario",
+            "Sustituir a la base de datos",
+            "Cifrar el disco de las máquinas virtuales",
+            "Crear cuentas de usuario automáticamente"
+          ],
+          "answer": "Servir contenido desde ubicaciones cercanas al usuario",
+          "explanation": "La CDN distribuye y almacena en caché contenido en ubicaciones edge para reducir la latencia."
+        }
+      ]
+    },
+    {
+      "position": 3,
+      "title": "Cuentas, facturación y control de costes",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Crear hábitos de control de costes desde el primer día: entender las ofertas gratuitas, fijar presupuestos y alertas y estimar gastos con calculadoras oficiales.",
+      "contents": [
+        "Cómo se organiza una cuenta: cuenta de AWS, suscripción de Azure y proyecto de Google Cloud",
+        "Qué suele generar coste: cómputo, almacenamiento, peticiones y tráfico de salida",
+        "Ofertas gratuitas y créditos: condiciones, límites y caducidad en cada proveedor",
+        "Presupuestos y alertas: avisan, pero por lo general no detienen el gasto",
+        "Calculadoras de precios de AWS, Azure y Google Cloud",
+        "Etiquetas y nombres para saber de quién es cada recurso",
+        "Lista de limpieza: recursos huérfanos, discos, IP públicas y copias"
+      ],
+      "importance": "Un recurso olvidado puede generar cargos aunque no se use. Fijar alertas y limpiar antes de experimentar evita sorpresas.",
+      "official_resources": [
+        {
+          "label": "AWS Free Tier: documentación",
+          "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html"
+        },
+        {
+          "label": "Azure: servicios gratuitos",
+          "url": "https://azure.microsoft.com/es-es/pricing/free-services"
+        },
+        {
+          "label": "Google Cloud: programa gratuito",
+          "url": "https://docs.cloud.google.com/free/docs/free-cloud-features"
+        },
+        {
+          "label": "AWS Budgets: gestión de costes",
+          "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html"
+        },
+        {
+          "label": "Azure: crear y gestionar presupuestos",
+          "url": "https://learn.microsoft.com/es-es/azure/cost-management-billing/costs/tutorial-acm-create-budgets"
+        },
+        {
+          "label": "Google Cloud: presupuestos y alertas",
+          "url": "https://docs.cloud.google.com/billing/docs/how-to/budgets"
+        },
+        {
+          "label": "Calculadora de precios de AWS",
+          "url": "https://calculator.aws/"
+        },
+        {
+          "label": "Calculadora de precios de Azure",
+          "url": "https://azure.microsoft.com/es-es/pricing/calculator/"
+        },
+        {
+          "label": "Calculadora de precios de Google Cloud",
+          "url": "https://cloud.google.com/products/calculator"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Amazon Web Services: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@amazonwebservices"
+        },
+        {
+          "label": "Microsoft Azure: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@MicrosoftAzure"
+        },
+        {
+          "label": "Google Cloud Tech: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@googlecloudtech"
+        }
+      ],
+      "practical_activity": [
+        "Leer las condiciones vigentes de la oferta gratuita de cada proveedor y anotar qué caduca y qué puede generar cargos.",
+        "Estimar en las tres calculadoras una misma aplicación pequeña, anotando supuestos, región y fecha.",
+        "Opcional: si abres una cuenta, crear primero un presupuesto con alertas, no desplegar nada más y revisar la facturación al terminar.",
+        "Redactar una lista de comprobación de limpieza de recursos."
+      ],
+      "deliverable_evidence": [
+        "Comparativa de estimaciones con supuestos.",
+        "Lista de limpieza y, si procede, captura anonimizada de la alerta de presupuesto."
+      ],
+      "evaluation": "Quiz sobre ofertas gratuitas, presupuestos y estimaciones.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué hace normalmente un presupuesto con alertas?",
+          "options": [
+            "Bloquea siempre cualquier cargo por encima del importe",
+            "Avisa cuando el gasto alcanza o se prevé que alcance un umbral",
+            "Devuelve el dinero gastado de más"
+          ],
+          "answer": "Avisa cuando el gasto alcanza o se prevé que alcance un umbral",
+          "explanation": "Las alertas informan; detener el gasto requiere acciones o límites específicos que no se deben dar por supuestos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué conviene hacer antes de probar un servicio en una cuenta con oferta gratuita?",
+          "options": [
+            "Asumir que todo es gratis durante el primer año",
+            "Desplegar y revisar la factura al año siguiente",
+            "Compartir las credenciales para repartir el gasto",
+            "Revisar las condiciones vigentes, crear alertas y planificar la limpieza"
+          ],
+          "answer": "Revisar las condiciones vigentes, crear alertas y planificar la limpieza",
+          "explanation": "Las ofertas tienen límites y condiciones que cambian; hay que comprobarlas en la página oficial."
+        }
+      ]
+    },
+    {
+      "position": 4,
+      "title": "Identidad y control de acceso",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Aplicar los principios de identidad y acceso: autenticación, autorización, roles, mínimo privilegio y MFA.",
+      "contents": [
+        "Autenticación frente a autorización",
+        "Usuarios, grupos, roles y políticas",
+        "Identidades para personas y para aplicaciones; credenciales temporales",
+        "La cuenta raíz y las cuentas administradoras: cuándo no usarlas",
+        "MFA y gestión segura de contraseñas y claves",
+        "AWS IAM, Microsoft Entra ID con Azure RBAC y Google Cloud IAM",
+        "Principio de mínimo privilegio y revisión periódica de accesos"
+      ],
+      "importance": "La identidad es el perímetro principal en la nube: una credencial con demasiados permisos puede exponer datos y disparar costes.",
+      "official_resources": [
+        {
+          "label": "AWS IAM: introducción",
+          "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html"
+        },
+        {
+          "label": "AWS IAM: buenas prácticas",
+          "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+        },
+        {
+          "label": "AWS: usuario raíz",
+          "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html"
+        },
+        {
+          "label": "Microsoft Entra: qué es",
+          "url": "https://learn.microsoft.com/es-es/entra/fundamentals/what-is-entra"
+        },
+        {
+          "label": "Azure RBAC: introducción",
+          "url": "https://learn.microsoft.com/es-es/azure/role-based-access-control/overview"
+        },
+        {
+          "label": "Google Cloud IAM: introducción",
+          "url": "https://docs.cloud.google.com/iam/docs/overview"
+        },
+        {
+          "label": "Google Cloud IAM: uso seguro",
+          "url": "https://docs.cloud.google.com/iam/docs/using-iam-securely"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Microsoft Learn: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@MicrosoftLearn"
+        },
+        {
+          "label": "Amazon Web Services: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@amazonwebservices"
+        },
+        {
+          "label": "Google Cloud Tech: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@googlecloudtech"
+        }
+      ],
+      "practical_activity": [
+        "Definir las personas y aplicaciones de un equipo ficticio y los permisos mínimos de cada una.",
+        "Representar esos permisos con roles y grupos y comparar los nombres en los tres proveedores.",
+        "Activar MFA en una cuenta personal que ya tengas y documentar el proceso sin mostrar códigos ni claves."
+      ],
+      "deliverable_evidence": [
+        "Matriz de accesos con justificación.",
+        "Tabla de equivalencias de identidad entre proveedores."
+      ],
+      "evaluation": "Quiz sobre mínimo privilegio, roles y MFA.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué significa el principio de mínimo privilegio?",
+          "options": [
+            "Dar permisos de administrador a todo el equipo para evitar bloqueos",
+            "Usar una única cuenta compartida",
+            "Conceder solo los permisos necesarios para la tarea"
+          ],
+          "answer": "Conceder solo los permisos necesarios para la tarea",
+          "explanation": "Limitar permisos reduce el daño posible ante errores o credenciales filtradas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué práctica es adecuada con la cuenta raíz de AWS?",
+          "options": [
+            "Usarla en todos los scripts",
+            "Protegerla con MFA y no usarla para el trabajo diario",
+            "Compartir su contraseña con el equipo",
+            "Desactivar MFA para acceder más rápido"
+          ],
+          "answer": "Protegerla con MFA y no usarla para el trabajo diario",
+          "explanation": "La cuenta raíz tiene control total y debe reservarse para las tareas que la requieren."
+        }
+      ]
+    },
+    {
+      "position": 5,
+      "title": "Cómputo: máquinas virtuales, contenedores y serverless",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Comparar las opciones de cómputo y elegir la más adecuada según el control, la carga de trabajo y la operación que se quiera asumir.",
+      "contents": [
+        "Máquinas virtuales: imágenes, tamaños y ciclo de vida",
+        "Contenedores: imagen, registro y ejecución",
+        "Orquestación y qué papel tiene Kubernetes",
+        "Serverless: funciones y contenedores gestionados dirigidos por eventos o peticiones",
+        "Equivalencias: Amazon EC2, Azure Virtual Machines y Compute Engine",
+        "Equivalencias: AWS Lambda, Azure Functions y Cloud Run",
+        "Criterios de elección: control, escalado, arranque, portabilidad y coste"
+      ],
+      "importance": "El cómputo es donde se ejecuta la aplicación. Elegir bien evita administrar servidores innecesarios o forzar una plataforma que no encaja.",
+      "official_resources": [
+        {
+          "label": "Amazon EC2: conceptos",
+          "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html"
+        },
+        {
+          "label": "AWS Lambda: introducción",
+          "url": "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html"
+        },
+        {
+          "label": "Azure: elegir un servicio de cómputo",
+          "url": "https://learn.microsoft.com/es-es/azure/architecture/guide/technology-choices/compute-decision-tree"
+        },
+        {
+          "label": "Azure Functions: introducción",
+          "url": "https://learn.microsoft.com/es-es/azure/azure-functions/functions-overview"
+        },
+        {
+          "label": "Google Compute Engine: introducción",
+          "url": "https://docs.cloud.google.com/compute/docs/overview"
+        },
+        {
+          "label": "Cloud Run: qué es",
+          "url": "https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run"
+        },
+        {
+          "label": "Docker: qué es un contenedor",
+          "url": "https://docs.docker.com/learn/content/what-is-a-container/"
+        },
+        {
+          "label": "Kubernetes: visión general",
+          "url": "https://kubernetes.io/es/docs/concepts/overview/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Amazon Web Services: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@amazonwebservices"
+        },
+        {
+          "label": "Google Cloud Tech: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@googlecloudtech"
+        },
+        {
+          "label": "CNCF: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@cncf"
+        }
+      ],
+      "practical_activity": [
+        "Ejecutar en local un servidor web sencillo dentro de un contenedor y detenerlo y eliminarlo al terminar.",
+        "Elegir entre máquina virtual, contenedor o serverless para cuatro casos ficticios.",
+        "Completar una tabla de equivalencias de cómputo entre los tres proveedores."
+      ],
+      "deliverable_evidence": [
+        "Comandos usados en local y evidencia de limpieza.",
+        "Decisiones de cómputo justificadas y tabla de equivalencias."
+      ],
+      "evaluation": "Quiz sobre opciones de cómputo.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué opción deja al cliente más control sobre el sistema operativo?",
+          "options": [
+            "Máquinas virtuales",
+            "Funciones serverless",
+            "Software como servicio"
+          ],
+          "answer": "Máquinas virtuales",
+          "explanation": "En una máquina virtual se administra el sistema operativo invitado."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué caso encaja mejor con una función serverless?",
+          "options": [
+            "Instalar un controlador de kernel propio",
+            "Mantener un proceso con acceso total al hardware",
+            "Procesar un fichero cada vez que se sube",
+            "Administrar un sistema operativo concreto a medida"
+          ],
+          "answer": "Procesar un fichero cada vez que se sube",
+          "explanation": "Las funciones son adecuadas para tareas breves disparadas por eventos."
+        }
+      ]
+    },
+    {
+      "position": 6,
+      "title": "Almacenamiento: objetos, bloques y ficheros",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Distinguir los tipos de almacenamiento, sus clases y la diferencia entre durabilidad, disponibilidad y copia de seguridad.",
+      "contents": [
+        "Almacenamiento de objetos: buckets o contenedores, objetos y metadatos",
+        "Almacenamiento de bloques para discos de máquinas virtuales",
+        "Sistemas de ficheros compartidos",
+        "Equivalencias: Amazon S3, Azure Blob Storage y Cloud Storage",
+        "Clases y niveles de acceso: coste de guardar frente a coste de recuperar",
+        "Durabilidad frente a disponibilidad; redundancia",
+        "Control de acceso, riesgo de exposición pública, versionado y ciclo de vida"
+      ],
+      "importance": "Casi toda aplicación guarda datos, y un bucket público por error es una de las filtraciones más evitables.",
+      "official_resources": [
+        {
+          "label": "Amazon S3: introducción",
+          "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+        },
+        {
+          "label": "Amazon S3: clases de almacenamiento",
+          "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+        },
+        {
+          "label": "Amazon EBS: qué es",
+          "url": "https://docs.aws.amazon.com/ebs/latest/userguide/what-is-ebs.html"
+        },
+        {
+          "label": "Amazon EFS: qué es",
+          "url": "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+        },
+        {
+          "label": "Azure Storage: introducción",
+          "url": "https://learn.microsoft.com/es-es/azure/storage/common/storage-introduction"
+        },
+        {
+          "label": "Azure Blob: niveles de acceso",
+          "url": "https://learn.microsoft.com/es-es/azure/storage/blobs/access-tiers-overview"
+        },
+        {
+          "label": "Azure Storage: redundancia",
+          "url": "https://learn.microsoft.com/es-es/azure/storage/common/storage-redundancy"
+        },
+        {
+          "label": "Cloud Storage: clases",
+          "url": "https://docs.cloud.google.com/storage/docs/storage-classes"
+        },
+        {
+          "label": "Google Cloud: discos",
+          "url": "https://docs.cloud.google.com/compute/docs/disks"
+        },
+        {
+          "label": "Filestore: introducción",
+          "url": "https://docs.cloud.google.com/filestore/docs/overview"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Amazon Web Services: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@amazonwebservices"
+        },
+        {
+          "label": "Microsoft Azure: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@MicrosoftAzure"
+        },
+        {
+          "label": "Google Cloud Tech: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@googlecloudtech"
+        }
+      ],
+      "practical_activity": [
+        "Clasificar los datos de una aplicación ficticia en objetos, bloques o ficheros.",
+        "Proponer clases de almacenamiento y reglas de ciclo de vida sin asumir precios fijos.",
+        "Opcional: publicar un fichero privado en el nivel gratuito de un proveedor, con alerta de presupuesto previa, y borrar el fichero y el contenedor al terminar."
+      ],
+      "deliverable_evidence": [
+        "Diseño de almacenamiento con clases, acceso y retención.",
+        "Tabla de equivalencias entre proveedores."
+      ],
+      "evaluation": "Quiz sobre tipos de almacenamiento, durabilidad y disponibilidad.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué tipo de almacenamiento encaja mejor para imágenes subidas por usuarios de una web?",
+          "options": [
+            "Disco temporal de una máquina virtual",
+            "Almacenamiento de objetos",
+            "Memoria RAM del servidor",
+            "Disco de arranque de cada máquina"
+          ],
+          "answer": "Almacenamiento de objetos",
+          "explanation": "El almacenamiento de objetos escala y se accede mediante API, con independencia de los servidores."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué diferencia la durabilidad de la disponibilidad?",
+          "options": [
+            "La durabilidad se refiere a no perder los datos; la disponibilidad, a poder acceder a ellos",
+            "Son sinónimos",
+            "La durabilidad mide la velocidad y la disponibilidad el precio"
+          ],
+          "answer": "La durabilidad se refiere a no perder los datos; la disponibilidad, a poder acceder a ellos",
+          "explanation": "Un dato puede conservarse intacto y no estar accesible en un momento concreto."
+        }
+      ]
+    },
+    {
+      "position": 7,
+      "title": "Redes en la nube",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Entender los componentes básicos de una red virtual y diseñar una topología sencilla con exposición mínima.",
+      "contents": [
+        "Repaso de redes: direcciones IP, puertos, protocolos y bloques CIDR",
+        "Redes virtuales: Amazon VPC, Azure Virtual Network y VPC de Google Cloud",
+        "Subredes públicas y privadas; alcance regional o global según el proveedor",
+        "IP pública frente a IP privada y tablas de rutas",
+        "Grupos de seguridad, grupos de seguridad de red y reglas de firewall",
+        "Balanceadores de carga",
+        "DNS: nombres, registros y resolución",
+        "Exponer solo lo necesario: entrada, salida y administración remota"
+      ],
+      "importance": "La red decide quién puede hablar con quién. Un puerto de administración abierto a internet es un error frecuente y peligroso.",
+      "official_resources": [
+        {
+          "label": "Amazon VPC: qué es",
+          "url": "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html"
+        },
+        {
+          "label": "Amazon VPC: grupos de seguridad",
+          "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
+        },
+        {
+          "label": "Elastic Load Balancing: introducción",
+          "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/what-is-load-balancing.html"
+        },
+        {
+          "label": "Amazon Route 53: introducción",
+          "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/Welcome.html"
+        },
+        {
+          "label": "Azure Virtual Network: introducción",
+          "url": "https://learn.microsoft.com/es-es/azure/virtual-network/virtual-networks-overview"
+        },
+        {
+          "label": "Azure: grupos de seguridad de red",
+          "url": "https://learn.microsoft.com/es-es/azure/virtual-network/network-security-groups-overview"
+        },
+        {
+          "label": "Azure: opciones de balanceo de carga",
+          "url": "https://learn.microsoft.com/es-es/azure/architecture/guide/technology-choices/load-balancing-overview"
+        },
+        {
+          "label": "Google Cloud VPC: introducción",
+          "url": "https://docs.cloud.google.com/vpc/docs/overview"
+        },
+        {
+          "label": "Google Cloud Load Balancing: introducción",
+          "url": "https://docs.cloud.google.com/load-balancing/docs/load-balancing-overview"
+        },
+        {
+          "label": "Cloud DNS: introducción",
+          "url": "https://docs.cloud.google.com/dns/docs/overview"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Amazon Web Services: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@amazonwebservices"
+        },
+        {
+          "label": "Microsoft Azure: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@MicrosoftAzure"
+        },
+        {
+          "label": "Google Cloud Tech: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@googlecloudtech"
+        }
+      ],
+      "practical_activity": [
+        "Diseñar en diagrams.net una red con subred pública, subred privada y balanceador.",
+        "Escribir una tabla de reglas de entrada y salida que justifique cada puerto abierto.",
+        "Resolver con herramientas locales el DNS de un dominio público y explicar el resultado."
+      ],
+      "deliverable_evidence": [
+        "Diagrama de red y tabla de reglas.",
+        "Explicación de la resolución DNS."
+      ],
+      "evaluation": "Quiz sobre subredes, exposición y balanceo.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Dónde conviene colocar una base de datos que solo usa la aplicación?",
+          "options": [
+            "En una subred pública con el puerto abierto a cualquiera",
+            "En una subred privada, sin acceso directo desde internet",
+            "En el portátil de una persona del equipo"
+          ],
+          "answer": "En una subred privada, sin acceso directo desde internet",
+          "explanation": "La base de datos solo debe ser accesible para los componentes que la necesitan."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuál es la función de un balanceador de carga?",
+          "options": [
+            "Guardar copias de seguridad",
+            "Traducir nombres de dominio a direcciones IP",
+            "Gestionar las contraseñas de los usuarios",
+            "Repartir las peticiones entre varias instancias disponibles"
+          ],
+          "answer": "Repartir las peticiones entre varias instancias disponibles",
+          "explanation": "El balanceador distribuye tráfico y, con comprobaciones de estado, evita las instancias que fallan."
+        }
+      ]
+    },
+    {
+      "position": 8,
+      "title": "Bases de datos y servicios gestionados",
+      "level": "beginner-intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Elegir entre bases de datos relacionales y NoSQL y valorar qué aporta un servicio gestionado, incluidas las copias de seguridad.",
+      "contents": [
+        "Modelo relacional: tablas, relaciones, SQL y transacciones",
+        "NoSQL: clave-valor, documentos, columnas y grafos",
+        "Gestionar la base de datos en una máquina virtual frente a usar un servicio gestionado",
+        "Equivalencias relacionales: Amazon RDS, Azure SQL Database y Cloud SQL",
+        "Equivalencias NoSQL: Amazon DynamoDB, Azure Cosmos DB y Firestore",
+        "Copias de seguridad, restauración, réplicas, RPO y RTO",
+        "Cifrado, acceso de red y otras tareas que siguen siendo del cliente"
+      ],
+      "importance": "Los datos son lo más difícil de recuperar. Un servicio gestionado quita operación, pero no la responsabilidad de diseñar, proteger y probar la restauración.",
+      "official_resources": [
+        {
+          "label": "AWS: qué es NoSQL",
+          "url": "https://aws.amazon.com/nosql/"
+        },
+        {
+          "label": "Amazon RDS: introducción",
+          "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html"
+        },
+        {
+          "label": "Amazon DynamoDB: introducción",
+          "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html"
+        },
+        {
+          "label": "Azure: modelos de almacén de datos",
+          "url": "https://learn.microsoft.com/es-es/azure/architecture/data-guide/technology-choices/understand-data-store-models"
+        },
+        {
+          "label": "Azure SQL Database: introducción",
+          "url": "https://learn.microsoft.com/es-es/azure/azure-sql/database/sql-database-paas-overview"
+        },
+        {
+          "label": "Azure Cosmos DB: introducción",
+          "url": "https://learn.microsoft.com/es-es/azure/cosmos-db/overview"
+        },
+        {
+          "label": "Cloud SQL: introducción",
+          "url": "https://docs.cloud.google.com/sql/docs/introduction"
+        },
+        {
+          "label": "Firestore",
+          "url": "https://cloud.google.com/products/firestore"
+        },
+        {
+          "label": "SQLite: documentación",
+          "url": "https://sqlite.org/docs.html"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Amazon Web Services: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@amazonwebservices"
+        },
+        {
+          "label": "Microsoft Azure: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@MicrosoftAzure"
+        },
+        {
+          "label": "Google Cloud Tech: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@googlecloudtech"
+        }
+      ],
+      "practical_activity": [
+        "Modelar en local con SQLite un pequeño catálogo con pedidos.",
+        "Representar los mismos datos como documentos y comparar qué consultas resultan más sencillas.",
+        "Hacer una copia de la base local, borrar un registro y comprobar la restauración."
+      ],
+      "deliverable_evidence": [
+        "Esquema, consultas y documentos de ejemplo.",
+        "Registro de la prueba de restauración y elección razonada de servicio."
+      ],
+      "evaluation": "Quiz sobre modelos de datos y servicios gestionados.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "En un servicio de base de datos gestionado, ¿qué sigue siendo responsabilidad del cliente?",
+          "options": [
+            "Sustituir los discos físicos averiados",
+            "Vigilar la refrigeración del centro de datos",
+            "Controlar quién accede a los datos y cómo se modelan"
+          ],
+          "answer": "Controlar quién accede a los datos y cómo se modelan",
+          "explanation": "El proveedor opera la infraestructura; el cliente responde de sus datos, accesos y configuración."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cómo se comprueba que una copia de seguridad sirve?",
+          "options": [
+            "Restaurándola y verificando los datos",
+            "Mirando que el fichero exista",
+            "Confiando en que el servicio es gestionado",
+            "Esperando al primer incidente"
+          ],
+          "answer": "Restaurándola y verificando los datos",
+          "explanation": "Una copia que no se ha probado a restaurar no ofrece garantías."
+        }
+      ]
+    },
+    {
+      "position": 9,
+      "title": "Disponibilidad, escalabilidad y observabilidad",
+      "level": "beginner-intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Diseñar pensando en los fallos y en los picos de demanda, y observar el sistema con métricas, registros y alertas.",
+      "contents": [
+        "Disponibilidad, fiabilidad y puntos únicos de fallo",
+        "Alta disponibilidad: redundancia entre zonas y comprobaciones de estado",
+        "Escalado vertical y horizontal; autoescalado y límites",
+        "Acuerdos de nivel de servicio (SLA): qué cubren y qué no",
+        "Recuperación ante desastres: RPO y RTO",
+        "Métricas, registros y trazas",
+        "Alertas accionables: Amazon CloudWatch, Azure Monitor y Cloud Monitoring"
+      ],
+      "importance": "Los componentes fallan. Un buen diseño limita el impacto y permite detectarlo antes de que lo haga el usuario.",
+      "official_resources": [
+        {
+          "label": "AWS Well-Architected: fiabilidad",
+          "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/reliability.html"
+        },
+        {
+          "label": "Amazon EC2 Auto Scaling: qué es",
+          "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html"
+        },
+        {
+          "label": "Amazon CloudWatch: qué es",
+          "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html"
+        },
+        {
+          "label": "AWS: acuerdos de nivel de servicio",
+          "url": "https://aws.amazon.com/legal/service-level-agreements/"
+        },
+        {
+          "label": "Azure Well-Architected: fiabilidad",
+          "url": "https://learn.microsoft.com/es-es/azure/well-architected/reliability/"
+        },
+        {
+          "label": "Azure Monitor: introducción",
+          "url": "https://learn.microsoft.com/es-es/azure/azure-monitor/fundamentals/overview"
+        },
+        {
+          "label": "Microsoft: SLA de servicios en línea",
+          "url": "https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services"
+        },
+        {
+          "label": "Google Cloud: SLA",
+          "url": "https://cloud.google.com/terms/sla"
+        },
+        {
+          "label": "Cloud Monitoring: introducción",
+          "url": "https://docs.cloud.google.com/monitoring/docs/monitoring-overview"
+        },
+        {
+          "label": "Compute Engine: autoescalado",
+          "url": "https://docs.cloud.google.com/compute/docs/autoscaler"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "AWS Events: charlas técnicas",
+          "url": "https://www.youtube.com/@AWSEventsChannel"
+        },
+        {
+          "label": "Microsoft Azure: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@MicrosoftAzure"
+        },
+        {
+          "label": "Google Cloud Tech: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@googlecloudtech"
+        }
+      ],
+      "practical_activity": [
+        "Identificar los puntos únicos de fallo de una arquitectura sencilla y proponer mejoras.",
+        "Leer un SLA oficial y anotar condiciones, exclusiones y fecha de consulta.",
+        "Definir tres señales, sus umbrales iniciales y la acción ante cada alerta.",
+        "Generar registros con el contenedor local del módulo de cómputo y eliminarlo al terminar."
+      ],
+      "deliverable_evidence": [
+        "Análisis de fallos y arquitectura mejorada.",
+        "Ficha de métricas y alertas y resumen del SLA."
+      ],
+      "evaluation": "Quiz sobre escalado, SLA y alertas.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué es escalar horizontalmente?",
+          "options": [
+            "Cambiar una máquina por otra más grande",
+            "Añadir o quitar instancias",
+            "Aumentar el tamaño del disco",
+            "Mover la aplicación a otra región"
+          ],
+          "answer": "Añadir o quitar instancias",
+          "explanation": "El escalado horizontal cambia el número de instancias; el vertical, su tamaño."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué es un SLA de un proveedor?",
+          "options": [
+            "Un compromiso de nivel de servicio con condiciones y compensaciones definidas",
+            "Una garantía de que nunca habrá interrupciones",
+            "Una copia de seguridad automática de todos los datos"
+          ],
+          "answer": "Un compromiso de nivel de servicio con condiciones y compensaciones definidas",
+          "explanation": "El SLA tiene condiciones y exclusiones; no impide que ocurran fallos."
+        }
+      ]
+    },
+    {
+      "position": 10,
+      "title": "Seguridad, buenas prácticas, automatización y migración",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Aplicar controles básicos de seguridad y cumplimiento, usar los marcos Well-Architected y conocer la infraestructura como código y las estrategias de migración.",
+      "contents": [
+        "Cifrado en tránsito y en reposo; gestión de claves",
+        "Gestión de secretos: AWS Secrets Manager, Azure Key Vault y Secret Manager",
+        "Cumplimiento: certificaciones del proveedor y obligaciones propias",
+        "AWS y Azure Well-Architected: fiabilidad, seguridad, costes, excelencia operativa y rendimiento",
+        "Diferencias: sostenibilidad como pilar en AWS y Google Cloud",
+        "Infraestructura como código y automatización: repetir, revisar y destruir",
+        "Las estrategias de migración (las «R») y en qué difieren entre proveedores"
+      ],
+      "importance": "Seguridad, calidad del diseño y repetibilidad se construyen desde el principio. Los marcos de los proveedores dan una lista de preguntas para revisar decisiones.",
+      "official_resources": [
+        {
+          "label": "AWS Well-Architected Framework",
+          "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html"
+        },
+        {
+          "label": "Azure Well-Architected Framework",
+          "url": "https://learn.microsoft.com/es-es/azure/well-architected/"
+        },
+        {
+          "label": "Google Cloud Well-Architected Framework",
+          "url": "https://docs.cloud.google.com/architecture/framework"
+        },
+        {
+          "label": "AWS KMS: introducción",
+          "url": "https://docs.aws.amazon.com/kms/latest/developerguide/overview.html"
+        },
+        {
+          "label": "AWS Secrets Manager: introducción",
+          "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html"
+        },
+        {
+          "label": "Azure Key Vault: introducción",
+          "url": "https://learn.microsoft.com/es-es/azure/key-vault/general/overview"
+        },
+        {
+          "label": "Google Secret Manager: introducción",
+          "url": "https://docs.cloud.google.com/secret-manager/docs/overview"
+        },
+        {
+          "label": "Google Cloud: cifrado en reposo por defecto",
+          "url": "https://docs.cloud.google.com/docs/security/encryption/default-encryption"
+        },
+        {
+          "label": "OpenTofu: introducción",
+          "url": "https://opentofu.org/docs/intro/"
+        },
+        {
+          "label": "AWS: estrategias de migración (7 R)",
+          "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/large-migration-guide/migration-strategies.html"
+        },
+        {
+          "label": "Azure: estrategias de migración",
+          "url": "https://learn.microsoft.com/es-es/azure/cloud-adoption-framework/migration/rationalization-strategies"
+        },
+        {
+          "label": "Google Cloud: migración",
+          "url": "https://docs.cloud.google.com/architecture/migration-to-gcp-getting-started"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "AWS Events: charlas técnicas",
+          "url": "https://www.youtube.com/@AWSEventsChannel"
+        },
+        {
+          "label": "Microsoft Azure: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@MicrosoftAzure"
+        },
+        {
+          "label": "CNCF: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@cncf"
+        }
+      ],
+      "practical_activity": [
+        "Revisar una arquitectura ficticia con una pregunta de cada pilar de un marco Well-Architected.",
+        "Con OpenTofu en local, crear y destruir un fichero mediante el proveedor local, sin cuenta cloud.",
+        "Comprobar que el repositorio no contiene secretos y explicar dónde se guardarían.",
+        "Asignar una estrategia de migración a cinco aplicaciones ficticias."
+      ],
+      "deliverable_evidence": [
+        "Revisión por pilares con riesgos y acciones.",
+        "Código local, evidencia de destrucción y decisiones de migración."
+      ],
+      "evaluation": "Quiz sobre secretos, infraestructura como código y migración.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Dónde deben guardarse las credenciales que usa una aplicación?",
+          "options": [
+            "En el código fuente del repositorio",
+            "En un comentario del fichero de configuración público",
+            "En un gestor de secretos con acceso controlado"
+          ],
+          "answer": "En un gestor de secretos con acceso controlado",
+          "explanation": "Un gestor de secretos limita y audita el acceso y facilita la rotación."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En las estrategias de migración, ¿qué significa «rehost» (lift and shift)?",
+          "options": [
+            "Reescribirla por completo",
+            "Sustituirla por un producto SaaS",
+            "Retirarla porque ya no aporta valor",
+            "Mover la aplicación con cambios mínimos"
+          ],
+          "answer": "Mover la aplicación con cambios mínimos",
+          "explanation": "Rehost traslada la carga tal como está; otras estrategias la modifican, la sustituyen o la retiran."
+        }
+      ]
+    },
+    {
+      "position": 11,
+      "title": "Proyecto final: tu primera arquitectura en la nube",
+      "level": "capstone",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Diseñar y justificar la arquitectura de una aplicación web sencilla para una empresa ficticia, comparar proveedores y elegir el siguiente itinerario.",
+      "contents": [
+        "Contexto de la empresa ficticia, usuarios, requisitos y restricciones",
+        "Arquitectura: red, cómputo, almacenamiento y base de datos",
+        "Comparativa de servicios en AWS, Azure y Google Cloud",
+        "Estimación de costes con las calculadoras oficiales",
+        "Modelo de seguridad: identidades, mínimo privilegio, cifrado y secretos",
+        "Disponibilidad, copias de seguridad y observabilidad",
+        "Plan de despliegue, pruebas, vuelta atrás y limpieza",
+        "Elegir el siguiente roadmap: AWS para cantera junior DevOps o Microsoft Azure: fundamentos"
+      ],
+      "importance": "El proyecto une los conceptos en decisiones justificadas y prepara la elección de un proveedor en el que profundizar.",
+      "official_resources": [
+        {
+          "label": "AWS Well-Architected Framework",
+          "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html"
+        },
+        {
+          "label": "Azure Well-Architected Framework",
+          "url": "https://learn.microsoft.com/es-es/azure/well-architected/"
+        },
+        {
+          "label": "Google Cloud Well-Architected Framework",
+          "url": "https://docs.cloud.google.com/architecture/framework"
+        },
+        {
+          "label": "Azure: comparación de servicios de AWS y Azure",
+          "url": "https://learn.microsoft.com/es-es/azure/architecture/aws-professional/"
+        },
+        {
+          "label": "Google Cloud: comparación de servicios con AWS y Azure",
+          "url": "https://docs.cloud.google.com/docs/get-started/aws-azure-gcp-service-comparison"
+        },
+        {
+          "label": "Calculadora de precios de AWS",
+          "url": "https://calculator.aws/"
+        },
+        {
+          "label": "Calculadora de precios de Azure",
+          "url": "https://azure.microsoft.com/es-es/pricing/calculator/"
+        },
+        {
+          "label": "Calculadora de precios de Google Cloud",
+          "url": "https://cloud.google.com/products/calculator"
+        },
+        {
+          "label": "diagrams.net: editor de diagramas",
+          "url": "https://app.diagrams.net/"
+        },
+        {
+          "label": "AWS: iconos de arquitectura",
+          "url": "https://aws.amazon.com/architecture/icons/"
+        },
+        {
+          "label": "Azure: iconos de arquitectura",
+          "url": "https://learn.microsoft.com/es-es/azure/architecture/icons/"
+        },
+        {
+          "label": "Google Cloud: iconos",
+          "url": "https://cloud.google.com/icons"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Amazon Web Services: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@amazonwebservices"
+        },
+        {
+          "label": "Microsoft Azure: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@MicrosoftAzure"
+        },
+        {
+          "label": "Google Cloud Tech: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@googlecloudtech"
+        }
+      ],
+      "practical_activity": [
+        "Redactar los requisitos de una aplicación web sencilla para una empresa ficticia.",
+        "Dibujar la arquitectura y la tabla de servicios equivalentes en los tres proveedores.",
+        "Estimar el coste en las tres calculadoras con los mismos supuestos, región y fecha.",
+        "Describir el modelo de seguridad, la disponibilidad, el plan de despliegue y la limpieza.",
+        "No es necesario desplegar. Si lo haces de forma opcional en una oferta gratuita, crea antes las alertas de presupuesto y elimina todos los recursos al terminar.",
+        "Elegir proveedor y siguiente roadmap (Roadmap AWS para cantera junior DevOps o Microsoft Azure: fundamentos y servicios principales) y justificarlo."
+      ],
+      "deliverable_evidence": [
+        "Documento de arquitectura con diagrama.",
+        "Comparativa de proveedores y estimaciones con supuestos.",
+        "Modelo de seguridad y plan de despliegue y limpieza.",
+        "Presentación breve con el siguiente roadmap elegido."
+      ],
+      "evaluation": "Evaluación del proyecto por claridad de requisitos, coherencia de la arquitectura, seguridad, estimación trazable y justificación de decisiones.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué hace comparable una estimación de costes entre proveedores?",
+          "options": [
+            "Elegir en cada calculadora la configuración más barata posible",
+            "Usar los mismos supuestos de uso, región equivalente y fecha de consulta",
+            "Comparar solo el precio de una máquina virtual"
+          ],
+          "answer": "Usar los mismos supuestos de uso, región equivalente y fecha de consulta",
+          "explanation": "Sin supuestos comunes las cifras no se pueden comparar."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuál es un buen criterio para elegir el siguiente roadmap de proveedor?",
+          "options": [
+            "Las necesidades del equipo y del proyecto, y lo aprendido en la comparativa",
+            "El proveedor con el logotipo más conocido",
+            "Cualquiera, porque los nombres y servicios son idénticos",
+            "El que no requiera aprender identidad ni redes"
+          ],
+          "answer": "Las necesidades del equipo y del proyecto, y lo aprendido en la comparativa",
+          "explanation": "Los conceptos se comparten, pero los servicios y su funcionamiento difieren; la elección debe responder al contexto."
+        }
+      ]
+    }
+  ]
+}

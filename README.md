@@ -4,7 +4,7 @@
 
 CanteraHub es una aplicación web para gestionar una cantera interna de aprendizaje técnico. Permite publicar roadmaps formativos, organizar módulos, enlazar recursos oficiales, definir prácticas con evidencia entregable y gobernar el acceso mediante roles.
 
-La app incluye de serie diez roadmaps, con itinerarios de AWS, Azure, Kubernetes/OpenShift, DevSecOps, SRE y observabilidad cloud, Terraform/OpenTofu, GitOps y CI/CD avanzado, FinOps para AWS y cloud, IA para SRE/DevOps y DevOps junior. El entorno local usa PostgreSQL persistente en Docker como base real; SQLite sigue disponible para pruebas y como origen de la migración.
+La app incluye de serie once roadmaps, con itinerarios de introducción a cloud computing, AWS, Azure, Kubernetes/OpenShift, DevSecOps, SRE y observabilidad cloud, Terraform/OpenTofu, GitOps y CI/CD avanzado, FinOps para AWS y cloud, IA para SRE/DevOps y DevOps junior. El entorno local usa PostgreSQL persistente en Docker como base real; SQLite sigue disponible para pruebas y como origen de la migración.
 
 ## Funcionalidad
 

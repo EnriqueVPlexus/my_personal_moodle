@@ -10,6 +10,7 @@ const sreObservabilityCloudSeed = JSON.parse(fs.readFileSync(new URL('../lib/per
 const terraformOpenTofuCloudEngineersSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/terraformOpenTofuCloudEngineersRoadmapSeed.json', import.meta.url), 'utf8'))
 const gitopsCicdAdvancedSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/gitopsCicdAdvancedRoadmapSeed.json', import.meta.url), 'utf8'))
 const finopsAwsCloudSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/finopsAwsCloudRoadmapSeed.json', import.meta.url), 'utf8'))
+const cloudComputingIntroSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/cloudComputingIntroRoadmapSeed.json', import.meta.url), 'utf8'))
 const requiredFields = [
   'title',
   'duration',
@@ -101,6 +102,13 @@ assertRoadmapSeed(gitopsCicdAdvancedSeed, {
 
 assertRoadmapSeed(finopsAwsCloudSeed, {
   title: 'FinOps para entornos AWS y cloud',
+  moduleCount: 12,
+  evaluationWeights: ['20%', '35%', '25%', '20%'],
+  quizQuestionCount: 2
+})
+
+assertRoadmapSeed(cloudComputingIntroSeed, {
+  title: 'Introducción a Cloud Computing',
   moduleCount: 12,
   evaluationWeights: ['20%', '35%', '25%', '20%'],
   quizQuestionCount: 2
