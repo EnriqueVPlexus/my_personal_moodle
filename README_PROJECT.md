@@ -383,6 +383,7 @@ Estado del material incluido (todos los roadmaps incluidos tienen material):
 | SRE y observabilidad para entornos cloud | `sre.json` | 73 (12 módulos) |
 | Terraform y OpenTofu para Cloud Engineers | `terraform.json` | 91 (15 módulos) |
 | GitOps y CI/CD avanzado con GitHub Actions y Argo CD | `gitops.json` | 90 (12 módulos) |
+| FinOps para entornos AWS y cloud | `finops.json` | 85 (12 módulos) |
 
 Los administradores pueden limitar cada cuenta de usuario a una selección de
 roadmaps mediante `user_roadmap_access`; las cuentas admin conservan acceso total.
