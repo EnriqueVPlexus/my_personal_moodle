@@ -7,6 +7,7 @@ import devsecopsSupplyChainRoadmapSeed from './seeds/devsecopsSupplyChainRoadmap
 import sreObservabilityCloudRoadmapSeed from './seeds/sreObservabilityCloudRoadmapSeed.json'
 import terraformOpenTofuCloudEngineersRoadmapSeed from './seeds/terraformOpenTofuCloudEngineersRoadmapSeed.json'
 import gitopsCicdAdvancedRoadmapSeed from './seeds/gitopsCicdAdvancedRoadmapSeed.json'
+import finopsAwsCloudRoadmapSeed from './seeds/finopsAwsCloudRoadmapSeed.json'
 import { getSeedQuizForModule } from './seeds/quizBanks'
 import { DEFAULT_ROADMAP_VERSION, normalizePublishedAt, normalizeRoadmapVersion } from '../../domains/content/version'
 import { normalizeModuleLevel, parseDurationWeeks } from '../../domains/content/metadata'
@@ -174,6 +175,17 @@ const typedGitopsCicdAdvancedRoadmapSeed: RoadmapSeed = {
   }))
 }
 
+const typedFinopsAwsCloudRoadmapSeed: RoadmapSeed = {
+  ...finopsAwsCloudRoadmapSeed,
+  modules: finopsAwsCloudRoadmapSeed.modules.map(module => ({
+    ...module,
+    quiz: module.quiz.map(question => {
+      assertRoadmapQuizType(question.type)
+      return { ...question, type: question.type }
+    })
+  }))
+}
+
 /**
  * Bundled roadmaps with a STABLE key. The key (never the title, which admins
  * may rename and migrations have changed) identifies a bundled roadmap in
@@ -190,7 +202,8 @@ export const bundledRoadmaps: BundledRoadmap[] = [
   { key: 'devsecopsSupplyChain', seed: typedDevsecopsSupplyChainRoadmapSeed },
   { key: 'sreObservabilityCloud', seed: typedSreObservabilityCloudRoadmapSeed },
   { key: 'terraformOpenTofuCloudEngineers', seed: typedTerraformOpenTofuCloudEngineersRoadmapSeed },
-  { key: 'gitopsCicdAdvanced', seed: typedGitopsCicdAdvancedRoadmapSeed }
+  { key: 'gitopsCicdAdvanced', seed: typedGitopsCicdAdvancedRoadmapSeed },
+  { key: 'finopsAwsCloud', seed: typedFinopsAwsCloudRoadmapSeed }
 ]
 
 const roadmapSeeds: RoadmapSeed[] = bundledRoadmaps.map(entry => entry.seed)
@@ -231,6 +244,10 @@ const seedMetadata: Record<string, { category: string; topics: string[] }> = {
   'GitOps y CI/CD avanzado con GitHub Actions y Argo CD': {
     category: 'Cloud y DevOps',
     topics: ['GitOps', 'CI/CD', 'GitHub Actions', 'Argo CD', 'Kubernetes', 'Supply Chain Security', 'Progressive Delivery', 'Platform Engineering']
+  },
+  'FinOps para entornos AWS y cloud': {
+    category: 'Cloud y DevOps',
+    topics: ['FinOps', 'AWS', 'Cloud', 'Gestión de costes', 'FOCUS', 'Optimización de costes', 'Kubernetes', 'Gobernanza']
   }
 }
 
@@ -274,6 +291,10 @@ export const seedModuleLevels: Record<string, string[]> = {
   'GitOps y CI/CD avanzado con GitHub Actions y Argo CD': [
     'beginner', 'beginner', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
     'intermediate', 'advanced', 'advanced', 'advanced', 'advanced', 'capstone'
+  ],
+  'FinOps para entornos AWS y cloud': [
+    'beginner', 'beginner', 'beginner', 'intermediate', 'intermediate', 'intermediate',
+    'intermediate', 'intermediate', 'advanced', 'advanced', 'advanced', 'capstone'
   ]
 }
 

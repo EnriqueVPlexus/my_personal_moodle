@@ -1,0 +1,1157 @@
+{
+  "title": "FinOps para entornos AWS y cloud",
+  "description": "Itinerario progresivo para gestionar el coste y el valor de la nube con el FinOps Framework. Cubre fundamentos y facturación, visibilidad en AWS, datos CUR 2.0 y FOCUS, asignación de costes, optimización de uso y de tarifa, Kubernetes, guardarraíles en infraestructura como código, multicloud, unit economics y un proyecto final. Los laboratorios se realizan con datos de ejemplo y herramientas locales y no requieren recursos cloud de pago.",
+  "category": "Cloud y DevOps",
+  "topics": [
+    "FinOps",
+    "AWS",
+    "Cloud",
+    "Gestión de costes",
+    "FOCUS",
+    "Optimización de costes",
+    "Kubernetes",
+    "Gobernanza"
+  ],
+  "duration": "16 semanas",
+  "duration_weeks_min": 14,
+  "duration_weeks_max": 18,
+  "version": "v1.0.0",
+  "published_at": "2026-12-27T00:00:00.000Z",
+  "objectives": [
+    "Aplicar los principios, fases y capacidades del FinOps Framework a una organización.",
+    "Interpretar la facturación cloud y analizar datos en formato CUR 2.0 y FOCUS.",
+    "Asignar el gasto a equipos y productos con cuentas, etiquetas y reglas de reparto.",
+    "Priorizar la optimización de uso y de tarifa sin comprometer la fiabilidad.",
+    "Atribuir y ajustar el coste de cargas en Kubernetes.",
+    "Incorporar estimaciones, políticas y guardarraíles al ciclo de ingeniería.",
+    "Definir unit economics, previsiones y gobierno que conecten coste y valor.",
+    "Entregar una práctica FinOps reproducible con cuadro de mando y plan de adopción."
+  ],
+  "methodology": [
+    "Los módulos combinan conceptos, análisis de datos, ejercicios de decisión y laboratorios reproducibles; el orden recomendado va de la visibilidad a la optimización y al proyecto final.",
+    "Se asume experiencia básica con la nube, la línea de comandos y SQL. Para los módulos avanzados conviene conocer Terraform y Kubernetes.",
+    "No se requiere gastar en la nube ni disponer de facturas reales: los laboratorios usan datos de ejemplo FOCUS, DuckDB, Infracost sobre código local y OpenCost en kind.",
+    "El uso de AWS es opcional. Antes de crear cualquier recurso, configurar alertas de presupuesto, revisar las condiciones vigentes de Free Tier y eliminar los recursos al terminar; las alertas avisan, pero no limitan el gasto.",
+    "No se citan precios ni porcentajes de descuento como hechos: cambian con el tiempo y deben consultarse en las páginas oficiales de precios.",
+    "Las evidencias deben usar datos ficticios o anonimizados; nunca incluir facturas reales, identificadores de cuenta, claves de API ni datos personales.",
+    "Los vídeos oficiales son material complementario opcional."
+  ],
+  "evaluation_weights": {
+    "Quizzes por módulo": "20%",
+    "Laboratorios y prácticas": "35%",
+    "Análisis, políticas y evidencias": "25%",
+    "Proyecto final": "20%"
+  },
+  "modules": [
+    {
+      "position": 0,
+      "title": "Fundamentos de FinOps",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Explicar qué es FinOps, sus principios, las personas implicadas y el ciclo Inform, Optimize y Operate según el FinOps Framework.",
+      "contents": [
+        "FinOps como práctica cultural y operativa: valor de negocio frente a mero recorte de gasto",
+        "Los principios de FinOps y cómo condicionan las decisiones del día a día",
+        "Personas principales y aliadas: ingeniería, finanzas, producto, dirección, compras y especialistas en FinOps",
+        "El ciclo Inform, Optimize y Operate como proceso iterativo",
+        "Dominios y capacidades del FinOps Framework",
+        "Modelo de madurez Crawl, Walk, Run y priorización por valor",
+        "Scopes: aplicar FinOps a distintos ámbitos de gasto tecnológico"
+      ],
+      "importance": "Sin un lenguaje y unas responsabilidades comunes, la optimización de costes se reduce a campañas puntuales. El framework ayuda a repartir el trabajo entre ingeniería, finanzas y negocio.",
+      "official_resources": [
+        {
+          "label": "FinOps Framework",
+          "url": "https://www.finops.org/framework/"
+        },
+        {
+          "label": "FinOps Foundation: principios",
+          "url": "https://www.finops.org/framework/principles/"
+        },
+        {
+          "label": "FinOps Foundation: fases",
+          "url": "https://www.finops.org/framework/phases/"
+        },
+        {
+          "label": "FinOps Foundation: personas",
+          "url": "https://www.finops.org/framework/personas/"
+        },
+        {
+          "label": "FinOps Foundation: modelo de madurez",
+          "url": "https://www.finops.org/framework/maturity-model/"
+        },
+        {
+          "label": "FinOps Foundation: scopes",
+          "url": "https://www.finops.org/framework/scopes/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "FinOps Foundation: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@FinOpsFoundation"
+        }
+      ],
+      "practical_activity": [
+        "Describir una organización ficticia con tres equipos, sus productos y sus entornos cloud.",
+        "Asignar a cada persona del framework responsabilidades concretas sobre el gasto de esa organización.",
+        "Valorar la madurez de dos capacidades y proponer el siguiente paso para cada una."
+      ],
+      "deliverable_evidence": [
+        "Ficha de la organización ficticia y mapa de responsabilidades.",
+        "Valoración de madurez razonada con acciones priorizadas."
+      ],
+      "evaluation": "Quiz de principios, fases y personas de FinOps.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuál es el propósito principal de FinOps?",
+          "options": [
+            "Maximizar el valor de negocio de la tecnología mediante decisiones compartidas y basadas en datos",
+            "Reducir el gasto cloud aunque se degrade el servicio",
+            "Centralizar en finanzas todas las decisiones de arquitectura"
+          ],
+          "answer": "Maximizar el valor de negocio de la tecnología mediante decisiones compartidas y basadas en datos",
+          "explanation": "FinOps busca valor y responsabilidad compartida, no solo gastar menos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cómo se relacionan las fases Inform, Optimize y Operate?",
+          "options": [
+            "Se ejecutan una sola vez y en ese orden durante la migración",
+            "Forman un ciclo iterativo que se repite a medida que cambian el uso y las prioridades",
+            "Cada una pertenece en exclusiva a un departamento distinto"
+          ],
+          "answer": "Forman un ciclo iterativo que se repite a medida que cambian el uso y las prioridades",
+          "explanation": "Las fases se recorren de forma continua y distintos equipos pueden estar en fases diferentes."
+        }
+      ]
+    },
+    {
+      "position": 1,
+      "title": "Modelo de facturación cloud y conceptos de coste",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Interpretar cómo se genera una factura cloud y distinguir los principales tipos y vistas de coste.",
+      "contents": [
+        "Coste como producto de tarifa y consumo: unidades de uso y dimensiones de facturación",
+        "Pago bajo demanda, compromisos de gasto o de uso y capacidad interrumpible",
+        "Costes de transferencia de datos según origen, destino y servicio",
+        "Créditos, reembolsos, impuestos, soporte y cargos de marketplace",
+        "Coste no combinado, combinado, neto y amortizado: qué pregunta responde cada vista",
+        "Facturación consolidada con AWS Organizations y reparto de beneficios",
+        "Cómo consultar las páginas oficiales de precios y documentar los supuestos"
+      ],
+      "importance": "Muchos errores de análisis vienen de comparar vistas de coste distintas. Entender el modelo de facturación evita conclusiones equivocadas sobre qué ha cambiado y por qué.",
+      "official_resources": [
+        {
+          "label": "AWS: qué es AWS Billing and Cost Management",
+          "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/what-is-costmanagement.html"
+        },
+        {
+          "label": "AWS: conceptos de facturación consolidada",
+          "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/useconsolidatedbilling-effective.html"
+        },
+        {
+          "label": "AWS: precios",
+          "url": "https://aws.amazon.com/pricing/"
+        },
+        {
+          "label": "AWS: precios de Amazon EC2 bajo demanda",
+          "url": "https://aws.amazon.com/ec2/pricing/on-demand/"
+        },
+        {
+          "label": "AWS: precios de Amazon S3",
+          "url": "https://aws.amazon.com/s3/pricing/"
+        },
+        {
+          "label": "FOCUS: biblioteca de columnas",
+          "url": "https://focus.finops.org/docs/column-library/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Amazon Web Services: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@amazonwebservices"
+        },
+        {
+          "label": "FinOps Foundation: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@FinOpsFoundation"
+        }
+      ],
+      "practical_activity": [
+        "Desglosar el coste de una arquitectura web ficticia en tarifa y consumo por componente.",
+        "Marcar en el diagrama los flujos que pueden generar coste de transferencia de datos.",
+        "Calcular en una hoja con cifras inventadas la diferencia entre el coste de caja y el amortizado de un compromiso con pago inicial."
+      ],
+      "deliverable_evidence": [
+        "Desglose de dimensiones de coste con enlaces a las páginas de precios consultadas.",
+        "Diagrama de flujos de datos y hoja de amortización con supuestos explícitos."
+      ],
+      "evaluation": "Quiz de tipos de coste, transferencia de datos y amortización.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué hace el coste amortizado con el pago inicial de un compromiso?",
+          "options": [
+            "Lo imputa íntegro al día de la compra",
+            "Lo excluye de cualquier informe",
+            "Lo reparte a lo largo del periodo que cubre el compromiso"
+          ],
+          "answer": "Lo reparte a lo largo del periodo que cubre el compromiso",
+          "explanation": "La amortización refleja el coste efectivo en el tiempo en que se disfruta el compromiso."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué hay que revisar para estimar el coste de transferencia de datos?",
+          "options": [
+            "Únicamente el volumen almacenado",
+            "El origen, el destino, el servicio utilizado y el volumen transferido",
+            "Solo el número de usuarios de la cuenta"
+          ],
+          "answer": "El origen, el destino, el servicio utilizado y el volumen transferido",
+          "explanation": "La tarifa de transferencia depende de la ruta y del servicio, además del volumen."
+        }
+      ]
+    },
+    {
+      "position": 2,
+      "title": "Visibilidad de costes en AWS",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Usar las herramientas nativas de AWS para analizar el gasto, fijar presupuestos y detectar anomalías.",
+      "contents": [
+        "La consola de Billing and Cost Management y los permisos de acceso a la facturación",
+        "Cost Explorer: filtros, agrupaciones, granularidad y métricas de coste",
+        "AWS Budgets: presupuestos de coste y de uso con alertas reales y previstas",
+        "Cost Anomaly Detection: monitores, suscripciones e investigación de causas",
+        "Free Tier: condiciones vigentes, seguimiento del consumo y límites",
+        "Retardo de los datos de facturación y sus efectos en las alertas",
+        "Informes periódicos y rutina de revisión por equipo"
+      ],
+      "importance": "No se puede gestionar lo que no se ve. Los presupuestos y la detección de anomalías permiten reaccionar antes del cierre del mes, aunque no sustituyen a la revisión activa.",
+      "official_resources": [
+        {
+          "label": "AWS: Cost Explorer",
+          "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html"
+        },
+        {
+          "label": "AWS: explorar datos con Cost Explorer",
+          "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-exploring-data.html"
+        },
+        {
+          "label": "AWS: gestionar costes con AWS Budgets",
+          "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html"
+        },
+        {
+          "label": "AWS: Cost Anomaly Detection",
+          "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html"
+        },
+        {
+          "label": "AWS: Free Tier",
+          "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html"
+        },
+        {
+          "label": "AWS: seguimiento del uso de Free Tier",
+          "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/tracking-free-tier-usage.html"
+        },
+        {
+          "label": "FinOps Foundation: gestión de anomalías",
+          "url": "https://www.finops.org/framework/capabilities/anomaly-management/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Amazon Web Services: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@amazonwebservices"
+        },
+        {
+          "label": "AWS Events: charlas técnicas",
+          "url": "https://www.youtube.com/@AWSEventsChannel"
+        }
+      ],
+      "practical_activity": [
+        "Diseñar sobre papel tres vistas de Cost Explorer que respondan a preguntas concretas de un equipo ficticio.",
+        "Definir presupuestos, umbrales, destinatarios y acciones esperadas ante cada alerta.",
+        "Opcional, solo en una cuenta propia con Free Tier: crear primero una alerta de presupuesto y después explorar la consola. Revisar antes las condiciones vigentes, porque algunas funciones o llamadas a la API pueden generar coste y las alertas no detienen el gasto."
+      ],
+      "deliverable_evidence": [
+        "Especificación de vistas, presupuestos y alertas.",
+        "Runbook breve para investigar una anomalía.",
+        "Si se usa una cuenta real, captura anonimizada de la alerta de presupuesto y confirmación de limpieza."
+      ],
+      "evaluation": "Quiz de Cost Explorer, presupuestos y detección de anomalías.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué hace por sí solo un presupuesto de AWS Budgets sin acciones configuradas?",
+          "options": [
+            "Avisa cuando se cumplen los umbrales definidos, pero no detiene los recursos",
+            "Apaga todos los recursos de la cuenta",
+            "Impide crear recursos nuevos"
+          ],
+          "answer": "Avisa cuando se cumplen los umbrales definidos, pero no detiene los recursos",
+          "explanation": "Un presupuesto notifica; limitar o detener requiere acciones o controles adicionales."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué servicio está pensado para detectar patrones de gasto inusuales?",
+          "options": [
+            "AWS Artifact",
+            "AWS Cost Anomaly Detection",
+            "Amazon Route 53"
+          ],
+          "answer": "AWS Cost Anomaly Detection",
+          "explanation": "Cost Anomaly Detection analiza el gasto y notifica desviaciones respecto al comportamiento habitual."
+        }
+      ]
+    },
+    {
+      "position": 3,
+      "title": "Datos de facturación: CUR 2.0, Data Exports y FOCUS",
+      "level": "intermediate",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Consultar datos de facturación detallados en formato CUR 2.0 y FOCUS para responder preguntas de coste reproducibles.",
+      "contents": [
+        "AWS Data Exports y CUR 2.0: entrega, formato, columnas y actualizaciones",
+        "La especificación FOCUS: objetivos, columnas principales y versiones",
+        "BilledCost, EffectiveCost, ListCost y ContractedCost en FOCUS",
+        "Diferencias entre la versión publicada de la especificación y la que exporta cada proveedor",
+        "Consultas SQL locales con DuckDB sobre CSV y Parquet",
+        "Uso de Athena sobre exportaciones reales y control del volumen de datos escaneado",
+        "Controles de calidad: totales, duplicados, periodos incompletos y conciliación con la factura"
+      ],
+      "importance": "Los informes predefinidos no responden a todas las preguntas. Trabajar con datos detallados y un esquema común permite análisis repetibles y comparables.",
+      "official_resources": [
+        {
+          "label": "AWS: qué es AWS Data Exports",
+          "url": "https://docs.aws.amazon.com/cur/latest/userguide/what-is-data-exports.html"
+        },
+        {
+          "label": "AWS: diccionario de columnas de CUR 2.0",
+          "url": "https://docs.aws.amazon.com/cur/latest/userguide/table-dictionary-cur2.html"
+        },
+        {
+          "label": "AWS: exportación FOCUS 1.2 con columnas de AWS",
+          "url": "https://docs.aws.amazon.com/cur/latest/userguide/table-dictionary-focus-1-2-aws.html"
+        },
+        {
+          "label": "FOCUS: especificación",
+          "url": "https://focus.finops.org/focus-specification/"
+        },
+        {
+          "label": "FOCUS: datos de ejemplo oficiales",
+          "url": "https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS-Sample-Data"
+        },
+        {
+          "label": "DuckDB: documentación",
+          "url": "https://duckdb.org/docs/stable/"
+        },
+        {
+          "label": "AWS: qué es Amazon Athena",
+          "url": "https://docs.aws.amazon.com/athena/latest/ug/what-is.html"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "FinOps Foundation: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@FinOpsFoundation"
+        },
+        {
+          "label": "AWS Events: charlas técnicas",
+          "url": "https://www.youtube.com/@AWSEventsChannel"
+        }
+      ],
+      "practical_activity": [
+        "Descargar los datos de ejemplo de FOCUS, comprobar qué versión representan (puede ser anterior a la última publicada) y cargarlos en DuckDB en local.",
+        "Escribir consultas de coste por servicio, cuenta, región y mes, y los diez principales generadores de coste.",
+        "Comparar BilledCost y EffectiveCost y explicar las diferencias observadas.",
+        "Mapear sobre el papel diez columnas de CUR 2.0 a su equivalente FOCUS. No se necesita Athena ni una exportación real."
+      ],
+      "deliverable_evidence": [
+        "Script SQL versionado y resultados sobre datos de ejemplo.",
+        "Controles de calidad ejecutados y notas de interpretación.",
+        "Tabla de correspondencia entre CUR 2.0 y FOCUS."
+      ],
+      "evaluation": "Quiz de Data Exports, FOCUS y consultas sobre datos de facturación.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué problema intenta resolver FOCUS?",
+          "options": [
+            "Sustituir las facturas legales de los proveedores",
+            "Fijar precios comunes entre nubes",
+            "Normalizar los datos de coste y uso entre proveedores con un esquema y términos comunes"
+          ],
+          "answer": "Normalizar los datos de coste y uso entre proveedores con un esquema y términos comunes",
+          "explanation": "FOCUS es una especificación abierta de datos de facturación; no fija precios."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué conviene comprobar antes de reutilizar una consulta sobre datos FOCUS de otra fuente?",
+          "options": [
+            "La versión de FOCUS y las columnas que implementa esa exportación",
+            "El color de la consola del proveedor",
+            "El navegador con el que se descargó el fichero"
+          ],
+          "answer": "La versión de FOCUS y las columnas que implementa esa exportación",
+          "explanation": "No todos los proveedores exportan la misma versión ni las mismas columnas propias."
+        }
+      ]
+    },
+    {
+      "position": 4,
+      "title": "Asignación de costes: etiquetado, cuentas y chargeback",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Diseñar una estrategia de asignación que atribuya el gasto a equipos, productos y entornos, incluidos los costes compartidos.",
+      "contents": [
+        "Jerarquía de cuentas con AWS Organizations como frontera de asignación",
+        "Estrategia de etiquetado: claves obligatorias, valores permitidos y responsables",
+        "Cost allocation tags: activación y efecto sobre los datos de coste",
+        "AWS Cost Categories para agrupar el gasto con reglas",
+        "Tag policies y controles para mantener la coherencia",
+        "Reparto de costes compartidos, sin etiquetar y de compromisos",
+        "Showback frente a chargeback y requisitos para cada uno"
+      ],
+      "importance": "La asignación convierte una factura global en información accionable. Sin propietarios claros, nadie puede decidir ni rendir cuentas sobre el gasto.",
+      "official_resources": [
+        {
+          "label": "AWS: cost allocation tags",
+          "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html"
+        },
+        {
+          "label": "AWS: Cost Categories",
+          "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/manage-cost-categories.html"
+        },
+        {
+          "label": "AWS: buenas prácticas de etiquetado",
+          "url": "https://docs.aws.amazon.com/whitepapers/latest/tagging-best-practices/tagging-best-practices.html"
+        },
+        {
+          "label": "AWS Organizations: introducción",
+          "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_introduction.html"
+        },
+        {
+          "label": "AWS Organizations: tag policies",
+          "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_tag-policies.html"
+        },
+        {
+          "label": "FinOps Foundation: asignación",
+          "url": "https://www.finops.org/framework/capabilities/allocation/"
+        },
+        {
+          "label": "FinOps Foundation: facturación y chargeback",
+          "url": "https://www.finops.org/framework/capabilities/invoicing-chargeback/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Amazon Web Services: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@amazonwebservices"
+        },
+        {
+          "label": "FinOps Foundation: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@FinOpsFoundation"
+        }
+      ],
+      "practical_activity": [
+        "Diseñar cuentas y un diccionario de etiquetas para la organización ficticia.",
+        "Añadir a un dataset de ejemplo equipos y entornos, y calcular con DuckDB el porcentaje de gasto asignado y sin asignar.",
+        "Aplicar dos métodos de reparto del coste compartido y comparar su efecto en cada equipo."
+      ],
+      "deliverable_evidence": [
+        "Política de etiquetado y estructura de cuentas.",
+        "Informe de showback con cobertura de asignación y regla de reparto justificada."
+      ],
+      "evaluation": "Quiz de etiquetado, categorías de coste y showback o chargeback.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué diferencia showback de chargeback?",
+          "options": [
+            "Showback solo se aplica a datos de Azure",
+            "Showback informa del coste a cada equipo; chargeback además lo imputa a su presupuesto",
+            "Chargeback no necesita reglas de asignación"
+          ],
+          "answer": "Showback informa del coste a cada equipo; chargeback además lo imputa a su presupuesto",
+          "explanation": "El chargeback implica un movimiento contable o presupuestario; el showback aporta visibilidad."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué hace falta para usar una etiqueta definida por el usuario como dimensión de asignación en la facturación de AWS?",
+          "options": [
+            "Activarla como cost allocation tag",
+            "Borrarla y crearla cada mes",
+            "Nada: cualquier etiqueta aparece siempre de forma retroactiva"
+          ],
+          "answer": "Activarla como cost allocation tag",
+          "explanation": "Etiquetar el recurso no basta: la clave debe activarse para asignación de costes."
+        }
+      ]
+    },
+    {
+      "position": 5,
+      "title": "Optimización de uso",
+      "level": "intermediate",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Identificar y priorizar reducciones de consumo sin comprometer la fiabilidad ni el rendimiento.",
+      "contents": [
+        "Recursos ociosos, huérfanos y sobredimensionados",
+        "Rightsizing con métricas de uso y recomendaciones de AWS Compute Optimizer",
+        "Trusted Advisor y Cost Optimization Hub como fuentes de recomendaciones",
+        "Apagado programado de entornos no productivos",
+        "Almacenamiento: clases de S3, reglas de ciclo de vida, Intelligent-Tiering y volúmenes EBS",
+        "Reducción de transferencia de datos con decisiones de arquitectura",
+        "Priorización por ahorro estimado, esfuerzo, riesgo y reversibilidad"
+      ],
+      "importance": "No pagar por lo que no se usa suele ser el primer paso antes de comprometer gasto. Cada cambio debe validarse con métricas para no trasladar el problema a la fiabilidad.",
+      "official_resources": [
+        {
+          "label": "AWS Compute Optimizer: guía",
+          "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html"
+        },
+        {
+          "label": "AWS Trusted Advisor",
+          "url": "https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html"
+        },
+        {
+          "label": "AWS: Cost Optimization Hub",
+          "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/cost-optimization-hub.html"
+        },
+        {
+          "label": "AWS: Instance Scheduler",
+          "url": "https://docs.aws.amazon.com/solutions/latest/instance-scheduler-on-aws/solution-overview.html"
+        },
+        {
+          "label": "Amazon S3: ciclo de vida de objetos",
+          "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html"
+        },
+        {
+          "label": "Amazon S3: Intelligent-Tiering",
+          "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering.html"
+        },
+        {
+          "label": "FinOps Foundation: optimización de uso",
+          "url": "https://www.finops.org/framework/capabilities/usage-optimization/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "AWS Events: charlas técnicas",
+          "url": "https://www.youtube.com/@AWSEventsChannel"
+        },
+        {
+          "label": "Amazon Web Services: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@amazonwebservices"
+        }
+      ],
+      "practical_activity": [
+        "Analizar un inventario ficticio con métricas de CPU, memoria, E/S y horario de uso.",
+        "Proponer cambios de tamaño y horarios de apagado, con criterio de validación y de reversión.",
+        "Redactar como código una regla de ciclo de vida de S3 y validarla en local sin aplicarla.",
+        "No crear recursos solo para la práctica; los servicios de recomendación y programación pueden tener requisitos o costes propios."
+      ],
+      "deliverable_evidence": [
+        "Backlog priorizado de optimización con supuestos y riesgos.",
+        "Regla de ciclo de vida y plan de validación y reversión."
+      ],
+      "evaluation": "Quiz de rightsizing, apagado programado y almacenamiento.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué hay que revisar antes de reducir el tamaño de una instancia?",
+          "options": [
+            "Solo la media de CPU de una hora",
+            "Únicamente el nombre de la instancia",
+            "El uso de CPU, memoria, red y E/S en un periodo representativo, además de los picos"
+          ],
+          "answer": "El uso de CPU, memoria, red y E/S en un periodo representativo, además de los picos",
+          "explanation": "Una media parcial puede ocultar picos u otros recursos que limitan la carga."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Para qué patrón de acceso encaja especialmente S3 Intelligent-Tiering?",
+          "options": [
+            "Datos con patrones de acceso desconocidos o cambiantes",
+            "Sistemas de ficheros que requieren montaje en bloque",
+            "Bases de datos relacionales en ejecución"
+          ],
+          "answer": "Datos con patrones de acceso desconocidos o cambiantes",
+          "explanation": "Intelligent-Tiering mueve objetos entre niveles según su acceso; hay que revisar sus condiciones y cargos."
+        }
+      ]
+    },
+    {
+      "position": 6,
+      "title": "Optimización de tarifa: compromisos y Spot",
+      "level": "intermediate",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Evaluar Savings Plans, Reserved Instances y Spot según la estabilidad y la tolerancia a interrupciones de cada carga.",
+      "contents": [
+        "Separar optimización de uso y de tarifa: ordenar las decisiones",
+        "Tipos de Savings Plans y su flexibilidad",
+        "Reserved Instances: atributos, alcance y diferencias con las reservas de capacidad",
+        "Cobertura y utilización de compromisos",
+        "Instancias Spot: interrupciones, diversificación y cargas apropiadas",
+        "Análisis de punto de equilibrio, escalonado de compras y riesgo de sobrecompromiso",
+        "Revisión de recomendaciones y responsabilidades de compra"
+      ],
+      "importance": "Los compromisos pueden mejorar la tarifa, pero convierten un gasto variable en una obligación. Deciden mejor quienes combinan previsión de ingeniería y criterio financiero.",
+      "official_resources": [
+        {
+          "label": "AWS: qué son los Savings Plans",
+          "url": "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+        },
+        {
+          "label": "AWS: precios de Savings Plans",
+          "url": "https://aws.amazon.com/savingsplans/pricing/"
+        },
+        {
+          "label": "AWS: Reserved Instances en EC2",
+          "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-reserved-instances.html"
+        },
+        {
+          "label": "AWS: instancias Spot",
+          "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html"
+        },
+        {
+          "label": "FinOps Foundation: optimización de tarifa",
+          "url": "https://www.finops.org/framework/capabilities/rate-optimization/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "AWS Events: charlas técnicas",
+          "url": "https://www.youtube.com/@AWSEventsChannel"
+        },
+        {
+          "label": "Amazon Web Services: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@amazonwebservices"
+        }
+      ],
+      "practical_activity": [
+        "Calcular con DuckDB o una hoja de cálculo la línea base de consumo de una serie horaria ficticia.",
+        "Simular varios niveles de compromiso con tarifas inventadas y medir cobertura, utilización y gasto desperdiciado.",
+        "Clasificar cargas ficticias como bajo demanda, comprometidas o Spot y justificar la elección.",
+        "No comprar ningún compromiso real: son obligaciones de pago."
+      ],
+      "deliverable_evidence": [
+        "Simulación reproducible con supuestos y escenarios.",
+        "Propuesta de compra escalonada con riesgos y criterios de revisión."
+      ],
+      "evaluation": "Quiz de cobertura, utilización y modelos de compra.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué mide la utilización de un compromiso?",
+          "options": [
+            "El porcentaje del gasto total que está etiquetado",
+            "La parte del compromiso adquirido que realmente se ha aprovechado",
+            "El porcentaje de servicios que usan Spot"
+          ],
+          "answer": "La parte del compromiso adquirido que realmente se ha aprovechado",
+          "explanation": "La utilización mide cuánto se usa de lo comprometido; la cobertura, cuánto del consumo elegible queda cubierto."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué carga es más adecuada para Spot?",
+          "options": [
+            "Una base de datos única sin réplicas",
+            "Un sistema que no puede perder estado ni reintentar",
+            "Un procesamiento por lotes reanudable y tolerante a interrupciones"
+          ],
+          "answer": "Un procesamiento por lotes reanudable y tolerante a interrupciones",
+          "explanation": "La capacidad Spot puede interrumpirse, por lo que la carga debe tolerarlo."
+        }
+      ]
+    },
+    {
+      "position": 7,
+      "title": "FinOps en Kubernetes y contenedores",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Atribuir y optimizar el coste de cargas en Kubernetes a partir de solicitudes, uso real y etiquetas.",
+      "contents": [
+        "Coste del clúster frente a coste de las cargas: capacidad ociosa y compartida",
+        "Requests y limits y su efecto en la planificación y el coste",
+        "ResourceQuota y LimitRange como guardarraíles por namespace",
+        "Asignación por namespace, etiquetas y propietarios",
+        "OpenCost: modelo de asignación, instalación y consulta",
+        "Autoescalado de pods y de nodos: HPA y Karpenter",
+        "Limitaciones de las estimaciones en clústeres locales"
+      ],
+      "importance": "Varios equipos comparten los mismos nodos, así que la factura del proveedor no basta para saber quién consume qué. Las solicitudes mal dimensionadas generan capacidad pagada y no usada.",
+      "official_resources": [
+        {
+          "label": "Kubernetes: gestión de recursos de contenedores",
+          "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+        },
+        {
+          "label": "Kubernetes: ResourceQuota",
+          "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/"
+        },
+        {
+          "label": "Kubernetes: autoescalado de cargas",
+          "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/"
+        },
+        {
+          "label": "OpenCost: documentación",
+          "url": "https://opencost.io/docs/"
+        },
+        {
+          "label": "OpenCost: instalación",
+          "url": "https://opencost.io/docs/installation/install/"
+        },
+        {
+          "label": "OpenCost: especificación",
+          "url": "https://opencost.io/docs/specification/"
+        },
+        {
+          "label": "kind: guía de inicio",
+          "url": "https://kind.sigs.k8s.io/docs/user/quick-start/"
+        },
+        {
+          "label": "Amazon EKS: optimización de costes",
+          "url": "https://docs.aws.amazon.com/eks/latest/best-practices/cost-opt.html"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "CNCF: charlas cloud native",
+          "url": "https://www.youtube.com/@cncf"
+        }
+      ],
+      "practical_activity": [
+        "Crear un clúster local con kind e instalar OpenCost y sus dependencias siguiendo la documentación vigente.",
+        "Desplegar cargas de prueba en dos namespaces con requests y etiquetas distintas.",
+        "Comparar solicitudes con uso real, ajustar valores y documentar el efecto en la asignación.",
+        "Aclarar en el informe que los precios de un clúster local son simulados. Eliminar el clúster al terminar."
+      ],
+      "deliverable_evidence": [
+        "Manifiestos y comandos reproducibles.",
+        "Informe de asignación por namespace y propuesta de ajuste de recursos."
+      ],
+      "evaluation": "Quiz de requests, asignación y OpenCost.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Para qué usa principalmente el planificador de Kubernetes las requests?",
+          "options": [
+            "Para decidir en qué nodo cabe un pod según los recursos solicitados",
+            "Para calcular los impuestos de la factura",
+            "Para cifrar el tráfico entre pods"
+          ],
+          "answer": "Para decidir en qué nodo cabe un pod según los recursos solicitados",
+          "explanation": "Las requests reservan capacidad a efectos de planificación, se use o no."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué aporta OpenCost?",
+          "options": [
+            "Compra automática de compromisos en cualquier nube",
+            "Asignación de costes de Kubernetes por cargas, namespaces y otras dimensiones",
+            "Sustitución del planificador del clúster"
+          ],
+          "answer": "Asignación de costes de Kubernetes por cargas, namespaces y otras dimensiones",
+          "explanation": "OpenCost es un proyecto de código abierto para medir y asignar costes de Kubernetes."
+        }
+      ]
+    },
+    {
+      "position": 8,
+      "title": "FinOps en el ciclo de ingeniería",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Incorporar estimaciones de coste, políticas y guardarraíles antes y después del despliegue de infraestructura.",
+      "contents": [
+        "Coste como requisito de arquitectura y el pilar de optimización de costes de Well-Architected",
+        "Estimación sobre Terraform u OpenTofu con Infracost y sus límites",
+        "Recursos basados en consumo y ficheros de supuestos de uso",
+        "Comprobaciones de coste en pull requests y umbrales con excepciones",
+        "Políticas como código sobre planes de infraestructura",
+        "Service control policies para restringir acciones en una organización",
+        "Acciones de AWS Budgets y riesgos de la automatización"
+      ],
+      "importance": "Es más barato corregir una decisión en la revisión que en producción. Los guardarraíles deben evitar sorpresas sin bloquear el trabajo legítimo.",
+      "official_resources": [
+        {
+          "label": "AWS Well-Architected: optimización de costes",
+          "url": "https://docs.aws.amazon.com/wellarchitected/latest/cost-optimization-pillar/welcome.html"
+        },
+        {
+          "label": "Infracost: documentación",
+          "url": "https://www.infracost.io/docs/"
+        },
+        {
+          "label": "Infracost: recursos basados en uso",
+          "url": "https://www.infracost.io/docs/features/usage_based_resources/"
+        },
+        {
+          "label": "Terraform: comando plan",
+          "url": "https://developer.hashicorp.com/terraform/cli/commands/plan"
+        },
+        {
+          "label": "Open Policy Agent: Terraform",
+          "url": "https://www.openpolicyagent.org/docs/terraform"
+        },
+        {
+          "label": "AWS Organizations: service control policies",
+          "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+        },
+        {
+          "label": "AWS Budgets: acciones",
+          "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "HashiCorp: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@HashiCorp"
+        },
+        {
+          "label": "AWS Events: charlas técnicas",
+          "url": "https://www.youtube.com/@AWSEventsChannel"
+        }
+      ],
+      "practical_activity": [
+        "Escribir una configuración Terraform u OpenTofu local y estimar su coste con Infracost, sin ejecutar apply. Infracost requiere una clave de API; revisar sus condiciones vigentes y no publicarla.",
+        "Modificar el tamaño y el número de recursos y comparar las estimaciones.",
+        "Crear una política que exija etiquetas o rechace una configuración no permitida y probar un caso válido y otro inválido.",
+        "Redactar una SCP de ejemplo y revisar su alcance sin aplicarla en una organización real."
+      ],
+      "deliverable_evidence": [
+        "Código, estimaciones comparadas y supuestos de uso.",
+        "Política con sus pruebas, SCP comentada y proceso de excepciones."
+      ],
+      "evaluation": "Quiz de estimación de coste, políticas y guardarraíles.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué limitación tiene una estimación de coste sobre IaC?",
+          "options": [
+            "No puede ejecutarse antes del despliegue",
+            "El consumo variable depende de supuestos y puede diferir del gasto real",
+            "Solo funciona después de recibir la factura"
+          ],
+          "answer": "El consumo variable depende de supuestos y puede diferir del gasto real",
+          "explanation": "La estimación previa no conoce el uso real de los recursos facturados por consumo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué hace una service control policy de AWS Organizations?",
+          "options": [
+            "Concede permisos a cada usuario de las cuentas",
+            "Calcula la previsión de gasto",
+            "Limita los permisos máximos disponibles en las cuentas afectadas"
+          ],
+          "answer": "Limita los permisos máximos disponibles en las cuentas afectadas",
+          "explanation": "Una SCP no concede permisos: acota lo que las políticas de identidad pueden permitir."
+        }
+      ]
+    },
+    {
+      "position": 9,
+      "title": "FinOps multicloud",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Comparar las capacidades de gestión de costes de AWS, Azure y Google Cloud y normalizar sus datos con FOCUS.",
+      "contents": [
+        "Jerarquías de facturación: cuentas, suscripciones y proyectos",
+        "Microsoft Cost Management: análisis de costes, presupuestos y exportaciones",
+        "Google Cloud Billing: informes, presupuestos y exportación a BigQuery",
+        "Exportaciones FOCUS de cada proveedor, su versión y su disponibilidad",
+        "Equivalencias y diferencias entre modelos de descuento por compromiso",
+        "Normalización de servicios, etiquetas, divisas y periodos",
+        "Límites de comparar proveedores solo por su tarifa de lista"
+      ],
+      "importance": "Cada proveedor usa términos y estructuras propios. Un modelo de datos común permite comparar y asignar sin ocultar las diferencias que importan.",
+      "official_resources": [
+        {
+          "label": "Microsoft: qué es Cost Management",
+          "url": "https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/overview-cost-management"
+        },
+        {
+          "label": "Microsoft: crear y gestionar presupuestos",
+          "url": "https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets"
+        },
+        {
+          "label": "Microsoft: qué es FOCUS",
+          "url": "https://learn.microsoft.com/en-us/cloud-computing/finops/focus/what-is-focus"
+        },
+        {
+          "label": "Google Cloud: documentación de Billing",
+          "url": "https://docs.cloud.google.com/billing/docs/"
+        },
+        {
+          "label": "Google Cloud: presupuestos y alertas",
+          "url": "https://docs.cloud.google.com/billing/docs/how-to/budgets"
+        },
+        {
+          "label": "Google Cloud: configurar la exportación FOCUS",
+          "url": "https://docs.cloud.google.com/billing/docs/how-to/export-data-bigquery-focus-setup"
+        },
+        {
+          "label": "FOCUS: primeros pasos con datasets",
+          "url": "https://focus.finops.org/get-started/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Microsoft Azure: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@MicrosoftAzure"
+        },
+        {
+          "label": "Google Cloud Tech: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@googlecloudtech"
+        },
+        {
+          "label": "FinOps Foundation: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@FinOpsFoundation"
+        }
+      ],
+      "practical_activity": [
+        "Comparar en una tabla jerarquías, presupuestos, exportaciones y mecanismos de compromiso de los tres proveedores.",
+        "Preparar muestras ficticias de dos proveedores con columnas FOCUS y unificarlas en DuckDB.",
+        "Detectar diferencias de versión, columnas ausentes y divisas, y documentar cómo se tratan.",
+        "No es necesario crear cuentas en Azure ni en Google Cloud."
+      ],
+      "deliverable_evidence": [
+        "Matriz comparativa con fuentes oficiales y fecha de consulta.",
+        "Modelo unificado, consultas y limitaciones de la normalización."
+      ],
+      "evaluation": "Quiz de equivalencias multicloud y normalización.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué debe hacerse al unificar costes expresados en divisas distintas?",
+          "options": [
+            "Convertirlos con un tipo de cambio documentado y conservar el valor original",
+            "Sumarlos directamente",
+            "Eliminar los de la divisa minoritaria"
+          ],
+          "answer": "Convertirlos con un tipo de cambio documentado y conservar el valor original",
+          "explanation": "La conversión debe ser trazable y no perder el dato de origen."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Garantiza FOCUS que los datos de dos proveedores sean idénticos en cobertura?",
+          "options": [
+            "Sí, todos exportan exactamente las mismas columnas y versión",
+            "No, pueden implementar versiones distintas, omitir columnas opcionales o añadir propias",
+            "Sí, siempre que se consulten con SQL"
+          ],
+          "answer": "No, pueden implementar versiones distintas, omitir columnas opcionales o añadir propias",
+          "explanation": "El esquema común reduce diferencias, pero hay que validar cada implementación."
+        }
+      ]
+    },
+    {
+      "position": 10,
+      "title": "Métricas, unit economics, forecasting y gobierno",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Definir indicadores, previsiones y mecanismos de gobierno que relacionen el gasto cloud con el valor entregado.",
+      "contents": [
+        "KPIs de FinOps: asignación, cobertura, utilización, desviación y desperdicio",
+        "Unit economics: coste por cliente, transacción o unidad de producto",
+        "Forecasting basado en tendencia y en impulsores de negocio",
+        "Presupuestos, desviaciones y ciclo de revisión",
+        "Gestión de anomalías con responsables y tiempos de respuesta",
+        "Políticas, decisiones y excepciones sin frenar a los equipos",
+        "Sostenibilidad: huella de carbono como dimensión de decisión junto al coste",
+        "Cultura, formación e incentivos compartidos"
+      ],
+      "importance": "El gasto total no indica si se está obteniendo valor. Las métricas unitarias y las previsiones convierten los datos en decisiones de producto y de negocio.",
+      "official_resources": [
+        {
+          "label": "FinOps Foundation: KPIs y benchmarking",
+          "url": "https://www.finops.org/framework/capabilities/kpis-benchmarking/"
+        },
+        {
+          "label": "FinOps Foundation: unit economics",
+          "url": "https://www.finops.org/framework/capabilities/unit-economics/"
+        },
+        {
+          "label": "FinOps Foundation: forecasting",
+          "url": "https://www.finops.org/framework/capabilities/forecasting/"
+        },
+        {
+          "label": "FinOps Foundation: gobierno, política y riesgo",
+          "url": "https://www.finops.org/framework/capabilities/governance-policy-risk/"
+        },
+        {
+          "label": "FinOps Foundation: sostenibilidad",
+          "url": "https://www.finops.org/framework/capabilities/sustainability/"
+        },
+        {
+          "label": "AWS: previsiones con Cost Explorer",
+          "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-forecast.html"
+        },
+        {
+          "label": "AWS Sustainability: guía de usuario",
+          "url": "https://docs.aws.amazon.com/sustainability/latest/userguide/"
+        },
+        {
+          "label": "AWS Well-Architected: sostenibilidad",
+          "url": "https://docs.aws.amazon.com/wellarchitected/latest/sustainability-pillar/sustainability-pillar.html"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "FinOps Foundation: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@FinOpsFoundation"
+        },
+        {
+          "label": "AWS Events: charlas técnicas",
+          "url": "https://www.youtube.com/@AWSEventsChannel"
+        }
+      ],
+      "practical_activity": [
+        "Definir cinco KPIs con fórmula, fuente, propietario y frecuencia.",
+        "Calcular en local un coste unitario combinando datos de coste y de volumen de negocio ficticios.",
+        "Elaborar una previsión sencilla, compararla con datos reservados y explicar la desviación.",
+        "Redactar una agenda de revisión mensual con decisiones y excepciones."
+      ],
+      "deliverable_evidence": [
+        "Catálogo de KPIs y cálculo de unit economics.",
+        "Previsión con supuestos, error observado y acuerdo de gobierno."
+      ],
+      "evaluation": "Quiz de unit economics, previsión y gobierno.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "El gasto sube un 10 % (cifra ficticia) y las transacciones se duplican. ¿Qué indica el coste por transacción?",
+          "options": [
+            "Que ha empeorado porque el gasto total sube",
+            "Que ha mejorado porque el coste por unidad baja",
+            "Que no puede calcularse con esos datos"
+          ],
+          "answer": "Que ha mejorado porque el coste por unidad baja",
+          "explanation": "La métrica unitaria relaciona el gasto con el volumen de valor entregado."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué hace más útil una previsión de gasto?",
+          "options": [
+            "Presentarla sin supuestos para evitar discusiones",
+            "Mantenerla fija todo el año aunque cambie el producto",
+            "Explicitar impulsores y supuestos, y compararla periódicamente con el gasto real"
+          ],
+          "answer": "Explicitar impulsores y supuestos, y compararla periódicamente con el gasto real",
+          "explanation": "Una previsión es útil si puede revisarse y explicar sus desviaciones."
+        }
+      ]
+    },
+    {
+      "position": 11,
+      "title": "Proyecto final: práctica FinOps de extremo a extremo",
+      "level": "capstone",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Diseñar y demostrar una práctica FinOps completa para una organización ficticia, desde la visibilidad hasta el cuadro de mando.",
+      "contents": [
+        "Contexto de negocio, equipos, productos y objetivos",
+        "Ingesta de datos FOCUS de ejemplo y controles de calidad",
+        "Asignación con etiquetas, categorías y reparto de costes compartidos",
+        "Backlog de optimización de uso y tarifa priorizado",
+        "Guardarraíles: estimación de coste en IaC, políticas, presupuestos y anomalías",
+        "Cuadro de mando con KPIs, unit economics y previsión",
+        "Modelo operativo, roadmap de madurez y presentación a dirección y equipos"
+      ],
+      "importance": "El proyecto demuestra que se pueden unir datos, ingeniería y gobierno en una práctica sostenible, y no solo en una lista de recortes.",
+      "official_resources": [
+        {
+          "label": "FinOps Framework",
+          "url": "https://www.finops.org/framework/"
+        },
+        {
+          "label": "FOCUS: especificación",
+          "url": "https://focus.finops.org/focus-specification/"
+        },
+        {
+          "label": "FOCUS: datos de ejemplo oficiales",
+          "url": "https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS-Sample-Data"
+        },
+        {
+          "label": "DuckDB: documentación",
+          "url": "https://duckdb.org/docs/stable/"
+        },
+        {
+          "label": "Infracost: documentación",
+          "url": "https://www.infracost.io/docs/"
+        },
+        {
+          "label": "OpenCost: documentación",
+          "url": "https://opencost.io/docs/"
+        },
+        {
+          "label": "AWS Well-Architected: optimización de costes",
+          "url": "https://docs.aws.amazon.com/wellarchitected/latest/cost-optimization-pillar/welcome.html"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "FinOps Foundation: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@FinOpsFoundation"
+        },
+        {
+          "label": "AWS Events: charlas técnicas",
+          "url": "https://www.youtube.com/@AWSEventsChannel"
+        },
+        {
+          "label": "CNCF: charlas cloud native",
+          "url": "https://www.youtube.com/@cncf"
+        }
+      ],
+      "practical_activity": [
+        "Construir un repositorio reproducible con datos ficticios o de ejemplo y consultas versionadas.",
+        "Generar el informe de asignación, el backlog de optimización y los guardarraíles sobre IaC local.",
+        "Montar un cuadro de mando sencillo con herramientas gratuitas o un informe generado desde las consultas.",
+        "Presentar resultados, supuestos, riesgos y un plan de adopción por fases.",
+        "No desplegar recursos de pago; si se usa AWS de forma opcional, crear antes alertas de presupuesto y eliminar los recursos al terminar."
+      ],
+      "deliverable_evidence": [
+        "Repositorio con datos de ejemplo, consultas e instrucciones.",
+        "Informe de asignación y backlog de optimización con ahorro estimado y supuestos.",
+        "Guardarraíles probados y cuadro de mando.",
+        "Modelo operativo, roadmap y presentación final."
+      ],
+      "evaluation": "Evaluación del proyecto por calidad de los datos, cobertura de asignación, priorización, guardarraíles, utilidad del cuadro de mando y reproducibilidad.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué debe acompañar a cada estimación de ahorro del proyecto?",
+          "options": [
+            "Supuestos, esfuerzo, riesgo, responsable y forma de verificar el resultado",
+            "Solo una cifra lo más alta posible",
+            "Un compromiso de compra inmediato"
+          ],
+          "answer": "Supuestos, esfuerzo, riesgo, responsable y forma de verificar el resultado",
+          "explanation": "Un ahorro estimado solo es accionable si puede contrastarse y tiene responsable."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué indica mejor que la práctica FinOps funciona de forma sostenida?",
+          "options": [
+            "Un único recorte al final del trimestre",
+            "Un cuadro de mando que nadie revisa",
+            "Revisiones periódicas con datos compartidos, decisiones con responsables y seguimiento de resultados"
+          ],
+          "answer": "Revisiones periódicas con datos compartidos, decisiones con responsables y seguimiento de resultados",
+          "explanation": "FinOps es un ciclo continuo con responsabilidad compartida."
+        }
+      ]
+    }
+  ]
+}
