@@ -8,6 +8,7 @@ import sreObservabilityCloudRoadmapSeed from './seeds/sreObservabilityCloudRoadm
 import terraformOpenTofuCloudEngineersRoadmapSeed from './seeds/terraformOpenTofuCloudEngineersRoadmapSeed.json'
 import gitopsCicdAdvancedRoadmapSeed from './seeds/gitopsCicdAdvancedRoadmapSeed.json'
 import finopsAwsCloudRoadmapSeed from './seeds/finopsAwsCloudRoadmapSeed.json'
+import cloudComputingIntroRoadmapSeed from './seeds/cloudComputingIntroRoadmapSeed.json'
 import { getSeedQuizForModule } from './seeds/quizBanks'
 import { DEFAULT_ROADMAP_VERSION, normalizePublishedAt, normalizeRoadmapVersion } from '../../domains/content/version'
 import { normalizeModuleLevel, parseDurationWeeks } from '../../domains/content/metadata'
@@ -186,6 +187,17 @@ const typedFinopsAwsCloudRoadmapSeed: RoadmapSeed = {
   }))
 }
 
+const typedCloudComputingIntroRoadmapSeed: RoadmapSeed = {
+  ...cloudComputingIntroRoadmapSeed,
+  modules: cloudComputingIntroRoadmapSeed.modules.map(module => ({
+    ...module,
+    quiz: module.quiz.map(question => {
+      assertRoadmapQuizType(question.type)
+      return { ...question, type: question.type }
+    })
+  }))
+}
+
 /**
  * Bundled roadmaps with a STABLE key. The key (never the title, which admins
  * may rename and migrations have changed) identifies a bundled roadmap in
@@ -203,7 +215,8 @@ export const bundledRoadmaps: BundledRoadmap[] = [
   { key: 'sreObservabilityCloud', seed: typedSreObservabilityCloudRoadmapSeed },
   { key: 'terraformOpenTofuCloudEngineers', seed: typedTerraformOpenTofuCloudEngineersRoadmapSeed },
   { key: 'gitopsCicdAdvanced', seed: typedGitopsCicdAdvancedRoadmapSeed },
-  { key: 'finopsAwsCloud', seed: typedFinopsAwsCloudRoadmapSeed }
+  { key: 'finopsAwsCloud', seed: typedFinopsAwsCloudRoadmapSeed },
+  { key: 'cloudComputingIntro', seed: typedCloudComputingIntroRoadmapSeed }
 ]
 
 const roadmapSeeds: RoadmapSeed[] = bundledRoadmaps.map(entry => entry.seed)
@@ -248,6 +261,10 @@ const seedMetadata: Record<string, { category: string; topics: string[] }> = {
   'FinOps para entornos AWS y cloud': {
     category: 'Cloud y DevOps',
     topics: ['FinOps', 'AWS', 'Cloud', 'Gestión de costes', 'FOCUS', 'Optimización de costes', 'Kubernetes', 'Gobernanza']
+  },
+  'Introducción a Cloud Computing': {
+    category: 'Cloud y DevOps',
+    topics: ['Cloud Computing', 'Cloud', 'AWS', 'Microsoft Azure', 'Google Cloud', 'Arquitectura cloud', 'Seguridad', 'Gestión de costes']
   }
 }
 
@@ -295,6 +312,10 @@ export const seedModuleLevels: Record<string, string[]> = {
   'FinOps para entornos AWS y cloud': [
     'beginner', 'beginner', 'beginner', 'intermediate', 'intermediate', 'intermediate',
     'intermediate', 'intermediate', 'advanced', 'advanced', 'advanced', 'capstone'
+  ],
+  'Introducción a Cloud Computing': [
+    'beginner', 'beginner', 'beginner', 'beginner', 'beginner', 'beginner',
+    'beginner', 'beginner', 'intermediate', 'intermediate', 'intermediate', 'capstone'
   ]
 }
 
