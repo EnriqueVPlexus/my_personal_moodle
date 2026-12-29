@@ -2,6 +2,12 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import {
+  AccessWindowBadge,
+  AccessWindowEditor,
+  isoToDateInput,
+  type AccessWindowDraft
+} from '../../components/AccessWindowEditor'
 import { useAuth } from '../../components/AuthProvider'
 import GroupMemberPicker, {
   type GroupCandidateUser,
@@ -27,6 +33,8 @@ type GroupFormState = {
   memberIds: number[]
   mentorIds: number[]
   roadmapIds: number[]
+  roadmapWindows: Record<number, AccessWindowDraft>
+  hadTimedRoadmaps?: boolean
   courseIds: number[]
 }
 
@@ -36,6 +44,8 @@ const EMPTY_FORM: GroupFormState = {
   memberIds: [],
   mentorIds: [],
   roadmapIds: [],
+  roadmapWindows: {},
+  hadTimedRoadmaps: false,
   courseIds: []
 }
 
@@ -83,6 +93,7 @@ function GroupFormFields({
   const [mentorSearch, setMentorSearch] = useState('')
   const [roadmapSearch, setRoadmapSearch] = useState('')
   const [courseSearch, setCourseSearch] = useState('')
+  const [openWindowRoadmapId, setOpenWindowRoadmapId] = useState<number | null>(null)
 
   const mentorSet = useMemo(() => new Set(state.mentorIds), [state.mentorIds])
   const memberSet = useMemo(() => new Set(state.memberIds), [state.memberIds])
@@ -260,23 +271,69 @@ function GroupFormFields({
                 filteredRoadmaps.map((roadmap) => {
                   const checked = state.roadmapIds.includes(roadmap.id)
                   const cbId = `${idPrefix}-roadmap-${roadmap.id}`
+                  const win = state.roadmapWindows[roadmap.id] ?? { startsAt: '', expiresAt: '' }
+                  const hasWindow = Boolean(win.startsAt || win.expiresAt)
+                  const isWindowOpen = checked && openWindowRoadmapId === roadmap.id
                   return (
-                    <label
-                      key={roadmap.id}
-                      htmlFor={cbId}
-                      className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50"
-                    >
-                      <input
-                        id={cbId}
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() =>
-                          onChange({ ...state, roadmapIds: toggleId(state.roadmapIds, roadmap.id) })
-                        }
-                        className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-sky-500"
-                      />
-                      <span className="truncate text-slate-800">{roadmap.title}</span>
-                    </label>
+                    <div key={roadmap.id} className="px-3 py-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label
+                          htmlFor={cbId}
+                          className="flex min-w-0 cursor-pointer items-center gap-2 text-sm hover:text-slate-950"
+                        >
+                          <input
+                            id={cbId}
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => {
+                              const nextIds = toggleId(state.roadmapIds, roadmap.id)
+                              if (checked && openWindowRoadmapId === roadmap.id) {
+                                setOpenWindowRoadmapId(null)
+                              }
+                              onChange({ ...state, roadmapIds: nextIds })
+                            }}
+                            className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-sky-500"
+                          />
+                          <span className="truncate text-slate-800">{roadmap.title}</span>
+                        </label>
+                        {checked && (
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            {hasWindow && (
+                              <AccessWindowBadge
+                                startsAt={win.startsAt ? `${win.startsAt}T00:00:00.000Z` : null}
+                                expiresAt={win.expiresAt ? `${win.expiresAt}T23:59:59.999Z` : null}
+                              />
+                            )}
+                            <button
+                              type="button"
+                              aria-label={`Configurar vigencia de ${roadmap.title}`}
+                              aria-expanded={isWindowOpen}
+                              onClick={() => setOpenWindowRoadmapId(isWindowOpen ? null : roadmap.id)}
+                              className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                            >
+                              {isWindowOpen ? 'Cerrar fechas' : 'Vigencia'}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      {isWindowOpen && (
+                        <AccessWindowEditor
+                          idPrefix={`${idPrefix}-roadmap-${roadmap.id}`}
+                          startsAt={win.startsAt}
+                          expiresAt={win.expiresAt}
+                          showSaveActions={false}
+                          onChange={(nextWin) =>
+                            onChange({
+                              ...state,
+                              roadmapWindows: {
+                                ...state.roadmapWindows,
+                                [roadmap.id]: nextWin
+                              }
+                            })
+                          }
+                        />
+                      )}
+                    </div>
                   )
                 })
               )}
@@ -564,6 +621,18 @@ export default function AdminGroupsPage() {
     setError('')
     setFeedback('')
     try {
+      const hasTimedRoadmaps = createForm.roadmapIds.some(
+        (id) => Boolean(createForm.roadmapWindows[id]?.startsAt || createForm.roadmapWindows[id]?.expiresAt)
+      )
+      const roadmapAssignmentsPayload = hasTimedRoadmaps
+        ? {
+            roadmap_assignments: createForm.roadmapIds.map((id) => ({
+              roadmap_id: id,
+              starts_at: createForm.roadmapWindows[id]?.startsAt || null,
+              expires_at: createForm.roadmapWindows[id]?.expiresAt || null
+            }))
+          }
+        : {}
       const payload = isAdmin
         ? {
             name: createForm.name.trim(),
@@ -571,13 +640,15 @@ export default function AdminGroupsPage() {
             member_ids: createForm.memberIds,
             mentor_ids: createForm.mentorIds,
             roadmap_ids: createForm.roadmapIds,
+            ...roadmapAssignmentsPayload,
             course_ids: createForm.courseIds
           }
         : {
             name: createForm.name.trim(),
             description: createForm.description.trim() || null,
             member_ids: createForm.memberIds,
-            roadmap_ids: createForm.roadmapIds
+            roadmap_ids: createForm.roadmapIds,
+            ...roadmapAssignmentsPayload
           }
 
       const res = await fetch('/api/admin/groups', {
@@ -605,12 +676,22 @@ export default function AdminGroupsPage() {
 
   function startEdit(group: UserGroupDetailContract) {
     setEditingGroupId(group.id)
+    const roadmapWindows: Record<number, AccessWindowDraft> = {}
+    let hadTimedRoadmaps = false
+    for (const roadmap of group.roadmaps) {
+      const startsAt = isoToDateInput(roadmap.starts_at)
+      const expiresAt = isoToDateInput(roadmap.expires_at)
+      if (startsAt || expiresAt) hadTimedRoadmaps = true
+      roadmapWindows[roadmap.id] = { startsAt, expiresAt }
+    }
     setEditForm({
       name: group.name,
       description: group.description ?? '',
       memberIds: [...group.member_ids],
       mentorIds: [...group.mentor_ids],
       roadmapIds: [...group.roadmap_ids],
+      roadmapWindows,
+      hadTimedRoadmaps,
       courseIds: [...group.course_ids]
     })
     setExpandedGroupIds((prev) => ({ ...prev, [group.id]: true }))
@@ -629,6 +710,18 @@ export default function AdminGroupsPage() {
     setError('')
     setFeedback('')
     try {
+      const hasTimedRoadmaps = editForm.roadmapIds.some(
+        (id) => Boolean(editForm.roadmapWindows[id]?.startsAt || editForm.roadmapWindows[id]?.expiresAt)
+      )
+      const roadmapAssignmentsPayload = hasTimedRoadmaps || Boolean(editForm.hadTimedRoadmaps)
+        ? {
+            roadmap_assignments: editForm.roadmapIds.map((id) => ({
+              roadmap_id: id,
+              starts_at: editForm.roadmapWindows[id]?.startsAt || null,
+              expires_at: editForm.roadmapWindows[id]?.expiresAt || null
+            }))
+          }
+        : {}
       const payload = isAdmin
         ? {
             name: editForm.name.trim(),
@@ -636,13 +729,15 @@ export default function AdminGroupsPage() {
             member_ids: editForm.memberIds,
             mentor_ids: editForm.mentorIds,
             roadmap_ids: editForm.roadmapIds,
+            ...roadmapAssignmentsPayload,
             course_ids: editForm.courseIds
           }
         : {
             name: editForm.name.trim(),
             description: editForm.description.trim() || null,
             member_ids: editForm.memberIds,
-            roadmap_ids: editForm.roadmapIds
+            roadmap_ids: editForm.roadmapIds,
+            ...roadmapAssignmentsPayload
           }
 
       const res = await fetch(`/api/admin/groups/${groupId}`, {
@@ -975,9 +1070,13 @@ export default function AdminGroupsPage() {
                                   {group.roadmaps.map((roadmap) => (
                                     <span
                                       key={roadmap.id}
-                                      className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800"
+                                      className="inline-flex flex-wrap items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800"
                                     >
-                                      {roadmap.title}
+                                      <span>{roadmap.title}</span>
+                                      <AccessWindowBadge
+                                        startsAt={roadmap.starts_at}
+                                        expiresAt={roadmap.expires_at}
+                                      />
                                     </span>
                                   ))}
                                 </div>

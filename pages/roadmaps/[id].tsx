@@ -3,6 +3,7 @@ import Head from 'next/head'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
 import Layout from '../../components/Layout'
+import { formatShortDateEs } from '../../components/AccessWindowEditor'
 import ModuleLearningContent from '../../components/ModuleLearningContent'
 import { getDeliveryStatusPresentation } from '../../components/ModuleEvidencePanel'
 import ModuleForm from '../../components/ModuleForm'
@@ -106,7 +107,15 @@ function formatPublishedAt(value?: string) {
 export default function RoadmapDetailPage() {
   const router = useRouter()
   const { id } = router.query
-  const { isAdmin, user, loading: authLoading, canManageRoadmap, canParticipateInRoadmap } = useAuth()
+  const {
+    isAdmin,
+    user,
+    loading: authLoading,
+    canManageRoadmap,
+    canParticipateInRoadmap,
+    roadmapAccessWindows = []
+  } = useAuth()
+  const currentRoadmapWindow = roadmapAccessWindows.find(w => w.roadmap_id === Number(id))
   const [roadmap, setRoadmap] = useState<RoadmapDetail | null>(null)
   const [openModuleKeys, setOpenModuleKeys] = useState<Set<string>>(new Set())
   const [showRoadmapGuide, setShowRoadmapGuide] = useState(false)
@@ -136,7 +145,27 @@ export default function RoadmapDetailPage() {
       }
       if (!res.ok) {
         setRoadmap(null)
-        setLoadError(res.status === 404 ? 'El roadmap no existe o no tienes acceso.' : 'No se pudo cargar el roadmap.')
+        if (res.status === 404) {
+          if (currentRoadmapWindow?.status === 'scheduled') {
+            const startLabel = formatShortDateEs(currentRoadmapWindow.next_starts_at)
+            setLoadError(
+              startLabel
+                ? `Este roadmap está programado y estará disponible a partir del ${startLabel}.`
+                : 'Este roadmap está programado y todavía no está disponible.'
+            )
+          } else if (currentRoadmapWindow?.status === 'expired') {
+            const endLabel = formatShortDateEs(currentRoadmapWindow.latest_expired_at)
+            setLoadError(
+              endLabel
+                ? `Tu acceso a este roadmap caducó el ${endLabel}. Tu progreso y entregas anteriores se conservan en tu historial.`
+                : 'Tu acceso a este roadmap ha caducado. Tu progreso y entregas anteriores se conservan en tu historial.'
+            )
+          } else {
+            setLoadError('El roadmap no existe o no tienes acceso.')
+          }
+        } else {
+          setLoadError('No se pudo cargar el roadmap.')
+        }
         return
       }
       const data = await res.json()
@@ -144,7 +173,7 @@ export default function RoadmapDetailPage() {
     } catch {
       setLoadError('No se pudo conectar con el servidor.')
     }
-  }, [id])
+  }, [currentRoadmapWindow, id])
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -306,6 +335,11 @@ export default function RoadmapDetailPage() {
                 {roadmap.topics?.map(topic => (
                   <span key={topic.key} className="rounded-md bg-white px-2.5 py-1 text-slate-600 shadow-sm">{topic.label}</span>
                 ))}
+                {!canManageThisRoadmap && currentRoadmapWindow?.status === 'active' && currentRoadmapWindow.active_expires_at && (
+                  <span className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">
+                    {`Disponible hasta ${formatShortDateEs(currentRoadmapWindow.active_expires_at)}`}
+                  </span>
+                )}
                 {user.role === 'mentor' && (
                   <span
                     className={`rounded-md px-2.5 py-1 font-semibold ${

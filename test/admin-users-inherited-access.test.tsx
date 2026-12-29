@@ -189,7 +189,7 @@ describe('/admin/users inherited group grants & filters', () => {
     expect(accessTrigger).toHaveTextContent('1 directo · 1 por grupo')
     fireEvent.click(accessTrigger)
     expect(within(anaCard).getByText('También directo (puedes desmarcar)')).toBeInTheDocument()
-    const awsCheckbox = within(anaCard).getByLabelText(/Cloud AWS/i) as HTMLInputElement
+    const awsCheckbox = within(anaCard).getByRole('checkbox', { name: /Cloud AWS/i }) as HTMLInputElement
     expect(awsCheckbox.checked).toBe(true)
     expect(awsCheckbox.disabled).toBe(false)
   })
