@@ -26,10 +26,26 @@ export const groupOriginRefSchema = z.object({
   name: z.string()
 })
 
+export const inheritedRoadmapGroupRefSchema = groupOriginRefSchema.extend({
+  starts_at: timestampSchema.nullable().optional(),
+  expires_at: timestampSchema.nullable().optional()
+})
+
+export const directRoadmapAccessSchema = z.object({
+  roadmap_id: z.number().int(),
+  starts_at: timestampSchema.nullable(),
+  expires_at: timestampSchema.nullable(),
+  status: z.enum(['active', 'scheduled', 'expired'])
+})
+
 export const inheritedRoadmapGrantSchema = z.object({
   roadmap_id: z.number().int(),
   group_names: z.array(z.string()),
-  groups: z.array(groupOriginRefSchema)
+  groups: z.array(inheritedRoadmapGroupRefSchema),
+  effective_status: z.enum(['active', 'scheduled', 'expired']).optional(),
+  active_expires_at: timestampSchema.nullable().optional(),
+  next_starts_at: timestampSchema.nullable().optional(),
+  latest_expired_at: timestampSchema.nullable().optional()
 })
 
 export const inheritedStudentGrantSchema = z.object({
@@ -53,6 +69,7 @@ export const groupSupervisedRoadmapSchema = z.object({
 /** `GET /api/users` rows and user mutation responses: the user plus their roadmap and mentor assignments. */
 export const adminUserWithAccessSchema = adminUserSchema.extend({
   roadmap_access_ids: z.array(z.number().int()),
+  roadmap_access: z.array(directRoadmapAccessSchema).optional(),
   managed_roadmap_ids: z.array(z.number().int()),
   managed_student_ids: z.array(z.number().int()),
   groups: z.array(userGroupMembershipSummarySchema).optional(),
@@ -169,6 +186,9 @@ export const userRoadmapActivitySchema = z.object({
   roadmap_title: z.string(),
   status: z.string(),
   has_access: z.boolean(),
+  access_status: z.enum(['active', 'scheduled', 'expired', 'none']).optional(),
+  access_starts_at: timestampSchema.nullable().optional(),
+  access_expires_at: timestampSchema.nullable().optional(),
   access_origin: z.object({
     direct: z.boolean(),
     groups: z.array(groupOriginRefSchema)

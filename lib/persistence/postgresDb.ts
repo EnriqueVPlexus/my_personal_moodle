@@ -93,6 +93,8 @@ CREATE INDEX IF NOT EXISTS idx_user_connection_sessions_user_ended ON user_conne
 CREATE TABLE IF NOT EXISTS user_roadmap_access (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   roadmap_id INTEGER NOT NULL REFERENCES roadmaps(id) ON DELETE CASCADE,
+  starts_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id, roadmap_id)
 );
@@ -220,6 +222,8 @@ CREATE INDEX IF NOT EXISTS idx_user_group_mentors_mentor_user_id ON user_group_m
 CREATE TABLE IF NOT EXISTS user_group_roadmaps (
   group_id INTEGER NOT NULL REFERENCES user_groups(id) ON DELETE CASCADE,
   roadmap_id INTEGER NOT NULL REFERENCES roadmaps(id) ON DELETE CASCADE,
+  starts_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (group_id, roadmap_id)
 );

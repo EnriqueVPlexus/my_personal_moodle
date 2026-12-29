@@ -1,3 +1,8 @@
+import {
+  computeCeilingWindow,
+  isWindowWithinCeiling,
+  normalizeAccessWindow
+} from '../access/windows'
 import type { GroupRecord, GroupRepository, GroupUnitOfWork } from './ports'
 import type { ReleasedMembership } from './subgroupMaintenance'
 import {
@@ -6,6 +11,7 @@ import {
   MAX_GROUP_NAME_LENGTH,
   type CreateGroupInput,
   type GroupActor,
+  type GroupRoadmapAssignmentInput,
   type GroupScope,
   type UpdateGroupInput,
   type UserGroupDetail
@@ -75,6 +81,52 @@ function addedIds(next: number[], previous: number[]): number[] {
   return next.filter((id) => !previousSet.has(id))
 }
 
+function normalizeRoadmapAssignments(
+  rawAssignments: GroupRoadmapAssignmentInput[] | undefined,
+  rawRoadmapIds: number[] | undefined,
+  existingRoadmaps: GroupRecord['roadmaps'] = []
+): { roadmapIds: number[]; assignments: GroupRoadmapAssignmentInput[] } {
+  const existingWindowById = new Map<number, { starts_at: string | null; expires_at: string | null }>()
+  for (const r of existingRoadmaps) {
+    existingWindowById.set(r.id, {
+      starts_at: r.starts_at ?? null,
+      expires_at: r.expires_at ?? null
+    })
+  }
+
+  if (rawAssignments !== undefined) {
+    const byId = new Map<number, GroupRoadmapAssignmentInput>()
+    for (const item of rawAssignments) {
+      if (!Number.isInteger(item.roadmap_id) || item.roadmap_id <= 0) continue
+      const validated = normalizeAccessWindow({ starts_at: item.starts_at, expires_at: item.expires_at })
+      if (!validated.ok) {
+        throw new GroupDomainError('VALIDATION', validated.error)
+      }
+      byId.set(item.roadmap_id, {
+        roadmap_id: item.roadmap_id,
+        starts_at: validated.value.starts_at,
+        expires_at: validated.value.expires_at
+      })
+    }
+    const assignments = Array.from(byId.values())
+    return {
+      roadmapIds: assignments.map((item) => item.roadmap_id),
+      assignments
+    }
+  }
+
+  const roadmapIds = normalizeUniqueIds(rawRoadmapIds)
+  const assignments = roadmapIds.map((roadmap_id) => {
+    const prev = existingWindowById.get(roadmap_id)
+    return {
+      roadmap_id,
+      starts_at: prev?.starts_at ?? null,
+      expires_at: prev?.expires_at ?? null
+    }
+  })
+  return { roadmapIds, assignments }
+}
+
 function canEditGroup(actor: GroupActor, group: GroupRecord): boolean {
   if (actor.role === 'admin') return true
   return group.scope === 'mentor' && group.created_by_user_id === actor.id
@@ -104,6 +156,33 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
         'CONFLICT',
         `Ya existe un grupo llamado «${clash.name}». Elige otro nombre para poder distinguirlos.`
       )
+    }
+  }
+
+  async function assertMentorRoadmapWindowsWithinCeiling(
+    mentorUserId: number,
+    memberIds: number[],
+    assignments: GroupRoadmapAssignmentInput[]
+  ): Promise<void> {
+    if (assignments.length === 0 || !groups.listMentorBaseGroupRoadmapWindows) return
+    const roadmapIds = assignments.map((a) => a.roadmap_id)
+    const rows = await groups.listMentorBaseGroupRoadmapWindows(mentorUserId, memberIds, roadmapIds)
+    if (rows.length === 0) return
+
+    const targets: Array<number | null> = memberIds.length > 0 ? memberIds : [null]
+    for (const assignment of assignments) {
+      for (const memberId of targets) {
+        const matching = rows.filter((row) => row.roadmap_id === assignment.roadmap_id && row.member_id === memberId)
+        if (matching.length === 0) continue
+        if (matching.some((row) => row.is_direct_pair)) continue
+        const ceiling = computeCeilingWindow(matching)
+        if (ceiling && !isWindowWithinCeiling(assignment, ceiling)) {
+          throw new GroupDomainError(
+            'FORBIDDEN',
+            'Las fechas de un subgrupo no pueden superar los límites del grupo base.'
+          )
+        }
+      }
     }
   }
 
@@ -290,7 +369,10 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
       const scope: GroupScope = actor.role === 'admin' ? 'admin' : 'mentor'
       const memberIds = normalizeUniqueIds(input.memberIds)
       const requestedMentorIds = normalizeUniqueIds(input.mentorIds)
-      const roadmapIds = normalizeUniqueIds(input.roadmapIds)
+      const { roadmapIds, assignments: roadmapAssignments } = normalizeRoadmapAssignments(
+        input.roadmapAssignments,
+        input.roadmapIds
+      )
       const courseIds = normalizeUniqueIds(input.courseIds)
 
       const { mentorIds } = await validateReferences(
@@ -305,6 +387,10 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
         }
       )
 
+      if (actor.role === 'mentor' && roadmapAssignments.length > 0) {
+        await assertMentorRoadmapWindowsWithinCeiling(actor.id, memberIds, roadmapAssignments)
+      }
+
       await assertNameAvailable(name, null)
 
       const nowIso = now().toISOString()
@@ -318,7 +404,7 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
         })
         await repos.groups.replaceMembers(groupId, memberIds, nowIso)
         await repos.groups.replaceMentors(groupId, mentorIds, nowIso)
-        await repos.groups.replaceRoadmaps(groupId, roadmapIds, nowIso)
+        await repos.groups.replaceRoadmaps(groupId, roadmapIds, nowIso, roadmapAssignments)
         await repos.groups.replaceCourses(groupId, courseIds, nowIso)
         return groupId
       })
@@ -352,12 +438,23 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
 
       const membersChanged = input.memberIds !== undefined
       const mentorsChanged = input.mentorIds !== undefined
-      const roadmapsChanged = input.roadmapIds !== undefined
+      const roadmapsChanged = input.roadmapIds !== undefined || input.roadmapAssignments !== undefined
       const coursesChanged = input.courseIds !== undefined
 
       const effectiveMemberIds = membersChanged ? normalizeUniqueIds(input.memberIds) : existing.member_ids
       const requestedMentorIds = mentorsChanged ? normalizeUniqueIds(input.mentorIds) : existing.mentor_ids
-      const effectiveRoadmapIds = roadmapsChanged ? normalizeUniqueIds(input.roadmapIds) : existing.roadmap_ids
+      const normalizedRoadmaps = roadmapsChanged
+        ? normalizeRoadmapAssignments(input.roadmapAssignments, input.roadmapIds, existing.roadmaps)
+        : {
+          roadmapIds: existing.roadmap_ids,
+          assignments: existing.roadmaps.map((r) => ({
+            roadmap_id: r.id,
+            starts_at: r.starts_at ?? null,
+            expires_at: r.expires_at ?? null
+          }))
+        }
+      const effectiveRoadmapIds = normalizedRoadmaps.roadmapIds
+      const effectiveRoadmapAssignments = normalizedRoadmaps.assignments
       const effectiveCourseIds = coursesChanged ? normalizeUniqueIds(input.courseIds) : existing.course_ids
 
       const { mentorIds: resolvedMentorIds } = await validateReferences(
@@ -377,6 +474,10 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
         }
       )
 
+      if (actor.role === 'mentor' && (roadmapsChanged || membersChanged) && effectiveRoadmapAssignments.length > 0) {
+        await assertMentorRoadmapWindowsWithinCeiling(actor.id, effectiveMemberIds, effectiveRoadmapAssignments)
+      }
+
       const nowIso = now().toISOString()
       const releasedMemberships = await unitOfWork.run(async (repos) => {
         await repos.groups.update(groupId, {
@@ -391,13 +492,17 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
           await repos.groups.replaceMentors(groupId, resolvedMentorIds, nowIso)
         }
         if (roadmapsChanged) {
-          await repos.groups.replaceRoadmaps(groupId, effectiveRoadmapIds, nowIso)
+          await repos.groups.replaceRoadmaps(groupId, effectiveRoadmapIds, nowIso, effectiveRoadmapAssignments)
         }
         if (coursesChanged) {
           await repos.groups.replaceCourses(groupId, effectiveCourseIds, nowIso)
         }
-        if (existing.scope === 'admin' && (membersChanged || mentorsChanged)) {
-          return (await repos.groups.releaseStaleMentorSubgroupMembers?.(nowIso)) ?? []
+        if (existing.scope === 'admin' && (roadmapsChanged || membersChanged || mentorsChanged)) {
+          const released = (membersChanged || mentorsChanged)
+            ? ((await repos.groups.releaseStaleMentorSubgroupMembers?.(nowIso)) ?? [])
+            : []
+          await repos.groups.clampMentorSubgroupWindows?.()
+          return released
         }
         return []
       })

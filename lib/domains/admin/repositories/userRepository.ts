@@ -2,6 +2,7 @@ import { Selectable, sql } from 'kysely'
 import type { DatabaseClient } from '../../../persistence/database'
 import type { PostgresDb } from '../../../persistence/postgresDb'
 import { getQueryDatabase, UsersTable } from '../../../persistence/kyselyDatabase'
+import { toIsoOrNull } from '../../access/windows'
 import type { UserRole } from '../../auth/roles'
 import {
   convertMentorOwnedGroupsToAdmin,
@@ -18,7 +19,12 @@ import type {
 } from '../types'
 
 export type UserRow = Omit<Selectable<UsersTable>, 'password_hash'>
-export type UserRoadmapAccessRow = { user_id: number; roadmap_id: number }
+export type UserRoadmapAccessRow = {
+  user_id: number
+  roadmap_id: number
+  starts_at: string | null
+  expires_at: string | null
+}
 
 export { DuplicateEmailError }
 
@@ -60,17 +66,57 @@ export async function findUserById(db: DatabaseClient, id: number): Promise<User
 
 export async function findAllUserRoadmapAccess(db: DatabaseClient): Promise<UserRoadmapAccessRow[]> {
   if (db.backend !== 'postgres') {
-    return db.all<UserRoadmapAccessRow>(
-      'SELECT user_id, roadmap_id FROM user_roadmap_access ORDER BY roadmap_id'
+    const rows = await db.all<Record<string, unknown>>(
+      'SELECT user_id, roadmap_id, starts_at, expires_at FROM user_roadmap_access ORDER BY roadmap_id'
     )
+    return rows.map(row => ({
+      user_id: Number(row.user_id),
+      roadmap_id: Number(row.roadmap_id),
+      starts_at: toIsoOrNull(row.starts_at),
+      expires_at: toIsoOrNull(row.expires_at)
+    }))
   }
 
   const rows = await getQueryDatabase(pool(db))
     .selectFrom('user_roadmap_access')
-    .select(['user_id', 'roadmap_id'])
+    .select(['user_id', 'roadmap_id', 'starts_at', 'expires_at'])
     .orderBy('roadmap_id')
     .execute()
-  return rows.map(row => ({ user_id: Number(row.user_id), roadmap_id: Number(row.roadmap_id) }))
+  return rows.map(row => ({
+    user_id: Number(row.user_id),
+    roadmap_id: Number(row.roadmap_id),
+    starts_at: toIsoOrNull(row.starts_at),
+    expires_at: toIsoOrNull(row.expires_at)
+  }))
+}
+
+export async function findUserRoadmapAccess(
+  db: DatabaseClient,
+  userId: number
+): Promise<Array<{ roadmap_id: number; starts_at: string | null; expires_at: string | null }>> {
+  if (db.backend !== 'postgres') {
+    const rows = await db.all<Record<string, unknown>>(
+      'SELECT roadmap_id, starts_at, expires_at FROM user_roadmap_access WHERE user_id = ? ORDER BY roadmap_id',
+      [userId]
+    )
+    return rows.map(row => ({
+      roadmap_id: Number(row.roadmap_id),
+      starts_at: toIsoOrNull(row.starts_at),
+      expires_at: toIsoOrNull(row.expires_at)
+    }))
+  }
+
+  const rows = await getQueryDatabase(pool(db))
+    .selectFrom('user_roadmap_access')
+    .select(['roadmap_id', 'starts_at', 'expires_at'])
+    .where('user_id', '=', userId)
+    .orderBy('roadmap_id')
+    .execute()
+  return rows.map(row => ({
+    roadmap_id: Number(row.roadmap_id),
+    starts_at: toIsoOrNull(row.starts_at),
+    expires_at: toIsoOrNull(row.expires_at)
+  }))
 }
 
 export async function findUserRoadmapAccessIds(db: DatabaseClient, userId: number): Promise<number[]> {
@@ -257,14 +303,21 @@ export async function deleteUserRoadmapAccess(db: DatabaseClient, userId: number
     .execute()
 }
 
-export async function insertUserRoadmapAccessMany(db: DatabaseClient, userId: number, roadmapIds: number[], createdAt: string): Promise<void> {
+export async function insertUserRoadmapAccessMany(
+  db: DatabaseClient,
+  userId: number,
+  roadmapIds: number[],
+  createdAt: string,
+  windowsByRoadmapId?: Record<number, { starts_at: string | null; expires_at: string | null }>
+): Promise<void> {
   if (roadmapIds.length === 0) return
 
   if (db.backend !== 'postgres') {
     for (const roadmapId of roadmapIds) {
+      const win = windowsByRoadmapId?.[roadmapId] ?? { starts_at: null, expires_at: null }
       await db.run(
-        'INSERT OR IGNORE INTO user_roadmap_access (user_id, roadmap_id, created_at) VALUES (?, ?, ?)',
-        [userId, roadmapId, createdAt]
+        'INSERT OR IGNORE INTO user_roadmap_access (user_id, roadmap_id, starts_at, expires_at, created_at) VALUES (?, ?, ?, ?, ?)',
+        [userId, roadmapId, win.starts_at, win.expires_at, createdAt]
       )
     }
     return
@@ -272,9 +325,16 @@ export async function insertUserRoadmapAccessMany(db: DatabaseClient, userId: nu
 
   const kysely = getQueryDatabase(pool(db))
   for (const roadmapId of roadmapIds) {
+    const win = windowsByRoadmapId?.[roadmapId] ?? { starts_at: null, expires_at: null }
     await kysely
       .insertInto('user_roadmap_access')
-      .values({ user_id: userId, roadmap_id: roadmapId, created_at: createdAt })
+      .values({
+        user_id: userId,
+        roadmap_id: roadmapId,
+        starts_at: win.starts_at,
+        expires_at: win.expires_at,
+        created_at: createdAt
+      })
       .onConflict(oc => oc.columns(['user_id', 'roadmap_id']).doNothing())
       .execute()
   }
@@ -488,6 +548,7 @@ export function createUserAdminRepository(db: DatabaseClient): UserAdminReposito
     findById: id => findUserById(db, id),
     findAllRoadmapAccess: () => findAllUserRoadmapAccess(db),
     findRoadmapAccessIds: userId => findUserRoadmapAccessIds(db, userId),
+    findRoadmapAccess: userId => findUserRoadmapAccess(db, userId),
     insert: data => insertUser(db, data),
     updateActive: (id, isActive, updatedAt) => updateUserActive(db, id, isActive, updatedAt),
     updatePassword: (id, passwordHash, updatedAt) => updateUserPassword(db, id, passwordHash, updatedAt),
@@ -497,7 +558,8 @@ export function createUserAdminRepository(db: DatabaseClient): UserAdminReposito
     countActiveAdmins: excludeUserId => countActiveAdmins(db, excludeUserId),
     deleteSessions: userId => deleteSessionsByUserId(db, userId),
     deleteRoadmapAccess: userId => deleteUserRoadmapAccess(db, userId),
-    insertRoadmapAccessMany: (userId, roadmapIds, createdAt) => insertUserRoadmapAccessMany(db, userId, roadmapIds, createdAt),
+    insertRoadmapAccessMany: (userId, roadmapIds, createdAt, windowsByRoadmapId) =>
+      insertUserRoadmapAccessMany(db, userId, roadmapIds, createdAt, windowsByRoadmapId),
     findAllMentorRoadmaps: () => findAllMentorRoadmaps(db),
     findMentorRoadmapIds: mentorUserId => findMentorRoadmapIds(db, mentorUserId),
     deleteMentorRoadmaps: mentorUserId => deleteMentorRoadmaps(db, mentorUserId),
@@ -568,8 +630,8 @@ export function createUserAdminRepository(db: DatabaseClient): UserAdminReposito
     },
 
     async findAllInheritedRoadmapAccess() {
-      const rows = await db.all<{ user_id: number | string; roadmap_id: number | string; group_id: number | string; group_name: string }>(
-        `SELECT ugm.user_id, ugr.roadmap_id, ug.id AS group_id, ug.name AS group_name
+      const rows = await db.all<Record<string, unknown>>(
+        `SELECT ugm.user_id, ugr.roadmap_id, ug.id AS group_id, ug.name AS group_name, ugr.starts_at, ugr.expires_at
          FROM user_group_members ugm
          INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugm.group_id
          INNER JOIN user_groups ug ON ug.id = ugm.group_id
@@ -579,13 +641,15 @@ export function createUserAdminRepository(db: DatabaseClient): UserAdminReposito
         user_id: Number(row.user_id),
         roadmap_id: Number(row.roadmap_id),
         group_id: Number(row.group_id),
-        group_name: String(row.group_name ?? '')
+        group_name: String(row.group_name ?? ''),
+        starts_at: toIsoOrNull(row.starts_at),
+        expires_at: toIsoOrNull(row.expires_at)
       }))
     },
 
     async findInheritedRoadmapAccessForUser(userId) {
-      const rows = await db.all<{ roadmap_id: number | string; group_id: number | string; group_name: string }>(
-        `SELECT ugr.roadmap_id, ug.id AS group_id, ug.name AS group_name
+      const rows = await db.all<Record<string, unknown>>(
+        `SELECT ugr.roadmap_id, ug.id AS group_id, ug.name AS group_name, ugr.starts_at, ugr.expires_at
          FROM user_group_members ugm
          INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugm.group_id
          INNER JOIN user_groups ug ON ug.id = ugm.group_id
@@ -596,8 +660,59 @@ export function createUserAdminRepository(db: DatabaseClient): UserAdminReposito
       return rows.map(row => ({
         roadmap_id: Number(row.roadmap_id),
         group_id: Number(row.group_id),
-        group_name: String(row.group_name ?? '')
+        group_name: String(row.group_name ?? ''),
+        starts_at: toIsoOrNull(row.starts_at),
+        expires_at: toIsoOrNull(row.expires_at)
       }))
+    },
+
+    async listMentorBaseGroupWindowsForStudent(mentorUserId, studentUserId, roadmapIds) {
+      const uniqueIds = Array.from(new Set(roadmapIds.filter(id => Number.isInteger(id) && id > 0)))
+      if (uniqueIds.length === 0) return []
+      const inClause = uniqueIds.map(() => '?').join(', ')
+
+      const [directRows, baseGroupRows] = await Promise.all([
+        db.all<Record<string, unknown>>(
+          `SELECT mr.roadmap_id
+           FROM mentor_students ms
+           INNER JOIN mentor_roadmaps mr ON mr.mentor_user_id = ms.mentor_user_id
+           WHERE ms.mentor_user_id = ?
+             AND ms.student_user_id = ?
+             AND mr.roadmap_id IN (${inClause})`,
+          [mentorUserId, studentUserId, ...uniqueIds]
+        ),
+        db.all<Record<string, unknown>>(
+          `SELECT ugr.roadmap_id, ugr.starts_at, ugr.expires_at
+           FROM user_group_mentors ugment
+           INNER JOIN user_groups ug ON ug.id = ugment.group_id
+           INNER JOIN user_group_members ugm ON ugm.group_id = ugment.group_id
+           INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugment.group_id
+           WHERE ugment.mentor_user_id = ?
+             AND ug.scope = 'admin'
+             AND ugm.user_id = ?
+             AND ugr.roadmap_id IN (${inClause})`,
+          [mentorUserId, studentUserId, ...uniqueIds]
+        )
+      ])
+
+      const out: Array<{ roadmap_id: number; starts_at: string | null; expires_at: string | null; is_direct_pair: boolean }> = []
+      for (const row of directRows) {
+        out.push({
+          roadmap_id: Number(row.roadmap_id),
+          starts_at: null,
+          expires_at: null,
+          is_direct_pair: true
+        })
+      }
+      for (const row of baseGroupRows) {
+        out.push({
+          roadmap_id: Number(row.roadmap_id),
+          starts_at: toIsoOrNull(row.starts_at),
+          expires_at: toIsoOrNull(row.expires_at),
+          is_direct_pair: false
+        })
+      }
+      return out
     },
 
     async findAllInheritedMentorStudents() {

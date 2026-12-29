@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/router'
 import Layout from '../components/Layout'
 import { useAuth } from '../components/AuthProvider'
+import { AccessWindowBadge } from '../components/AccessWindowEditor'
 import { branding } from '../lib/branding'
 import type { UserRoadmapProgress } from '../lib/contracts'
 
@@ -42,6 +43,11 @@ export default function MyRoadmapsPage() {
   const routerRef = useRef(router)
   routerRef.current = router
   const { user, loading: authLoading } = useAuth()
+  const accessWindowByRoadmapId = new Map(
+    (user?.roadmap_access_windows ?? []).map(entry => [entry.roadmap_id, entry])
+  )
+  const isStaffUser = user?.role === 'admin' || user?.role === 'mentor'
+  const managedRoadmapSet = new Set(user?.managed_roadmap_ids ?? [])
   const [loading, setLoading] = useState(true)
   const [roadmaps, setRoadmaps] = useState<UserRoadmapProgress[]>([])
   const [error, setError] = useState('')
@@ -150,7 +156,18 @@ export default function MyRoadmapsPage() {
             </div>
           ) : roadmaps.length > 0 ? (
             <div className="grid gap-4">
-              {roadmaps.map(roadmap => (
+              {roadmaps.map(roadmap => {
+                const accessWindow = accessWindowByRoadmapId.get(roadmap.roadmap_id)
+                const isManaged = user?.role === 'admin' || (user?.role === 'mentor' && managedRoadmapSet.has(roadmap.roadmap_id))
+                const isBlockedWindow =
+                  !isManaged &&
+                  Boolean(accessWindow && (accessWindow.status === 'expired' || accessWindow.status === 'scheduled'))
+                const showWindowBadge = Boolean(
+                  !isStaffUser &&
+                  accessWindow &&
+                  (accessWindow.active_expires_at || accessWindow.next_starts_at || accessWindow.latest_expired_at)
+                )
+                return (
                 <article key={roadmap.roadmap_id} className="panel p-5">
                   <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                     <div className="min-w-0">
@@ -163,10 +180,28 @@ export default function MyRoadmapsPage() {
                             {roadmap.duration}
                           </span>
                         )}
+                        {showWindowBadge && accessWindow && (
+                          <AccessWindowBadge
+                            startsAt={accessWindow.next_starts_at}
+                            expiresAt={
+                              accessWindow.status === 'active'
+                                ? accessWindow.active_expires_at
+                                : accessWindow.latest_expired_at
+                            }
+                            status={accessWindow.status}
+                          />
+                        )}
                       </div>
                       <h2 className="mt-3 text-xl font-semibold text-slate-950">{roadmap.title}</h2>
                       {roadmap.description && (
                         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">{roadmap.description}</p>
+                      )}
+                      {isBlockedWindow && accessWindow && (
+                        <p className="mt-2 text-xs font-medium text-rose-700">
+                          {accessWindow.status === 'expired'
+                            ? 'Acceso caducado · tu progreso y entregas se conservan en el historial.'
+                            : 'Acceso programado · todavía no está disponible.'}
+                        </p>
                       )}
                     </div>
 
@@ -220,7 +255,7 @@ export default function MyRoadmapsPage() {
                       </span>
                     </div>
                     <div className="flex gap-3">
-                      {roadmap.next_href !== `/roadmaps/${roadmap.roadmap_id}` && (
+                      {!isBlockedWindow && roadmap.next_href !== `/roadmaps/${roadmap.roadmap_id}` && (
                         <Link
                           href={roadmap.next_href}
                           className="inline-flex items-center rounded-md bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700"
@@ -237,7 +272,8 @@ export default function MyRoadmapsPage() {
                     </div>
                   </div>
                 </article>
-              ))}
+                )
+              })}
             </div>
           ) : (
             <div className="panel p-6">

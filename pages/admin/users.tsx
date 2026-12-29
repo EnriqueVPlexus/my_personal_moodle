@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
+import {
+  AccessWindowBadge,
+  AccessWindowEditor,
+  isoToDateInput,
+  type AccessWindowDraft
+} from '../../components/AccessWindowEditor'
 import Layout from '../../components/Layout'
 import { useAuth } from '../../components/AuthProvider'
 import { branding } from '../../lib/branding'
@@ -88,11 +94,27 @@ function GroupOriginLinks({ groups }: { groups: GroupRef[] }) {
   )
 }
 
+type DirectAccessMeta = {
+  starts_at: string | null
+  expires_at: string | null
+  status: 'active' | 'scheduled' | 'expired'
+}
+
+type InheritedAccessMeta = {
+  effective_status?: 'active' | 'scheduled' | 'expired'
+  active_expires_at?: string | null
+  next_starts_at?: string | null
+  latest_expired_at?: string | null
+}
+
 function SearchableAssignmentList({
   title,
   items,
   selectedIds,
   inheritedById,
+  directAccessById,
+  inheritedStatusById,
+  onSaveWindow,
   query,
   onQueryChange,
   onToggle,
@@ -100,12 +122,16 @@ function SearchableAssignmentList({
   searchAriaLabel,
   searchPlaceholder,
   emptyListMessage,
-  emptySearchMessage
+  emptySearchMessage,
+  idPrefix = 'assign'
 }: {
   title: string
   items: AssignmentItem[]
   selectedIds: number[]
   inheritedById?: Record<number, GroupRef[]>
+  directAccessById?: Record<number, DirectAccessMeta>
+  inheritedStatusById?: Record<number, InheritedAccessMeta>
+  onSaveWindow?: (itemId: number, window: AccessWindowDraft) => Promise<boolean> | boolean
   query: string
   onQueryChange: (value: string) => void
   onToggle: (id: number, enabled: boolean) => void
@@ -114,8 +140,12 @@ function SearchableAssignmentList({
   searchPlaceholder: string
   emptyListMessage: string
   emptySearchMessage: string
+  idPrefix?: string
 }) {
   const [isOpen, setIsOpen] = useState(false)
+  const [editingWindowId, setEditingWindowId] = useState<number | null>(null)
+  const [draftWindow, setDraftWindow] = useState<AccessWindowDraft>({ startsAt: '', expiresAt: '' })
+  const [savingWindow, setSavingWindow] = useState(false)
   const normalizedQuery = normalizeSearchText(query)
   const matchingItems = normalizedQuery
     ? items.filter(item => normalizeSearchText(`${item.label} ${item.hint || ''}`).includes(normalizedQuery))
@@ -184,38 +214,120 @@ function SearchableAssignmentList({
                     const isDirectlySelected = selectedIds.includes(item.id)
                     const inheritedGroups = inheritedById?.[item.id]
                     const isInherited = Boolean(inheritedGroups && inheritedGroups.length > 0)
-                    const isLockedByGroup = isInherited && !isDirectlySelected
+                    const inheritedStatus = inheritedStatusById?.[item.id]
+                    const isLockedByGroup =
+                      isInherited &&
+                      !isDirectlySelected &&
+                      (inheritedStatus?.effective_status ?? 'active') === 'active'
+                    const directMeta = directAccessById?.[item.id]
+                    const isEditingThisWindow = editingWindowId === item.id && isDirectlySelected
+                    const inheritedStartsAt = inheritedStatus?.effective_status === 'scheduled'
+                      ? inheritedStatus.next_starts_at
+                      : null
+                    const inheritedExpiresAt = inheritedStatus?.effective_status === 'expired'
+                      ? inheritedStatus.latest_expired_at
+                      : inheritedStatus?.effective_status === 'active'
+                        ? inheritedStatus.active_expires_at
+                        : null
                     return (
-                      <label key={item.id} className="flex items-start gap-2 text-slate-700">
-                        <input
-                          type="checkbox"
-                          checked={isDirectlySelected || isInherited}
-                          disabled={disabled || isLockedByGroup}
-                          title={
-                            isLockedByGroup
-                              ? `Asignación ya concedida vía ${inheritedGroups!.map(group => group.name).join(', ')}`
-                              : undefined
-                          }
-                          onChange={e => {
-                            if (!isLockedByGroup) onToggle(item.id, e.target.checked)
-                          }}
-                          className="mt-1 h-4 w-4 rounded border-slate-300 disabled:cursor-not-allowed disabled:opacity-60"
-                        />
-                        <span>
-                          {item.label}
-                          {item.hint && <span className="ml-1.5 text-xs text-slate-500">{item.hint}</span>}
-                          {isInherited && (
-                            <span className="ml-1.5 inline-flex items-center rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-700">
-                              Heredado:&nbsp;<GroupOriginLinks groups={inheritedGroups!} />
+                      <div key={item.id} className="grid gap-1">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <label className="flex items-start gap-2 text-slate-700">
+                            <input
+                              type="checkbox"
+                              checked={isDirectlySelected || (isInherited && (inheritedStatus?.effective_status ?? 'active') === 'active')}
+                              disabled={disabled || isLockedByGroup}
+                              title={
+                                isLockedByGroup
+                                  ? `Asignación ya concedida vía ${inheritedGroups!.map(group => group.name).join(', ')}`
+                                  : undefined
+                              }
+                              onChange={e => {
+                                if (!isLockedByGroup) {
+                                  if (!e.target.checked && editingWindowId === item.id) {
+                                    setEditingWindowId(null)
+                                  }
+                                  onToggle(item.id, e.target.checked)
+                                }
+                              }}
+                              className="mt-1 h-4 w-4 rounded border-slate-300 disabled:cursor-not-allowed disabled:opacity-60"
+                            />
+                            <span>
+                              {item.label}
+                              {item.hint && <span className="ml-1.5 text-xs text-slate-500">{item.hint}</span>}
+                              {isInherited && (
+                                <span className="ml-1.5 inline-flex items-center rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-700">
+                                  Heredado:&nbsp;<GroupOriginLinks groups={inheritedGroups!} />
+                                </span>
+                              )}
+                              {isInherited && isDirectlySelected && (
+                                <span className="ml-1.5 inline-flex items-center rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
+                                  También directo (puedes desmarcar)
+                                </span>
+                              )}
+                              {isDirectlySelected && directMeta && (
+                                <AccessWindowBadge
+                                  startsAt={directMeta.starts_at}
+                                  expiresAt={directMeta.expires_at}
+                                  status={directMeta.status}
+                                  className="ml-1.5"
+                                />
+                              )}
+                              {isInherited && !isDirectlySelected && inheritedStatus && (inheritedStartsAt || inheritedExpiresAt) && (
+                                <AccessWindowBadge
+                                  startsAt={inheritedStartsAt}
+                                  expiresAt={inheritedExpiresAt}
+                                  status={inheritedStatus.effective_status}
+                                  className="ml-1.5"
+                                />
+                              )}
                             </span>
+                          </label>
+                          {isDirectlySelected && onSaveWindow && (
+                            <button
+                              type="button"
+                              aria-label={`Configurar vigencia de ${item.label}`}
+                              aria-expanded={isEditingThisWindow}
+                              disabled={disabled}
+                              onClick={() => {
+                                if (isEditingThisWindow) {
+                                  setEditingWindowId(null)
+                                  return
+                                }
+                                setDraftWindow({
+                                  startsAt: isoToDateInput(directMeta?.starts_at),
+                                  expiresAt: isoToDateInput(directMeta?.expires_at)
+                                })
+                                setEditingWindowId(item.id)
+                              }}
+                              className="shrink-0 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
+                            >
+                              {isEditingThisWindow ? 'Cerrar fechas' : 'Vigencia'}
+                            </button>
                           )}
-                          {isInherited && isDirectlySelected && (
-                            <span className="ml-1.5 inline-flex items-center rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
-                              También directo (puedes desmarcar)
-                            </span>
-                          )}
-                        </span>
-                      </label>
+                        </div>
+                        {isEditingThisWindow && onSaveWindow && (
+                          <AccessWindowEditor
+                            idPrefix={`${idPrefix}-item-${item.id}`}
+                            startsAt={draftWindow.startsAt}
+                            expiresAt={draftWindow.expiresAt}
+                            disabled={disabled}
+                            saving={savingWindow}
+                            showSaveActions
+                            onChange={setDraftWindow}
+                            onCancel={() => setEditingWindowId(null)}
+                            onSave={async () => {
+                              setSavingWindow(true)
+                              try {
+                                const ok = await onSaveWindow(item.id, draftWindow)
+                                if (ok) setEditingWindowId(null)
+                              } finally {
+                                setSavingWindow(false)
+                              }
+                            }}
+                          />
+                        )}
+                      </div>
                     )
                   })
                 ) : (
@@ -394,13 +506,15 @@ export default function AdminUsersPage() {
     }
   }
 
-  async function saveAssignmentPatch(targetId: number, payload: Record<string, unknown>) {
+  async function saveAssignmentPatch(targetId: number, payload: Record<string, unknown>): Promise<boolean> {
     setActionError('')
     setAccessSaving(current => ({ ...current, [targetId]: true }))
     try {
       await patchUser(targetId, payload)
+      return true
     } catch (err: any) {
       setActionError(err.message)
+      return false
     } finally {
       setAccessSaving(current => ({ ...current, [targetId]: false }))
     }
@@ -408,10 +522,47 @@ export default function AdminUsersPage() {
 
   function handleRoadmapToggle(target: UserRow, roadmapId: number, enabled: boolean) {
     const nextIds = toggleId(target.roadmap_access_ids || [], roadmapId, enabled)
+    const prevById = new Map((target.roadmap_access || []).map(entry => [entry.roadmap_id, entry]))
+    const roadmapAccess = nextIds.map(id => {
+      const prev = prevById.get(id)
+      return {
+        roadmap_id: id,
+        starts_at: prev?.starts_at ?? null,
+        expires_at: prev?.expires_at ?? null
+      }
+    })
     void saveAssignmentPatch(target.id, {
       action: 'set_roadmap_access',
       ...(target.role === 'mentor' ? {} : { can_view_all_roadmaps: false }),
-      roadmap_ids: nextIds
+      roadmap_access: roadmapAccess
+    })
+  }
+
+  async function handleSaveRoadmapWindow(
+    target: UserRow,
+    roadmapId: number,
+    window: AccessWindowDraft
+  ): Promise<boolean> {
+    const prevById = new Map((target.roadmap_access || []).map(entry => [entry.roadmap_id, entry]))
+    const roadmapAccess = (target.roadmap_access_ids || []).map(id => {
+      if (id === roadmapId) {
+        return {
+          roadmap_id: id,
+          starts_at: window.startsAt || null,
+          expires_at: window.expiresAt || null
+        }
+      }
+      const prev = prevById.get(id)
+      return {
+        roadmap_id: id,
+        starts_at: prev?.starts_at ?? null,
+        expires_at: prev?.expires_at ?? null
+      }
+    })
+    return saveAssignmentPatch(target.id, {
+      action: 'set_roadmap_access',
+      ...(target.role === 'mentor' ? {} : { can_view_all_roadmaps: false }),
+      roadmap_access: roadmapAccess
     })
   }
 
@@ -659,6 +810,23 @@ export default function AdminUsersPage() {
                   account.inherited_roadmap_access,
                   grant => grant.roadmap_id
                 )
+                const directAccessById: Record<number, DirectAccessMeta> = {}
+                for (const entry of account.roadmap_access || []) {
+                  directAccessById[entry.roadmap_id] = {
+                    starts_at: entry.starts_at,
+                    expires_at: entry.expires_at,
+                    status: entry.status
+                  }
+                }
+                const inheritedStatusById: Record<number, InheritedAccessMeta> = {}
+                for (const grant of account.inherited_roadmap_access || []) {
+                  inheritedStatusById[grant.roadmap_id] = {
+                    effective_status: grant.effective_status,
+                    active_expires_at: grant.active_expires_at,
+                    next_starts_at: grant.next_starts_at,
+                    latest_expired_at: grant.latest_expired_at
+                  }
+                }
                 const inheritedStudentsById = toInheritedMap(
                   account.inherited_managed_students,
                   grant => grant.student_user_id
@@ -828,6 +996,10 @@ export default function AdminUsersPage() {
                               items={enrollmentRoadmapItems}
                               selectedIds={account.roadmap_access_ids || []}
                               inheritedById={inheritedRoadmapsById}
+                              directAccessById={directAccessById}
+                              inheritedStatusById={inheritedStatusById}
+                              onSaveWindow={(roadmapId, win) => handleSaveRoadmapWindow(account, roadmapId, win)}
+                              idPrefix={`user-${account.id}-roadmap`}
                               query={roadmapAccessSearch[account.id] || ''}
                               onQueryChange={value => setRoadmapAccessSearch(current => ({ ...current, [account.id]: value }))}
                               onToggle={(roadmapId, enabled) => handleRoadmapToggle(account, roadmapId, enabled)}

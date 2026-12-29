@@ -1,4 +1,5 @@
 import React from 'react'
+import { formatShortDateEs } from './AccessWindowEditor'
 
 type Props = {
   title: string
@@ -8,6 +9,7 @@ type Props = {
   topics?: string[]
   isManagedByMentor?: boolean
   isEnrolledAsLearner?: boolean
+  accessExpiresAt?: string | null
 }
 
 export default function RoadmapCard({
@@ -17,8 +19,10 @@ export default function RoadmapCard({
   category,
   topics = [],
   isManagedByMentor = false,
-  isEnrolledAsLearner = false
+  isEnrolledAsLearner = false,
+  accessExpiresAt = null
 }: Props) {
+  const expiresLabel = formatShortDateEs(accessExpiresAt)
   return (
     <article
       className={`h-full rounded-lg border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
@@ -61,9 +65,15 @@ export default function RoadmapCard({
         ))}
       </div>
       {description && <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">{description}</p>}
-      <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-sm">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 text-sm">
         <span className="font-medium text-slate-700">Ver itinerario</span>
-        <span className="text-sky-700">Detalles</span>
+        {expiresLabel ? (
+          <span className="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+            {`Disponible hasta ${expiresLabel}`}
+          </span>
+        ) : (
+          <span className="text-sky-700">Detalles</span>
+        )}
       </div>
     </article>
   )

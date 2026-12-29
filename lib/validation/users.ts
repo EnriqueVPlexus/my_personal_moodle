@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { roadmapAccessEntriesField } from './accessWindows'
 import {
   bodyObject,
   emailField,
@@ -58,7 +59,8 @@ export const updateUserBodySchema = z.discriminatedUnion(
     bodyObject({
       action: z.literal('set_roadmap_access'),
       can_view_all_roadmaps: strictBoolean('can_view_all_roadmaps').optional(),
-      roadmap_ids: roadmapIdsField.optional()
+      roadmap_ids: roadmapIdsField.optional(),
+      roadmap_access: roadmapAccessEntriesField('roadmap_access', MAX_ROADMAP_ACCESS_IDS).optional()
     }),
     bodyObject({
       action: z.literal('set_mentor_roadmaps'),

@@ -71,7 +71,15 @@ function isCatalogMetadata(data: unknown): data is CatalogMetadata {
 
 export default function RoadmapsPage() {
   const router = useRouter()
-  const { isAdmin, isMentor = false, managedRoadmapIds = [], enrolledRoadmapIds = [], user, loading: authLoading } = useAuth()
+  const {
+    isAdmin,
+    isMentor = false,
+    managedRoadmapIds = [],
+    enrolledRoadmapIds = [],
+    roadmapAccessWindows = [],
+    user,
+    loading: authLoading
+  } = useAuth()
   const isAuthenticated = Boolean(user)
   const [roadmaps, setRoadmaps] = useState<Roadmap[]>([])
   const initialQuery = queryValue(router.query.q as string | string[] | undefined)
@@ -327,6 +335,16 @@ export default function RoadmapsPage() {
     return { managedRoadmaps: managed, enrolledRoadmaps: enrolled, otherRoadmaps: other }
   }, [enrolledRoadmapIds, isMentor, managedRoadmapIds, roadmaps])
 
+  const activeExpiryByRoadmapId = useMemo(() => {
+    const map = new Map<number, string>()
+    for (const win of roadmapAccessWindows) {
+      if (win.status === 'active' && win.active_expires_at) {
+        map.set(win.roadmap_id, win.active_expires_at)
+      }
+    }
+    return map
+  }, [roadmapAccessWindows])
+
   if (authLoading || !user) {
     return (
       <Layout>
@@ -367,6 +385,7 @@ export default function RoadmapsPage() {
             topics={r.topics?.map(topic => topic.label)}
             isManagedByMentor={options.isManaged}
             isEnrolledAsLearner={options.isEnrolled}
+            accessExpiresAt={options.isManaged ? null : (activeExpiryByRoadmapId.get(r.id) ?? null)}
           />
         </Link>
       ))}

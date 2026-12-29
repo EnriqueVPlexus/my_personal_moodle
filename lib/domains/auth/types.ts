@@ -1,5 +1,13 @@
 export type AuthRole = 'admin' | 'mentor' | 'user'
 
+export type AuthRoadmapAccessWindow = {
+  roadmap_id: number
+  status: 'active' | 'scheduled' | 'expired'
+  active_expires_at: string | null
+  next_starts_at: string | null
+  latest_expired_at: string | null
+}
+
 export type AuthUser = {
   id: number
   email: string
@@ -7,6 +15,7 @@ export type AuthUser = {
   role: AuthRole
   managed_roadmap_ids?: number[]
   enrolled_roadmap_ids?: number[]
+  roadmap_access_windows?: AuthRoadmapAccessWindow[]
 }
 
 export type MentorScope = {

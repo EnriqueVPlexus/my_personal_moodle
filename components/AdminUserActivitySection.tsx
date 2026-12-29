@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { formatShortDateEs } from './AccessWindowEditor'
 import type {
   UserActivityDetailResponseContract,
   UserActivityListResponseContract,
@@ -313,11 +314,27 @@ function UserActivityDetailDrawer({ userId, detail, loading, error, onRefresh }:
                         {roadmap.roadmap_title}
                       </Link>
                       <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-                        {roadmap.has_access === false && (
+                        {roadmap.access_status === 'expired' ? (
+                          <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 font-semibold text-rose-700">
+                            {formatShortDateEs(roadmap.access_expires_at)
+                              ? `Caducado · ${formatShortDateEs(roadmap.access_expires_at)}`
+                              : 'Caducado'}
+                          </span>
+                        ) : roadmap.access_status === 'scheduled' ? (
+                          <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-800">
+                            {formatShortDateEs(roadmap.access_starts_at)
+                              ? `Programado · desde ${formatShortDateEs(roadmap.access_starts_at)}`
+                              : 'Programado'}
+                          </span>
+                        ) : roadmap.has_access === false ? (
                           <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 font-semibold text-rose-700">
                             Sin acceso
                           </span>
-                        )}
+                        ) : roadmap.access_expires_at ? (
+                          <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">
+                            {`Hasta ${formatShortDateEs(roadmap.access_expires_at)}`}
+                          </span>
+                        ) : null}
                         <span className={`rounded-full border px-2 py-0.5 font-semibold ${statusBadge.className}`}>
                           {statusBadge.label}
                         </span>

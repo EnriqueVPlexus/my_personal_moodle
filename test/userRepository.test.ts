@@ -221,7 +221,9 @@ describe('userRepository (SQLite backend)', () => {
     expect(ids).toEqual([roadmap.id])
 
     const all = await findAllUserRoadmapAccess(db)
-    expect(all).toEqual(expect.arrayContaining([{ user_id: userId, roadmap_id: roadmap.id }]))
+    expect(all).toEqual(expect.arrayContaining([
+      { user_id: userId, roadmap_id: roadmap.id, starts_at: null, expires_at: null }
+    ]))
 
     await deleteUserRoadmapAccess(db, userId)
     expect(await findUserRoadmapAccessIds(db, userId)).toEqual([])

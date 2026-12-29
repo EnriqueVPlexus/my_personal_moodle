@@ -279,8 +279,8 @@ describe('users API handlers', () => {
       [0, expect.any(String), 2]
     )
     expect(db.run).toHaveBeenCalledWith(
-      'INSERT OR IGNORE INTO user_roadmap_access (user_id, roadmap_id, created_at) VALUES (?, ?, ?)',
-      [2, 1, expect.any(String)]
+      'INSERT OR IGNORE INTO user_roadmap_access (user_id, roadmap_id, starts_at, expires_at, created_at) VALUES (?, ?, ?, ?, ?)',
+      [2, 1, null, null, expect.any(String)]
     )
 
     const managedMentorRes = createResponse()
@@ -447,6 +447,9 @@ describe('users API handlers', () => {
       all: vi.fn()
         .mockResolvedValue([])
         .mockResolvedValueOnce([{ id: 1 }]) // roadmaps.findExistingIds
+        .mockResolvedValueOnce([]) // currentRowsForCheck (findRoadmapAccess before ceiling check)
+        .mockResolvedValueOnce([]) // listMentorBaseGroupWindowsForStudent (directRows)
+        .mockResolvedValueOnce([]) // listMentorBaseGroupWindowsForStudent (baseGroupRows)
         .mockResolvedValueOnce([{ roadmap_id: 99 }]) // tx.findRoadmapAccessIds (existing outside mentor scope)
         .mockResolvedValueOnce([{ roadmap_id: 99 }, { roadmap_id: 1 }]), // userWithRoadmapAccess findRoadmapAccessIds
       run: vi.fn().mockResolvedValue({ changes: 1 })
@@ -468,12 +471,12 @@ describe('users API handlers', () => {
     expect(okRes.statusCode).toBe(200)
     expect(okRes.body.roadmap_access_ids).toEqual([1])
     expect(db.run).toHaveBeenCalledWith(
-      'INSERT OR IGNORE INTO user_roadmap_access (user_id, roadmap_id, created_at) VALUES (?, ?, ?)',
-      [2, 99, expect.any(String)]
+      'INSERT OR IGNORE INTO user_roadmap_access (user_id, roadmap_id, starts_at, expires_at, created_at) VALUES (?, ?, ?, ?, ?)',
+      [2, 99, null, null, expect.any(String)]
     )
     expect(db.run).toHaveBeenCalledWith(
-      'INSERT OR IGNORE INTO user_roadmap_access (user_id, roadmap_id, created_at) VALUES (?, ?, ?)',
-      [2, 1, expect.any(String)]
+      'INSERT OR IGNORE INTO user_roadmap_access (user_id, roadmap_id, starts_at, expires_at, created_at) VALUES (?, ?, ?, ?, ?)',
+      [2, 1, null, null, expect.any(String)]
     )
 
     const forbiddenAction = createResponse()

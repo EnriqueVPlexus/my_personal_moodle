@@ -11,6 +11,7 @@ type AuthContextValue = {
   isMentor: boolean
   managedRoadmapIds: number[]
   enrolledRoadmapIds: number[]
+  roadmapAccessWindows: NonNullable<ClientUser['roadmap_access_windows']>
   canManageRoadmap: (roadmapId: number | string | null | undefined) => boolean
   canParticipateInRoadmap: (roadmapId: number | string | null | undefined) => boolean
   refresh: () => Promise<void>
@@ -86,6 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     isMentor: user?.role === 'mentor',
     managedRoadmapIds: user?.role === 'mentor' ? (user.managed_roadmap_ids ?? []) : [],
     enrolledRoadmapIds: user?.role === 'user' || user?.role === 'mentor' ? (user.enrolled_roadmap_ids ?? []) : [],
+    roadmapAccessWindows: user?.roadmap_access_windows ?? [],
     canManageRoadmap: (roadmapId: number | string | null | undefined) =>
       canUserManageRoadmap(user, roadmapId),
     canParticipateInRoadmap: (roadmapId: number | string | null | undefined) =>
