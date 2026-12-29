@@ -15,7 +15,9 @@ export const groupUserRefSchema = z
 export const groupRoadmapRefSchema = z
   .object({
     id: z.number().int(),
-    title: z.string()
+    title: z.string(),
+    starts_at: timestampSchema.nullable().optional(),
+    expires_at: timestampSchema.nullable().optional()
   })
   .meta({ id: 'GroupRoadmapRef' })
 

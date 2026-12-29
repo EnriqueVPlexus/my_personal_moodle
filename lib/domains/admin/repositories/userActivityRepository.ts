@@ -1,4 +1,5 @@
 import type { DatabaseClient } from '../../../persistence/database'
+import { resolveEffectiveAccessStatus, toIsoOrNull, type AccessWindow } from '../../access/windows'
 import { mentorPairPredicate } from '../../auth/mentorPairScope'
 import type { UserRole } from '../../auth/roles'
 import { ROADMAP_PAUSED_AFTER_DAYS } from '../../progress/constants'
@@ -327,12 +328,14 @@ async function buildSummaries(
       roadmap_id: number | string
       group_id: number | string | null
       group_name: string | null
+      starts_at: Date | string | null
+      expires_at: Date | string | null
     }>(
-      `SELECT user_id, roadmap_id, CAST(NULL AS INTEGER) AS group_id, CAST(NULL AS TEXT) AS group_name
+      `SELECT user_id, roadmap_id, CAST(NULL AS INTEGER) AS group_id, CAST(NULL AS TEXT) AS group_name, starts_at, expires_at
        FROM user_roadmap_access
        WHERE user_id IN (${placeholders(userIds)})
        UNION ALL
-       SELECT ugm.user_id, ugr.roadmap_id, ug.id AS group_id, ug.name AS group_name
+       SELECT ugm.user_id, ugr.roadmap_id, ug.id AS group_id, ug.name AS group_name, ugr.starts_at, ugr.expires_at
        FROM user_group_members ugm
        INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugm.group_id
        INNER JOIN user_groups ug ON ug.id = ugm.group_id
@@ -340,29 +343,37 @@ async function buildSummaries(
       [...userIds, ...userIds]
     )
 
-  // Per (user, roadmap): whether a direct grant exists and which groups grant it.
-  const accessOriginByKey = new Map<string, { direct: boolean; groups: Map<number, string> }>()
+  // Per (user, roadmap): whether a direct grant exists, which groups grant it, and all time windows.
+  const accessOriginByKey = new Map<string, { direct: boolean; groups: Map<number, string>; windows: AccessWindow[] }>()
   for (const row of accessRows) {
     const key = `${Number(row.user_id)}:${Number(row.roadmap_id)}`
-    const origin = accessOriginByKey.get(key) ?? { direct: false, groups: new Map<number, string>() }
+    const origin = accessOriginByKey.get(key) ?? { direct: false, groups: new Map<number, string>(), windows: [] }
     if (row.group_id == null) origin.direct = true
     else origin.groups.set(Number(row.group_id), String(row.group_name ?? ''))
+    origin.windows.push({
+      starts_at: toIsoOrNull(row.starts_at),
+      expires_at: toIsoOrNull(row.expires_at)
+    })
     accessOriginByKey.set(key, origin)
   }
 
+  const nowIso = now.toISOString()
   const roadmapsByUser = new Map<number, UserRoadmapActivityEntry[]>()
   for (const row of urpRows) {
     const uid = Number(row.user_id)
     const rid = Number(row.roadmap_id)
     const completedLessonsCount = completedByUserRoadmap.get(`${uid}:${rid}`) || 0
     const totalLessonsCount = lessonCountByRoadmap.get(rid) || 0
-    const startedAt = toIso(row.started_at as Date | string | null) || now.toISOString()
+    const startedAt = toIso(row.started_at as Date | string | null) || nowIso
     const lastActivityAt = toIso(row.last_activity_at as Date | string | null) || startedAt
     const completedAt = toIso(row.completed_at as Date | string | null)
     const currentModuleId = row.current_module_id == null ? null : Number(row.current_module_id)
     const role = roleByUser.get(uid) ?? 'user'
     const origin = accessOriginByKey.get(`${uid}:${rid}`)
-    const hasAccess = role === 'admin' || role === 'mentor' || Boolean(origin)
+    const effective = role === 'admin' || role === 'mentor'
+      ? { status: 'active' as const, active_expires_at: null, next_starts_at: null, latest_expired_at: null }
+      : resolveEffectiveAccessStatus(origin?.windows ?? [], nowIso)
+    const hasAccess = effective.status === 'active'
     const accessOrigin = {
       direct: Boolean(origin?.direct),
       groups: Array.from(origin?.groups ?? [], ([id, name]) => ({ id, name }))
@@ -384,6 +395,9 @@ async function buildSummaries(
       roadmap_title: String(row.roadmap_title || ''),
       status,
       has_access: hasAccess,
+      access_status: effective.status,
+      access_starts_at: effective.next_starts_at,
+      access_expires_at: effective.status === 'active' ? effective.active_expires_at : effective.latest_expired_at,
       access_origin: accessOrigin,
       completed_lessons_count: completedLessonsCount,
       total_lessons_count: totalLessonsCount,

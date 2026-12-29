@@ -1,7 +1,8 @@
 import type { DatabaseClient } from '../../../persistence/database'
 import { ADMIN_SEED_LOCK, withBootstrapLock } from '../../../persistence/bootstrap/bootstrapLock'
+import { toIsoOrNull } from '../../access/windows'
 import { MENTOR_PAIRS_SQL } from '../mentorPairScope'
-import type { AccountRepository, LoginUserRow } from '../ports'
+import type { AccountRepository, LoginUserRow, RoadmapAccessWindowRow } from '../ports'
 
 export function createAccountRepository(db: DatabaseClient): AccountRepository {
   return {
@@ -19,18 +20,73 @@ export function createAccountRepository(db: DatabaseClient): AccountRepository {
       )
     },
 
-    async listAccessibleRoadmapIds(userId) {
+    async listAccessibleRoadmapIds(userId, nowIso = new Date().toISOString()) {
       const rows = await db.all<{ roadmap_id: unknown }>(
-        `SELECT roadmap_id FROM user_roadmap_access WHERE user_id = ?
+        `SELECT roadmap_id
+         FROM user_roadmap_access
+         WHERE user_id = ?
+           AND (starts_at IS NULL OR starts_at <= ?)
+           AND (expires_at IS NULL OR expires_at >= ?)
          UNION
          SELECT ugr.roadmap_id
          FROM user_group_members ugm
          INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugm.group_id
          WHERE ugm.user_id = ?
+           AND (ugr.starts_at IS NULL OR ugr.starts_at <= ?)
+           AND (ugr.expires_at IS NULL OR ugr.expires_at >= ?)
          ORDER BY roadmap_id`,
-        [userId, userId]
+        [userId, nowIso, nowIso, userId, nowIso, nowIso]
       )
       return rows.map(row => Number(row.roadmap_id)).filter(id => Number.isInteger(id))
+    },
+
+    async listRoadmapAccessWindows(userId): Promise<RoadmapAccessWindowRow[]> {
+      const [directRows, groupRows] = await Promise.all([
+        db.all<Record<string, unknown>>(
+          `SELECT roadmap_id, starts_at, expires_at
+           FROM user_roadmap_access
+           WHERE user_id = ?
+           ORDER BY roadmap_id`,
+          [userId]
+        ),
+        db.all<Record<string, unknown>>(
+          `SELECT ugr.roadmap_id, ugr.starts_at, ugr.expires_at, ug.id AS group_id, ug.name AS group_name
+           FROM user_group_members ugm
+           INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugm.group_id
+           INNER JOIN user_groups ug ON ug.id = ugm.group_id
+           WHERE ugm.user_id = ?
+           ORDER BY ugr.roadmap_id, LOWER(ug.name), ug.id`,
+          [userId]
+        )
+      ])
+
+      const windows: RoadmapAccessWindowRow[] = []
+      for (const row of directRows) {
+        const roadmapId = Number(row.roadmap_id)
+        if (!Number.isInteger(roadmapId)) continue
+        windows.push({
+          roadmap_id: roadmapId,
+          starts_at: toIsoOrNull(row.starts_at),
+          expires_at: toIsoOrNull(row.expires_at),
+          source: 'direct',
+          group_id: null,
+          group_name: null
+        })
+      }
+      for (const row of groupRows) {
+        const roadmapId = Number(row.roadmap_id)
+        const groupId = Number(row.group_id)
+        if (!Number.isInteger(roadmapId) || !Number.isInteger(groupId)) continue
+        windows.push({
+          roadmap_id: roadmapId,
+          starts_at: toIsoOrNull(row.starts_at),
+          expires_at: toIsoOrNull(row.expires_at),
+          source: 'group',
+          group_id: groupId,
+          group_name: typeof row.group_name === 'string' ? row.group_name : null
+        })
+      }
+      return windows
     },
 
     async listManagedRoadmapIds(mentorUserId) {

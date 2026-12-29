@@ -128,6 +128,8 @@ const FIELD_LABELS: Record<string, string> = {
   previous_role: 'Rol anterior',
   can_view_all_roadmaps: 'Acceso a roadmaps',
   roadmap_ids: 'Roadmaps asignados',
+  roadmap_access: 'Acceso a roadmaps (vigencia)',
+  roadmap_assignments: 'Roadmaps del grupo (vigencia)',
   student_ids: 'Alumnos asignados',
   converted_groups_to_admin: 'Subgrupos convertidos en grupos admin',
   released_subgroup_memberships: 'Alumnos sacados de subgrupos de mentor',

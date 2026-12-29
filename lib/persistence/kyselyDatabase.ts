@@ -102,6 +102,8 @@ export interface UserConnectionSessionsTable {
 export interface UserRoadmapAccessTable {
   user_id: number
   roadmap_id: number
+  starts_at: OptionalOnInsert<Date | string | null>
+  expires_at: OptionalOnInsert<Date | string | null>
   created_at: OptionalOnInsert<Date | string>
 }
 
@@ -271,6 +273,8 @@ export interface UserGroupMentorsTable {
 export interface UserGroupRoadmapsTable {
   group_id: number
   roadmap_id: number
+  starts_at: OptionalOnInsert<Date | string | null>
+  expires_at: OptionalOnInsert<Date | string | null>
   created_at: OptionalOnInsert<Date | string>
 }
 

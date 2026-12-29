@@ -54,7 +54,18 @@ export type AdminUserRecord = {
   updated_at: Date | string
 }
 
-export type UserRoadmapAccess = { user_id: number; roadmap_id: number }
+export type UserRoadmapAccess = {
+  user_id: number
+  roadmap_id: number
+  starts_at?: string | null
+  expires_at?: string | null
+}
+export type DirectRoadmapAccessDetail = {
+  roadmap_id: number
+  starts_at: string | null
+  expires_at: string | null
+  status: 'active' | 'scheduled' | 'expired'
+}
 export type MentorRoadmapAssignment = { mentor_user_id: number; roadmap_id: number }
 export type MentorStudentAssignment = { mentor_user_id: number; student_user_id: number }
 
@@ -71,10 +82,19 @@ export type GroupOriginRef = {
   name: string
 }
 
+export type InheritedRoadmapGroupRef = GroupOriginRef & {
+  starts_at?: string | null
+  expires_at?: string | null
+}
+
 export type InheritedRoadmapGrant = {
   roadmap_id: number
   group_names: string[]
-  groups: GroupOriginRef[]
+  groups: InheritedRoadmapGroupRef[]
+  effective_status?: 'active' | 'scheduled' | 'expired'
+  active_expires_at?: string | null
+  next_starts_at?: string | null
+  latest_expired_at?: string | null
 }
 
 export type InheritedStudentGrant = {
@@ -149,6 +169,9 @@ export type UserRoadmapActivityEntry = {
   roadmap_title: string
   status: string
   has_access: boolean
+  access_status?: 'active' | 'scheduled' | 'expired' | 'none'
+  access_starts_at?: string | null
+  access_expires_at?: string | null
   /** Staff-only traceability: direct grant and/or the groups granting this roadmap. */
   access_origin: { direct: boolean; groups: GroupOriginRef[] }
   completed_lessons_count: number

@@ -36,11 +36,21 @@ export interface ConnectionSessionRepository {
   close(id: number, input: { lastSeenAt: string; endedAt: string; durationSeconds: number }): Promise<void>
 }
 
+export type RoadmapAccessWindowRow = {
+  roadmap_id: number
+  starts_at: string | null
+  expires_at: string | null
+  source: 'direct' | 'group'
+  group_id: number | null
+  group_name: string | null
+}
+
 /** Account lookups needed for login, read scopes and first-run setup. */
 export interface AccountRepository {
   findActiveLoginUser(email: string): Promise<LoginUserRow | undefined | null>
   findReadSettings(userId: number): Promise<{ can_view_all_roadmaps: number } | undefined | null>
-  listAccessibleRoadmapIds(userId: number): Promise<number[]>
+  listAccessibleRoadmapIds(userId: number, nowIso?: string): Promise<number[]>
+  listRoadmapAccessWindows?(userId: number): Promise<RoadmapAccessWindowRow[]>
   listManagedRoadmapIds(mentorUserId: number): Promise<number[]>
   listManagedStudentIds(mentorUserId: number): Promise<number[]>
   listMentorStudentRoadmapPairs(mentorUserId: number): Promise<Array<{ student_user_id: number; roadmap_id: number }>>

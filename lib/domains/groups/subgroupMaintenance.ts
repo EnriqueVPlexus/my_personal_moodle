@@ -48,7 +48,8 @@ async function grantDirectRoadmaps(
   db: DatabaseClient,
   userId: number,
   roadmapIds: number[],
-  nowIso: string
+  nowIso: string,
+  windowsByRoadmapId?: Map<number, { starts_at: string | null; expires_at: string | null }>
 ): Promise<number[]> {
   if (roadmapIds.length === 0) return []
   const managed = new Set(toIds(
@@ -61,11 +62,12 @@ async function grantDirectRoadmaps(
   const granted: number[] = []
   for (const roadmapId of roadmapIds) {
     if (managed.has(roadmapId)) continue
+    const win = windowsByRoadmapId?.get(roadmapId) ?? { starts_at: null, expires_at: null }
     await db.run(
-      `INSERT INTO user_roadmap_access (user_id, roadmap_id, created_at)
-       VALUES (?, ?, ?)
+      `INSERT INTO user_roadmap_access (user_id, roadmap_id, starts_at, expires_at, created_at)
+       VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (user_id, roadmap_id) DO NOTHING`,
-      [userId, roadmapId, nowIso]
+      [userId, roadmapId, win.starts_at, win.expires_at, nowIso]
     )
     granted.push(roadmapId)
   }
@@ -134,13 +136,23 @@ export async function releaseStaleMentorSubgroupMembers(
     const groupId = Number(row.group_id)
     const userId = Number(row.user_id)
     const [roadmapRows, courseRows] = await Promise.all([
-      db.all<Record<string, unknown>>('SELECT roadmap_id FROM user_group_roadmaps WHERE group_id = ?', [groupId]),
+      db.all<Record<string, unknown>>(
+        'SELECT roadmap_id, starts_at, expires_at FROM user_group_roadmaps WHERE group_id = ?',
+        [groupId]
+      ),
       db.all<Record<string, unknown>>('SELECT course_id FROM user_group_courses WHERE group_id = ?', [groupId])
     ])
     const roadmapIds = toIds(roadmapRows, 'roadmap_id')
+    const windowsByRoadmapId = new Map<number, { starts_at: string | null; expires_at: string | null }>()
+    for (const r of roadmapRows) {
+      windowsByRoadmapId.set(Number(r.roadmap_id), {
+        starts_at: typeof r.starts_at === 'string' ? r.starts_at : (r.starts_at instanceof Date ? r.starts_at.toISOString() : null),
+        expires_at: typeof r.expires_at === 'string' ? r.expires_at : (r.expires_at instanceof Date ? r.expires_at.toISOString() : null)
+      })
+    }
     const courseIds = toIds(courseRows, 'course_id')
     if (preserveAccess) {
-      await grantDirectRoadmaps(db, userId, roadmapIds, nowIso)
+      await grantDirectRoadmaps(db, userId, roadmapIds, nowIso, windowsByRoadmapId)
       await grantDirectCourses(db, userId, courseIds, nowIso)
     }
     await db.run('DELETE FROM user_group_members WHERE group_id = ? AND user_id = ?', [groupId, userId])
@@ -166,7 +178,7 @@ export async function releaseUnmanagedMentorSubgroupRoadmaps(
   mentorUserId: number
 ): Promise<ReleasedGroupRoadmap[]> {
   const staleRows = await db.all<Record<string, unknown>>(
-    `SELECT ugr.group_id, mg.name AS group_name, ugr.roadmap_id
+    `SELECT ugr.group_id, mg.name AS group_name, ugr.roadmap_id, ugr.starts_at, ugr.expires_at
      FROM user_group_roadmaps ugr
      INNER JOIN user_groups mg ON mg.id = ugr.group_id
      WHERE mg.scope = 'mentor'
@@ -185,13 +197,20 @@ export async function releaseUnmanagedMentorSubgroupRoadmaps(
   for (const row of staleRows) {
     const groupId = Number(row.group_id)
     const roadmapId = Number(row.roadmap_id)
+    const windowsByRoadmapId = new Map<number, { starts_at: string | null; expires_at: string | null }>([[
+      roadmapId,
+      {
+        starts_at: typeof row.starts_at === 'string' ? row.starts_at : (row.starts_at instanceof Date ? row.starts_at.toISOString() : null),
+        expires_at: typeof row.expires_at === 'string' ? row.expires_at : (row.expires_at instanceof Date ? row.expires_at.toISOString() : null)
+      }
+    ]])
     const memberIds = toIds(
       await db.all<Record<string, unknown>>('SELECT user_id FROM user_group_members WHERE group_id = ?', [groupId]),
       'user_id'
     )
     const preservedFor: number[] = []
     for (const memberId of memberIds) {
-      const granted = await grantDirectRoadmaps(db, memberId, [roadmapId], nowIso)
+      const granted = await grantDirectRoadmaps(db, memberId, [roadmapId], nowIso, windowsByRoadmapId)
       if (granted.length > 0) preservedFor.push(memberId)
     }
     await db.run('DELETE FROM user_group_roadmaps WHERE group_id = ? AND roadmap_id = ?', [groupId, roadmapId])
