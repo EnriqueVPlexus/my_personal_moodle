@@ -32,7 +32,10 @@ export function addDaysToYmd(baseYmd: string, days: number): string {
 
 export function addMonthsToYmd(baseYmd: string, months: number): string {
   const [y, m, d] = baseYmd.split('-').map(Number)
-  const dt = new Date(Date.UTC(y, m - 1 + months, d))
+  const targetYear = y + Math.floor((m - 1 + months) / 12)
+  const targetMonth = ((m - 1 + months) % 12 + 12) % 12
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate()
+  const dt = new Date(Date.UTC(targetYear, targetMonth, Math.min(d, lastDay)))
   return dt.toISOString().slice(0, 10)
 }
 
@@ -137,7 +140,8 @@ export function AccessWindowEditor({
       onChange({ startsAt: '', expiresAt: '' })
       return
     }
-    const base = startsAt || todayUtcYmd()
+    const today = todayUtcYmd()
+    const base = startsAt && startsAt >= today ? startsAt : today
     if (kind === '30d') {
       onChange({ startsAt: base, expiresAt: addDaysToYmd(base, 30) })
     } else if (kind === '3m') {

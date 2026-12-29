@@ -55,7 +55,8 @@ export const ENTITY_LABELS: Record<string, string> = {
   evidence: 'Evidencias',
   issue: 'Incidencias',
   course: 'Cursos de formación',
-  group: 'Grupos'
+  group: 'Grupos',
+  report: 'Reportes'
 }
 
 export const ENTITY_SINGULAR_LABELS: Record<string, string> = {
@@ -66,7 +67,8 @@ export const ENTITY_SINGULAR_LABELS: Record<string, string> = {
   evidence: 'Evidencia',
   issue: 'Incidencia',
   course: 'Curso',
-  group: 'Grupo'
+  group: 'Grupo',
+  report: 'Reporte'
 }
 
 export const ACTION_LABELS: Record<string, string> = {
@@ -101,7 +103,8 @@ export const ACTION_LABELS: Record<string, string> = {
   'course.delete': 'Curso SCORM eliminado',
   'group.create': 'Grupo creado',
   'group.update': 'Grupo actualizado',
-  'group.delete': 'Grupo eliminado'
+  'group.delete': 'Grupo eliminado',
+  'report.export': 'Reporte exportado'
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -113,7 +116,8 @@ const ROLE_LABELS: Record<string, string> = {
 const LEVEL_LABELS: Record<string, string> = {
   beginner: 'Inicial',
   intermediate: 'Intermedio',
-  advanced: 'Avanzado'
+  advanced: 'Avanzado',
+  capstone: 'Proyecto final'
 }
 
 const REVIEW_STATUS_LABELS: Record<string, string> = {
@@ -501,13 +505,57 @@ function buildTargetSummary(
           .filter(Boolean)
           .join(' · ') || entityRef
       )
-    }
+    },
+    'group.create': () => {
+      const groupName = asString(record?.name)
+      const members = Array.isArray(record?.member_ids) ? record.member_ids.length : null
+      const roadmaps = Array.isArray(record?.roadmap_assignments)
+        ? record.roadmap_assignments.length
+        : Array.isArray(record?.roadmap_ids)
+          ? record.roadmap_ids.length
+          : null
+      const membersText = members !== null ? `${members} ${members === 1 ? 'alumno' : 'alumnos'}` : null
+      const roadmapsText = roadmaps !== null ? `${roadmaps} ${roadmaps === 1 ? 'roadmap' : 'roadmaps'}` : null
+      return [groupName, membersText, roadmapsText].filter(Boolean).join(' · ') || entityRef
+    },
+    'group.update': () => {
+      const groupName = asString(record?.name)
+      const members = Array.isArray(record?.member_ids) ? record.member_ids.length : null
+      const roadmaps = Array.isArray(record?.roadmap_assignments)
+        ? record.roadmap_assignments.length
+        : Array.isArray(record?.roadmap_ids)
+          ? record.roadmap_ids.length
+          : null
+      const membersText = members !== null ? `${members} ${members === 1 ? 'alumno' : 'alumnos'}` : null
+      const roadmapsText = roadmaps !== null ? `${roadmaps} ${roadmaps === 1 ? 'roadmap' : 'roadmaps'}` : null
+      return [groupName, membersText, roadmapsText].filter(Boolean).join(' · ') || entityRef
+    },
+    'group.delete': () => asString(record?.name) || entityRef
   }
 
   if (builders[action]) return builders[action]()
   if (plainDetails) return plainDetails
   if (fields.length > 0) return fields.slice(0, 2).map(field => field.value).join(' · ')
   return entityRef
+}
+
+function formatAuditShortDate(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim())
+  if (!match) return null
+  return `${match[3]}/${match[2]}/${match[1]}`
+}
+
+function formatAuditWindowItem(item: unknown, names: AuditNameLookup): string {
+  if (!item || typeof item !== 'object') return String(item)
+  const obj = item as JsonRecord
+  const title = nameOf(names.roadmaps, obj.roadmap_id)
+  const start = formatAuditShortDate(obj.starts_at)
+  const end = formatAuditShortDate(obj.expires_at)
+  if (start && end) return `${title} (${start} – ${end})`
+  if (start) return `${title} (desde ${start})`
+  if (end) return `${title} (hasta ${end})`
+  return `${title} (sin límite)`
 }
 
 function formatFieldValue(
@@ -584,6 +632,11 @@ function formatFieldValue(
     return value.length > 0 ? value.map(String).join(', ') : null
   }
 
+  if ((key === 'roadmap_access' || key === 'roadmap_assignments') && Array.isArray(value)) {
+    return value.length > 0
+      ? value.map(item => formatAuditWindowItem(item, names)).join('; ')
+      : 'Ninguno'
+  }
   if (Array.isArray(value)) {
     return value.length > 0 ? value.map(String).join(', ') : null
   }
@@ -619,7 +672,10 @@ const ROW_SHOWN_KEYS_BY_ACTION: Record<string, readonly string[]> = {
   'lesson.update': ['title', 'completed'],
   'lesson.delete': ['title'],
   'lesson.content_update': ['title', 'change'],
-  'evidence.review': ['review_status', 'user_id', 'module_id']
+  'evidence.review': ['review_status', 'user_id', 'module_id'],
+  'group.create': ['name'],
+  'group.update': ['name'],
+  'group.delete': ['name']
 }
 
 function buildFields(

@@ -287,7 +287,9 @@ export default function RoadmapDetailPage() {
           <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-4 text-red-700">
             <p>{loadError}</p>
             <div className="mt-3 flex flex-wrap gap-4">
-              <button className="font-semibold underline" onClick={() => load()}>Reintentar</button>
+              {!(currentRoadmapWindow?.status === 'scheduled' || currentRoadmapWindow?.status === 'expired') && (
+                <button className="font-semibold underline" onClick={() => load()}>Reintentar</button>
+              )}
               <Link href="/roadmaps" className="font-semibold underline">Volver al catálogo</Link>
             </div>
           </div>

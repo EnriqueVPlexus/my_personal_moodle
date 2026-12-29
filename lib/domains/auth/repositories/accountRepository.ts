@@ -61,7 +61,7 @@ export function createAccountRepository(db: DatabaseClient): AccountRepository {
       ])
 
       const windows: RoadmapAccessWindowRow[] = []
-      for (const row of directRows) {
+      for (const row of directRows ?? []) {
         const roadmapId = Number(row.roadmap_id)
         if (!Number.isInteger(roadmapId)) continue
         windows.push({
@@ -73,7 +73,7 @@ export function createAccountRepository(db: DatabaseClient): AccountRepository {
           group_name: null
         })
       }
-      for (const row of groupRows) {
+      for (const row of groupRows ?? []) {
         const roadmapId = Number(row.roadmap_id)
         const groupId = Number(row.group_id)
         if (!Number.isInteger(roadmapId) || !Number.isInteger(groupId)) continue

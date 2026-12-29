@@ -474,7 +474,7 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
         }
       )
 
-      if (actor.role === 'mentor' && roadmapsChanged && effectiveRoadmapAssignments.length > 0) {
+      if (actor.role === 'mentor' && (roadmapsChanged || membersChanged) && effectiveRoadmapAssignments.length > 0) {
         await assertMentorRoadmapWindowsWithinCeiling(actor.id, effectiveMemberIds, effectiveRoadmapAssignments)
       }
 
@@ -497,8 +497,12 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
         if (coursesChanged) {
           await repos.groups.replaceCourses(groupId, effectiveCourseIds, nowIso)
         }
-        if (existing.scope === 'admin' && (membersChanged || mentorsChanged)) {
-          return (await repos.groups.releaseStaleMentorSubgroupMembers?.(nowIso)) ?? []
+        if (existing.scope === 'admin' && (roadmapsChanged || membersChanged || mentorsChanged)) {
+          const released = (membersChanged || mentorsChanged)
+            ? ((await repos.groups.releaseStaleMentorSubgroupMembers?.(nowIso)) ?? [])
+            : []
+          await repos.groups.clampMentorSubgroupWindows?.()
+          return released
         }
         return []
       })

@@ -1,4 +1,5 @@
 import type { DatabaseClient } from '../../persistence/database'
+import { computeCeilingWindow, toIsoOrNull } from '../access/windows'
 
 /**
  * Keeps mentor sub-groups consistent with their owner's scope. When the cause
@@ -63,12 +64,32 @@ async function grantDirectRoadmaps(
   for (const roadmapId of roadmapIds) {
     if (managed.has(roadmapId)) continue
     const win = windowsByRoadmapId?.get(roadmapId) ?? { starts_at: null, expires_at: null }
-    await db.run(
-      `INSERT INTO user_roadmap_access (user_id, roadmap_id, starts_at, expires_at, created_at)
-       VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT (user_id, roadmap_id) DO NOTHING`,
-      [userId, roadmapId, win.starts_at, win.expires_at, nowIso]
+    const existing = await db.get<Record<string, unknown>>(
+      'SELECT starts_at, expires_at FROM user_roadmap_access WHERE user_id = ? AND roadmap_id = ?',
+      [userId, roadmapId]
     )
+    if (!existing) {
+      await db.run(
+        `INSERT INTO user_roadmap_access (user_id, roadmap_id, starts_at, expires_at, created_at)
+         VALUES (?, ?, ?, ?, ?)`,
+        [userId, roadmapId, win.starts_at, win.expires_at, nowIso]
+      )
+    } else {
+      const existingStart = toIsoOrNull(existing.starts_at)
+      const existingEnd = toIsoOrNull(existing.expires_at)
+      const nextStartsAt = existingStart === null || win.starts_at === null
+        ? null
+        : (existingStart < win.starts_at ? existingStart : win.starts_at)
+      const nextExpiresAt = existingEnd === null || win.expires_at === null
+        ? null
+        : (existingEnd > win.expires_at ? existingEnd : win.expires_at)
+      if (nextStartsAt !== existingStart || nextExpiresAt !== existingEnd) {
+        await db.run(
+          'UPDATE user_roadmap_access SET starts_at = ?, expires_at = ? WHERE user_id = ? AND roadmap_id = ?',
+          [nextStartsAt, nextExpiresAt, userId, roadmapId]
+        )
+      }
+    }
     granted.push(roadmapId)
   }
   return granted
@@ -250,4 +271,122 @@ export async function convertMentorOwnedGroupsToAdmin(
     converted.push({ id: groupId, name: String(group.name ?? ''), member_ids: memberIds })
   }
   return converted
+}
+
+/**
+ * Clamps mentor sub-group roadmap windows so none extend beyond their owning
+ * mentor's base admin group ceilings after an admin tightens a base group.
+ */
+export async function clampMentorSubgroupWindows(db: DatabaseClient): Promise<void> {
+  const subgroupRows = await db.all<Record<string, unknown>>(
+    `SELECT ugr.group_id, mg.created_by_user_id AS mentor_id, ugr.roadmap_id, ugr.starts_at, ugr.expires_at
+     FROM user_group_roadmaps ugr
+     INNER JOIN user_groups mg ON mg.id = ugr.group_id
+     WHERE mg.scope = 'mentor'
+       AND mg.created_by_user_id IS NOT NULL
+     ORDER BY ugr.group_id ASC, ugr.roadmap_id ASC`
+  )
+  if (subgroupRows.length === 0) return
+
+  const membersByGroup = new Map<number, number[]>()
+  for (const row of subgroupRows) {
+    const groupId = Number(row.group_id)
+    const mentorId = Number(row.mentor_id)
+    const roadmapId = Number(row.roadmap_id)
+    const origStart = toIsoOrNull(row.starts_at)
+    const origEnd = toIsoOrNull(row.expires_at)
+
+    let memberIds = membersByGroup.get(groupId)
+    if (!memberIds) {
+      memberIds = toIds(
+        await db.all<Record<string, unknown>>(
+          'SELECT user_id FROM user_group_members WHERE group_id = ? ORDER BY user_id ASC',
+          [groupId]
+        ),
+        'user_id'
+      )
+      membersByGroup.set(groupId, memberIds)
+    }
+
+    let clampedStart = origStart
+    let clampedEnd = origEnd
+
+    const intersectWithCeiling = (ceiling: { starts_at: string | null; expires_at: string | null }) => {
+      if (ceiling.starts_at !== null) {
+        clampedStart = clampedStart === null || ceiling.starts_at > clampedStart
+          ? ceiling.starts_at
+          : clampedStart
+      }
+      if (ceiling.expires_at !== null) {
+        clampedEnd = clampedEnd === null || ceiling.expires_at < clampedEnd
+          ? ceiling.expires_at
+          : clampedEnd
+      }
+      if (clampedStart !== null && clampedEnd !== null && clampedStart > clampedEnd) {
+        clampedStart = ceiling.starts_at
+        clampedEnd = ceiling.expires_at
+      }
+    }
+
+    if (memberIds.length === 0) {
+      const baseRows = await db.all<Record<string, unknown>>(
+        `SELECT ugr.starts_at, ugr.expires_at
+         FROM user_group_mentors ugment
+         INNER JOIN user_groups ug ON ug.id = ugment.group_id
+         INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugment.group_id
+         WHERE ugment.mentor_user_id = ?
+           AND ug.scope = 'admin'
+           AND ugr.roadmap_id = ?`,
+        [mentorId, roadmapId]
+      )
+      const ceiling = computeCeilingWindow(
+        baseRows.map((base) => ({
+          starts_at: toIsoOrNull(base.starts_at),
+          expires_at: toIsoOrNull(base.expires_at)
+        }))
+      )
+      if (ceiling) intersectWithCeiling(ceiling)
+    } else {
+      for (const memberId of memberIds) {
+        const directPair = await db.get<Record<string, unknown>>(
+          `SELECT 1 AS found
+           FROM mentor_students ms
+           INNER JOIN mentor_roadmaps mr ON mr.mentor_user_id = ms.mentor_user_id
+           WHERE ms.mentor_user_id = ?
+             AND ms.student_user_id = ?
+             AND mr.roadmap_id = ?
+           LIMIT 1`,
+          [mentorId, memberId, roadmapId]
+        )
+        if (directPair) continue
+
+        const baseRows = await db.all<Record<string, unknown>>(
+          `SELECT ugr.starts_at, ugr.expires_at
+           FROM user_group_mentors ugment
+           INNER JOIN user_groups ug ON ug.id = ugment.group_id
+           INNER JOIN user_group_members ugm ON ugm.group_id = ugment.group_id
+           INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugment.group_id
+           WHERE ugment.mentor_user_id = ?
+             AND ug.scope = 'admin'
+             AND ugm.user_id = ?
+             AND ugr.roadmap_id = ?`,
+          [mentorId, memberId, roadmapId]
+        )
+        const ceiling = computeCeilingWindow(
+          baseRows.map((base) => ({
+            starts_at: toIsoOrNull(base.starts_at),
+            expires_at: toIsoOrNull(base.expires_at)
+          }))
+        )
+        if (ceiling) intersectWithCeiling(ceiling)
+      }
+    }
+
+    if (clampedStart !== origStart || clampedEnd !== origEnd) {
+      await db.run(
+        'UPDATE user_group_roadmaps SET starts_at = ?, expires_at = ? WHERE group_id = ? AND roadmap_id = ?',
+        [clampedStart, clampedEnd, groupId, roadmapId]
+      )
+    }
+  }
 }

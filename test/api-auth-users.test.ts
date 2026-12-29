@@ -447,6 +447,9 @@ describe('users API handlers', () => {
       all: vi.fn()
         .mockResolvedValue([])
         .mockResolvedValueOnce([{ id: 1 }]) // roadmaps.findExistingIds
+        .mockResolvedValueOnce([]) // currentRowsForCheck (findRoadmapAccess before ceiling check)
+        .mockResolvedValueOnce([]) // listMentorBaseGroupWindowsForStudent (directRows)
+        .mockResolvedValueOnce([]) // listMentorBaseGroupWindowsForStudent (baseGroupRows)
         .mockResolvedValueOnce([{ roadmap_id: 99 }]) // tx.findRoadmapAccessIds (existing outside mentor scope)
         .mockResolvedValueOnce([{ roadmap_id: 99 }, { roadmap_id: 1 }]), // userWithRoadmapAccess findRoadmapAccessIds
       run: vi.fn().mockResolvedValue({ changes: 1 })

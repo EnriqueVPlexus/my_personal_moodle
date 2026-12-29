@@ -1,7 +1,7 @@
 import React from 'react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { AccessWindowEditor } from '../components/AccessWindowEditor'
+import { AccessWindowEditor, addMonthsToYmd } from '../components/AccessWindowEditor'
 import AdminUserActivitySection from '../components/AdminUserActivitySection'
 
 const nextRouterMock = (globalThis as any).__NEXT_ROUTER_MOCK__ as {
@@ -55,7 +55,7 @@ describe('roadmap access windows UI', () => {
     const { rerender } = render(
       <AccessWindowEditor
         idPrefix="test-win"
-        startsAt="2026-06-01"
+        startsAt="2099-06-01"
         expiresAt=""
         showSaveActions
         onChange={onChange}
@@ -63,10 +63,10 @@ describe('roadmap access windows UI', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: '+30 días' }))
-    expect(onChange).toHaveBeenLastCalledWith({ startsAt: '2026-06-01', expiresAt: '2026-07-01' })
+    expect(onChange).toHaveBeenLastCalledWith({ startsAt: '2099-06-01', expiresAt: '2099-07-01' })
 
     fireEvent.click(screen.getByRole('button', { name: '+3 meses' }))
-    expect(onChange).toHaveBeenLastCalledWith({ startsAt: '2026-06-01', expiresAt: '2026-09-01' })
+    expect(onChange).toHaveBeenLastCalledWith({ startsAt: '2099-06-01', expiresAt: '2099-09-01' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Sin límite' }))
     expect(onChange).toHaveBeenLastCalledWith({ startsAt: '', expiresAt: '' })
@@ -74,8 +74,8 @@ describe('roadmap access windows UI', () => {
     rerender(
       <AccessWindowEditor
         idPrefix="test-win"
-        startsAt="2026-07-10"
-        expiresAt="2026-07-01"
+        startsAt="2099-07-10"
+        expiresAt="2099-07-01"
         showSaveActions
         onChange={onChange}
       />
@@ -327,5 +327,12 @@ describe('roadmap access windows UI', () => {
     expect(
       await screen.findByText(/Tu acceso a este roadmap caducó el 15\/05\/2026/i)
     ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+  })
+
+  it('clamps end-of-month dates in addMonthsToYmd without overflowing into the next month', () => {
+    expect(addMonthsToYmd('2026-08-31', 3)).toBe('2026-11-30')
+    expect(addMonthsToYmd('2026-11-30', 3)).toBe('2027-02-28')
+    expect(addMonthsToYmd('2028-01-31', 1)).toBe('2028-02-29')
   })
 })

@@ -178,4 +178,47 @@ describe('roadmap access windows persistence', () => {
       expect(Number(progressRow.time_spent_seconds)).toBe(1800)
     })
   })
+
+  it('preserves the wider active subgroup window when direct access already exists as expired', async () => {
+    await withTempDb('roadmap-windows-preserve-', async (db) => {
+      const { releaseStaleMentorSubgroupMembers } = await import('../lib/domains/groups/subgroupMaintenance')
+      const mentorId = Number((await db.run(
+        `INSERT INTO users (email, name, role, password_hash, can_view_all_roadmaps, is_active, created_at, updated_at)
+         VALUES ('mentor@plexus.es', 'Mentor', 'mentor', 'hash', 1, 1, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')`
+      )).lastID)
+      const studentId = await insertUser(db, 'student@plexus.es')
+      const roadmapId = await insertRoadmap(db, 'AWS')
+
+      const subgroupId = Number((await db.run(
+        `INSERT INTO user_groups (name, scope, created_by_user_id, created_at, updated_at)
+         VALUES ('Subgrupo Mentor', 'mentor', ?, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')`,
+        [mentorId]
+      )).lastID)
+      await db.run('INSERT INTO user_group_members (group_id, user_id) VALUES (?, ?)', [subgroupId, studentId])
+      await db.run(
+        'INSERT INTO user_group_roadmaps (group_id, roadmap_id, starts_at, expires_at) VALUES (?, ?, ?, ?)',
+        [subgroupId, roadmapId, '2026-05-01T00:00:00.000Z', '2026-12-31T23:59:59.999Z']
+      )
+      // Existing direct grant is narrower/expired
+      await db.run(
+        'INSERT INTO user_roadmap_access (user_id, roadmap_id, starts_at, expires_at) VALUES (?, ?, ?, ?)',
+        [studentId, roadmapId, '2026-02-01T00:00:00.000Z', '2026-04-01T23:59:59.999Z']
+      )
+
+      await releaseStaleMentorSubgroupMembers(db, {
+        nowIso: '2026-06-15T12:00:00.000Z',
+        preserveAccess: true,
+        mentorUserId: mentorId
+      })
+
+      const row = await db.get(
+        'SELECT starts_at, expires_at FROM user_roadmap_access WHERE user_id = ? AND roadmap_id = ?',
+        [studentId, roadmapId]
+      )
+      expect(row).toEqual({
+        starts_at: '2026-02-01T00:00:00.000Z',
+        expires_at: '2026-12-31T23:59:59.999Z'
+      })
+    })
+  })
 })

@@ -1,7 +1,10 @@
 import type { DatabaseClient } from '../../../persistence/database'
 import { toIsoOrNull } from '../../access/windows'
 import type { GroupRecord, GroupRepository, MentorBaseRoadmapWindowRow } from '../ports'
-import { releaseStaleMentorSubgroupMembers } from '../subgroupMaintenance'
+import {
+  clampMentorSubgroupWindows,
+  releaseStaleMentorSubgroupMembers
+} from '../subgroupMaintenance'
 import {
   GROUP_SCOPES,
   type GroupCourseRef,
@@ -440,6 +443,10 @@ export function createGroupRepository(db: DatabaseClient): GroupRepository {
 
     releaseStaleMentorSubgroupMembers(nowIso) {
       return releaseStaleMentorSubgroupMembers(db, { nowIso, preserveAccess: false })
+    },
+
+    clampMentorSubgroupWindows() {
+      return clampMentorSubgroupWindows(db)
     }
   }
 }

@@ -369,4 +369,72 @@ describe('audit presentation', () => {
     )
     expect(plain.fields).toContainEqual({ label: 'Alumnos asignados', value: '#4' })
   })
+
+  it('formats roadmap_access and roadmap_assignments windows without [object Object] and translates capstone and report.export', () => {
+    const names = {
+      users: new Map([[5, 'Elena Martínez']]),
+      roadmaps: new Map([[1, 'Roadmap AWS'], [2, 'Roadmap DevOps']]),
+      courses: new Map<number, string>()
+    }
+
+    const groupCreated = getAuditEventPresentation(
+      makeLog({
+        action: 'group.create',
+        entity_type: 'group',
+        entity_id: '9',
+        details: JSON.stringify({
+          name: 'QA-Vigencia-Base',
+          scope: 'admin',
+          member_ids: [5],
+          roadmap_assignments: [
+            { roadmap_id: 1, starts_at: '2026-12-24T00:00:00.000Z', expires_at: '2027-01-18T23:59:59.999Z' },
+            { roadmap_id: 2, starts_at: null, expires_at: null }
+          ]
+        })
+      }),
+      names
+    )
+
+    expect(groupCreated.targetSummary).toBe('QA-Vigencia-Base · 1 alumno · 2 roadmaps')
+    expect(groupCreated.rawJson).not.toContain('[object Object]')
+    expect(groupCreated.fields).toContainEqual({
+      label: 'Roadmaps del grupo (vigencia)',
+      value: 'Roadmap AWS (24/12/2026 – 18/01/2027); Roadmap DevOps (sin límite)'
+    })
+
+    const accessUpdated = getAuditEventPresentation(
+      makeLog({
+        action: 'user.update_roadmap_access',
+        entity_type: 'user',
+        entity_id: '5',
+        details: JSON.stringify({
+          email: 'elena@plexus.es',
+          can_view_all_roadmaps: false,
+          roadmap_access: [
+            { roadmap_id: 1, starts_at: '2026-12-30T00:00:00.000Z', expires_at: null },
+            { roadmap_id: 2, starts_at: null, expires_at: '2027-01-28T23:59:59.999Z' }
+          ]
+        })
+      }),
+      names
+    )
+    expect(accessUpdated.fields).toContainEqual({
+      label: 'Acceso a roadmaps (vigencia)',
+      value: 'Roadmap AWS (desde 30/12/2026); Roadmap DevOps (hasta 28/01/2027)'
+    })
+
+    const capstone = getAuditEventPresentation(
+      makeLog({
+        action: 'module.create',
+        entity_type: 'module',
+        entity_id: '12',
+        details: JSON.stringify({ title: 'TFG', level: 'capstone' })
+      })
+    )
+    expect(capstone.fields).toContainEqual({ label: 'Nivel', value: 'Proyecto final' })
+
+    expect(entityLabel('report')).toBe('Reportes')
+    expect(entitySingularLabel('report')).toBe('Reporte')
+    expect(actionLabel('report.export')).toBe('Reporte exportado')
+  })
 })

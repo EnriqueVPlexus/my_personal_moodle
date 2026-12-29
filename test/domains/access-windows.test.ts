@@ -55,6 +55,8 @@ describe('access windows domain helpers', () => {
 
     it('rejects impossible calendar dates and malformed inputs', () => {
       expect(normalizeWindowDate('2026-02-31', 'start').ok).toBe(false)
+      expect(normalizeWindowDate('2026-02-30T10:00:00Z', 'end').ok).toBe(false)
+      expect(normalizeWindowDate('2026-06-15T10:30:00', 'start').ok).toBe(false)
       expect(normalizeWindowDate('2026-13-01', 'start').ok).toBe(false)
       expect(normalizeWindowDate('2026-00-10', 'end').ok).toBe(false)
       expect(normalizeWindowDate('2026/05/10', 'start').ok).toBe(false)

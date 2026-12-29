@@ -18,7 +18,16 @@ export type AccessWindowValidationResult =
   | { ok: false; error: string }
 
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
-const ISO_WITH_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/
+const ISO_WITH_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/
+
+function isValidCalendarDate(year: number, month: number, day: number): boolean {
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  )
+}
 
 /** Converts a DB timestamp value (`Date`, ISO string, or nullish) to a canonical UTC ISO string. */
 export function toIsoOrNull(value: unknown): string | null {
@@ -64,12 +73,7 @@ export function normalizeWindowDate(
     const year = Number(dateOnlyMatch[1])
     const month = Number(dateOnlyMatch[2])
     const day = Number(dateOnlyMatch[3])
-    const date = new Date(Date.UTC(year, month - 1, day))
-    const validCalendarDate =
-      date.getUTCFullYear() === year &&
-      date.getUTCMonth() === month - 1 &&
-      date.getUTCDate() === day
-    if (!validCalendarDate) {
+    if (!isValidCalendarDate(year, month, day)) {
       return { ok: false, error: 'Formato de fecha no válido.' }
     }
     return {
@@ -78,7 +82,11 @@ export function normalizeWindowDate(
     }
   }
 
-  if (!ISO_WITH_TIME_PATTERN.test(trimmed)) {
+  const isoMatch = ISO_WITH_TIME_PATTERN.exec(trimmed)
+  if (!isoMatch) {
+    return { ok: false, error: 'Formato de fecha no válido.' }
+  }
+  if (!isValidCalendarDate(Number(isoMatch[1]), Number(isoMatch[2]), Number(isoMatch[3]))) {
     return { ok: false, error: 'Formato de fecha no válido.' }
   }
 

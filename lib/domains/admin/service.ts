@@ -742,13 +742,25 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
         }
       }
 
-      if (options?.mentorRoadmapIds !== undefined && explicitAccess !== undefined && roadmapIds.length > 0) {
+      if (options?.mentorRoadmapIds !== undefined && roadmapIds.length > 0) {
+        const currentRowsForCheck = explicitAccess === undefined
+          ? await (users.findRoadmapAccess?.(userId) ?? Promise.resolve(null))
+          : null
+        const currentWindowById: Record<number, { starts_at: string | null; expires_at: string | null }> = {}
+        if (currentRowsForCheck) {
+          for (const row of currentRowsForCheck) {
+            currentWindowById[row.roadmap_id] = { starts_at: row.starts_at, expires_at: row.expires_at }
+          }
+        }
         const baseRows = await (users.listMentorBaseGroupWindowsForStudent?.(actor.id, userId, roadmapIds) ?? Promise.resolve([]))
         for (const rid of roadmapIds) {
           const matching = baseRows.filter(row => row.roadmap_id === rid)
           if (matching.length === 0 || matching.some(row => row.is_direct_pair)) continue
           const ceiling = computeCeilingWindow(matching)
-          if (ceiling && !isWindowWithinCeiling(normalizedWindowMap[rid], ceiling)) {
+          const effectiveWindow = explicitAccess !== undefined
+            ? normalizedWindowMap[rid]
+            : (currentWindowById[rid] ?? { starts_at: null, expires_at: null })
+          if (ceiling && !isWindowWithinCeiling(effectiveWindow, ceiling)) {
             return { status: 'rejected', violation: 'window_exceeds_group_ceiling' }
           }
         }

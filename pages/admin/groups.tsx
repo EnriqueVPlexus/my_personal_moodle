@@ -290,7 +290,11 @@ function GroupFormFields({
                               if (checked && openWindowRoadmapId === roadmap.id) {
                                 setOpenWindowRoadmapId(null)
                               }
-                              onChange({ ...state, roadmapIds: nextIds })
+                              const nextWindows = { ...state.roadmapWindows }
+                              if (checked) {
+                                delete nextWindows[roadmap.id]
+                              }
+                              onChange({ ...state, roadmapIds: nextIds, roadmapWindows: nextWindows })
                             }}
                             className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-sky-500"
                           />
@@ -412,14 +416,32 @@ function GroupFormFields({
         )}
       </div>
 
-      <div className="flex flex-wrap justify-end gap-2 pt-1">
-        <button type="button" onClick={onCancel} disabled={submitting} className="secondary-action">
-          Cancelar
-        </button>
-        <button type="submit" disabled={submitting} className="primary-action">
-          {submitting ? 'Guardando…' : submitLabel}
-        </button>
-      </div>
+      {(() => {
+        const invalidRoadmaps = state.roadmapIds
+          .filter((rid) => {
+            const win = state.roadmapWindows[rid]
+            return Boolean(win && win.startsAt && win.expiresAt && win.startsAt > win.expiresAt)
+          })
+          .map((rid) => candidateRoadmaps.find((r) => r.id === rid)?.title ?? `#${rid}`)
+        const hasInvalidWindows = invalidRoadmaps.length > 0
+        return (
+          <div className="space-y-2 pt-1">
+            {hasInvalidWindows && (
+              <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                Corrige las fechas (inicio posterior a caducidad) en: {invalidRoadmaps.join(', ')}.
+              </p>
+            )}
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={onCancel} disabled={submitting} className="secondary-action">
+                Cancelar
+              </button>
+              <button type="submit" disabled={submitting || hasInvalidWindows} className="primary-action">
+                {submitting ? 'Guardando…' : submitLabel}
+              </button>
+            </div>
+          </div>
+        )
+      })()}
     </form>
   )
 }

@@ -402,7 +402,7 @@ describe('admin users page', () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith('/api/users/2', expect.objectContaining({
         method: 'PATCH',
-        body: JSON.stringify({ action: 'set_roadmap_access', can_view_all_roadmaps: false, roadmap_ids: [] })
+        body: JSON.stringify({ action: 'set_roadmap_access', can_view_all_roadmaps: false, roadmap_access: [] })
       }))
     })
   })
@@ -631,7 +631,14 @@ describe('admin users page', () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith('/api/users/2', expect.objectContaining({
         method: 'PATCH',
-        body: JSON.stringify({ action: 'set_roadmap_access', can_view_all_roadmaps: false, roadmap_ids: [1, 2] })
+        body: JSON.stringify({
+          action: 'set_roadmap_access',
+          can_view_all_roadmaps: false,
+          roadmap_access: [
+            { roadmap_id: 1, starts_at: null, expires_at: null },
+            { roadmap_id: 2, starts_at: null, expires_at: null }
+          ]
+        })
       }))
     })
 
@@ -695,7 +702,11 @@ describe('admin users page', () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith('/api/users/2', expect.objectContaining({
         method: 'PATCH',
-        body: JSON.stringify({ action: 'set_roadmap_access', can_view_all_roadmaps: false, roadmap_ids: [1] })
+        body: JSON.stringify({
+          action: 'set_roadmap_access',
+          can_view_all_roadmaps: false,
+          roadmap_access: [{ roadmap_id: 1, starts_at: null, expires_at: null }]
+        })
       }))
     })
   })
@@ -857,7 +868,10 @@ describe('admin users page', () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith('/api/users/2', expect.objectContaining({
         method: 'PATCH',
-        body: JSON.stringify({ action: 'set_roadmap_access', roadmap_ids: [2] })
+        body: JSON.stringify({
+          action: 'set_roadmap_access',
+          roadmap_access: [{ roadmap_id: 2, starts_at: null, expires_at: null }]
+        })
       }))
     })
 
@@ -919,7 +933,10 @@ describe('admin users page', () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith('/api/users/11', expect.objectContaining({
         method: 'PATCH',
-        body: JSON.stringify({ action: 'set_roadmap_access', roadmap_ids: [1] })
+        body: JSON.stringify({
+          action: 'set_roadmap_access',
+          roadmap_access: [{ roadmap_id: 1, starts_at: null, expires_at: null }]
+        })
       }))
     })
   })

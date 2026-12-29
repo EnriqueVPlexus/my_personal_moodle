@@ -131,7 +131,7 @@ function SearchableAssignmentList({
   inheritedById?: Record<number, GroupRef[]>
   directAccessById?: Record<number, DirectAccessMeta>
   inheritedStatusById?: Record<number, InheritedAccessMeta>
-  onSaveWindow?: (itemId: number, window: AccessWindowDraft) => Promise<void> | void
+  onSaveWindow?: (itemId: number, window: AccessWindowDraft) => Promise<boolean> | boolean
   query: string
   onQueryChange: (value: string) => void
   onToggle: (id: number, enabled: boolean) => void
@@ -243,7 +243,12 @@ function SearchableAssignmentList({
                                   : undefined
                               }
                               onChange={e => {
-                                if (!isLockedByGroup) onToggle(item.id, e.target.checked)
+                                if (!isLockedByGroup) {
+                                  if (!e.target.checked && editingWindowId === item.id) {
+                                    setEditingWindowId(null)
+                                  }
+                                  onToggle(item.id, e.target.checked)
+                                }
                               }}
                               className="mt-1 h-4 w-4 rounded border-slate-300 disabled:cursor-not-allowed disabled:opacity-60"
                             />
@@ -314,8 +319,8 @@ function SearchableAssignmentList({
                             onSave={async () => {
                               setSavingWindow(true)
                               try {
-                                await onSaveWindow(item.id, draftWindow)
-                                setEditingWindowId(null)
+                                const ok = await onSaveWindow(item.id, draftWindow)
+                                if (ok) setEditingWindowId(null)
                               } finally {
                                 setSavingWindow(false)
                               }
@@ -501,13 +506,15 @@ export default function AdminUsersPage() {
     }
   }
 
-  async function saveAssignmentPatch(targetId: number, payload: Record<string, unknown>) {
+  async function saveAssignmentPatch(targetId: number, payload: Record<string, unknown>): Promise<boolean> {
     setActionError('')
     setAccessSaving(current => ({ ...current, [targetId]: true }))
     try {
       await patchUser(targetId, payload)
+      return true
     } catch (err: any) {
       setActionError(err.message)
+      return false
     } finally {
       setAccessSaving(current => ({ ...current, [targetId]: false }))
     }
@@ -515,10 +522,19 @@ export default function AdminUsersPage() {
 
   function handleRoadmapToggle(target: UserRow, roadmapId: number, enabled: boolean) {
     const nextIds = toggleId(target.roadmap_access_ids || [], roadmapId, enabled)
+    const prevById = new Map((target.roadmap_access || []).map(entry => [entry.roadmap_id, entry]))
+    const roadmapAccess = nextIds.map(id => {
+      const prev = prevById.get(id)
+      return {
+        roadmap_id: id,
+        starts_at: prev?.starts_at ?? null,
+        expires_at: prev?.expires_at ?? null
+      }
+    })
     void saveAssignmentPatch(target.id, {
       action: 'set_roadmap_access',
       ...(target.role === 'mentor' ? {} : { can_view_all_roadmaps: false }),
-      roadmap_ids: nextIds
+      roadmap_access: roadmapAccess
     })
   }
 
@@ -526,7 +542,7 @@ export default function AdminUsersPage() {
     target: UserRow,
     roadmapId: number,
     window: AccessWindowDraft
-  ) {
+  ): Promise<boolean> {
     const prevById = new Map((target.roadmap_access || []).map(entry => [entry.roadmap_id, entry]))
     const roadmapAccess = (target.roadmap_access_ids || []).map(id => {
       if (id === roadmapId) {
@@ -543,7 +559,7 @@ export default function AdminUsersPage() {
         expires_at: prev?.expires_at ?? null
       }
     })
-    await saveAssignmentPatch(target.id, {
+    return saveAssignmentPatch(target.id, {
       action: 'set_roadmap_access',
       ...(target.role === 'mentor' ? {} : { can_view_all_roadmaps: false }),
       roadmap_access: roadmapAccess

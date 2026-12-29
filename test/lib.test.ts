@@ -578,11 +578,26 @@ describe('auth helper', () => {
         get: vi.fn().mockResolvedValueOnce(mentor),
         all: vi.fn()
           .mockResolvedValueOnce([{ roadmap_id: 5 }])
-          .mockResolvedValueOnce([{ roadmap_id: 5 }, { roadmap_id: 9 }]),
+          .mockResolvedValueOnce([{ roadmap_id: 5 }, { roadmap_id: 9 }])
+          .mockResolvedValueOnce([{ roadmap_id: 9, starts_at: null, expires_at: null }])
+          .mockResolvedValueOnce([]),
         run: vi.fn()
       }
     )).resolves.toEqual({
-      user: { ...mentor, managed_roadmap_ids: [5], enrolled_roadmap_ids: [9] },
+      user: {
+        ...mentor,
+        managed_roadmap_ids: [5],
+        enrolled_roadmap_ids: [9],
+        roadmap_access_windows: [
+          {
+            roadmap_id: 9,
+            status: 'active',
+            active_expires_at: null,
+            next_starts_at: null,
+            latest_expired_at: null
+          }
+        ]
+      },
       allRoadmaps: true,
       roadmapIds: []
     })
@@ -593,10 +608,29 @@ describe('auth helper', () => {
       createResponse(),
       {
         get: vi.fn().mockResolvedValueOnce(user).mockResolvedValueOnce({ can_view_all_roadmaps: 1 }),
-        all: vi.fn().mockResolvedValueOnce([{ roadmap_id: 4 }]),
+        all: vi.fn()
+          .mockResolvedValueOnce([{ roadmap_id: 4 }])
+          .mockResolvedValueOnce([{ roadmap_id: 4, starts_at: null, expires_at: null }])
+          .mockResolvedValueOnce([]),
         run: vi.fn()
       }
-    )).resolves.toEqual({ user: { ...user, enrolled_roadmap_ids: [4] }, allRoadmaps: false, roadmapIds: [4] })
+    )).resolves.toEqual({
+      user: {
+        ...user,
+        enrolled_roadmap_ids: [4],
+        roadmap_access_windows: [
+          {
+            roadmap_id: 4,
+            status: 'active',
+            active_expires_at: null,
+            next_starts_at: null,
+            latest_expired_at: null
+          }
+        ]
+      },
+      allRoadmaps: false,
+      roadmapIds: [4]
+    })
 
     await expect(requireMentorOrAdmin(
       createRequest({ headers: { cookie: 'moodle_session=mentor' } }),
@@ -605,10 +639,17 @@ describe('auth helper', () => {
         get: vi.fn().mockResolvedValueOnce(mentor),
         all: vi.fn()
           .mockResolvedValueOnce([{ roadmap_id: 5 }])
+          .mockResolvedValueOnce([])
+          .mockResolvedValueOnce([])
           .mockResolvedValueOnce([]),
         run: vi.fn()
       }
-    )).resolves.toEqual({ ...mentor, managed_roadmap_ids: [5], enrolled_roadmap_ids: [] })
+    )).resolves.toEqual({
+      ...mentor,
+      managed_roadmap_ids: [5],
+      enrolled_roadmap_ids: [],
+      roadmap_access_windows: []
+    })
 
     const forbiddenRes = createResponse()
     await expect(requireMentorOrAdmin(
@@ -634,7 +675,26 @@ describe('auth helper', () => {
     )
 
     expect(restricted).toEqual({
-      user: { ...user, enrolled_roadmap_ids: [7, 8] },
+      user: {
+        ...user,
+        enrolled_roadmap_ids: [7, 8],
+        roadmap_access_windows: [
+          {
+            roadmap_id: 7,
+            status: 'active',
+            active_expires_at: null,
+            next_starts_at: null,
+            latest_expired_at: null
+          },
+          {
+            roadmap_id: 8,
+            status: 'active',
+            active_expires_at: null,
+            next_starts_at: null,
+            latest_expired_at: null
+          }
+        ]
+      },
       allRoadmaps: false,
       roadmapIds: [7, 8]
     })

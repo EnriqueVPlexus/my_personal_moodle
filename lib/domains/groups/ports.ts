@@ -48,6 +48,8 @@ export type GroupRepository = {
   ): Promise<MentorBaseRoadmapWindowRow[]>
   /** Admin removed learners from a cohort: drop stale sub-group links (access not preserved). */
   releaseStaleMentorSubgroupMembers?(nowIso: string): Promise<ReleasedMembership[]>
+  /** Admin tightened base cohort windows: clamp existing mentor sub-group windows to the new ceiling. */
+  clampMentorSubgroupWindows?(): Promise<void>
 }
 
 export type GroupUnitOfWork = {

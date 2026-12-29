@@ -258,6 +258,23 @@ async function getAdminDashboardRowsPostgres(db: PostgresDb, window: DashboardQu
     ? sql`WHERE ${sql.join(moduleConditions, sql` AND `)}`
     : sql``
 
+  const activeAccessPredicateSql = sql`(
+    EXISTS (
+      SELECT 1 FROM user_roadmap_access ura
+      WHERE ura.user_id = learner_progress.user_id
+        AND ura.roadmap_id = learner_progress.roadmap_id
+        AND (ura.starts_at IS NULL OR ura.starts_at <= ${generatedAt})
+        AND (ura.expires_at IS NULL OR ura.expires_at >= ${generatedAt})
+    )
+    OR EXISTS (
+      SELECT 1 FROM user_group_members ugm
+      INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugm.group_id
+      WHERE ugm.user_id = learner_progress.user_id
+        AND ugr.roadmap_id = learner_progress.roadmap_id
+        AND (ugr.starts_at IS NULL OR ugr.starts_at <= ${generatedAt})
+        AND (ugr.expires_at IS NULL OR ugr.expires_at >= ${generatedAt})
+    )
+  )`
   const overviewResult = await sql<any>`
     ${cteSql}
     SELECT
@@ -280,6 +297,7 @@ async function getAdminDashboardRowsPostgres(db: PostgresDb, window: DashboardQu
            learner_progress.total_lessons = 0
            OR learner_progress.completed_lessons_count < learner_progress.total_lessons
          )
+         AND ${activeAccessPredicateSql}
         THEN learner_progress.user_id
       END) AS stalled_users
     FROM learner_progress
@@ -385,6 +403,7 @@ async function getAdminDashboardRowsPostgres(db: PostgresDb, window: DashboardQu
         learner_progress.total_lessons = 0
         OR learner_progress.completed_lessons_count < learner_progress.total_lessons
       )
+      AND ${activeAccessPredicateSql}
     ORDER BY inactivity_days DESC, users.email, roadmaps.title
     LIMIT 10
   `.execute(kdb)
@@ -480,6 +499,23 @@ async function getAdminDashboardRowsSqlite(db: DatabaseClient, window: Dashboard
     modParams.push(...pair.params)
   }
 
+  const activeAccessPredicateSqlite = `(
+    EXISTS (
+      SELECT 1 FROM user_roadmap_access ura
+      WHERE ura.user_id = learner_progress.user_id
+        AND ura.roadmap_id = learner_progress.roadmap_id
+        AND (ura.starts_at IS NULL OR ura.starts_at <= ?)
+        AND (ura.expires_at IS NULL OR ura.expires_at >= ?)
+    )
+    OR EXISTS (
+      SELECT 1 FROM user_group_members ugm
+      INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugm.group_id
+      WHERE ugm.user_id = learner_progress.user_id
+        AND ugr.roadmap_id = learner_progress.roadmap_id
+        AND (ugr.starts_at IS NULL OR ugr.starts_at <= ?)
+        AND (ugr.expires_at IS NULL OR ugr.expires_at >= ?)
+    )
+  )`
   const [overviewRow, popularRoadmaps, completedModules, stalledLearners] = await Promise.all([
     db.get(
       `${cteSql}
@@ -503,11 +539,12 @@ async function getAdminDashboardRowsSqlite(db: DatabaseClient, window: Dashboard
               learner_progress.total_lessons = 0
               OR learner_progress.completed_lessons_count < learner_progress.total_lessons
             )
+            AND ${activeAccessPredicateSqlite}
            THEN learner_progress.user_id
          END) AS stalled_users
        FROM learner_progress
        INNER JOIN users ON users.id = learner_progress.user_id`,
-      [...cteParams, ...totalUsersParams, activeSince, ...evParams, pausedBefore]
+      [...cteParams, ...totalUsersParams, activeSince, ...evParams, pausedBefore, generatedAt, generatedAt, generatedAt, generatedAt]
     ),
     db.all(
       `${cteSql}
@@ -603,9 +640,10 @@ async function getAdminDashboardRowsSqlite(db: DatabaseClient, window: Dashboard
            learner_progress.total_lessons = 0
            OR learner_progress.completed_lessons_count < learner_progress.total_lessons
          )
+         AND ${activeAccessPredicateSqlite}
        ORDER BY inactivity_days DESC, users.email, roadmaps.title
        LIMIT 10`,
-      [...cteParams, generatedAt, pausedBefore]
+      [...cteParams, generatedAt, pausedBefore, generatedAt, generatedAt, generatedAt, generatedAt]
     )
   ])
 

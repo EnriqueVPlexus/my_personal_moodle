@@ -40,7 +40,7 @@ afterEach(() => {
 })
 
 describe('roadmap access windows APIs, mentor ceiling RBAC, auth/me and activity', () => {
-  it('supports direct and group windows, enforces mentor ceiling, preserves out-of-scope windows, and exposes clean status', async () => {
+  it('supports direct and group windows, enforces mentor ceiling, preserves out-of-scope windows, and exposes clean status', { timeout: 30000 }, async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'access-windows-api-'))
     process.chdir(tmp)
 
@@ -355,7 +355,110 @@ describe('roadmap access windows APIs, mentor ceiling RBAC, auth/me and activity
         })
       }
 
-      // 12. Legacy PATCH with roadmap_ids preserves existing window on retained roadmaps
+      // 12. Mentor sending legacy roadmap_ids without window cannot bypass ceiling (403)
+      {
+        const req = createRequest({
+          method: 'PATCH',
+          query: { id: String(studentId) },
+          body: {
+            action: 'set_roadmap_access',
+            roadmap_ids: [rActive]
+          },
+          headers: sameOriginHeaders(mentorCookie)
+        })
+        const res = createResponse()
+        await db.run('DELETE FROM user_roadmap_access WHERE user_id = ? AND roadmap_id = ?', [studentId, rActive])
+        await usersIdHandler(req, res)
+        expect(res.statusCode).toBe(403)
+      }
+
+      // 13. Mentor cannot add a bounded-group student to an unbounded subgroup without touching roadmaps (403)
+      {
+        const emptySubReq = createRequest({
+          method: 'POST',
+          body: {
+            name: 'Subgrupo Vacio',
+            member_ids: [],
+            roadmap_assignments: [
+              { roadmap_id: rActive, starts_at: startPast, expires_at: endFuture20 }
+            ]
+          },
+          headers: sameOriginHeaders(mentorCookie)
+        })
+        const emptySubRes = createResponse()
+        await groupsHandler(emptySubReq, emptySubRes)
+        expect(emptySubRes.statusCode).toBe(201)
+        const emptySubId = emptySubRes.body.id
+
+        // Admin creates a second base group with unbounded rActive and mentor M (without studentId)
+        const widenReq = createRequest({
+          method: 'POST',
+          body: {
+            name: 'Base Amplia',
+            member_ids: [],
+            mentor_ids: [mentorId],
+            roadmap_assignments: [{ roadmap_id: rActive, starts_at: null, expires_at: null }]
+          },
+          headers: sameOriginHeaders(adminCookie)
+        })
+        const widenRes = createResponse()
+        await groupsHandler(widenReq, widenRes)
+        expect(widenRes.statusCode).toBe(201)
+        const widenGroupId = widenRes.body.id
+
+        // Mentor widens empty subgroup to unbounded (allowed while empty)
+        const patchWideReq = createRequest({
+          method: 'PATCH',
+          query: { id: String(emptySubId) },
+          body: {
+            roadmap_assignments: [{ roadmap_id: rActive, starts_at: null, expires_at: null }]
+          },
+          headers: sameOriginHeaders(mentorCookie)
+        })
+        const patchWideRes = createResponse()
+        await groupIdHandler(patchWideReq, patchWideRes)
+        expect(patchWideRes.statusCode).toBe(200)
+
+        // Mentor tries to add studentId (who is bounded by Cohorte Base) via member_ids only -> 403
+        const bypassReq = createRequest({
+          method: 'PATCH',
+          query: { id: String(emptySubId) },
+          body: { member_ids: [studentId] },
+          headers: sameOriginHeaders(mentorCookie)
+        })
+        const bypassRes = createResponse()
+        await groupIdHandler(bypassReq, bypassRes)
+        expect(bypassRes.statusCode).toBe(403)
+
+        // Cleanup temporary Base Amplia group
+        await db.run('DELETE FROM user_groups WHERE id = ?', [widenGroupId])
+        await db.run('DELETE FROM user_groups WHERE id = ?', [emptySubId])
+      }
+
+      // 14. Admin tightening a base group clamps existing mentor subgroup windows automatically
+      {
+        const tightenReq = createRequest({
+          method: 'PATCH',
+          query: { id: String(baseGroupId) },
+          body: {
+            roadmap_assignments: [
+              { roadmap_id: rActive, starts_at: startPast, expires_at: startFuture10 }
+            ]
+          },
+          headers: sameOriginHeaders(adminCookie)
+        })
+        const tightenRes = createResponse()
+        await groupIdHandler(tightenReq, tightenRes)
+        expect(tightenRes.statusCode).toBe(200)
+
+        const clampedRow = await db.get(
+          'SELECT starts_at, expires_at FROM user_group_roadmaps WHERE group_id = ? AND roadmap_id = ?',
+          [subgroupId, rActive]
+        )
+        expect(clampedRow?.expires_at).toBe(`${startFuture10}T23:59:59.999Z`)
+      }
+
+      // 15. Legacy PATCH with roadmap_ids preserves existing window on retained roadmaps
       {
         const req = createRequest({
           method: 'PATCH',

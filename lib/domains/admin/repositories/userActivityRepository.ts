@@ -1,5 +1,10 @@
 import type { DatabaseClient } from '../../../persistence/database'
-import { resolveEffectiveAccessStatus, toIsoOrNull, type AccessWindow } from '../../access/windows'
+import {
+  isAccessWindowActive,
+  resolveEffectiveAccessStatus,
+  toIsoOrNull,
+  type AccessWindow
+} from '../../access/windows'
 import { mentorPairPredicate } from '../../auth/mentorPairScope'
 import type { UserRole } from '../../auth/roles'
 import { ROADMAP_PAUSED_AFTER_DAYS } from '../../progress/constants'
@@ -317,9 +322,39 @@ async function buildSummaries(
   }
 
   const roleByUser = new Map<number, UserRole>()
+  const mentorUserIds: number[] = []
   for (const user of userRows) {
-    roleByUser.set(Number(user.id), normalizeRole(user.role))
+    const role = normalizeRole(user.role)
+    const uid = Number(user.id)
+    roleByUser.set(uid, role)
+    if (role === 'mentor') mentorUserIds.push(uid)
   }
+
+  const managedRoadmapsByMentor = new Map<number, Set<number>>()
+  if (mentorUserIds.length > 0) {
+    const managedRows = await db.all<{ mentor_user_id: number | string; roadmap_id: number | string }>(
+      `SELECT mentor_user_id, roadmap_id
+       FROM mentor_roadmaps
+       WHERE mentor_user_id IN (${placeholders(mentorUserIds)})`,
+      mentorUserIds
+    )
+    for (const row of managedRows) {
+      const mid = Number(row.mentor_user_id)
+      const rid = Number(row.roadmap_id)
+      const set = managedRoadmapsByMentor.get(mid) ?? new Set<number>()
+      set.add(rid)
+      managedRoadmapsByMentor.set(mid, set)
+    }
+  }
+
+  const visibleMentorGroupIds = pairScopeMentorId === undefined
+    ? null
+    : new Set(
+      (await db.all<{ group_id: number | string }>(
+        'SELECT group_id FROM user_group_mentors WHERE mentor_user_id = ?',
+        [pairScopeMentorId]
+      )).map(row => Number(row.group_id))
+    )
 
   const accessRows = hasEmptyRoadmapScope
     ? []
@@ -344,16 +379,25 @@ async function buildSummaries(
     )
 
   // Per (user, roadmap): whether a direct grant exists, which groups grant it, and all time windows.
-  const accessOriginByKey = new Map<string, { direct: boolean; groups: Map<number, string>; windows: AccessWindow[] }>()
+  type OriginSource = {
+    group_id: number | null
+    group_name: string | null
+    window: AccessWindow
+  }
+  const accessOriginByKey = new Map<string, { sources: OriginSource[]; windows: AccessWindow[] }>()
   for (const row of accessRows) {
     const key = `${Number(row.user_id)}:${Number(row.roadmap_id)}`
-    const origin = accessOriginByKey.get(key) ?? { direct: false, groups: new Map<number, string>(), windows: [] }
-    if (row.group_id == null) origin.direct = true
-    else origin.groups.set(Number(row.group_id), String(row.group_name ?? ''))
-    origin.windows.push({
+    const origin = accessOriginByKey.get(key) ?? { sources: [], windows: [] }
+    const window: AccessWindow = {
       starts_at: toIsoOrNull(row.starts_at),
       expires_at: toIsoOrNull(row.expires_at)
+    }
+    origin.sources.push({
+      group_id: row.group_id == null ? null : Number(row.group_id),
+      group_name: row.group_id == null ? null : String(row.group_name ?? ''),
+      window
     })
+    origin.windows.push(window)
     accessOriginByKey.set(key, origin)
   }
 
@@ -370,13 +414,28 @@ async function buildSummaries(
     const currentModuleId = row.current_module_id == null ? null : Number(row.current_module_id)
     const role = roleByUser.get(uid) ?? 'user'
     const origin = accessOriginByKey.get(`${uid}:${rid}`)
-    const effective = role === 'admin' || role === 'mentor'
+    const isAdminOrManaged = role === 'admin' || (role === 'mentor' && Boolean(managedRoadmapsByMentor.get(uid)?.has(rid)))
+    const effective = isAdminOrManaged
       ? { status: 'active' as const, active_expires_at: null, next_starts_at: null, latest_expired_at: null }
       : resolveEffectiveAccessStatus(origin?.windows ?? [], nowIso)
     const hasAccess = effective.status === 'active'
+    const allSources = origin?.sources ?? []
+    const relevantSources = effective.status === 'active'
+      ? allSources.filter(source => isAccessWindowActive(source.window, nowIso))
+      : allSources
+    const sourcesToShow = relevantSources.length > 0 ? relevantSources : allSources
+    let hasDirectOrigin = false
+    const groupOriginMap = new Map<number, string>()
+    for (const source of sourcesToShow) {
+      if (source.group_id == null) {
+        hasDirectOrigin = true
+      } else if (visibleMentorGroupIds === null || visibleMentorGroupIds.has(source.group_id)) {
+        groupOriginMap.set(source.group_id, source.group_name ?? '')
+      }
+    }
     const accessOrigin = {
-      direct: Boolean(origin?.direct),
-      groups: Array.from(origin?.groups ?? [], ([id, name]) => ({ id, name }))
+      direct: hasDirectOrigin,
+      groups: Array.from(groupOriginMap, ([id, name]) => ({ id, name }))
         .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }) || a.id - b.id)
     }
 
@@ -425,7 +484,7 @@ async function buildSummaries(
       totalLessonsCount += roadmap.total_lessons_count
       if (roadmap.status === 'completed') {
         roadmapsCompletedCount += 1
-      } else {
+      } else if (roadmap.access_status !== 'expired') {
         roadmapsInProgressCount += 1
       }
     }
