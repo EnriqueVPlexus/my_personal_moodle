@@ -90,6 +90,11 @@ describeIfPostgres('getAdminDashboard stalled_learners (real postgres, end-to-en
        VALUES (?, ?, ?, ?, ?)`,
       [userId, roadmapId, moduleId, lastActivityAt, 0]
     )
+
+    await db.run(
+      'INSERT INTO user_roadmap_access (user_id, roadmap_id) VALUES (?, ?)',
+      [userId, roadmapId]
+    )
   })
 
   afterAll(async () => {
