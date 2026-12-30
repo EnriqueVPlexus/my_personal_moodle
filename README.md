@@ -264,6 +264,14 @@ comprueba que esta tabla incluye todas las rutas. El detalle completo está en
 | `PATCH /api/admin/groups/{id}` | Mentor / Admin | Actualizar metadatos o miembros/accesos del grupo según permisos |
 | `DELETE /api/admin/groups/{id}` | Mentor / Admin | Eliminar un grupo (admin cualquiera; mentor solo los creados por él) |
 
+#### Reportes
+
+| Método y ruta | Acceso | Qué hace |
+| --- | --- | --- |
+| `GET /api/admin/reports/options` | Mentor / Admin | Listar opciones de filtrado disponibles según el ámbito del usuario |
+| `GET /api/admin/reports/preview` | Mentor / Admin | Previsualizar un reporte paginado con métricas KPI |
+| `GET /api/admin/reports/export` | Mentor / Admin | Descargar un reporte completo en XLSX, CSV o JSON (registra `report.export`) |
+
 #### Contrato
 
 | Método y ruta | Acceso | Qué hace |

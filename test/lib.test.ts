@@ -156,6 +156,54 @@ describe('quiz helpers', () => {
     expect(aiQuiz[0]).toMatchObject({ answer: 'Contexto relevante para generar la respuesta' })
   })
 
+  it('picks the most specific quizBank match instead of shadowing with shorter AWS prefixes', () => {
+    expect(getSeedQuizForModule('Fase 2 - Docker y contenedores')[0]).toMatchObject({
+      answer: 'El proceso y sus dependencias'
+    })
+    expect(getSeedQuizForModule('Fase 2 - Terraform e Infraestructura como Código')[0]).toMatchObject({
+      answer: 'terraform plan'
+    })
+    expect(getSeedQuizForModule('Proyecto final y posicionamiento profesional')[0]).toMatchObject({
+      answer: 'Repositorio reproducible con resultados medidos'
+    })
+    expect(getSeedQuizForModule('Proyecto final')[0]).toMatchObject({
+      answer: 'Código, automatización y documentación versionados'
+    })
+  })
+
+  it('keeps quiz answers out of module evaluation, classifies udemy_business as support videos, and honors explicit roadmap durations', async () => {
+    const { buildRoadmapColumns, normalizeModuleSeed } = await import('../lib/persistence/bootstrap/roadmapSeed')
+
+    const normalizedModule = normalizeModuleSeed({
+      title: 'Módulo IA',
+      quiz: [{ question: '¿Qué es un token?', answer: 'Unidad secreta de texto' }],
+      resources: [
+        { type: 'free', provider: 'Docs', title: 'Guía', url: 'https://example.com/guide' },
+        { type: 'udemy_business', provider: 'Udemy Business', title: 'Curso IA', url: 'https://example.com/course' }
+      ]
+    }, 0)
+    expect(normalizedModule.evaluation).not.toContain('Unidad secreta de texto')
+    expect(normalizedModule.official_resources).toHaveLength(1)
+    expect(normalizedModule.support_videos).toHaveLength(1)
+
+    const colsExplicit = buildRoadmapColumns({
+      title: 'Roadmap',
+      duration: '16 semanas',
+      duration_weeks_min: 14,
+      duration_weeks_max: 18,
+      modules: []
+    })
+    expect(colsExplicit.duration_weeks_min).toBe(14)
+    expect(colsExplicit.duration_weeks_max).toBe(18)
+
+    const colsMonths = buildRoadmapColumns({
+      title: 'IA',
+      estimated_duration: { total_months: 6 },
+      modules: []
+    })
+    expect(colsMonths.duration).toBe('6 meses')
+  })
+
   it('falls back safely for unknown or invalid banks', () => {
     expect(getSeedQuizForModule('Módulo externo')).toEqual([])
     expect(buildModuleQuiz({

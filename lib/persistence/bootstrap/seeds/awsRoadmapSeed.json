@@ -67,7 +67,7 @@
       "practical_activity": [
         "Elaborar un pequeño resumen explicando:",
         "Qué es cloud",
-        "Qué ventajas aporta frente a on-premise",
+        "Qué ventajas aporta frente a on-premises",
         "Qué significa responsabilidad compartida"
       ],
       "deliverable_evidence": [
@@ -564,11 +564,7 @@
           "url": "https://aws.amazon.com/training/digital/immersive-learning/"
         }
       ],
-      "support_videos": [
-        {
-          "label": "Reutilizar vídeos anteriores según la solución elegida"
-        }
-      ],
+      "support_videos": [],
       "practical_activity": [
         "Construcción de una pequeña solución en AWS con documentación técnica."
       ],

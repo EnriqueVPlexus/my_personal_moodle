@@ -864,13 +864,6 @@
       "resources": [
         {
           "type": "free",
-          "provider": "OWASP",
-          "title": "OWASP Top 10 for Large Language Model Applications",
-          "url": "https://owasp.org/projects/top-10-for-large-language-model-applications",
-          "priority": "high"
-        },
-        {
-          "type": "free",
           "provider": "OWASP Gen AI Security Project",
           "title": "OWASP Top 10 for LLMs and Gen AI Apps",
           "url": "https://genai.owasp.org/llm-top-10/",
@@ -1045,10 +1038,6 @@
       ]
     }
   ],
-  "codex_integration_prompt": {
-    "purpose": "Prompt para pedir a un agente de VS Code/Codex que integre este roadmap en una app existente.",
-    "prompt": "Integra el roadmap JSON 'ai-devops-sre-roadmap-v2' en la aplicación existente. Mantén la estructura actual de roadmaps si existe; si el esquema actual difiere, crea un mapper que convierta modules, resources, deliverables, quiz y projects al formato interno. Añade una página específica para 'Google Skills badges guide' usando google_skills_badges_guide_page. Asegura que los enlaces externos se abren en nueva pestaña, que los recursos se pueden filtrar por provider/type/priority y que cada módulo muestra duración, objetivos, importancia para SRE/DevOps, recursos, proyecto práctico y entregables. No elimines roadmaps existentes."
-  },
   "notes": [
     "Los cursos de Udemy Business pueden variar según el catálogo contratado por la empresa; si un curso no aparece, usar el título como término de búsqueda equivalente.",
     "Google renombró Vertex AI como Gemini Enterprise Agent Platform (anuncio del 22 de abril de 2026, Next '26). Los títulos de los cursos de Google Skills pueden seguir mencionando Vertex AI; mantener URLs y revisar el título antes de publicar.",

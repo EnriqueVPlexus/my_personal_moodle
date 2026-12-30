@@ -181,7 +181,11 @@ const FIELD_LABELS: Record<string, string> = {
   scope: 'Tipo de grupo',
   member_ids: 'Alumnos',
   mentor_ids: 'Mentores',
-  course_ids: 'Cursos SCORM'
+  course_ids: 'Cursos SCORM',
+  report_type: 'Tipo de reporte',
+  format: 'Formato',
+  total_rows: 'Registros exportados',
+  filename: 'Archivo'
 }
 
 const FIELD_ORDER = Object.keys(FIELD_LABELS)
@@ -264,6 +268,7 @@ function resolveTone(action: string, record: JsonRecord | null): AuditTone {
   }
   if (action.endsWith('.delete') || action === 'user.deactivate') return 'danger'
   if (action === 'lesson.content_update') return record?.change === 'removed' ? 'warning' : 'info'
+  if (action === 'report.export') return 'info'
   if (action === 'user.reset_password') return 'warning'
   if (
     action.endsWith('.create') ||
@@ -412,7 +417,15 @@ function buildSummary(action: string, record: JsonRecord | null): string | null 
     'course.delete': () => (title ? `Se eliminó el curso SCORM «${title}».` : 'Se eliminó un curso SCORM.'),
     'group.create': () => (name ? `Se creó el grupo «${name}».` : 'Se creó un nuevo grupo.'),
     'group.update': () => (name ? `Se actualizó el grupo «${name}».` : 'Se actualizó un grupo.'),
-    'group.delete': () => (name ? `Se eliminó el grupo «${name}».` : 'Se eliminó un grupo.')
+    'group.delete': () => (name ? `Se eliminó el grupo «${name}».` : 'Se eliminó un grupo.'),
+    'report.export': () => {
+      const reportType = asString(record?.report_type)
+      const fmt = asString(record?.format)?.toUpperCase()
+      const total = asNumber(record?.total_rows)
+      const label = reportType || 'reporte'
+      const countText = total !== null ? ` (${total} ${total === 1 ? 'registro' : 'registros'})` : ''
+      return `Se exportó el reporte «${label}»${fmt ? ` en formato ${fmt}` : ''}${countText}.`
+    }
   }
 
   return builders[action]?.() ?? null
@@ -534,7 +547,14 @@ function buildTargetSummary(
       const roadmapsText = roadmaps !== null ? `${roadmaps} ${roadmaps === 1 ? 'roadmap' : 'roadmaps'}` : null
       return [groupName, membersText, roadmapsText].filter(Boolean).join(' · ') || entityRef
     },
-    'group.delete': () => asString(record?.name) || entityRef
+    'group.delete': () => asString(record?.name) || entityRef,
+    'report.export': () => {
+      const reportType = asString(record?.report_type)
+      const fmt = asString(record?.format)?.toUpperCase()
+      const total = asNumber(record?.total_rows)
+      const countText = total !== null ? `${total} ${total === 1 ? 'registro' : 'registros'}` : null
+      return [reportType, fmt, countText].filter(Boolean).join(' · ') || entityRef
+    }
   }
 
   if (builders[action]) return builders[action]()

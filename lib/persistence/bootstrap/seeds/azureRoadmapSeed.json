@@ -19,8 +19,8 @@
   ],
   "methodology": [
     "Los módulos son independientes: cada uno tiene objetivo, práctica, evidencia y quiz propios; el orden sugerido facilita el aprendizaje progresivo.",
-    "Usar primero documentación pública y gratuita de Microsoft Learn y Microsoft Azure.",
-    "Los videos externos son material complementario opcional; se enlazan páginas oficiales de Microsoft Learn, Microsoft Azure o canales oficiales de YouTube.",
+    "Usar primero documentación pública y oficial de Microsoft Learn y Microsoft Azure.",
+    "Los vídeos externos son material complementario opcional; se enlazan páginas oficiales de Microsoft Learn, Microsoft Azure o canales oficiales de YouTube.",
     "No se garantiza que una suscripción, servicio o práctica sea gratuita: revisar siempre precios, cuotas, elegibilidad y límites actuales antes de crear recursos.",
     "Cuando se desplieguen recursos, usar una suscripción de laboratorio autorizada, establecer alertas y eliminar los recursos al terminar.",
     "El contenido se alinea con los fundamentos de Azure y AZ-900, pero no sustituye el temario oficial del examen ni garantiza su aprobación."
@@ -158,9 +158,7 @@
         { "label": "Microsoft Learn: Describe Azure architecture and services", "url": "https://learn.microsoft.com/en-us/training/paths/azure-fundamentals-describe-azure-architecture-services/" },
         { "label": "Microsoft Learn: Azure portal documentation", "url": "https://learn.microsoft.com/en-us/azure/azure-portal/" }
       ],
-      "support_videos": [
-        { "label": "Microsoft Learn: video sobre conceptos de Azure Resource Manager", "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/overview" }
-      ],
+      "support_videos": [],
       "practical_activity": [
         "Diseñar una jerarquía de management group, suscripción y grupos de recursos para desarrollo y producción.",
         "Asignar etiquetas de aplicación, entorno, propietario y centro de coste en un ejemplo ficticio.",
@@ -210,9 +208,7 @@
         { "label": "Microsoft Learn: What is Azure RBAC?", "url": "https://learn.microsoft.com/en-us/azure/role-based-access-control/overview" },
         { "label": "Microsoft Learn: security, compliance, and identity concepts", "url": "https://learn.microsoft.com/en-us/training/paths/describe-concepts-of-security-compliance-identity/" }
       ],
-      "support_videos": [
-        { "label": "Microsoft Learn: video breve sobre Azure RBAC", "url": "https://learn.microsoft.com/en-us/azure/role-based-access-control/overview" }
-      ],
+      "support_videos": [],
       "practical_activity": [
         "Para un equipo ficticio, asignar tareas a tres personas y escoger el rol integrado menos privilegiado.",
         "Elegir el scope más pequeño posible para cada asignación.",
@@ -576,9 +572,7 @@
         { "label": "Microsoft Learn: What is Bicep?", "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/overview" },
         { "label": "Microsoft Learn: Bicep quickstart", "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/quickstart-create-bicep-use-visual-studio-code" }
       ],
-      "support_videos": [
-        { "label": "Microsoft Learn: video introductorio a Bicep", "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/overview" }
-      ],
+      "support_videos": [],
       "practical_activity": [
         "Leer un ejemplo pequeño de Bicep y señalar parámetros, recurso, ubicación y SKU.",
         "Escribir pseudocódigo para crear y etiquetar un grupo de recursos sin ejecutarlo.",
@@ -631,7 +625,7 @@
       ],
       "support_videos": [
         { "label": "Azure Friday: episodios oficiales para ampliar el tema elegido", "url": "https://learn.microsoft.com/en-us/shows/azure-friday/" },
-        { "label": "Microsoft Azure: biblioteca oficial de videos", "url": "https://azure.microsoft.com/en-us/resources/videos/" }
+        { "label": "Microsoft Azure: biblioteca oficial de vídeos", "url": "https://azure.microsoft.com/en-us/resources/videos/" }
       ],
       "practical_activity": [
         "Diseñar una web estática o API pequeña, elegir servicios y dibujar flujos de red e identidad.",
