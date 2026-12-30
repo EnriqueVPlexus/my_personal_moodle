@@ -20,6 +20,7 @@ type Roadmap = CatalogRoadmap
 type FilterOption = Pick<CatalogMetadata['categories'][number], 'key' | 'roadmap_count'> & { label?: string }
 
 const SEARCH_DEBOUNCE_MS = 300
+const ROADMAPS_PAGE_SIZE = 8
 
 function queryValue(value: string | string[] | undefined) {
   const firstValue = Array.isArray(value) ? value[0] : value
@@ -94,7 +95,9 @@ export default function RoadmapsPage() {
   const [filteredMetadata, setFilteredMetadata] = useState<CatalogMetadata | null>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [mentorTab, setMentorTab] = useState<'mine' | 'other'>('mine')
+  const [currentPage, setCurrentPage] = useState(1)
   const requestId = useRef(0)
+  const resultsTopRef = useRef<HTMLDivElement | null>(null)
   const routerRef = useRef(router)
   routerRef.current = router
   const categoryQuery = router.query.category
@@ -288,6 +291,7 @@ export default function RoadmapsPage() {
 
   const updateFilters = (nextFilters: RoadmapCatalogFilters) => {
     const sanitizedFilters = isAuthenticated ? nextFilters : { ...nextFilters, progressStatuses: [] }
+    setCurrentPage(1)
     void router.replace(
       { pathname: router.pathname, query: canonicalCatalogQuery(appliedQuery, sanitizedFilters) },
       undefined,
@@ -345,6 +349,48 @@ export default function RoadmapsPage() {
     return map
   }, [roadmapAccessWindows])
 
+  const showMentorSections = isMentor
+  const primaryMentorRoadmapsCount = managedRoadmaps.length + enrolledRoadmaps.length
+  const hasPrimaryMentorRoadmaps = primaryMentorRoadmapsCount > 0
+  const hasOtherRoadmaps = otherRoadmaps.length > 0
+  const showMentorTabs = hasPrimaryMentorRoadmaps && hasOtherRoadmaps
+  const effectiveMentorTab: 'mine' | 'other' = !hasPrimaryMentorRoadmaps && hasOtherRoadmaps
+    ? 'other'
+    : !hasOtherRoadmaps
+      ? 'mine'
+      : mentorTab
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [appliedQuery, categoryKey, topicKey, levelKey, durationKey, progressStatusKey, sortKey, effectiveMentorTab])
+
+  const primaryMentorItems = useMemo(() => ([
+    ...managedRoadmaps.map(roadmap => ({ roadmap, kind: 'managed' as const })),
+    ...enrolledRoadmaps.map(roadmap => ({ roadmap, kind: 'enrolled' as const }))
+  ]), [enrolledRoadmaps, managedRoadmaps])
+
+  const activeTotalItems = !showMentorSections
+    ? roadmaps.length
+    : effectiveMentorTab === 'mine'
+      ? primaryMentorItems.length
+      : otherRoadmaps.length
+  const totalPages = Math.max(1, Math.ceil(activeTotalItems / ROADMAPS_PAGE_SIZE))
+  const safePage = Math.min(Math.max(1, currentPage), totalPages)
+  const pageStart = (safePage - 1) * ROADMAPS_PAGE_SIZE
+  const pageEnd = pageStart + ROADMAPS_PAGE_SIZE
+
+  const pagedRoadmaps = useMemo(() => roadmaps.slice(pageStart, pageEnd), [pageEnd, pageStart, roadmaps])
+  const pagedOtherRoadmaps = useMemo(() => otherRoadmaps.slice(pageStart, pageEnd), [otherRoadmaps, pageEnd, pageStart])
+  const pagedPrimaryItems = useMemo(() => primaryMentorItems.slice(pageStart, pageEnd), [pageEnd, pageStart, primaryMentorItems])
+  const pagedManagedRoadmaps = useMemo(
+    () => pagedPrimaryItems.filter(item => item.kind === 'managed').map(item => item.roadmap),
+    [pagedPrimaryItems]
+  )
+  const pagedEnrolledRoadmaps = useMemo(
+    () => pagedPrimaryItems.filter(item => item.kind === 'enrolled').map(item => item.roadmap),
+    [pagedPrimaryItems]
+  )
+
   if (authLoading || !user) {
     return (
       <Layout>
@@ -356,16 +402,12 @@ export default function RoadmapsPage() {
     )
   }
 
-  const showMentorSections = isMentor
-  const primaryMentorRoadmapsCount = managedRoadmaps.length + enrolledRoadmaps.length
-  const hasPrimaryMentorRoadmaps = primaryMentorRoadmapsCount > 0
-  const hasOtherRoadmaps = otherRoadmaps.length > 0
-  const showMentorTabs = hasPrimaryMentorRoadmaps && hasOtherRoadmaps
-  const effectiveMentorTab: 'mine' | 'other' = !hasPrimaryMentorRoadmaps && hasOtherRoadmaps
-    ? 'other'
-    : !hasOtherRoadmaps
-      ? 'mine'
-      : mentorTab
+  const goToPage = (nextPage: number) => {
+    setCurrentPage(nextPage)
+    if (typeof resultsTopRef.current?.scrollIntoView === 'function') {
+      resultsTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
   const searchIsPending = queryValue(searchInput) !== appliedQuery
   const isRefreshing = loading || searchIsPending
   const showResults = hasLoaded && !error
@@ -575,7 +617,7 @@ export default function RoadmapsPage() {
             )}
           </section>
 
-          <div aria-live="polite" aria-atomic="true" className="min-h-6 text-sm text-slate-600">
+          <div ref={resultsTopRef} aria-live="polite" aria-atomic="true" className="min-h-6 text-sm text-slate-600">
             {isRefreshing
               ? (hasLoaded ? 'Buscando roadmaps…' : 'Cargando catálogo…')
               : error
@@ -678,7 +720,7 @@ export default function RoadmapsPage() {
                   >
                     {effectiveMentorTab === 'mine' ? (
                       <>
-                        {managedRoadmaps.length > 0 && (
+                        {pagedManagedRoadmaps.length > 0 && (
                           <section aria-labelledby="mentor-roadmaps-heading" className="grid gap-4">
                             <div className="flex flex-wrap items-baseline justify-between gap-2">
                               <h2 id="mentor-roadmaps-heading" className="text-lg font-semibold text-slate-950">
@@ -688,14 +730,14 @@ export default function RoadmapsPage() {
                                 {managedRoadmaps.length} {managedRoadmaps.length === 1 ? 'roadmap' : 'roadmaps'}
                               </span>
                             </div>
-                            {renderRoadmapCards(managedRoadmaps, { isManaged: true })}
+                            {renderRoadmapCards(pagedManagedRoadmaps, { isManaged: true })}
                           </section>
                         )}
 
-                        {enrolledRoadmaps.length > 0 && (
+                        {pagedEnrolledRoadmaps.length > 0 && (
                           <section
                             aria-labelledby="enrolled-roadmaps-heading"
-                            className={`grid gap-4 ${managedRoadmaps.length > 0 ? 'border-t border-slate-200 pt-6' : ''}`}
+                            className={`grid gap-4 ${pagedManagedRoadmaps.length > 0 ? 'border-t border-slate-200 pt-6' : ''}`}
                           >
                             <div className="flex flex-wrap items-baseline justify-between gap-2">
                               <h2 id="enrolled-roadmaps-heading" className="text-lg font-semibold text-slate-950">
@@ -705,9 +747,17 @@ export default function RoadmapsPage() {
                                 {enrolledRoadmaps.length} {enrolledRoadmaps.length === 1 ? 'roadmap' : 'roadmaps'}
                               </span>
                             </div>
-                            {renderRoadmapCards(enrolledRoadmaps, { isEnrolled: true })}
+                            {renderRoadmapCards(pagedEnrolledRoadmaps, { isEnrolled: true })}
                           </section>
                         )}
+
+                        <CatalogPagination
+                          page={safePage}
+                          pageSize={ROADMAPS_PAGE_SIZE}
+                          totalItems={primaryMentorItems.length}
+                          ariaLabel="Paginación de mis roadmaps"
+                          onPageChange={goToPage}
+                        />
                       </>
                     ) : (
                       <section aria-labelledby="other-roadmaps-heading" className="grid gap-4">
@@ -719,7 +769,14 @@ export default function RoadmapsPage() {
                             {otherRoadmaps.length} {otherRoadmaps.length === 1 ? 'roadmap' : 'roadmaps'}
                           </span>
                         </div>
-                        {renderRoadmapCards(otherRoadmaps)}
+                        {renderRoadmapCards(pagedOtherRoadmaps)}
+                        <CatalogPagination
+                          page={safePage}
+                          pageSize={ROADMAPS_PAGE_SIZE}
+                          totalItems={otherRoadmaps.length}
+                          ariaLabel="Paginación de otros roadmaps"
+                          onPageChange={goToPage}
+                        />
                       </section>
                     )}
                   </div>
@@ -727,9 +784,16 @@ export default function RoadmapsPage() {
               ) : (
                 <div
                   aria-busy={isRefreshing}
-                  className={`transition-opacity ${isRefreshing ? 'pointer-events-none opacity-60' : ''}`}
+                  className={`grid gap-4 transition-opacity ${isRefreshing ? 'pointer-events-none opacity-60' : ''}`}
                 >
-                  {renderRoadmapCards(roadmaps)}
+                  {renderRoadmapCards(pagedRoadmaps)}
+                  <CatalogPagination
+                    page={safePage}
+                    pageSize={ROADMAPS_PAGE_SIZE}
+                    totalItems={roadmaps.length}
+                    ariaLabel="Paginación de roadmaps"
+                    onPageChange={goToPage}
+                  />
                 </div>
               )
             ) : !hasLoaded && !error ? (
@@ -815,5 +879,98 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
     >
       {label} <span aria-hidden="true">×</span>
     </button>
+  )
+}
+
+function buildPageNumbers(currentPage: number, totalPages: number): Array<number | 'ellipsis'> {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1)
+  }
+  const pages = new Set<number>([1, totalPages, currentPage])
+  if (currentPage - 1 > 1) pages.add(currentPage - 1)
+  if (currentPage + 1 < totalPages) pages.add(currentPage + 1)
+  const sorted = Array.from(pages).sort((a, b) => a - b)
+  const result: Array<number | 'ellipsis'> = []
+  for (let i = 0; i < sorted.length; i++) {
+    const value = sorted[i]
+    if (i > 0 && value - sorted[i - 1] > 1) {
+      result.push('ellipsis')
+    }
+    result.push(value)
+  }
+  return result
+}
+
+function CatalogPagination({
+  page,
+  pageSize,
+  totalItems,
+  ariaLabel,
+  onPageChange
+}: {
+  page: number
+  pageSize: number
+  totalItems: number
+  ariaLabel: string
+  onPageChange: (page: number) => void
+}) {
+  if (totalItems <= pageSize) return null
+  const totalPages = Math.ceil(totalItems / pageSize)
+  const safePage = Math.min(Math.max(1, page), totalPages)
+  const start = (safePage - 1) * pageSize + 1
+  const end = Math.min(totalItems, safePage * pageSize)
+  const items = buildPageNumbers(safePage, totalPages)
+
+  return (
+    <nav
+      aria-label={ariaLabel}
+      className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"
+    >
+      <p className="text-xs tabular-nums text-slate-600 sm:text-sm">
+        Mostrando <span className="font-semibold text-slate-900">{start}–{end}</span> de{' '}
+        <span className="font-semibold text-slate-900">{totalItems}</span> · Página{' '}
+        <span className="font-semibold text-slate-900">{safePage}</span> de{' '}
+        <span className="font-semibold text-slate-900">{totalPages}</span>
+      </p>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          disabled={safePage <= 1}
+          onClick={() => onPageChange(safePage - 1)}
+          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+        >
+          Anterior
+        </button>
+        {items.map((item, index) => (
+          item === 'ellipsis' ? (
+            <span key={`ellipsis-${index}`} aria-hidden="true" className="px-1.5 text-xs text-slate-400">
+              …
+            </span>
+          ) : (
+            <button
+              key={item}
+              type="button"
+              aria-current={item === safePage ? 'page' : undefined}
+              onClick={() => onPageChange(item)}
+              className={`min-w-[2rem] rounded-md border px-2.5 py-1.5 text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-1 sm:text-sm ${
+                item === safePage
+                  ? 'border-sky-700 bg-sky-700 text-white'
+                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {item}
+            </button>
+          )
+        ))}
+        <button
+          type="button"
+          disabled={safePage >= totalPages}
+          onClick={() => onPageChange(safePage + 1)}
+          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+        >
+          Siguiente
+        </button>
+      </div>
+    </nav>
   )
 }

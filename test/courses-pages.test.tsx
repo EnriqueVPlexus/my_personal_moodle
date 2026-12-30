@@ -354,4 +354,55 @@ describe('/courses & /courses/[id] pages', () => {
     expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ir al catálogo de cursos' })).toHaveAttribute('href', '/courses')
   })
+
+  it('handles 404, 500 with retry, 401 redirect, and admin/draft/window badges in /courses/[id]', async () => {
+    nextRouterMock.pathname = '/courses/[id]'
+    nextRouterMock.asPath = '/courses/99'
+    nextRouterMock.isReady = true
+    nextRouterMock.query = { id: '99' }
+    mockAuth({ id: 1, email: 'admin@example.com', name: 'Admin', role: 'admin' })
+
+    const fetchSpy = vi.spyOn(global, 'fetch')
+      .mockResolvedValueOnce(jsonResponse({ error: 'No encontrado' }, 404))
+
+    const CoursePlayerPage = (await import('../pages/courses/[id]')).default
+    render(<CoursePlayerPage />)
+    expect(await screen.findByText('Curso no encontrado')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Administrar cursos' })).toHaveAttribute('href', '/admin/courses')
+
+    cleanup()
+    vi.resetModules()
+    nextRouterMock.asPath = '/courses/1'
+    nextRouterMock.query = { id: '1' }
+    mockAuth({ id: 1, email: 'admin@example.com', name: 'Admin', role: 'admin' })
+    fetchSpy.mockReset()
+      .mockResolvedValueOnce(jsonResponse({ error: 'Fallo temporal' }, 500))
+      .mockResolvedValueOnce(jsonResponse({
+        ...sampleCourses[0],
+        is_published: false,
+        access_status: 'active',
+        access_expires_at: '2099-12-31T23:59:59.999Z'
+      }))
+
+    const CoursePlayerPageRetry = (await import('../pages/courses/[id]')).default
+    render(<CoursePlayerPageRetry />)
+    expect(await screen.findByText('Fallo temporal')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Borrador')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Administrar' })).toHaveAttribute('href', '/admin/courses')
+
+    cleanup()
+    vi.resetModules()
+    nextRouterMock.push.mockClear()
+    nextRouterMock.asPath = '/courses/1'
+    nextRouterMock.query = { id: '1' }
+    mockAuth({ id: 2, email: 'ana@example.com', name: 'Ana', role: 'user' })
+    fetchSpy.mockReset().mockResolvedValueOnce(jsonResponse({}, 401))
+
+    const CoursePlayerPageUnauth = (await import('../pages/courses/[id]')).default
+    render(<CoursePlayerPageUnauth />)
+    await waitFor(() => {
+      expect(nextRouterMock.push).toHaveBeenCalledWith('/login?next=%2Fcourses%2F1')
+    })
+  })
 })

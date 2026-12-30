@@ -624,4 +624,133 @@ describe('roadmap catalog search experience', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('checkbox', { name: /Cloud y DevOps/ })).not.toBeInTheDocument()
   })
+
+  it('paginates the general catalog at 8 roadmaps per page', async () => {
+    const items = Array.from({ length: 10 }, (_, index) => ({
+      id: index + 1,
+      title: `Roadmap ${index + 1}`,
+      module_count: 4
+    }))
+    vi.spyOn(global, 'fetch').mockImplementation(async url => {
+      if (String(url).startsWith('/api/roadmaps/metadata')) {
+        return jsonResponse({ categories: [], topics: [], levels: [], duration_ranges: [] })
+      }
+      return jsonResponse(items)
+    })
+
+    await renderCatalog()
+
+    expect(await screen.findByRole('heading', { level: 3, name: 'Roadmap 1' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(8)
+    expect(screen.queryByRole('heading', { level: 3, name: 'Roadmap 9' })).not.toBeInTheDocument()
+
+    const nav = screen.getByRole('navigation', { name: 'Paginación de roadmaps' })
+    expect(nav).toHaveTextContent('Mostrando 1–8 de 10')
+    expect(nav).toHaveTextContent('Página 1 de 2')
+    expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Siguiente' })).toBeEnabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getAllByRole('heading', { level: 3 }).map(n => n.textContent)).toEqual(['Roadmap 9', 'Roadmap 10'])
+    expect(nav).toHaveTextContent('Mostrando 9–10 de 10')
+    expect(nav).toHaveTextContent('Página 2 de 2')
+    expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Anterior' })).toBeEnabled()
+
+    fireEvent.click(screen.getByRole('button', { name: '1' }))
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(8)
+    expect(screen.getByRole('heading', { level: 3, name: 'Roadmap 1' })).toBeInTheDocument()
+  })
+
+  it('hides pagination controls when there are 8 or fewer roadmaps', async () => {
+    const items = Array.from({ length: 8 }, (_, index) => ({
+      id: index + 1,
+      title: `Roadmap ${index + 1}`,
+      module_count: 4
+    }))
+    vi.spyOn(global, 'fetch').mockImplementation(async url => {
+      if (String(url).startsWith('/api/roadmaps/metadata')) {
+        return jsonResponse({ categories: [], topics: [], levels: [], duration_ranges: [] })
+      }
+      return jsonResponse(items)
+    })
+
+    await renderCatalog()
+
+    expect(await screen.findByRole('heading', { level: 3, name: 'Roadmap 8' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(8)
+    expect(screen.queryByRole('navigation', { name: /Paginación/i })).not.toBeInTheDocument()
+  })
+
+  it('paginates mentor tabs independently and resets to page 1 when switching tabs', async () => {
+    const items = Array.from({ length: 19 }, (_, index) => ({
+      id: index + 1,
+      title: `Roadmap ${index + 1}`,
+      module_count: 4
+    }))
+    vi.spyOn(global, 'fetch').mockImplementation(async url => {
+      if (String(url).startsWith('/api/roadmaps/metadata')) {
+        return jsonResponse({ categories: [], topics: [], levels: [], duration_ranges: [] })
+      }
+      return jsonResponse(items)
+    })
+
+    await renderCatalog({
+      isMentor: true,
+      managedRoadmapIds: [1, 2, 3, 4, 5, 6],
+      enrolledRoadmapIds: [7, 8, 9]
+    })
+
+    expect(await screen.findByRole('heading', { level: 3, name: 'Roadmap 1' })).toBeInTheDocument()
+    const mineNav = screen.getByRole('navigation', { name: 'Paginación de mis roadmaps' })
+    expect(mineNav).toHaveTextContent('Mostrando 1–8 de 9')
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(8)
+    expect(screen.getByRole('heading', { name: 'Roadmaps a tu cargo' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Roadmaps que estás cursando' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(mineNav).toHaveTextContent('Mostrando 9–9 de 9')
+    expect(screen.getAllByRole('heading', { level: 3 }).map(n => n.textContent)).toEqual(['Roadmap 9'])
+    expect(screen.queryByRole('heading', { name: 'Roadmaps a tu cargo' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Roadmaps que estás cursando' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: /Otros roadmaps/i }))
+    const otherNav = screen.getByRole('navigation', { name: 'Paginación de otros roadmaps' })
+    expect(otherNav).toHaveTextContent('Mostrando 1–8 de 10')
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(8)
+    expect(screen.getByRole('heading', { level: 3, name: 'Roadmap 10' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(otherNav).toHaveTextContent('Mostrando 9–10 de 10')
+    expect(screen.getAllByRole('heading', { level: 3 }).map(n => n.textContent)).toEqual(['Roadmap 18', 'Roadmap 19'])
+
+    fireEvent.click(screen.getByRole('tab', { name: /Mis roadmaps/i }))
+    const mineNavAgain = screen.getByRole('navigation', { name: 'Paginación de mis roadmaps' })
+    expect(mineNavAgain).toHaveTextContent('Mostrando 1–8 de 9')
+    expect(screen.getByRole('heading', { level: 3, name: 'Roadmap 1' })).toBeInTheDocument()
+  })
+
+  it('resets pagination back to page 1 when sort changes', async () => {
+    const items = Array.from({ length: 10 }, (_, index) => ({
+      id: index + 1,
+      title: `Roadmap ${index + 1}`,
+      module_count: 4
+    }))
+    vi.spyOn(global, 'fetch').mockImplementation(async url => {
+      if (String(url).startsWith('/api/roadmaps/metadata')) {
+        return jsonResponse({ categories: [], topics: [], levels: [], duration_ranges: [] })
+      }
+      return jsonResponse(items)
+    })
+
+    await renderCatalog()
+
+    expect(await screen.findByRole('heading', { level: 3, name: 'Roadmap 1' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getByRole('navigation', { name: 'Paginación de roadmaps' })).toHaveTextContent('Página 2 de 2')
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Orden' }), { target: { value: 'title' } })
+    expect(await screen.findByRole('navigation', { name: 'Paginación de roadmaps' })).toHaveTextContent('Página 1 de 2')
+    expect(screen.getByRole('heading', { level: 3, name: 'Roadmap 1' })).toBeInTheDocument()
+  })
 })
