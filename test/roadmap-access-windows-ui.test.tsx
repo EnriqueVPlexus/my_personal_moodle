@@ -335,4 +335,64 @@ describe('roadmap access windows UI', () => {
     expect(addMonthsToYmd('2026-11-30', 3)).toBe('2027-02-28')
     expect(addMonthsToYmd('2028-01-31', 1)).toBe('2028-02-29')
   })
+
+  it('sends course_assignments when creating a group with timed SCORM access in /admin/groups', async () => {
+    mockAuth({ user: { id: 1, email: 'admin@example.com', name: 'Admin Root', role: 'admin' } })
+    const createdGroup = {
+      id: 8,
+      name: 'Cohorte SCORM',
+      description: null,
+      scope: 'admin' as const,
+      created_by_user_id: 1,
+      created_by_name: 'Admin Root',
+      created_by_email: 'admin@example.com',
+      created_at: '2026-06-01T00:00:00.000Z',
+      updated_at: '2026-06-01T00:00:00.000Z',
+      member_ids: [],
+      members: [],
+      mentor_ids: [],
+      mentors: [],
+      roadmap_ids: [],
+      roadmaps: [],
+      course_ids: [22],
+      courses: [
+        {
+          id: 22,
+          title: 'Igualdad Anual',
+          visibility: 'assigned',
+          starts_at: '2099-02-01T00:00:00.000Z',
+          expires_at: '2099-04-30T23:59:59.999Z'
+        }
+      ],
+      can_edit: true
+    }
+
+    const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input.toString()
+      if (url === '/api/admin/groups' && (!init?.method || init.method === 'GET')) return jsonResponse([])
+      if (url === '/api/users') return jsonResponse([])
+      if (url === '/api/roadmaps') return jsonResponse([])
+      if (url === '/api/admin/courses') return jsonResponse([{ id: 22, title: 'Igualdad Anual', visibility: 'assigned' }])
+      if (url === '/api/admin/groups' && init?.method === 'POST') return jsonResponse(createdGroup, 201)
+      return jsonResponse({}, 404)
+    })
+
+    const AdminGroupsPage = (await import('../pages/admin/groups')).default
+    render(<AdminGroupsPage />)
+
+    fireEvent.click(await screen.findByRole('button', { name: '+ Nuevo grupo' }))
+    fireEvent.change(screen.getByLabelText('Nombre del grupo *'), { target: { value: 'Cohorte SCORM' } })
+    fireEvent.click(screen.getByLabelText('Igualdad Anual'))
+    fireEvent.click(screen.getByRole('button', { name: 'Configurar vigencia de Igualdad Anual' }))
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2099-02-01' } })
+    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2099-04-30' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Crear grupo' }))
+
+    expect(await screen.findByText('Grupo «Cohorte SCORM» creado correctamente.')).toBeInTheDocument()
+    const postCall = fetchMock.mock.calls.find(([url, init]) => url === '/api/admin/groups' && init?.method === 'POST')
+    expect(JSON.parse(String(postCall?.[1]?.body)).course_assignments).toEqual([
+      { course_id: 22, starts_at: '2099-02-01', expires_at: '2099-04-30' }
+    ])
+    expect(screen.getByText('Programado · 01/02/2099 – 30/04/2099')).toBeInTheDocument()
+  })
 })
