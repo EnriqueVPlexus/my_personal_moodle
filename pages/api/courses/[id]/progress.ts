@@ -26,10 +26,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method === 'GET') {
     try {
       const progress = await courses.getUserProgress(params.id, actor.id, { isAdmin })
-      if (progress === null) {
-        const exists = await courses.hasCourseAccess(params.id, actor.id, { isAdmin })
-        if (!exists) return res.status(404).json({ error: 'Curso no encontrado.' })
-      }
+      const exists = await courses.hasCourseAccess(params.id, actor.id, { isAdmin })
+      if (!exists) return res.status(404).json({ error: 'Curso no encontrado.' })
       return res.status(200).json({ progress })
     } catch (error) {
       if (error instanceof CourseAccessWindowError) {
