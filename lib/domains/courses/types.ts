@@ -1,3 +1,5 @@
+import type { AccessWindowStatus } from '../access/windows'
+
 export const SCORM_VERSIONS = ['1.2', '2004'] as const
 export type ScormVersion = (typeof SCORM_VERSIONS)[number]
 
@@ -48,6 +50,43 @@ export class ScormPackageError extends Error {
   }
 }
 
+/** Domain error raised when a learner accesses a SCORM course outside its active window. */
+export class CourseAccessWindowError extends Error {
+  readonly accessStatus: 'scheduled' | 'expired'
+  readonly startsAt: string | null
+  readonly expiresAt: string | null
+
+  constructor(
+    accessStatus: 'scheduled' | 'expired',
+    message: string,
+    bounds: { startsAt?: string | null; expiresAt?: string | null } = {}
+  ) {
+    super(message)
+    this.name = 'CourseAccessWindowError'
+    this.accessStatus = accessStatus
+    this.startsAt = bounds.startsAt ?? null
+    this.expiresAt = bounds.expiresAt ?? null
+  }
+}
+
+/** Domain error raised when course metadata or access window input is invalid. */
+export class CourseValidationError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'CourseValidationError'
+  }
+}
+
+export type CourseUserAccessInput = {
+  user_id: number
+  starts_at: string | null
+  expires_at: string | null
+}
+
+export type CourseUserAccessEntry = CourseUserAccessInput & {
+  status: AccessWindowStatus
+}
+
 export type TrainingCourse = {
   id: number
   title: string
@@ -63,6 +102,8 @@ export type TrainingCourse = {
   is_mandatory: boolean
   is_published: boolean
   visibility: CourseVisibility
+  starts_at: string | null
+  expires_at: string | null
   created_by_user_id: number | null
   created_by_name?: string | null
   created_by_email?: string | null
@@ -93,16 +134,22 @@ export type UserCourseProgress = {
 export type TrainingCourseWithProgress = TrainingCourse & {
   progress: UserCourseProgress | null
   mastery_score?: number | null
+  access_status?: AccessWindowStatus
+  access_starts_at?: string | null
+  access_expires_at?: string | null
 }
 
 export type CourseAssignedGroupSummary = {
   id: number
   name: string
   member_count: number
+  starts_at?: string | null
+  expires_at?: string | null
 }
 
 export type TrainingCourseAdminSummary = TrainingCourse & {
   assigned_user_ids: number[]
+  assigned_user_access?: CourseUserAccessEntry[]
   assigned_groups?: CourseAssignedGroupSummary[]
   learners_started: number
   learners_completed: number
@@ -126,7 +173,10 @@ export type ImportCourseInput = {
   isMandatory?: boolean
   isPublished?: boolean
   visibility?: CourseVisibility
+  startsAt?: string | null
+  expiresAt?: string | null
   assignedUserIds?: number[]
+  assignedUserAccess?: CourseUserAccessInput[]
   createdByUserId: number
 }
 
@@ -138,7 +188,10 @@ export type UpdateCourseInput = {
   isMandatory?: boolean
   isPublished?: boolean
   visibility?: CourseVisibility
+  startsAt?: string | null
+  expiresAt?: string | null
   assignedUserIds?: number[]
+  assignedUserAccess?: CourseUserAccessInput[]
 }
 
 export type SaveCourseProgressInput = {

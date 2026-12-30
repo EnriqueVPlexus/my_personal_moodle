@@ -225,10 +225,10 @@ describeIfPostgres('user_groups service, RBAC & inherited access (real postgres)
 
     const adminCourses = await courseRepo.listAllForAdmin()
     expect(adminCourses.find((c) => c.id === courseAwsId)?.assigned_groups).toEqual([
-      { id: groupAws.id, name: `${marker} Grupo AWS`, member_count: 1 }
+      { id: groupAws.id, name: `${marker} Grupo AWS`, member_count: 1, starts_at: null, expires_at: null }
     ])
     expect((await courseRepo.findAdminById(courseAwsId))?.assigned_groups).toEqual([
-      { id: groupAws.id, name: `${marker} Grupo AWS`, member_count: 1 }
+      { id: groupAws.id, name: `${marker} Grupo AWS`, member_count: 1, starts_at: null, expires_at: null }
     ])
 
     // Admin users list exposes group memberships and inherited access/supervision grants

@@ -436,5 +436,52 @@ describe('audit presentation', () => {
     expect(entityLabel('report')).toBe('Reportes')
     expect(entitySingularLabel('report')).toBe('Reporte')
     expect(actionLabel('report.export')).toBe('Reporte exportado')
+
+    const scormNames = {
+      users: new Map([[5, 'Elena Martínez']]),
+      roadmaps: new Map<number, string>(),
+      courses: new Map([[7, 'Igualdad Corporativa']])
+    }
+    const courseUpdated = getAuditEventPresentation(
+      makeLog({
+        action: 'course.update',
+        entity_type: 'course',
+        entity_id: '7',
+        details: JSON.stringify({
+          title: 'Igualdad Corporativa',
+          starts_at: '2026-12-01T00:00:00.000Z',
+          expires_at: '2027-01-31T23:59:59.999Z',
+          assigned_user_access: [
+            { user_id: 5, starts_at: '2026-12-01T00:00:00.000Z', expires_at: '2027-02-15T23:59:59.999Z' }
+          ]
+        })
+      }),
+      scormNames
+    )
+    expect(courseUpdated.fields).toContainEqual({ label: 'Disponible desde', value: '01/12/2026' })
+    expect(courseUpdated.fields).toContainEqual({ label: 'Caduca el', value: '31/01/2027' })
+    expect(courseUpdated.fields).toContainEqual({
+      label: 'Usuarios asignados (vigencia)',
+      value: 'Elena Martínez (01/12/2026 – 15/02/2027)'
+    })
+
+    const groupWithCourseWindow = getAuditEventPresentation(
+      makeLog({
+        action: 'group.create',
+        entity_type: 'group',
+        entity_id: '3',
+        details: JSON.stringify({
+          name: 'Cohorte SCORM',
+          course_assignments: [
+            { course_id: 7, starts_at: null, expires_at: '2027-03-01T23:59:59.999Z' }
+          ]
+        })
+      }),
+      scormNames
+    )
+    expect(groupWithCourseWindow.fields).toContainEqual({
+      label: 'Cursos SCORM del grupo (vigencia)',
+      value: 'Igualdad Corporativa (hasta 01/03/2027)'
+    })
   })
 })

@@ -108,7 +108,7 @@ export function createGroupRepository(db: DatabaseClient): GroupRepository {
         groupIds
       ),
       db.all<Record<string, unknown>>(
-        `SELECT ugc.group_id, tc.id, tc.title, tc.visibility
+        `SELECT ugc.group_id, tc.id, tc.title, tc.visibility, ugc.starts_at, ugc.expires_at
          FROM user_group_courses ugc
          INNER JOIN training_courses tc ON tc.id = ugc.course_id
          WHERE ugc.group_id IN (${inClause})
@@ -165,7 +165,9 @@ export function createGroupRepository(db: DatabaseClient): GroupRepository {
       list.push({
         id: Number(row.id),
         title: String(row.title ?? ''),
-        visibility: String(row.visibility ?? 'all')
+        visibility: String(row.visibility ?? 'all'),
+        starts_at: toIsoOrNull(row.starts_at),
+        expires_at: toIsoOrNull(row.expires_at)
       })
       coursesByGroup.set(groupId, list)
     }
@@ -309,8 +311,27 @@ export function createGroupRepository(db: DatabaseClient): GroupRepository {
       }
     },
 
-    replaceCourses(groupId, courseIds, nowIso) {
-      return replaceGroupLinks(db, 'user_group_courses', 'course_id', groupId, courseIds, nowIso)
+    async replaceCourses(groupId, courseIds, nowIso, assignments) {
+      await db.run('DELETE FROM user_group_courses WHERE group_id = ?', [groupId])
+      const uniqueIds = uniquePositiveIds(courseIds)
+      const windowByCourse = new Map<number, { starts_at: string | null; expires_at: string | null }>()
+      if (assignments) {
+        for (const item of assignments) {
+          windowByCourse.set(item.course_id, {
+            starts_at: item.starts_at ?? null,
+            expires_at: item.expires_at ?? null
+          })
+        }
+      }
+      for (const courseId of uniqueIds) {
+        const win = windowByCourse.get(courseId) ?? { starts_at: null, expires_at: null }
+        await db.run(
+          `INSERT INTO user_group_courses (group_id, course_id, starts_at, expires_at, created_at)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT (group_id, course_id) DO NOTHING`,
+          [groupId, courseId, win.starts_at, win.expires_at, nowIso]
+        )
+      }
     },
 
     async findUsersByIds(ids) {

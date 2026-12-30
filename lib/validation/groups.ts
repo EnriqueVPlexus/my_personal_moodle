@@ -4,7 +4,7 @@ import {
   MAX_GROUP_DESCRIPTION_LENGTH,
   MAX_GROUP_NAME_LENGTH
 } from '../domains/groups/types'
-import { roadmapAccessEntriesField } from './accessWindows'
+import { groupCourseAssignmentsField, roadmapAccessEntriesField } from './accessWindows'
 import { bodyObject, optionalText, positiveInt, queryObject, text } from './primitives'
 
 export const groupScopeSchema = z.enum(GROUP_SCOPES, {
@@ -27,7 +27,8 @@ export const createGroupBodySchema = bodyObject({
   mentor_ids: idArrayField('mentor_ids', 'Mentores'),
   roadmap_ids: idArrayField('roadmap_ids', 'Roadmaps'),
   roadmap_assignments: roadmapAccessEntriesField('roadmap_assignments', 2000).optional(),
-  course_ids: idArrayField('course_ids', 'Cursos SCORM')
+  course_ids: idArrayField('course_ids', 'Cursos SCORM'),
+  course_assignments: groupCourseAssignmentsField('course_assignments', 2000).optional()
 })
 
 export const updateGroupBodySchema = bodyObject({
@@ -37,7 +38,8 @@ export const updateGroupBodySchema = bodyObject({
   mentor_ids: idArrayField('mentor_ids', 'Mentores'),
   roadmap_ids: idArrayField('roadmap_ids', 'Roadmaps'),
   roadmap_assignments: roadmapAccessEntriesField('roadmap_assignments', 2000).optional(),
-  course_ids: idArrayField('course_ids', 'Cursos SCORM')
+  course_ids: idArrayField('course_ids', 'Cursos SCORM'),
+  course_assignments: groupCourseAssignmentsField('course_assignments', 2000).optional()
 }).refine(
   (value) =>
     value.name !== undefined ||
@@ -46,7 +48,8 @@ export const updateGroupBodySchema = bodyObject({
     value.mentor_ids !== undefined ||
     value.roadmap_ids !== undefined ||
     value.roadmap_assignments !== undefined ||
-    value.course_ids !== undefined,
+    value.course_ids !== undefined ||
+    value.course_assignments !== undefined,
   {
     message: 'Debes indicar al menos un campo para actualizar el grupo.'
   }

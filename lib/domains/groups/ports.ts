@@ -1,5 +1,10 @@
 import type { ReleasedMembership } from './subgroupMaintenance'
-import type { GroupRoadmapAssignmentInput, GroupScope, UserGroupDetail } from './types'
+import type {
+  GroupCourseAssignmentInput,
+  GroupRoadmapAssignmentInput,
+  GroupScope,
+  UserGroupDetail
+} from './types'
 
 export type GroupRecord = Omit<UserGroupDetail, 'can_edit'>
 
@@ -35,7 +40,12 @@ export type GroupRepository = {
     nowIso: string,
     assignments?: GroupRoadmapAssignmentInput[]
   ): Promise<void>
-  replaceCourses(groupId: number, courseIds: number[], nowIso: string): Promise<void>
+  replaceCourses(
+    groupId: number,
+    courseIds: number[],
+    nowIso: string,
+    assignments?: GroupCourseAssignmentInput[]
+  ): Promise<void>
   findUsersByIds(ids: number[]): Promise<Array<{ id: number; role: string }>>
   findExistingRoadmapIds(ids: number[]): Promise<number[]>
   findExistingCourseIds(ids: number[]): Promise<number[]>

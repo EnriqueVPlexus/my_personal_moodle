@@ -217,6 +217,8 @@ export interface TrainingCoursesTable {
   is_mandatory: OptionalOnInsert<number>
   is_published: OptionalOnInsert<number>
   visibility: OptionalOnInsert<string>
+  starts_at: OptionalOnInsert<Date | string | null>
+  expires_at: OptionalOnInsert<Date | string | null>
   created_by_user_id: number | null
   created_at: OptionalOnInsert<Date | string>
   updated_at: OptionalOnInsert<Date | string>
@@ -225,6 +227,8 @@ export interface TrainingCoursesTable {
 export interface TrainingCourseAccessTable {
   course_id: number
   user_id: number
+  starts_at: OptionalOnInsert<Date | string | null>
+  expires_at: OptionalOnInsert<Date | string | null>
   assigned_at: OptionalOnInsert<Date | string>
 }
 
@@ -281,6 +285,8 @@ export interface UserGroupRoadmapsTable {
 export interface UserGroupCoursesTable {
   group_id: number
   course_id: number
+  starts_at: OptionalOnInsert<Date | string | null>
+  expires_at: OptionalOnInsert<Date | string | null>
   created_at: OptionalOnInsert<Date | string>
 }
 

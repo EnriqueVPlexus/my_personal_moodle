@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { createServices } from '../../../../../lib/container'
+import { CourseAccessWindowError } from '../../../../../lib/domains/courses'
 import { requireUser } from '../../../../../lib/http/auth'
 import { withApiErrors } from '../../../../../lib/http/errors'
 import { methodNotAllowed } from '../../../../../lib/http/methods'
@@ -21,7 +22,15 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!params) return
 
   const { courses } = createServices(db)
-  const course = await courses.getCourseForUser(params.id, actor.id, { isAdmin: actor.role === 'admin' })
+  let course
+  try {
+    course = await courses.getCourseForUser(params.id, actor.id, { isAdmin: actor.role === 'admin' })
+  } catch (error) {
+    if (error instanceof CourseAccessWindowError) {
+      return res.status(403).json({ error: error.message })
+    }
+    throw error
+  }
   if (!course) {
     return res.status(404).json({ error: 'Archivo o curso no encontrado.' })
   }

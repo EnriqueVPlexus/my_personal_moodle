@@ -54,13 +54,15 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         mentorIds: body.mentor_ids,
         roadmapIds: body.roadmap_ids,
         roadmapAssignments: body.roadmap_assignments,
-        courseIds: body.course_ids
+        courseIds: body.course_ids,
+        courseAssignments: body.course_assignments
       })
       if (!updated) {
         return res.status(404).json({ error: 'Grupo no encontrado.' })
       }
       const { released_memberships: releasedMemberships, ...group } = updated
       const hasTimedRoadmaps = group.roadmaps.some((r) => r.starts_at || r.expires_at)
+      const hasTimedCourses = group.courses.some((c) => c.starts_at || c.expires_at)
 
       await writeAuditLog({
         db,
@@ -83,6 +85,13 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
             }
             : {}),
           course_ids: group.course_ids,
+          ...(hasTimedCourses
+            ? {
+              course_assignments: group.courses
+                .filter((c) => c.starts_at || c.expires_at)
+                .map((c) => ({ course_id: c.id, starts_at: c.starts_at ?? null, expires_at: c.expires_at ?? null }))
+            }
+            : {}),
           ...(releasedMemberships.length > 0 ? { released_subgroup_memberships: releasedMemberships } : {})
         }
       })

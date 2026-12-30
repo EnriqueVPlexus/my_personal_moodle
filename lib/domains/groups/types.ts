@@ -43,10 +43,18 @@ export type GroupRoadmapRef = {
   expires_at?: string | null
 }
 
+export type GroupCourseAssignmentInput = {
+  course_id: number
+  starts_at: string | null
+  expires_at: string | null
+}
+
 export type GroupCourseRef = {
   id: number
   title: string
   visibility: string
+  starts_at?: string | null
+  expires_at?: string | null
 }
 
 export type UserGroupDetail = {
@@ -78,6 +86,7 @@ export type CreateGroupInput = {
   roadmapIds?: number[]
   roadmapAssignments?: GroupRoadmapAssignmentInput[]
   courseIds?: number[]
+  courseAssignments?: GroupCourseAssignmentInput[]
 }
 
 export type UpdateGroupInput = {
@@ -88,4 +97,5 @@ export type UpdateGroupInput = {
   roadmapIds?: number[]
   roadmapAssignments?: GroupRoadmapAssignmentInput[]
   courseIds?: number[]
+  courseAssignments?: GroupCourseAssignmentInput[]
 }

@@ -45,6 +45,8 @@ export const trainingCourseSchema = z
     is_mandatory: z.boolean(),
     is_published: z.boolean(),
     visibility: courseVisibilitySchema,
+    starts_at: timestampSchema.nullable().optional(),
+    expires_at: timestampSchema.nullable().optional(),
     created_by_user_id: z.number().int().nullable(),
     created_by_name: z.string().nullable(),
     created_by_email: z.string().nullable(),
@@ -56,7 +58,10 @@ export const trainingCourseSchema = z
 export const trainingCourseWithProgressSchema = trainingCourseSchema
   .extend({
     progress: userCourseProgressSchema.nullable(),
-    mastery_score: z.number().min(0).max(100).nullable().optional()
+    mastery_score: z.number().min(0).max(100).nullable().optional(),
+    access_status: z.enum(['active', 'scheduled', 'expired']).optional(),
+    access_starts_at: timestampSchema.nullable().optional(),
+    access_expires_at: timestampSchema.nullable().optional()
   })
   .meta({ id: 'TrainingCourseWithProgress' })
 
@@ -64,13 +69,25 @@ export const courseAssignedGroupSummarySchema = z
   .object({
     id: z.number().int(),
     name: z.string(),
-    member_count: z.number().int().min(0)
+    member_count: z.number().int().min(0),
+    starts_at: timestampSchema.nullable().optional(),
+    expires_at: timestampSchema.nullable().optional()
   })
   .meta({ id: 'CourseAssignedGroupSummary' })
+
+export const courseUserAccessEntrySchema = z
+  .object({
+    user_id: z.number().int(),
+    starts_at: timestampSchema.nullable(),
+    expires_at: timestampSchema.nullable(),
+    status: z.enum(['active', 'scheduled', 'expired'])
+  })
+  .meta({ id: 'CourseUserAccessEntry' })
 
 export const trainingCourseAdminSummarySchema = trainingCourseSchema
   .extend({
     assigned_user_ids: z.array(z.number().int()),
+    assigned_user_access: z.array(courseUserAccessEntrySchema).optional(),
     assigned_groups: z.array(courseAssignedGroupSummarySchema).optional(),
     learners_started: z.number().int().min(0),
     learners_completed: z.number().int().min(0)
@@ -94,4 +111,5 @@ export type UserCourseProgressContract = z.infer<typeof userCourseProgressSchema
 export type TrainingCourseContract = z.infer<typeof trainingCourseSchema>
 export type TrainingCourseWithProgressContract = z.infer<typeof trainingCourseWithProgressSchema>
 export type CourseAssignedGroupSummaryContract = z.infer<typeof courseAssignedGroupSummarySchema>
+export type CourseUserAccessEntryContract = z.infer<typeof courseUserAccessEntrySchema>
 export type TrainingCourseAdminSummaryContract = z.infer<typeof trainingCourseAdminSummarySchema>
