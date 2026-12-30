@@ -11,6 +11,7 @@ import {
   MAX_GROUP_NAME_LENGTH,
   type CreateGroupInput,
   type GroupActor,
+  type GroupCourseAssignmentInput,
   type GroupRoadmapAssignmentInput,
   type GroupScope,
   type UpdateGroupInput,
@@ -125,6 +126,52 @@ function normalizeRoadmapAssignments(
     }
   })
   return { roadmapIds, assignments }
+}
+
+function normalizeCourseAssignments(
+  rawAssignments: GroupCourseAssignmentInput[] | undefined,
+  rawCourseIds: number[] | undefined,
+  existingCourses: GroupRecord['courses'] = []
+): { courseIds: number[]; assignments: GroupCourseAssignmentInput[] } {
+  const existingWindowById = new Map<number, { starts_at: string | null; expires_at: string | null }>()
+  for (const c of existingCourses) {
+    existingWindowById.set(c.id, {
+      starts_at: c.starts_at ?? null,
+      expires_at: c.expires_at ?? null
+    })
+  }
+
+  if (rawAssignments !== undefined) {
+    const byId = new Map<number, GroupCourseAssignmentInput>()
+    for (const item of rawAssignments) {
+      if (!Number.isInteger(item.course_id) || item.course_id <= 0) continue
+      const validated = normalizeAccessWindow({ starts_at: item.starts_at, expires_at: item.expires_at })
+      if (!validated.ok) {
+        throw new GroupDomainError('VALIDATION', validated.error)
+      }
+      byId.set(item.course_id, {
+        course_id: item.course_id,
+        starts_at: validated.value.starts_at,
+        expires_at: validated.value.expires_at
+      })
+    }
+    const assignments = Array.from(byId.values())
+    return {
+      courseIds: assignments.map((item) => item.course_id),
+      assignments
+    }
+  }
+
+  const courseIds = normalizeUniqueIds(rawCourseIds)
+  const assignments = courseIds.map((course_id) => {
+    const prev = existingWindowById.get(course_id)
+    return {
+      course_id,
+      starts_at: prev?.starts_at ?? null,
+      expires_at: prev?.expires_at ?? null
+    }
+  })
+  return { courseIds, assignments }
 }
 
 function canEditGroup(actor: GroupActor, group: GroupRecord): boolean {
@@ -373,7 +420,10 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
         input.roadmapAssignments,
         input.roadmapIds
       )
-      const courseIds = normalizeUniqueIds(input.courseIds)
+      const { courseIds, assignments: courseAssignments } = normalizeCourseAssignments(
+        input.courseAssignments,
+        input.courseIds
+      )
 
       const { mentorIds } = await validateReferences(
         actor,
@@ -405,7 +455,7 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
         await repos.groups.replaceMembers(groupId, memberIds, nowIso)
         await repos.groups.replaceMentors(groupId, mentorIds, nowIso)
         await repos.groups.replaceRoadmaps(groupId, roadmapIds, nowIso, roadmapAssignments)
-        await repos.groups.replaceCourses(groupId, courseIds, nowIso)
+        await repos.groups.replaceCourses(groupId, courseIds, nowIso, courseAssignments)
         return groupId
       })
 
@@ -439,7 +489,7 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
       const membersChanged = input.memberIds !== undefined
       const mentorsChanged = input.mentorIds !== undefined
       const roadmapsChanged = input.roadmapIds !== undefined || input.roadmapAssignments !== undefined
-      const coursesChanged = input.courseIds !== undefined
+      const coursesChanged = input.courseIds !== undefined || input.courseAssignments !== undefined
 
       const effectiveMemberIds = membersChanged ? normalizeUniqueIds(input.memberIds) : existing.member_ids
       const requestedMentorIds = mentorsChanged ? normalizeUniqueIds(input.mentorIds) : existing.mentor_ids
@@ -455,7 +505,18 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
         }
       const effectiveRoadmapIds = normalizedRoadmaps.roadmapIds
       const effectiveRoadmapAssignments = normalizedRoadmaps.assignments
-      const effectiveCourseIds = coursesChanged ? normalizeUniqueIds(input.courseIds) : existing.course_ids
+      const normalizedCourses = coursesChanged
+        ? normalizeCourseAssignments(input.courseAssignments, input.courseIds, existing.courses)
+        : {
+          courseIds: existing.course_ids,
+          assignments: existing.courses.map((c) => ({
+            course_id: c.id,
+            starts_at: c.starts_at ?? null,
+            expires_at: c.expires_at ?? null
+          }))
+        }
+      const effectiveCourseIds = normalizedCourses.courseIds
+      const effectiveCourseAssignments = normalizedCourses.assignments
 
       const { mentorIds: resolvedMentorIds } = await validateReferences(
         actor,
@@ -495,7 +556,7 @@ export function makeGroupService(ports: GroupServicePorts, config: GroupServiceC
           await repos.groups.replaceRoadmaps(groupId, effectiveRoadmapIds, nowIso, effectiveRoadmapAssignments)
         }
         if (coursesChanged) {
-          await repos.groups.replaceCourses(groupId, effectiveCourseIds, nowIso)
+          await repos.groups.replaceCourses(groupId, effectiveCourseIds, nowIso, effectiveCourseAssignments)
         }
         if (existing.scope === 'admin' && (roadmapsChanged || membersChanged || mentorsChanged)) {
           const released = (membersChanged || mentorsChanged)

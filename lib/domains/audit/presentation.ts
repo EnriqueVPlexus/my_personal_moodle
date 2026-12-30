@@ -173,6 +173,10 @@ const FIELD_LABELS: Record<string, string> = {
   is_mandatory: 'Obligatorio',
   is_published: 'Publicado',
   assigned_user_ids: 'Usuarios asignados',
+  assigned_user_access: 'Usuarios asignados (vigencia)',
+  course_assignments: 'Cursos SCORM del grupo (vigencia)',
+  starts_at: 'Disponible desde',
+  expires_at: 'Caduca el',
   name: 'Nombre',
   scope: 'Tipo de grupo',
   member_ids: 'Alumnos',
@@ -558,6 +562,20 @@ function formatAuditWindowItem(item: unknown, names: AuditNameLookup): string {
   return `${title} (sin límite)`
 }
 
+function formatAuditScopedWindowItem(
+  item: unknown,
+  label: string
+): string {
+  if (!item || typeof item !== 'object') return String(item)
+  const obj = item as JsonRecord
+  const start = formatAuditShortDate(obj.starts_at)
+  const end = formatAuditShortDate(obj.expires_at)
+  if (start && end) return `${label} (${start} – ${end})`
+  if (start) return `${label} (desde ${start})`
+  if (end) return `${label} (hasta ${end})`
+  return `${label} (sin límite)`
+}
+
 function formatFieldValue(
   key: string,
   value: unknown,
@@ -632,9 +650,28 @@ function formatFieldValue(
     return value.length > 0 ? value.map(String).join(', ') : null
   }
 
+  if ((key === 'starts_at' || key === 'expires_at') && typeof value === 'string') {
+    return formatAuditShortDate(value) ?? value
+  }
   if ((key === 'roadmap_access' || key === 'roadmap_assignments') && Array.isArray(value)) {
     return value.length > 0
       ? value.map(item => formatAuditWindowItem(item, names)).join('; ')
+      : 'Ninguno'
+  }
+  if (key === 'assigned_user_access' && Array.isArray(value)) {
+    return value.length > 0
+      ? value.map(item => {
+        const obj = item as JsonRecord
+        return formatAuditScopedWindowItem(item, nameOf(names.users, obj?.user_id))
+      }).join('; ')
+      : 'Ninguno'
+  }
+  if (key === 'course_assignments' && Array.isArray(value)) {
+    return value.length > 0
+      ? value.map(item => {
+        const obj = item as JsonRecord
+        return formatAuditScopedWindowItem(item, nameOf(names.courses, obj?.course_id))
+      }).join('; ')
       : 'Ninguno'
   }
   if (Array.isArray(value)) {

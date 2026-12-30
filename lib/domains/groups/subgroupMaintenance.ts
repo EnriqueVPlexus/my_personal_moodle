@@ -99,15 +99,37 @@ async function grantDirectCourses(
   db: DatabaseClient,
   userId: number,
   courseIds: number[],
-  nowIso: string
+  nowIso: string,
+  windowsByCourseId?: Map<number, { starts_at: string | null; expires_at: string | null }>
 ): Promise<void> {
   for (const courseId of courseIds) {
-    await db.run(
-      `INSERT INTO training_course_access (course_id, user_id, assigned_at)
-       VALUES (?, ?, ?)
-       ON CONFLICT (course_id, user_id) DO NOTHING`,
-      [courseId, userId, nowIso]
+    const win = windowsByCourseId?.get(courseId) ?? { starts_at: null, expires_at: null }
+    const existing = await db.get<Record<string, unknown>>(
+      'SELECT starts_at, expires_at FROM training_course_access WHERE course_id = ? AND user_id = ?',
+      [courseId, userId]
     )
+    if (!existing) {
+      await db.run(
+        `INSERT INTO training_course_access (course_id, user_id, starts_at, expires_at, assigned_at)
+         VALUES (?, ?, ?, ?, ?)`,
+        [courseId, userId, win.starts_at, win.expires_at, nowIso]
+      )
+    } else {
+      const existingStart = toIsoOrNull(existing.starts_at)
+      const existingEnd = toIsoOrNull(existing.expires_at)
+      const nextStartsAt = existingStart === null || win.starts_at === null
+        ? null
+        : (existingStart < win.starts_at ? existingStart : win.starts_at)
+      const nextExpiresAt = existingEnd === null || win.expires_at === null
+        ? null
+        : (existingEnd > win.expires_at ? existingEnd : win.expires_at)
+      if (nextStartsAt !== existingStart || nextExpiresAt !== existingEnd) {
+        await db.run(
+          'UPDATE training_course_access SET starts_at = ?, expires_at = ? WHERE course_id = ? AND user_id = ?',
+          [nextStartsAt, nextExpiresAt, courseId, userId]
+        )
+      }
+    }
   }
 }
 
@@ -161,20 +183,30 @@ export async function releaseStaleMentorSubgroupMembers(
         'SELECT roadmap_id, starts_at, expires_at FROM user_group_roadmaps WHERE group_id = ?',
         [groupId]
       ),
-      db.all<Record<string, unknown>>('SELECT course_id FROM user_group_courses WHERE group_id = ?', [groupId])
+      db.all<Record<string, unknown>>(
+        'SELECT course_id, starts_at, expires_at FROM user_group_courses WHERE group_id = ?',
+        [groupId]
+      )
     ])
     const roadmapIds = toIds(roadmapRows, 'roadmap_id')
     const windowsByRoadmapId = new Map<number, { starts_at: string | null; expires_at: string | null }>()
     for (const r of roadmapRows) {
       windowsByRoadmapId.set(Number(r.roadmap_id), {
-        starts_at: typeof r.starts_at === 'string' ? r.starts_at : (r.starts_at instanceof Date ? r.starts_at.toISOString() : null),
-        expires_at: typeof r.expires_at === 'string' ? r.expires_at : (r.expires_at instanceof Date ? r.expires_at.toISOString() : null)
+        starts_at: toIsoOrNull(r.starts_at),
+        expires_at: toIsoOrNull(r.expires_at)
       })
     }
     const courseIds = toIds(courseRows, 'course_id')
+    const windowsByCourseId = new Map<number, { starts_at: string | null; expires_at: string | null }>()
+    for (const c of courseRows) {
+      windowsByCourseId.set(Number(c.course_id), {
+        starts_at: toIsoOrNull(c.starts_at),
+        expires_at: toIsoOrNull(c.expires_at)
+      })
+    }
     if (preserveAccess) {
       await grantDirectRoadmaps(db, userId, roadmapIds, nowIso, windowsByRoadmapId)
-      await grantDirectCourses(db, userId, courseIds, nowIso)
+      await grantDirectCourses(db, userId, courseIds, nowIso, windowsByCourseId)
     }
     await db.run('DELETE FROM user_group_members WHERE group_id = ? AND user_id = ?', [groupId, userId])
     released.push({

@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { createServices } from '../../../../lib/container'
+import { CourseAccessWindowError, CourseValidationError } from '../../../../lib/domains/courses'
 import { writeAuditLog } from '../../../../lib/http/audit'
 import { requireAdmin, requireUser } from '../../../../lib/http/auth'
 import { withApiErrors } from '../../../../lib/http/errors'
@@ -23,11 +24,18 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     const params = parseOrRespond(courseIdQuerySchema, req.query, res)
     if (!params) return
 
-    const course = await courses.getCourseForUser(params.id, actor.id, { isAdmin: actor.role === 'admin' })
-    if (!course) {
-      return res.status(404).json({ error: 'Curso no encontrado.' })
+    try {
+      const course = await courses.getCourseForUser(params.id, actor.id, { isAdmin: actor.role === 'admin' })
+      if (!course) {
+        return res.status(404).json({ error: 'Curso no encontrado.' })
+      }
+      return res.status(200).json(course)
+    } catch (error) {
+      if (error instanceof CourseAccessWindowError) {
+        return res.status(403).json({ error: error.message })
+      }
+      throw error
     }
-    return res.status(200).json(course)
   }
 
   const actor = await requireAdmin(req, res, db)
@@ -40,20 +48,32 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     const body = parseOrRespond(updateCourseBodySchema, req.body, res)
     if (!body) return
 
-    const updated = await courses.updateCourse(params.id, {
-      title: body.title,
-      description: body.description,
-      category: body.category,
-      estimatedMinutes: body.estimated_minutes,
-      isMandatory: body.is_mandatory,
-      isPublished: body.is_published,
-      visibility: body.visibility,
-      assignedUserIds: body.assigned_user_ids
-    })
+    let updated
+    try {
+      updated = await courses.updateCourse(params.id, {
+        title: body.title,
+        description: body.description,
+        category: body.category,
+        estimatedMinutes: body.estimated_minutes,
+        isMandatory: body.is_mandatory,
+        isPublished: body.is_published,
+        visibility: body.visibility,
+        startsAt: body.starts_at,
+        expiresAt: body.expires_at,
+        assignedUserIds: body.assigned_user_ids,
+        assignedUserAccess: body.assigned_user_access
+      })
+    } catch (error) {
+      if (error instanceof CourseValidationError) {
+        return res.status(400).json({ error: error.message })
+      }
+      throw error
+    }
     if (!updated) {
       return res.status(404).json({ error: 'Curso no encontrado.' })
     }
 
+    const timedAssignedUsers = (updated.assigned_user_access ?? []).filter((entry) => entry.starts_at || entry.expires_at)
     await writeAuditLog({
       db,
       req,
@@ -67,7 +87,10 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         visibility: updated.visibility,
         is_mandatory: updated.is_mandatory,
         is_published: updated.is_published,
-        assigned_user_ids: updated.assigned_user_ids
+        ...(updated.starts_at ? { starts_at: updated.starts_at } : {}),
+        ...(updated.expires_at ? { expires_at: updated.expires_at } : {}),
+        assigned_user_ids: updated.assigned_user_ids,
+        ...(timedAssignedUsers.length > 0 ? { assigned_user_access: timedAssignedUsers } : {})
       }
     })
 

@@ -25,7 +25,9 @@ export const groupCourseRefSchema = z
   .object({
     id: z.number().int(),
     title: z.string(),
-    visibility: z.string()
+    visibility: z.string(),
+    starts_at: timestampSchema.nullable().optional(),
+    expires_at: timestampSchema.nullable().optional()
   })
   .meta({ id: 'GroupCourseRef' })
 

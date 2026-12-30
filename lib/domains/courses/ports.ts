@@ -2,6 +2,7 @@ import type { ZipExtractedEntry } from './zip'
 import type {
   CourseCategory,
   CourseProgressStatus,
+  CourseUserAccessInput,
   CourseVisibility,
   ScormVersion,
   TrainingCourse,
@@ -24,6 +25,8 @@ export type CreateCourseRecord = {
   isMandatory: boolean
   isPublished: boolean
   visibility: CourseVisibility
+  startsAt: string | null
+  expiresAt: string | null
   createdByUserId: number
   nowIso: string
 }
@@ -36,6 +39,8 @@ export type UpdateCourseRecord = {
   isMandatory?: boolean
   isPublished?: boolean
   visibility?: CourseVisibility
+  startsAt?: string | null
+  expiresAt?: string | null
   updatedAt: string
 }
 
@@ -72,16 +77,29 @@ export interface CourseRepository {
   findById(id: number): Promise<TrainingCourse | null>
   listAllForAdmin(): Promise<TrainingCourseAdminSummary[]>
   findAdminById(id: number): Promise<TrainingCourseAdminSummary | null>
-  listVisibleForUser(userId: number, options?: { includeUnpublished?: boolean }): Promise<TrainingCourseWithProgress[]>
+  listVisibleForUser(
+    userId: number,
+    options?: { includeUnpublished?: boolean; nowIso?: string }
+  ): Promise<TrainingCourseWithProgress[]>
   findVisibleForUser(
     courseId: number,
     userId: number,
-    options?: { includeUnpublished?: boolean }
+    options?: { includeUnpublished?: boolean; nowIso?: string }
   ): Promise<TrainingCourseWithProgress | null>
-  hasUserAccess(courseId: number, userId: number, options?: { includeUnpublished?: boolean }): Promise<boolean>
+  hasUserAccess(
+    courseId: number,
+    userId: number,
+    options?: { includeUnpublished?: boolean; nowIso?: string }
+  ): Promise<boolean>
   update(id: number, input: UpdateCourseRecord): Promise<boolean>
-  replaceAssignedUsers(courseId: number, userIds: number[], assignedAtIso: string): Promise<void>
+  replaceAssignedUsers(
+    courseId: number,
+    userIds: number[],
+    assignedAtIso: string,
+    assignments?: CourseUserAccessInput[]
+  ): Promise<void>
   getAssignedUserIds(courseId: number): Promise<number[]>
+  getAssignedUserAccess?(courseId: number): Promise<CourseUserAccessInput[]>
   deleteById(id: number): Promise<boolean>
   getProgress(userId: number, courseId: number): Promise<UserCourseProgress | null>
   upsertProgress(input: UpsertCourseProgressRecord): Promise<UserCourseProgress>

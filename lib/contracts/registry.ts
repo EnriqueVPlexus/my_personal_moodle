@@ -974,6 +974,7 @@ export const operations: ApiOperation[] = [
     request: { params: courseIdQuerySchema },
     responses: {
       200: json('Detalle del curso SCORM.', trainingCourseWithProgressSchema),
+      403: error('El curso está programado o tu acceso ha caducado.'),
       404: notFound('Curso no encontrado.')
     }
   }),
@@ -1016,6 +1017,7 @@ export const operations: ApiOperation[] = [
     request: { params: courseIdQuerySchema },
     responses: {
       200: json('Progreso del usuario en el curso.', courseProgressEnvelopeSchema),
+      403: error('El curso está programado o tu acceso ha caducado.'),
       404: notFound('Curso no encontrado.')
     }
   }),
@@ -1030,6 +1032,7 @@ export const operations: ApiOperation[] = [
     request: { params: courseIdQuerySchema, body: saveCourseProgressBodySchema },
     responses: {
       200: json('Progreso guardado.', courseProgressEnvelopeSchema),
+      403: error('El curso está programado o tu acceso ha caducado.'),
       404: notFound('Curso no encontrado.')
     }
   }),
@@ -1048,6 +1051,7 @@ export const operations: ApiOperation[] = [
         contentType: 'application/octet-stream',
         schema: scormContentBinarySchema
       },
+      403: error('El curso está programado o tu acceso ha caducado.'),
       404: notFound('Archivo o curso no encontrado.')
     }
   }),

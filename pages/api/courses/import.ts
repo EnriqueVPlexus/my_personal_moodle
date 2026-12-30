@@ -1,6 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { createServices } from '../../../lib/container'
-import { MAX_ZIP_ARCHIVE_BYTES, ScormPackageError } from '../../../lib/domains/courses'
+import {
+  CourseValidationError,
+  MAX_ZIP_ARCHIVE_BYTES,
+  ScormPackageError
+} from '../../../lib/domains/courses'
 import { writeAuditLog } from '../../../lib/http/audit'
 import { requireAdmin } from '../../../lib/http/auth'
 import { withApiErrors } from '../../../lib/http/errors'
@@ -38,6 +42,15 @@ function coerceOptionalInt(raw: string | undefined): unknown {
   const trimmed = raw.trim()
   if (!/^-?\d+$/.test(trimmed)) return raw
   return Number(trimmed)
+}
+
+function coerceOptionalJson(raw: string | undefined): unknown {
+  if (raw === undefined || raw.trim() === '') return undefined
+  try {
+    return JSON.parse(raw)
+  } catch {
+    return raw
+  }
 }
 
 function coerceAssignedUserIds(raw: string | undefined): unknown {
@@ -88,7 +101,10 @@ async function extractImportPayload(
       is_mandatory: coerceOptionalBoolean(parsedForm.fields.is_mandatory),
       is_published: coerceOptionalBoolean(parsedForm.fields.is_published),
       visibility: parsedForm.fields.visibility?.trim() || undefined,
-      assigned_user_ids: coerceAssignedUserIds(parsedForm.fields.assigned_user_ids)
+      starts_at: parsedForm.fields.starts_at?.trim() || undefined,
+      expires_at: parsedForm.fields.expires_at?.trim() || undefined,
+      assigned_user_ids: coerceAssignedUserIds(parsedForm.fields.assigned_user_ids),
+      assigned_user_access: coerceOptionalJson(parsedForm.fields.assigned_user_access)
     }
     const metadata = parseOrRespond(importCourseMetadataSchema, coerced, res)
     if (!metadata) return null
@@ -159,16 +175,20 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       isMandatory: payload.metadata.is_mandatory,
       isPublished: payload.metadata.is_published,
       visibility: payload.metadata.visibility,
+      startsAt: payload.metadata.starts_at,
+      expiresAt: payload.metadata.expires_at,
       assignedUserIds: payload.metadata.assigned_user_ids,
+      assignedUserAccess: payload.metadata.assigned_user_access,
       createdByUserId: actor.id
     })
   } catch (error) {
-    if (error instanceof ScormPackageError) {
+    if (error instanceof ScormPackageError || error instanceof CourseValidationError) {
       return res.status(400).json({ error: error.message })
     }
     throw error
   }
 
+  const timedAssignedUsers = (created.assigned_user_access ?? []).filter((entry) => entry.starts_at || entry.expires_at)
   await writeAuditLog({
     db,
     req,
@@ -182,7 +202,10 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       scorm_version: created.scorm_version,
       visibility: created.visibility,
       is_mandatory: created.is_mandatory,
-      is_published: created.is_published
+      is_published: created.is_published,
+      ...(created.starts_at ? { starts_at: created.starts_at } : {}),
+      ...(created.expires_at ? { expires_at: created.expires_at } : {}),
+      ...(timedAssignedUsers.length > 0 ? { assigned_user_access: timedAssignedUsers } : {})
     }
   })
 
