@@ -110,6 +110,17 @@ function assertRoadmapQuizType(value: string): asserts value is RoadmapQuizType 
   }
 }
 
+const typedAiRoadmapSeed: RoadmapSeed = {
+  ...aiRoadmapSeed,
+  modules: aiRoadmapSeed.modules.map(module => ({
+    ...module,
+    quiz: module.quiz?.map(question => {
+      assertRoadmapQuizType(question.type)
+      return { ...question, type: question.type }
+    })
+  }))
+}
+
 const typedAzureRoadmapSeed: RoadmapSeed = {
   ...azureRoadmapSeed,
   modules: azureRoadmapSeed.modules.map(module => ({
@@ -207,7 +218,7 @@ export type BundledRoadmap = { key: string; seed: RoadmapSeed }
 
 export const bundledRoadmaps: BundledRoadmap[] = [
   { key: 'aws', seed: awsRoadmapSeed },
-  { key: 'ai', seed: aiRoadmapSeed },
+  { key: 'ai', seed: typedAiRoadmapSeed },
   { key: 'devops', seed: devopsRoadmapSeed },
   { key: 'azure', seed: typedAzureRoadmapSeed },
   { key: 'kubernetesPlatform', seed: typedKubernetesPlatformRoadmapSeed },
@@ -754,7 +765,7 @@ export function normalizeModuleSeed(
     support_videos: supportResources,
     practical_activity: moduleSeed.practical_activity ?? normalizeProjectActivity(project, moduleSeed.linkedin_cv_positioning),
     deliverable_evidence: moduleSeed.deliverable_evidence ?? moduleSeed.deliverable ?? moduleSeed.deliverables ?? null,
-    evaluation: moduleSeed.evaluation ?? normalizeQuizEvaluation(moduleSeed.quiz)
+    evaluation: moduleSeed.evaluation ?? defaultEvaluation(moduleSeed.quiz)
   }
 }
 
@@ -802,7 +813,9 @@ function normalizeProjectActivity(
   return [...projectItems, ...positioningItems]
 }
 
-function normalizeQuizEvaluation(quiz?: Array<{ question: string; answer: string }>) {
-  if (!quiz?.length) return 'Evaluación mediante revisión de entregables y defensa técnica.'
-  return quiz.map(item => `${item.question} ${item.answer}`).join(' ')
+// `evaluation` is public: never derive it from the quiz questions or answers.
+function defaultEvaluation(quiz?: unknown[]) {
+  return quiz?.length
+    ? 'Evaluación mediante quiz y revisión de entregables.'
+    : 'Evaluación mediante revisión de entregables y defensa técnica.'
 }

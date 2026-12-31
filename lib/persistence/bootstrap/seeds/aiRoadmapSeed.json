@@ -248,14 +248,31 @@
         "Glosario de 30 términos IA para SRE/DevOps.",
         "Post corto de LinkedIn explicando por qué un SRE debe aprender IA productiva."
       ],
+      "evaluation": "Quiz sobre RAG, fine-tuning y embeddings, y revisión de los entregables del módulo.",
       "quiz": [
         {
           "question": "¿Cuándo tiene más sentido usar RAG frente a fine-tuning?",
-          "answer": "Cuando se necesita responder con información privada, reciente o cambiante sin reentrenar el modelo."
+          "options": [
+            "Cuando se quiere fijar un tono o formato de respuesta que el modelo base no sigue de forma estable.",
+            "Cuando se necesita responder con información privada, reciente o cambiante sin reentrenar el modelo.",
+            "Cuando se busca reducir la latencia eliminando cualquier consulta a sistemas externos.",
+            "Cuando no existe documentación y el modelo debe aprender la tarea solo con ejemplos etiquetados."
+          ],
+          "answer": "Cuando se necesita responder con información privada, reciente o cambiante sin reentrenar el modelo.",
+          "explanation": "RAG recupera la información en el momento de la consulta, por lo que basta con actualizar los documentos. El fine-tuning ajusta el comportamiento del modelo y no es una buena vía para datos que cambian.",
+          "type": "multiple_choice"
         },
         {
           "question": "¿Qué problema resuelven los embeddings?",
-          "answer": "Representan texto u otros datos como vectores para poder buscar similitud semántica."
+          "options": [
+            "Comprimen el modelo para que pueda ejecutarse en equipos con menos memoria.",
+            "Cifran los documentos para que el proveedor del modelo no pueda leerlos.",
+            "Representan texto u otros datos como vectores para poder buscar similitud semántica.",
+            "Dividen los documentos en fragmentos que caben en la ventana de contexto."
+          ],
+          "answer": "Representan texto u otros datos como vectores para poder buscar similitud semántica.",
+          "explanation": "Un embedding convierte el contenido en un vector: los textos con significado parecido quedan cerca y se pueden recuperar por similitud. Dividir en fragmentos es un paso distinto (chunking).",
+          "type": "multiple_choice"
         }
       ]
     },
@@ -457,14 +474,31 @@
         "Dataset demo con 10 runbooks ficticios de Kubernetes/OpenShift.",
         "Documentación de arquitectura RAG."
       ],
+      "evaluation": "Quiz sobre metadatos y respuestas con fuentes en RAG, y revisión de los entregables del módulo.",
       "quiz": [
         {
           "question": "¿Por qué es importante guardar metadata en un vector store?",
-          "answer": "Permite filtrar por sistema, entorno, equipo, fecha, criticidad o tipo de documento."
+          "options": [
+            "Permite filtrar por sistema, entorno, equipo, fecha, criticidad o tipo de documento.",
+            "Evita tener que recalcular los embeddings cuando cambia el contenido de un documento.",
+            "Aumenta la dimensión de los vectores y con ello la precisión de la búsqueda semántica.",
+            "Sustituye a la búsqueda por similitud cuando el índice contiene muchos documentos."
+          ],
+          "answer": "Permite filtrar por sistema, entorno, equipo, fecha, criticidad o tipo de documento.",
+          "explanation": "Los metadatos acotan la búsqueda a los documentos pertinentes y ayudan a citar la fuente. No sustituyen a la similitud ni evitan recalcular los embeddings si cambia el texto.",
+          "type": "multiple_choice"
         },
         {
           "question": "¿Qué riesgo reduce una respuesta con fuentes?",
-          "answer": "Reduce alucinaciones y facilita validación humana."
+          "options": [
+            "La exposición de documentos confidenciales a usuarios sin permiso para leerlos.",
+            "El aumento del coste por consulta al incluir más contexto en el prompt.",
+            "La caída del servicio cuando el proveedor del modelo no está disponible.",
+            "Las alucinaciones que pasan inadvertidas, porque una persona puede validar el origen."
+          ],
+          "answer": "Las alucinaciones que pasan inadvertidas, porque una persona puede validar el origen.",
+          "explanation": "Las fuentes permiten contrastar la respuesta con el documento original. No controlan el acceso a los datos ni reducen el coste o las caídas del servicio.",
+          "type": "multiple_choice"
         }
       ]
     },

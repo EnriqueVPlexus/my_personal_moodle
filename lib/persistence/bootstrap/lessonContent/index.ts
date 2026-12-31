@@ -26,8 +26,13 @@ import cloud from './cloud.json'
  *     }
  *   }
  *
- * Titles are matched case-insensitively after trimming. The backfill only fills
- * `lessons.content` when it is NULL/empty, so admin edits are never overwritten.
+ * Titles are matched case-insensitively after trimming. The backfill writes
+ * `lessons.content` when it is NULL/empty or still holds an earlier bundled
+ * text, so admin edits are never overwritten.
+ *
+ * After ANY text change run `npm run content:history` and commit
+ * ../lessonContentHistory.json too: that is how existing databases recognise
+ * the previous text and receive the new one (a unit test enforces it).
  * Keep each lesson under 50_000 characters (same limit as the API).
  */
 export const lessonContentSets: LessonContentSet[] = [aws, azure, devops, devsecops, ai, kubernetes, sre, terraform, gitops, finops, cloud]

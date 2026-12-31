@@ -372,6 +372,10 @@
       "importance": "La CLI es el paso natural entre el uso manual de la consola y la automatización de tareas repetitivas.",
       "official_resources": [
         {
+          "label": "Iniciar sesión en la AWS CLI con credenciales de la consola (aws login)",
+          "url": "https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html"
+        },
+        {
           "label": "Configurar la AWS CLI con IAM Identity Center (aws configure sso)",
           "url": "https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html"
         },
@@ -396,7 +400,7 @@
       ],
       "practical_activity": [
         "Instalar AWS CLI",
-        "Configurar un perfil con aws configure sso e iniciar sesión con aws sso login",
+        "Iniciar sesión con credenciales temporales: aws login en una cuenta propia, o aws configure sso y aws sso login si la empresa ya usa IAM Identity Center",
         "Ejecutar comando para listar buckets",
         "Ejecutar comando para listar instancias"
       ],
@@ -404,7 +408,7 @@
         "Captura de terminal",
         "Documento corto explicando qué ventajas aporta la CLI"
       ],
-      "evaluation": "Quiz sobre perfiles, credenciales temporales (IAM Identity Center) y comandos básicos."
+      "evaluation": "Quiz sobre perfiles, credenciales temporales (aws login e IAM Identity Center) y comandos básicos."
     },
     {
       "position": 8,

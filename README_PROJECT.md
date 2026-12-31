@@ -326,7 +326,7 @@ Limitación conocida: en el **primer arranque con esta funcionalidad** aún no h
 
 El arranque (`openDb()`) memoiza una única inicialización en vuelo por proceso, y `ensureBundledRoadmaps`/`seedInitialAdmin` se ejecutan en una transacción bajo un advisory lock de PostgreSQL (`pg_advisory_xact_lock`, `lib/persistence/bootstrap/bootstrapLock.ts`), leyendo `bundled_roadmap_seeds` después de obtener el lock. Así varias peticiones o procesos al arrancar no siembran un roadmap varias veces. En SQLite, `BEGIN IMMEDIATE` ya serializa las escrituras.
 
-Quizzes del seed: los módulos del roadmap AWS cargan el quiz de `seeds/awsRoadmapQuizzes.json` (5 preguntas), emparejado por **título exacto** del módulo (`getSeedQuizForModule` en `seeds/quizBanks.ts`); el resto cae en la pregunta única de `quizBanks.ts`. El test `test/aws-quiz-attachment.test.ts` falla si un módulo AWS se queda sin su quiz o si un quiz queda huérfano. El roadmap AWS tiene 12 módulos (el segundo, tras «Fundamentos cloud», trata cuenta, AWS Free Tier y costes). El seed no modifica roadmaps ya existentes: las instalaciones existentes reciben los cambios de contenido mediante migraciones de datos (`0005_roadmap_content_fixes`).
+Quizzes del seed: los módulos del roadmap AWS cargan el quiz de `seeds/awsRoadmapQuizzes.json` (5 preguntas), emparejado por **título exacto** del módulo (`getSeedQuizForModule` en `seeds/quizBanks.ts`); el resto cae en la pregunta única de `quizBanks.ts`. El test `test/aws-quiz-attachment.test.ts` falla si un módulo AWS se queda sin su quiz o si un quiz queda huérfano. El roadmap AWS tiene 12 módulos (el segundo, tras «Fundamentos cloud», trata cuenta, AWS Free Tier y costes). El seed no modifica roadmaps ya existentes: las instalaciones existentes reciben los cambios de contenido mediante migraciones de datos (`0005_roadmap_content_fixes`, `0022_critical_module_content`). El campo público `evaluation` nunca se genera a partir de las preguntas ni de las respuestas del quiz.
 
 ### Material de estudio de las lecciones
 
@@ -346,6 +346,8 @@ de roadmaps lo incluye (`lessons[].content`; en `update`, un `content` ausente c
 
 **Enlace retirado en el roadmap de DevSecOps.** El recurso oficial «SLSA specification» de los módulos «Builds seguros, reproducibles y con procedencia» y «Proyecto final: pipeline de entrega verificable» apuntaba a la versión 1.1, ya retirada; ahora apunta a `https://slsa.dev/spec/v1.2/`. Las bases existentes se actualizan con la migración `0019_devsecops_slsa_spec_url` (Postgres) y `fixDevsecopsSlsaUrl` al arrancar (SQLite), con las mismas garantías que los arreglos anteriores.
 
+**Correcciones en los módulos de IA y AWS CLI.** En dos módulos del roadmap de IA, el campo de evaluación mostraba las respuestas del quiz y las preguntas no tenían opciones ni explicación. En el módulo «AWS CLI», la actividad, la evaluación y los recursos solo contemplaban IAM Identity Center, que hace perder los créditos en una cuenta gratuita independiente; ahora incluyen `aws login`. Las bases existentes se actualizan con la migración `0022_critical_module_content` (Postgres) y `fixCriticalModuleContent` al arrancar (SQLite): cada columna cambia solo si conserva exactamente el valor anterior del seed.
+
 **Contenido incluido en el repositorio (para autores).** Los textos viven en
 `lib/persistence/bootstrap/lessonContent/`: un JSON por roadmap, registrado en `index.ts`
 (`lessonContentSets`):
@@ -362,11 +364,20 @@ de roadmaps lo incluye (`lessons[].content`; en `update`, un `content` ausente c
 ```
 
 En cada arranque (`openDb()`, tras `ensureBundledRoadmaps`, bajo el advisory lock `LESSON_CONTENT_LOCK`)
-`backfillLessonContent` rellena `lessons.content` **solo** donde esté `NULL` o en blanco,
-emparejando roadmap, módulo y lección por título (sin distinguir mayúsculas ni espacios
-extremos). Nunca sobrescribe lo editado por un admin ni crea filas; sin ficheros de contenido
-no hace nada. Añadir o ampliar contenido no requiere migración: llega a bases nuevas y
-existentes en el siguiente arranque. Si un texto supera el límite, esa lección se omite y se
+`backfillLessonContent` escribe `lessons.content` **solo** en dos casos: si está `NULL` o en
+blanco, o si conserva intacto un texto anterior del repositorio. Empareja roadmap, módulo y
+lección por título (sin distinguir mayúsculas ni espacios extremos). Nunca sobrescribe lo
+editado por un admin ni crea filas; sin ficheros de contenido no hace nada. Añadir, ampliar o
+corregir contenido no requiere migración: llega a bases nuevas y existentes en el siguiente
+arranque.
+
+Los textos anteriores se reconocen por su hash en `lessonContentHistory.json` (SHA-256 por
+lección, del más antiguo al actual). **Después de editar un texto, ejecuta
+`npm run content:history`** e incluye el fichero en el mismo commit; un test unitario falla si
+falta. No borres hashes antiguos: las bases que conserven ese texto dejarían de actualizarse.
+El título de una lección es su clave: si lo cambias, la lección existente no se actualiza.
+
+Si un texto supera el límite, esa lección se omite y se
 registra un aviso con roadmap, módulo y lección (el arranque no falla); un test unitario sobre
 `lessonContentSets` lo detecta antes de publicar.
 
