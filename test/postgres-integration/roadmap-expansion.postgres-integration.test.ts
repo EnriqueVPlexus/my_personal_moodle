@@ -94,7 +94,9 @@ describeIfPostgres('migration 0027: roadmap expansion (real postgres, throwaway 
     for (const { name, db, kysely } of databases) {
       await db.close()
       await kysely.destroy()
-      await adminPool.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`)
+      // No FORCE: the server may still be closing the sessions just ended, and
+      // killing one raises an error nobody handles. A plain DROP waits for them.
+      await adminPool.query(`DROP DATABASE IF EXISTS "${name}"`)
     }
     await adminPool.end()
   })
