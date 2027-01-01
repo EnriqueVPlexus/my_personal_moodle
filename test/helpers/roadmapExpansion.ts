@@ -13,9 +13,9 @@ const oldValue = (roadmap: string, column: string) =>
 const oldActivity = (roadmap: string, module: string) => before0027.find(item =>
   item.roadmap === roadmap && 'module' in item && item.module === module && item.column === 'practical_activity')?.value
 
-/** The seeds without the ten new modules and the appended lesson, with the old durations and texts. */
+/** The seeds without the ten new modules, the appended lesson and later roadmaps, with the old durations and texts. */
 export function bundledBefore0027(): BundledRoadmap[] {
-  return bundledRoadmaps.map(({ key, seed }) => {
+  return bundledRoadmaps.filter(({ key }) => key !== 'linuxNetworkingFundamentals').map(({ key, seed }) => {
     const modules = seed.modules
       .map((module, index) => ({ ...module, level: module.level ?? seedModuleLevels[seed.title]?.[index] }))
       .filter(module => !isNew(seed.title, module.title))

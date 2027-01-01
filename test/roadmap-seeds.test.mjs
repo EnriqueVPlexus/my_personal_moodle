@@ -11,6 +11,7 @@ const terraformOpenTofuCloudEngineersSeed = JSON.parse(fs.readFileSync(new URL('
 const gitopsCicdAdvancedSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/gitopsCicdAdvancedRoadmapSeed.json', import.meta.url), 'utf8'))
 const finopsAwsCloudSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/finopsAwsCloudRoadmapSeed.json', import.meta.url), 'utf8'))
 const cloudComputingIntroSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/cloudComputingIntroRoadmapSeed.json', import.meta.url), 'utf8'))
+const linuxNetworkingFundamentalsSeed = JSON.parse(fs.readFileSync(new URL('../lib/persistence/bootstrap/seeds/linuxNetworkingFundamentalsRoadmapSeed.json', import.meta.url), 'utf8'))
 const requiredFields = [
   'title',
   'duration',
@@ -101,6 +102,12 @@ assertRoadmapSeed(finopsAwsCloudSeed, {
 assertRoadmapSeed(cloudComputingIntroSeed, {
   title: 'Introducción a Cloud Computing',
   moduleCount: 12,
+  evaluationWeights: ['20%', '35%', '25%', '20%']
+})
+
+assertRoadmapSeed(linuxNetworkingFundamentalsSeed, {
+  title: 'Fundamentos de Linux y redes',
+  moduleCount: 13,
   evaluationWeights: ['20%', '35%', '25%', '20%']
 })
 

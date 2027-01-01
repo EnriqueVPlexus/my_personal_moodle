@@ -9,6 +9,8 @@ export default defineConfig({
     include: ['test/postgres-integration/**/*.postgres-integration.test.ts'],
     // Every file calls PostgresDb.migrate() (CREATE TABLE IF NOT EXISTS)
     // against the same database; running files in parallel deadlocks.
-    fileParallelism: false
+    fileParallelism: false,
+    // Some tests build and compare two full catalogs; same limit as the unit suite.
+    testTimeout: 15000
   }
 })

@@ -3598,5 +3598,270 @@
         "187990e16418b161e5a5407303229567cec0918ae4d9c82b29523a9c12b20720"
       ]
     }
+  },
+  "Fundamentos de Linux y redes": {
+    "Primeros pasos con Linux y la terminal": {
+      "Qué es Linux: núcleo, distribuciones y versiones LTS": [
+        "762cfe2f41499ac34f4dd4e829b7287671f82cc6e2c69b2ecf26cdf0ec5caa91"
+      ],
+      "Monta tu laboratorio: una máquina virtual con Ubuntu Server 26.04 LTS": [
+        "6eafd68768174c042bb55634e9f6f23b4e8830d2db56de28aff766c8413af97c"
+      ],
+      "Primer arranque: iniciar sesión, conectarte desde tu equipo y crear un punto de retorno": [
+        "960079cf43d45f055ef5f281d0022706a330ae3614c8174bf6cd8f9f9d39ee28"
+      ],
+      "La terminal por dentro: shell, prompt y anatomía de un comando": [
+        "ef8c03fac28b291b9c632296ebffcd07add9a923f9ae5a4864fb4e95e18c5d58"
+      ],
+      "Moverte por el sistema: árbol de directorios, rutas, pwd, ls y cd": [
+        "374d0d85e8d40c31f2a8c516c77a843e50b33c183e6d6ff9f5aa9a694ea548f3"
+      ],
+      "Pedir ayuda: --help, man, apropos y cómo leer un mensaje de error": [
+        "37f62e73a9ab04e154745417a9b9b6289eb5b86ad7536650dfc5a7d2b6cadda0"
+      ]
+    },
+    "Archivos, texto y tuberías": {
+      "Crear, copiar, mover y borrar archivos sin sustos": [
+        "ec2138301d0578f74bbfda38a93719d616db7dec7238381251af1b0aeb9f4fb6"
+      ],
+      "Leer y editar texto: cat, less, head, tail y nano": [
+        "f285cb53c76d3aac24cbdc08f6cc30de5ebe011f8d83f6369086fb2b749416b5"
+      ],
+      "Buscar archivos por nombre, tipo, tamaño y fecha con find": [
+        "6898872f09417965b7092b77357e4cdf9266bf734b9c104fb1c2b85ffe7ec1ea"
+      ],
+      "Buscar dentro del texto con grep y expresiones regulares básicas": [
+        "4fbab479d0839aef480af095c877ffdd72d18735b7f1ea85b56cc84e48862cd1"
+      ],
+      "Redirecciones: entrada, salida y errores": [
+        "d9372e3fcacf0299e7a124af9224496b06ae0c502dfd352c2fcdde3f829c89e0"
+      ],
+      "Tuberías y filtros: responder preguntas con sort, uniq, wc, cut y sed": [
+        "baded563cdbc34fa9cedc7677d37f0f333bca14ef7fc9ce9aa52fe59f0990a09"
+      ]
+    },
+    "Usuarios, grupos y permisos": {
+      "Usuarios y grupos: identidades, UID y dónde se guardan": [
+        "c2046a09c99fa690809dcb63379194e5de51ba3d79a3a4aaff76b0d60bc91645"
+      ],
+      "Crear y gestionar cuentas con adduser, usermod y passwd": [
+        "f27f0bb4d52bc97be6745f571357c8048db49ee4400e335f4008ed55265dfabd"
+      ],
+      "Leer permisos: propietario, grupo y otros en archivos y directorios": [
+        "0f62e432f6922e21ead3af1d8277344db1adad647f55714ca9b80a1a5d1bdb7e"
+      ],
+      "Cambiar permisos y propietarios con chmod, chown y chgrp": [
+        "6ff38f2e447ceb4c2d958ec1ae16637a5ae09db94b6eb464f139b6948f5b03f5"
+      ],
+      "Directorios compartidos: setgid, sticky bit y umask": [
+        "586e5f805f80c0a4234dae724e808343466f713f18d9fb8947da97e92a563983"
+      ],
+      "sudo y mínimo privilegio: administrar sin trabajar como root": [
+        "ccee2e548703dd250eaf0c2ef2b917360ba114e8a7c7644400e0519256813f8e"
+      ]
+    },
+    "Procesos, servicios y logs": {
+      "Procesos: PID, padres, estados y cómo observarlos": [
+        "64813f84e139c34bf570ca7a0e63a2efc723d60375bb1d18efa5b23a9e9d6cf1"
+      ],
+      "Señales y trabajos: pausar, continuar y detener procesos con criterio": [
+        "36c6e0447892c762c0a57a69839a7128da567ca70cd2d6c70ee0364f5b89600a"
+      ],
+      "systemd y systemctl: consultar y controlar servicios": [
+        "d3d9494d4aeb9eb4989ec6eaaa0080da33de7f91d427bfd7a74b94b23c32df6e"
+      ],
+      "Tu propio servicio: una unidad de systemd para la aplicación saludo": [
+        "4e3be58f4f18069a2a004ca52e94830d82f13670a74a3601c4acfd47fa70da1e"
+      ],
+      "Leer logs con journalctl y en /var/log": [
+        "43e3d72df4e16ef360b64e67c7a9b2c41007a41db109518097d07b3492c95235"
+      ],
+      "Tareas programadas: cron y temporizadores de systemd": [
+        "4a3112079cf270a5bcf3e839270aca06fd7a0603734bb0ab02cf543616ed74ad"
+      ]
+    },
+    "Paquetes, discos y sistemas de ficheros": {
+      "Repositorios y actualizaciones: cómo llega el software a Ubuntu con apt": [
+        "a3ed30cc15c1a0d1473fb09efb45ea623a0196cc2b9c8a67105cd40ff8855fd1"
+      ],
+      "Instalar, inspeccionar y eliminar paquetes con apt y dpkg": [
+        "e9d69ad2598f8c5f037503e1efee54cf3c805012c556b5140d6ab7291ce6c835"
+      ],
+      "Discos, particiones y sistemas de ficheros: el mapa de tu almacenamiento": [
+        "27e79f3b6cb2be4d11cd85262d94e2fd53126a29273c22d2025ee614119f89f1"
+      ],
+      "Formatear y montar un disco de prácticas, y hacerlo persistente": [
+        "cab245f02ff2a3519a6e0092f36e2bcb2d99d7ee1f294c7d5dd3de54dfd73c19"
+      ],
+      "LVM: volúmenes que crecen sin reinstalar": [
+        "ce5cd61372b6755f7ef2cd83d553b4888e840bc35f91dc83dea30a7f03d1d8ac"
+      ],
+      "Disco lleno: encontrar qué ocupa el espacio y recuperarlo": [
+        "b56222afc05282052486ceb0ef9f1b0872b954ed1519cc491d85a16faac199be"
+      ]
+    },
+    "Automatización con Bash": {
+      "Tu primer script: shebang, permisos de ejecución y PATH": [
+        "69ad177dceb79f69719711a72504af30731868fc49f32ea136d1e32628e07c2f"
+      ],
+      "Variables, comillas y argumentos": [
+        "98ffdbf4eef09dc331af769fe6e87e5c9a2a08605a27a65fc0f12e2c89f92fba"
+      ],
+      "Decisiones: códigos de salida, pruebas, if y case": [
+        "aad4dc6f0c8f11c23db9271272846466418de80c0f1ab9c8931a805c449ce0a9"
+      ],
+      "Repetir sin copiar: bucles, lectura de ficheros y funciones": [
+        "2e7523d182b5c52743a7a3d363cd81348a5024a2e83af61f570e18ec29bf9578"
+      ],
+      "Fallar bien: set -euo pipefail, trap, depuración y ShellCheck": [
+        "236a613f8317d6d707f8023a9b2cfbaece38b7a4ab743b386ef78dfa2c0c9360"
+      ],
+      "Scripts repetibles: idempotencia y una copia de seguridad automatizada": [
+        "52d8e5f57e54a7815bb9feb4dbd4ee1ffeb5e55fa11d737741e010cc5382afbf"
+      ]
+    },
+    "Direcciones IP, subredes y rutas": {
+      "El modelo TCP/IP: capas y qué viaja en cada una": [
+        "92d35fa67651297d4551b397e012f6d88f163b3c056cc4b2824d882d3e1bd84d"
+      ],
+      "Direcciones IPv4, máscaras y notación CIDR": [
+        "b141e287ea5e6841b76548d6136453b2aa95073457a7c7d038f07bf3e43140e5"
+      ],
+      "Calcular subredes y reconocer rangos privados y reservados": [
+        "0ebff2b8717eff8afe5026d3c64940496c5723207659b2d1bde47b9f709b9307"
+      ],
+      "Interfaces y redes de práctica con ip y espacios de nombres de red": [
+        "4ce88f85841e4581c59d1aecafc403f2b3b8b99b94e88c46c907163ee84ff652"
+      ],
+      "Puerta de enlace y tabla de rutas: unir redes con un router": [
+        "fe0443884df3cd139bcb1b028646ee6c3171ec4de38d067497f1a5e42cae1adc"
+      ],
+      "IPv6: direcciones, prefijos y convivencia con IPv4": [
+        "00aa0bbb2551421ff1b87edfee4302e832a6a2bd09abdfdf8afcb37bdb25ee46"
+      ]
+    },
+    "DNS y DHCP": {
+      "Cómo un nombre se convierte en dirección: jerarquía, servidores y caché": [
+        "9a66f5c0302482f2de5f852ec04fac68cbab50fc387767fa34803d3a90c5102c"
+      ],
+      "Registros DNS: A, AAAA, CNAME, MX, TXT, NS y PTR": [
+        "3a516a175aee2f07bd491490a54a99b9bc0156372a4c0c9bc35908117928746a"
+      ],
+      "Consultar el DNS con dig y leer sus respuestas": [
+        "f8e055c2c2e44e91d3b2a812fa68c5d5a7dc3386a7e3a24ec5435158967bea16"
+      ],
+      "Cómo resuelve nombres Linux: /etc/hosts, resolv.conf y systemd-resolved": [
+        "8d804e6872b92959c0695e3fd7aedf5e0786eb527758e2206ac0f6aeb0d0f10b"
+      ],
+      "Tu servidor DNS de laboratorio con dnsmasq: zonas, TTL y caché": [
+        "f078cf56466b23871eb66618ff81087e40658327ead12fd2fd392b0696e5e2a8"
+      ],
+      "DHCP: cómo un equipo recibe dirección, puerta de enlace y DNS": [
+        "ebeba1a897d60191b51ae7fb2db9b72a737b57a317eed19c134dc3f68ef9d94e"
+      ]
+    },
+    "TCP, UDP, HTTP y TLS": {
+      "Puertos y sockets: saber qué está escuchando con ss": [
+        "2f386bb1187589518a80f7bb9f762424603e47d3f71338fc73e01f89741538af"
+      ],
+      "TCP y UDP: conexiones, garantías y formas de fallar": [
+        "9c22cf26c2e9768a201f3af8010ffa2f4064410489d0820de4498b60dc2303c2"
+      ],
+      "HTTP: peticiones, respuestas, métodos, cabeceras y códigos de estado": [
+        "5a8e38338c33d8adc57d9df0c818d5c471a43c4e2010eedd1c59c3a2179c7ec2"
+      ],
+      "Probar y diagnosticar un servicio web con curl": [
+        "6d3f0efdc4b6d46fcab5082ff319ccbecd3d8f77f86c1b346a4d5c352ae37dfc"
+      ],
+      "TLS y certificados: qué garantizan y cómo inspeccionarlos": [
+        "fd48c37ac417ae270cbcaaca4af00f52a0ed94a5ec4dcc86097ca8a283db4918"
+      ],
+      "HTTPS en tu laboratorio: tu propia autoridad certificadora y nginx": [
+        "b91c9445ccdf2dddbd979bafca28bdab48680b8dc6b08679f0ff7625b41bf369"
+      ]
+    },
+    "SSH y administración remota": {
+      "Cómo funciona SSH: cifrado, identidad del servidor y primera conexión": [
+        "200c82e0809c2004e5eeee9134ffb3f00e3b237d191ffc243001275af74a7f1c"
+      ],
+      "Claves SSH: crearlas, instalarlas y protegerlas": [
+        "30a129d1f9f6f606d92f436f1dce837d1358ad8afb8fade7bbea8f9b4f2a6626"
+      ],
+      "Alias y opciones por servidor en ~/.ssh/config": [
+        "e06d84bbe049d17195513ff9fe254adbba1dc63f616845c80012b9ad7c130bee"
+      ],
+      "Configurar el servidor SSH sin quedarte fuera": [
+        "e0aeef6f731a82ce27da47c41024d6ac8b35f163128833a15f48367f010b1354"
+      ],
+      "Copiar archivos entre máquinas con scp, sftp y rsync": [
+        "19f37c46fd87d74e7b08eee10c7ab20dfe0fc723d23a969367cd8db29808609e"
+      ],
+      "Túneles SSH: llegar a servicios que no están expuestos": [
+        "aa8c4ad9630fbc36fd3447e30385eb7255c50b64eca19adc2f6a1788dd0fc52c"
+      ]
+    },
+    "Firewall, NAT y protección del servidor": {
+      "Cómo piensa un cortafuegos: cadenas, reglas, política y estado": [
+        "62ff21c72ff1a385c25a6252c7cd050c226e48b44e076794061bc7552a3de6e3"
+      ],
+      "nftables: filtrar el tráfico que llega a un servidor": [
+        "d027c8066d28ee95da1581d29d1553b9bfc117c4f28881ef364f726c7efe54d1"
+      ],
+      "ufw: proteger tu máquina Ubuntu sin cerrarte la puerta": [
+        "b19f084dafb3b09270d1b0bc880d7498cdf596f1a3170bac8f4dd11f3b58d75a"
+      ],
+      "NAT: salida compartida y publicación de puertos": [
+        "d5388324647129e2d2dd5c9f91f3dc1d18794a3f8bd30784f074eef63b30ce4c"
+      ],
+      "Reducir la superficie expuesta: puertos, servicios y cuentas que sobran": [
+        "286506051898c5feba97232c3b70c369c033a099ad1d703b57dcfb574ffaf5cf"
+      ],
+      "Actualizaciones de seguridad y reinicios pendientes": [
+        "2e34318e7c075b5597660f8baee13385f635ec4e454dc2bfc0dcd8f932b126e3"
+      ]
+    },
+    "Diagnóstico metódico": {
+      "Del «no funciona» a una hipótesis: método, alcance y registro": [
+        "8af3dc978a814286e7bd4d5b1b605d0c8f8e434366239c45736a31f342087f41"
+      ],
+      "La máquina primero: recursos, disco, servicios y logs": [
+        "cc6e13ff084cba6b38a643a5bafb88b56bdd0fd12c4889199b0a34661500d701"
+      ],
+      "Capa de red: interfaz, dirección, vecinos y ruta": [
+        "808e0f1754a579a7bd3ef95bf5cd398a47ab52430222a0635306ca32ed05cd3a"
+      ],
+      "Nombres, puertos y cortafuegos: dónde se pierde la conexión": [
+        "2669d647171233fd399de6be4c806171cd5938362f7a7328cdbe0c84352ca875"
+      ],
+      "TLS y aplicación: cuando la conexión llega y la respuesta falla": [
+        "7f483a4511123c066bdcb621d5e30937d535882c95f7af7ef8e9ab7a62206543"
+      ],
+      "Caso completo: averías encadenadas y nota de incidencia": [
+        "bacce8edfcd424828e5a37558c18bef116e1c725c942a8e8211fdc02aed6b767"
+      ]
+    },
+    "Proyecto final: publicar, proteger y reparar un servicio": {
+      "El encargo: requisitos, diseño y criterios de aceptación": [
+        "d5edebc9e882d0e6859246269f642afca0c1c5d16979f213e6a5a79535831cb6"
+      ],
+      "Preparar el servidor: cuentas, permisos y administración con claves SSH": [
+        "cec24b591254d2dbe9c5926f572ba69203a5195995e2ada6e94d82b21961f8e8"
+      ],
+      "Desplegar el servicio con systemd y publicarlo detrás de nginx": [
+        "db32337a3db6cbf12d2c8ea11bee112cbf8c95ee3004e8efb613b7e847fa96d2"
+      ],
+      "Nombre, certificado y HTTPS de extremo a extremo": [
+        "ad817798ebae9b0c843b48efed7c1b8641167635c521c02db46d3319d0564377"
+      ],
+      "Cerrar lo que sobra: cortafuegos, publicación por NAT y actualizaciones": [
+        "bd3f361ee996fa5b1ba2d4eb9efa238c67886d0881f952ec526a9fc02e5515c9"
+      ],
+      "Resolver las averías inyectadas": [
+        "9067d13b7c5ef04c74c01e0ce99a686f8941d01d6b6603277dd640cbfe000c57"
+      ],
+      "Documentar y entregar: guía de operación, evidencias y defensa": [
+        "52f4ec2e14595f8edcadcfc69f97b8251bf00f4b3ea141307c1edb6bcf76be09"
+      ]
+    }
   }
 }

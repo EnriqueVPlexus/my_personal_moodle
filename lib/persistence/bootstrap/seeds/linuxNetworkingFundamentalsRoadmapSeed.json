@@ -1,0 +1,1701 @@
+{
+  "title": "Fundamentos de Linux y redes",
+  "description": "Itinerario práctico para quien empieza en cloud y DevOps sin experiencia previa en Linux ni en redes. Parte de cero con la terminal y avanza por archivos, permisos, procesos, paquetes, discos, Bash, direccionamiento, DNS, TCP, HTTP, TLS, SSH, cortafuegos y diagnóstico, hasta publicar un servicio seguro y resolver averías. Todo se practica en una máquina virtual Ubuntu 26.04 LTS en tu propio equipo, sin cuenta cloud ni coste. Es la base recomendada antes de «Roadmap desde 0 a DevOps Junior», «Roadmap AWS para cantera junior DevOps», «Microsoft Azure: fundamentos y servicios principales» y «Kubernetes y OpenShift para Platform Engineers».",
+  "category": "Cloud y DevOps",
+  "topics": [
+    "Linux",
+    "Terminal",
+    "Bash",
+    "Redes",
+    "TCP/IP",
+    "DNS",
+    "HTTP y TLS",
+    "SSH",
+    "Cortafuegos",
+    "Diagnóstico"
+  ],
+  "duration": "14 semanas",
+  "duration_weeks_min": 13,
+  "duration_weeks_max": 16,
+  "version": "v1.0.0",
+  "published_at": "2027-01-01T00:00:00.000Z",
+  "objectives": [
+    "Trabajar con soltura en la terminal de Linux y encontrar ayuda en la propia máquina.",
+    "Gestionar archivos, usuarios y permisos aplicando mínimo privilegio.",
+    "Administrar procesos, servicios, logs, paquetes y almacenamiento.",
+    "Automatizar tareas repetibles con scripts de Bash que fallan de forma segura.",
+    "Explicar y comprobar direccionamiento, rutas, DNS, DHCP, TCP, UDP, HTTP y TLS.",
+    "Administrar un servidor por SSH y reducir su superficie expuesta con cortafuegos y actualizaciones.",
+    "Diagnosticar fallos capa por capa y documentar la causa y la solución."
+  ],
+  "methodology": [
+    "Cada lección explica primero el concepto, después el comando, y termina con un ejemplo práctico con la salida esperada.",
+    "No se necesita experiencia previa. Basta un equipo con Windows, macOS o Linux, memoria suficiente para una máquina virtual y espacio libre en disco.",
+    "Las prácticas se hacen en una sola máquina virtual con Ubuntu 26.04 LTS; las redes se simulan dentro de ella con espacios de nombres de red.",
+    "No hace falta cuenta cloud ni gastar dinero: todas las herramientas son gratuitas para aprender.",
+    "Antes de los cambios que pueden dejarte fuera o romper el sistema se crea una instantánea y se explica cómo volver atrás.",
+    "Ubuntu es la referencia; se indica cuando Red Hat y sus derivadas se comportan de otra forma.",
+    "Quedan fuera la compilación del núcleo, los servidores de correo, BGP y la preparación de certificaciones.",
+    "Las evidencias usan datos ficticios: nunca contraseñas, claves privadas ni datos personales."
+  ],
+  "evaluation_weights": {
+    "Quizzes por módulo": "20%",
+    "Laboratorios y prácticas": "35%",
+    "Scripts, configuración y evidencias": "25%",
+    "Proyecto final": "20%"
+  },
+  "modules": [
+    {
+      "position": 0,
+      "title": "Primeros pasos con Linux y la terminal",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Instalar Ubuntu Server 26.04 LTS en una máquina virtual propia y desenvolverse en la terminal: ejecutar comandos, moverse por el árbol de directorios y encontrar ayuda.",
+      "contents": [
+        "Qué es Linux: núcleo, distribuciones y versiones LTS",
+        "Monta tu laboratorio: una máquina virtual con Ubuntu Server 26.04 LTS",
+        "Primer arranque: iniciar sesión, conectarte desde tu equipo y crear un punto de retorno",
+        "La terminal por dentro: shell, prompt y anatomía de un comando",
+        "Moverte por el sistema: árbol de directorios, rutas, pwd, ls y cd",
+        "Pedir ayuda: --help, man, apropos y cómo leer un mensaje de error"
+      ],
+      "importance": "Todo lo que viene después se practica en esta máquina y desde esta terminal; saber dónde estás, qué ejecutas y cómo volver atrás evita la mayoría de los tropiezos del principio.",
+      "official_resources": [
+        {
+          "label": "Ubuntu 26.04 LTS: imágenes de instalación",
+          "url": "https://releases.ubuntu.com/26.04/"
+        },
+        {
+          "label": "Documentación de Ubuntu Server",
+          "url": "https://ubuntu.com/server/docs"
+        },
+        {
+          "label": "Guía de usuario de VirtualBox 7.2",
+          "url": "https://docs.oracle.com/en/virtualization/virtualbox/7.2/user/"
+        },
+        {
+          "label": "Ubuntu: la línea de comandos para principiantes",
+          "url": "https://ubuntu.com/tutorials/command-line-for-beginners"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Ubuntu: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@ubuntu"
+        },
+        {
+          "label": "The Linux Foundation: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@LinuxfoundationOrg"
+        }
+      ],
+      "practical_activity": [
+        "Crear la máquina virtual lab-linux, instalar Ubuntu Server con OpenSSH y conectarte a ella desde tu equipo.",
+        "Crear la instantánea 01-base y comprobar que sabes restaurarla.",
+        "Recorrer /etc y /var/log con cd, pwd y ls, y resolver dos dudas usando solo man, apropos y --help."
+      ],
+      "deliverable_evidence": [
+        "Salida de cat /etc/os-release, uname -m y hostname de tu máquina virtual.",
+        "Captura de la lista de instantáneas donde aparezca 01-base.",
+        "Notas con tres comandos, qué hace cada uno y dónde consultaste su ayuda, sin contraseñas ni datos personales."
+      ],
+      "evaluation": "Se comprueba que la máquina virtual arranca y admite conexión desde el equipo, que existe un punto de retorno y que sabes moverte por el sistema y consultar la ayuda.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Vas a instalar la máquina virtual en un Mac en el que «Acerca de este Mac» muestra «Chip: Apple M3». ¿Qué imagen descargas?",
+          "options": [
+            "La imagen de Ubuntu Server para amd64, marcada como válida para Mac",
+            "La imagen de Ubuntu Server para arm64",
+            "La imagen de escritorio para amd64, que incluye ambas arquitecturas",
+            "La imagen arm64+largemem, pensada para cualquier Mac con chip propio"
+          ],
+          "answer": "La imagen de Ubuntu Server para arm64",
+          "explanation": "Apple silicon es arm64 y solo ejecuta sistemas invitados Arm. La variante largemem no es la indicada y una imagen amd64 no arrancará."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Has cambiado algo en la red de la VM y la conexión SSH desde tu equipo ya no responde. ¿Cómo intentas entrar primero?",
+          "options": [
+            "Repitiendo la orden ssh con la opción del puerto 22 de tu equipo",
+            "Borrando la máquina virtual y repitiendo la instalación completa",
+            "Por la consola de la máquina en la ventana de VirtualBox",
+            "Cerrando la ventana con Power Off y abriendo otra terminal en tu equipo"
+          ],
+          "answer": "Por la consola de la máquina en la ventana de VirtualBox",
+          "explanation": "La consola no depende de la red ni del servicio SSH. Si tampoco sirve, queda restaurar la instantánea, que es preferible a reinstalar."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Estás en /var/log y ejecutas «cd ../..» seguido de «pwd». ¿Qué muestra?",
+          "options": [
+            "/var",
+            "/var/log",
+            "/home/alumno",
+            "/"
+          ],
+          "answer": "/",
+          "explanation": "Cada .. sube un nivel: de /var/log a /var y de /var a la raíz."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres saber cómo se llama el comando para copiar archivos y no recuerdas ningún nombre. ¿Qué ejecutas?",
+          "options": [
+            "apropos copy, que busca en las descripciones del manual",
+            "man copy, que abre el manual del comando que sirve para copiar",
+            "type copy, que muestra todos los comandos relacionados con copiar",
+            "history copy, que lista las órdenes del sistema para copiar"
+          ],
+          "answer": "apropos copy, que busca en las descripciones del manual",
+          "explanation": "apropos busca una palabra en los nombres y descripciones cortas de las páginas de manual. man y type necesitan que ya conozcas el nombre."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Ejecutas «Ls /etc» y responde «Command 'Ls' not found» con sugerencias de paquetes. ¿Qué haces?",
+          "options": [
+            "Instalar el primer paquete sugerido para que Ls quede disponible",
+            "Anteponer sudo, porque la orden necesita permisos de administrador",
+            "Escribir ls en minúsculas, porque Linux distingue entre ambas",
+            "Restaurar la instantánea, porque falta un comando básico del sistema"
+          ],
+          "answer": "Escribir ls en minúsculas, porque Linux distingue entre ambas",
+          "explanation": "Las mayúsculas cuentan: Ls y ls son nombres distintos. Las sugerencias son orientativas y no hay que instalar nada por una errata."
+        }
+      ]
+    },
+    {
+      "position": 1,
+      "title": "Archivos, texto y tuberías",
+      "level": "beginner",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Crear, organizar, leer y buscar archivos con seguridad, y combinar comandos con redirecciones y tuberías para responder preguntas sobre datos de texto.",
+      "contents": [
+        "Crear, copiar, mover y borrar archivos sin sustos",
+        "Leer y editar texto: cat, less, head, tail y nano",
+        "Buscar archivos por nombre, tipo, tamaño y fecha con find",
+        "Buscar dentro del texto con grep y expresiones regulares básicas",
+        "Redirecciones: entrada, salida y errores",
+        "Tuberías y filtros: responder preguntas con sort, uniq, wc, cut y sed"
+      ],
+      "importance": "La configuración y los registros de un servidor son texto; manejarlo desde la terminal es la base para administrar, automatizar y diagnosticar.",
+      "official_resources": [
+        {
+          "label": "Manual de bash(1) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man1/bash.1.html"
+        },
+        {
+          "label": "Manual de find(1) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man1/find.1.html"
+        },
+        {
+          "label": "Manual de grep(1) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man1/grep.1.html"
+        },
+        {
+          "label": "Documentación de Ubuntu Server",
+          "url": "https://ubuntu.com/server/docs"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Ubuntu: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@ubuntu"
+        },
+        {
+          "label": "The Linux Foundation: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@LinuxfoundationOrg"
+        }
+      ],
+      "practical_activity": [
+        "Organizar un árbol de archivos en ~/curso/m02 y borrar solo una carpeta desechable tras revisarla.",
+        "Localizar archivos con find por nombre, tamaño y fecha, y líneas con grep en un registro de práctica.",
+        "Construir una tubería que clasifique las visitas y las páginas no encontradas de un registro ficticio."
+      ],
+      "deliverable_evidence": [
+        "Archivo de texto con las tuberías usadas y su salida.",
+        "Salida de find y de grep sobre tus datos de práctica.",
+        "Un informe generado con redirecciones que incluya un mensaje de error capturado."
+      ],
+      "evaluation": "Se valora que las órdenes respondan a la pregunta planteada, que se compruebe antes de borrar o sobrescribir y que se distinga entre salida y errores.",
+      "quiz": [
+        {
+          "type": "code_snippet",
+          "question": "En una carpeta quieres eliminar los temporales y escribes «rm * .tmp» (con un espacio). ¿Qué ocurre?",
+          "options": [
+            "Borra únicamente los archivos cuyo nombre termina en .tmp",
+            "Borra los archivos visibles y luego falla al buscar .tmp",
+            "No borra nada porque rm rechaza el patrón con espacios",
+            "Borra solo los archivos ocultos que terminan en .tmp"
+          ],
+          "answer": "Borra los archivos visibles y luego falla al buscar .tmp",
+          "explanation": "El espacio separa dos argumentos: la shell sustituye * por todos los archivos visibles y .tmp queda como otro nombre. Probar antes con ls lo habría mostrado."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Quieres añadir la línea de hoy a informe.log sin perder lo que ya contiene. ¿Qué orden usas?",
+          "options": [
+            "echo \"revisado\" > informe.log",
+            "echo \"revisado\" < informe.log",
+            "echo \"revisado\" >> informe.log",
+            "echo \"revisado\" 2>> informe.log"
+          ],
+          "answer": "echo \"revisado\" >> informe.log",
+          "explanation": ">> añade al final. Un solo > vacía el archivo, < redirige la entrada y 2>> solo recoge los errores, que echo no produce."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Buscas los fallos de un registro donde aparecen «ERROR», «Error» y «error». ¿Qué orden los muestra todos con su número de línea?",
+          "options": [
+            "grep -n -i error app.log",
+            "grep -c -i error app.log",
+            "grep -n -w ERROR app.log",
+            "grep -v -i error app.log"
+          ],
+          "answer": "grep -n -i error app.log",
+          "explanation": "-i ignora las mayúsculas y -n antepone el número de línea. -c solo cuenta, -w exige palabra completa en la misma caja y -v muestra lo contrario."
+        },
+        {
+          "type": "code_snippet",
+          "question": "«cut -d \" \" -f 1 acceso.log | uniq -c» muestra la misma dirección en varias filas. ¿Cuál es la causa?",
+          "options": [
+            "cut ha dejado espacios ocultos distintos en cada fila",
+            "La opción -c de uniq repite una fila por cada carácter",
+            "La tubería reparte el archivo en bloques que se cuentan aparte",
+            "uniq solo une líneas iguales seguidas; falta sort antes"
+          ],
+          "answer": "uniq solo une líneas iguales seguidas; falta sort antes",
+          "explanation": "uniq compara cada línea con la anterior. Ordenando primero, las direcciones iguales quedan juntas y el recuento es correcto."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un script debe guardar en fallos.txt solo los mensajes de error de una búsqueda, dejando los resultados en pantalla. ¿Qué añades?",
+          "options": [
+            "> fallos.txt",
+            "| tee fallos.txt",
+            "2> fallos.txt",
+            "< fallos.txt"
+          ],
+          "answer": "2> fallos.txt",
+          "explanation": "El flujo 2 es el de errores. > y tee recogen la salida normal, y < hace que la orden lea del archivo."
+        }
+      ]
+    },
+    {
+      "position": 2,
+      "title": "Usuarios, grupos y permisos",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Gestionar usuarios y grupos, leer y ajustar permisos de archivos y directorios, y delegar tareas de administración con sudo aplicando el mínimo privilegio.",
+      "contents": [
+        "Usuarios y grupos: identidades, UID y dónde se guardan",
+        "Crear y gestionar cuentas con adduser, usermod y passwd",
+        "Leer permisos: propietario, grupo y otros en archivos y directorios",
+        "Cambiar permisos y propietarios con chmod, chown y chgrp",
+        "Directorios compartidos: setgid, sticky bit y umask",
+        "sudo y mínimo privilegio: administrar sin trabajar como root"
+      ],
+      "importance": "Los permisos deciden qué puede hacer cada persona y cada servicio; un error aquí expone datos o deja a alguien sin poder trabajar.",
+      "official_resources": [
+        {
+          "label": "Manual de chmod(1) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man1/chmod.1.html"
+        },
+        {
+          "label": "Manual de adduser(8) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man8/adduser.8.html"
+        },
+        {
+          "label": "Manual de sudoers(5) de sudo-rs",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man5/sudoers-rs.5.html"
+        },
+        {
+          "label": "Linux man-pages: path_resolution(7)",
+          "url": "https://man7.org/linux/man-pages/man7/path_resolution.7.html"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Ubuntu: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@ubuntu"
+        },
+        {
+          "label": "The Linux Foundation: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@LinuxfoundationOrg"
+        }
+      ],
+      "practical_activity": [
+        "Crear las cuentas ana y luis y el grupo equipo, y comprobar sus identidades.",
+        "Preparar /srv/equipo con setgid y sticky bit y demostrar qué puede hacer cada cuenta.",
+        "Conceder a luis una única orden con sudo, probar que lo demás se rechaza y retirar la regla."
+      ],
+      "deliverable_evidence": [
+        "Salida de id de ana y luis y de ls -ld /srv/equipo.",
+        "Tabla de pruebas con cuenta, orden, resultado esperado y resultado obtenido.",
+        "La regla de sudo usada y la salida de sudo -l antes y después de retirarla, sin contraseñas ni hashes."
+      ],
+      "evaluation": "Se comprueba que cada cuenta accede exactamente a lo previsto, que no se usan permisos abiertos para todos y que no quedan reglas de sudo de prueba.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Quieres añadir a marta al grupo equipo sin quitarle sus otros grupos. ¿Qué orden usas?",
+          "options": [
+            "sudo usermod -G equipo marta",
+            "sudo usermod -aG equipo marta",
+            "sudo addgroup marta equipo --force",
+            "sudo chgrp equipo /home/marta"
+          ],
+          "answer": "sudo usermod -aG equipo marta",
+          "explanation": "-a añade a la lista y -G indica el grupo. Sin -a se sustituyen todos los grupos suplementarios; chgrp cambia el grupo de un archivo, no de una persona."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un archivo tiene «-rw------- luis luis» dentro de un directorio «drwxrwx--- root equipo». Ana es de equipo y no hay sticky bit. ¿Qué puede hacer?",
+          "options": [
+            "Borrarlo o renombrarlo, aunque no pueda leerlo",
+            "Leerlo y modificarlo, pero no borrarlo del directorio",
+            "Nada en absoluto, porque el archivo es privado de Luis",
+            "Leerlo, porque el grupo del directorio manda sobre el archivo"
+          ],
+          "answer": "Borrarlo o renombrarlo, aunque no pueda leerlo",
+          "explanation": "Borrar y renombrar dependen de los permisos w y x del directorio. Leer depende del archivo, que solo permite a Luis."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un servicio que corre como www-data necesita leer /etc/miapp/config, que es «-rw------- root root». ¿Cuál es el cambio más ajustado?",
+          "options": [
+            "Poner modo 644 para que lo lea cualquier cuenta",
+            "Poner modo 777 al archivo y a su directorio",
+            "Dar el archivo al grupo www-data con modo 640",
+            "Añadir www-data al grupo sudo para que lea como root"
+          ],
+          "answer": "Dar el archivo al grupo www-data con modo 640",
+          "explanation": "El grupo propietario y 640 dan lectura solo a quien la necesita. 644 la abre a todos y las otras opciones conceden mucho más de lo pedido."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En una carpeta de equipo los archivos nuevos quedan con el grupo personal de quien los crea. ¿Qué activas en el directorio?",
+          "options": [
+            "El sticky bit, con chmod +t",
+            "La umask 077 en cada sesión",
+            "El permiso x para otros, con o+x",
+            "El bit setgid, con chmod g+s"
+          ],
+          "answer": "El bit setgid, con chmod g+s",
+          "explanation": "Con setgid, lo creado dentro hereda el grupo del directorio. El sticky bit limita quién borra y la umask 077 cerraría aún más los permisos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Vas a crear tu primera regla propia de sudo. ¿Qué forma de hacerlo reduce el riesgo de quedarte sin administración?",
+          "options": [
+            "Editar /etc/sudoers con nano y reiniciar para aplicar",
+            "Instantánea, sesión de root abierta y editar con visudo",
+            "Poner chmod 777 al directorio sudoers.d y copiar la regla",
+            "Activar la cuenta root con una contraseña corta y temporal"
+          ],
+          "answer": "Instantánea, sesión de root abierta y editar con visudo",
+          "explanation": "visudo valida la sintaxis antes de guardar, la sesión abierta permite corregir y la instantánea es la vuelta atrás. Las demás debilitan el sistema o no validan nada."
+        }
+      ]
+    },
+    {
+      "position": 3,
+      "title": "Procesos, servicios y logs",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Observar y controlar procesos y servicios, ejecutar una aplicación propia como servicio de systemd, investigar fallos en los logs y programar tareas.",
+      "contents": [
+        "Procesos: PID, padres, estados y cómo observarlos",
+        "Señales y trabajos: pausar, continuar y detener procesos con criterio",
+        "systemd y systemctl: consultar y controlar servicios",
+        "Tu propio servicio: una unidad de systemd para la aplicación saludo",
+        "Leer logs con journalctl y en /var/log",
+        "Tareas programadas: cron y temporizadores de systemd"
+      ],
+      "importance": "Un servidor son procesos que deben seguir en marcha. Saber qué se está ejecutando, por qué un servicio no arranca y dónde quedó escrito el error es la base de cualquier trabajo de operación.",
+      "official_resources": [
+        {
+          "label": "Manual de ps(1) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man1/ps.1.html"
+        },
+        {
+          "label": "Manual de signal(7) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man7/signal.7.html"
+        },
+        {
+          "label": "systemd: systemctl",
+          "url": "https://www.freedesktop.org/software/systemd/man/latest/systemctl.html"
+        },
+        {
+          "label": "systemd: servicios (systemd.service)",
+          "url": "https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html"
+        },
+        {
+          "label": "systemd: journalctl",
+          "url": "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"
+        },
+        {
+          "label": "Manual de crontab(5) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man5/crontab.5.html"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Ubuntu: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@ubuntu"
+        },
+        {
+          "label": "The Linux Foundation: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@LinuxfoundationOrg"
+        }
+      ],
+      "practical_activity": [
+        "Observar procesos, detenerlos con la señal adecuada y comprobar que ya no existen.",
+        "Instalar la aplicación saludo como servicio de systemd con una cuenta sin inicio de sesión.",
+        "Romper la unidad a propósito, encontrar la causa en el journal y repararla.",
+        "Programar una tarea con cron y otra con un temporizador, y retirarlas."
+      ],
+      "deliverable_evidence": [
+        "El archivo saludo.service y la salida de systemctl status saludo.",
+        "Las líneas del journal que explican el fallo provocado y el orden de pasos seguido.",
+        "La unidad de temporizador usada y la salida de list-timers antes de retirarla."
+      ],
+      "evaluation": "Se comprueba que saludo queda habilitado y responde, que el diagnóstico se apoya en los logs y que no quedan tareas de prueba programadas.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Un proceso no responde a su trabajo y quieres detenerlo dándole ocasión de cerrar sus archivos. ¿Qué haces primero?",
+          "options": [
+            "Enviarle la señal TERM con kill y su PID",
+            "Enviarle la señal KILL con kill -9 y su PID",
+            "Enviarle la señal STOP y dejarlo en pausa",
+            "Reiniciar la máquina para liberar el proceso"
+          ],
+          "answer": "Enviarle la señal TERM con kill y su PID",
+          "explanation": "TERM pide terminar y permite limpiar. KILL no se puede capturar y queda como último recurso; STOP solo pausa."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Tras reiniciar la máquina, la aplicación no responde. Lees esta salida. ¿Qué la corrige de forma duradera?\n\n$ systemctl is-active miapp\ninactive\n$ systemctl is-enabled miapp\ndisabled",
+          "options": [
+            "sudo systemctl enable --now miapp",
+            "sudo systemctl start miapp y nada más",
+            "sudo systemctl daemon-reload y nada más",
+            "sudo systemctl reset-failed miapp"
+          ],
+          "answer": "sudo systemctl enable --now miapp",
+          "explanation": "start la pondría en marcha solo hasta el próximo arranque. enable --now la inicia y además la habilita."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un servicio aparece como failed y el registro termina con «Start request repeated too quickly». ¿Qué haces?",
+          "options": [
+            "Buscar en el journal del servicio el primer error anterior a esa línea",
+            "Ejecutar restart varias veces seguidas hasta que consiga arrancar",
+            "Cambiar User= a root en la unidad para evitar problemas de permisos",
+            "Borrar los archivos de /var/log para que el contador empiece de cero"
+          ],
+          "answer": "Buscar en el journal del servicio el primer error anterior a esa línea",
+          "explanation": "Esa línea solo dice que systemd dejó de reintentar. La causa está antes, en el primer mensaje de error del programa."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres ver solo los mensajes de gravedad error o peor del arranque actual. ¿Qué orden usas?",
+          "options": [
+            "journalctl -p err -b",
+            "journalctl -u err -n 20",
+            "journalctl -f -t err",
+            "journalctl -b -1 -o short-iso"
+          ],
+          "answer": "journalctl -p err -b",
+          "explanation": "-p filtra por gravedad y -b limita al arranque actual. -u y -t filtran por unidad o etiqueta, y -b -1 es el arranque anterior."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Esta tarea de cron se ejecuta, pero nunca ves lo que imprime. ¿Cuál es el cambio adecuado en un equipo sin servidor de correo?\n\n*/10 * * * * /home/alumno/revisar.sh",
+          "options": [
+            "Añadir >> /home/alumno/revisar.log 2>&1 al final",
+            "Cambiar */10 por * en el campo de los minutos",
+            "Ejecutar crontab -r y volver a escribir la tabla",
+            "Quitar la ruta completa y dejar solo revisar.sh"
+          ],
+          "answer": "Añadir >> /home/alumno/revisar.log 2>&1 al final",
+          "explanation": "Sin redirección, cron intenta enviar la salida por correo y se descarta. La redirección guarda salida normal y errores."
+        }
+      ]
+    },
+    {
+      "position": 4,
+      "title": "Paquetes, discos y sistemas de ficheros",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Instalar y mantener software con apt, entender cómo se organiza el almacenamiento, montar y ampliar volúmenes de prácticas y resolver un disco lleno.",
+      "contents": [
+        "Repositorios y actualizaciones: cómo llega el software a Ubuntu con apt",
+        "Instalar, inspeccionar y eliminar paquetes con apt y dpkg",
+        "Discos, particiones y sistemas de ficheros: el mapa de tu almacenamiento",
+        "Formatear y montar un disco de prácticas, y hacerlo persistente",
+        "LVM: volúmenes que crecen sin reinstalar",
+        "Disco lleno: encontrar qué ocupa el espacio y recuperarlo"
+      ],
+      "importance": "Actualizar paquetes y vigilar el espacio son tareas diarias de cualquier servidor. Un disco lleno detiene servicios y un formateo en el dispositivo equivocado no tiene vuelta atrás.",
+      "official_resources": [
+        {
+          "label": "Manual de apt(8) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man8/apt.8.html"
+        },
+        {
+          "label": "Ubuntu Server: gestión de paquetes",
+          "url": "https://documentation.ubuntu.com/server/how-to/software/package-management/"
+        },
+        {
+          "label": "Ubuntu Server: sobre LVM",
+          "url": "https://documentation.ubuntu.com/server/explanation/storage/about-lvm/"
+        },
+        {
+          "label": "Manual de fstab(5) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man5/fstab.5.html"
+        },
+        {
+          "label": "Manual de mount(8) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man8/mount.8.html"
+        },
+        {
+          "label": "Referencia de comandos de DNF",
+          "url": "https://dnf.readthedocs.io/en/latest/command_ref.html"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Ubuntu: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@ubuntu"
+        },
+        {
+          "label": "The Linux Foundation: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@LinuxfoundationOrg"
+        }
+      ],
+      "practical_activity": [
+        "Actualizar la máquina, instalar nginx y distinguir remove de purge con un paquete de prueba.",
+        "Formatear y montar un disco creado desde un archivo y probar su línea de fstab antes de retirarla.",
+        "Crear un volumen LVM sobre dos discos de prácticas, ampliarlo montado y desmontarlo en orden.",
+        "Agotar bloques e inodos en un sistema de ficheros en memoria y recuperarlos."
+      ],
+      "deliverable_evidence": [
+        "El mapa de almacenamiento de la máquina con lsblk, df y findmnt.",
+        "Salidas de lvs y df antes y después de ampliar el volumen.",
+        "Nota con el procedimiento seguido ante un disco lleno."
+      ],
+      "evaluation": "Se comprueba que nginx queda instalado, que no quedan discos de prácticas conectados ni líneas en fstab y que el diagnóstico del disco lleno se apoya en mediciones.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Acabas de ejecutar sudo apt update y anuncia 12 paquetes actualizables. ¿Qué ha cambiado en los programas instalados?",
+          "options": [
+            "Nada todavía: solo se ha descargado el índice",
+            "Se han instalado los parches de seguridad",
+            "Se han actualizado los 12 paquetes anunciados",
+            "Se han marcado para instalarse al reiniciar"
+          ],
+          "answer": "Nada todavía: solo se ha descargado el índice",
+          "explanation": "update refresca la lista de paquetes y versiones. Las versiones nuevas se instalan con apt upgrade."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Quieres volver a instalar este programa conservando su configuración. ¿Qué indica la salida?\n\nrc  miapp  2.1-1  amd64  servicio de ejemplo",
+          "options": [
+            "Está eliminado y su configuración sigue en el sistema",
+            "Está instalado y en ejecución ahora mismo",
+            "Se purgó y no queda ningún archivo suyo",
+            "Está instalado, pero le falta una dependencia"
+          ],
+          "answer": "Está eliminado y su configuración sigue en el sistema",
+          "explanation": "La r indica que se pidió eliminar y la c que quedan los archivos de configuración. Tras purge no figuraría así."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Antes de reiniciar, quieres saber si la línea que has añadido a /etc/fstab funciona. ¿Qué haces?",
+          "options": [
+            "Ejecutar findmnt --verify y después mount -a",
+            "Reiniciar y mirar si aparece el punto de montaje",
+            "Formatear el dispositivo para partir de cero",
+            "Ejecutar df -i sobre el directorio vacío"
+          ],
+          "answer": "Ejecutar findmnt --verify y después mount -a",
+          "explanation": "findmnt --verify revisa la tabla y mount -a intenta montar lo pendiente, de modo que el fallo aparece sin arriesgar el arranque."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un volumen lógico montado se queda pequeño y su grupo no tiene espacio libre. Conectas un disco vacío. ¿Qué secuencia sirve?",
+          "options": [
+            "pvcreate, vgextend y lvextend -r",
+            "vgcreate, lvcreate y mkfs.ext4 encima",
+            "mkfs.ext4, mount y lvextend sin -r",
+            "lvextend -r primero y vgreduce después"
+          ],
+          "answer": "pvcreate, vgextend y lvextend -r",
+          "explanation": "El disco se prepara como volumen físico, se añade al grupo y se amplía el volumen junto con su sistema de ficheros."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un servicio falla con «No space left on device». ¿Qué conclusión encaja con esta salida?\n\n$ df -h /datos\n 20G  4.1G  15G  22% /datos\n$ df -i /datos\n 1310720  1310720  0  100% /datos",
+          "options": [
+            "Se han agotado los inodos por exceso de archivos",
+            "Faltan bloques porque hay archivos muy grandes",
+            "El sistema de ficheros está montado en solo lectura",
+            "Hay que ampliar la memoria de intercambio"
+          ],
+          "answer": "Se han agotado los inodos por exceso de archivos",
+          "explanation": "Sobran bloques, pero df -i marca 100 %. Hay que localizar la carpeta con muchísimos archivos pequeños."
+        }
+      ]
+    },
+    {
+      "position": 5,
+      "title": "Automatización con Bash",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Escribir scripts de Bash con argumentos, decisiones, bucles y funciones que fallen de forma segura, y automatizar una copia de seguridad que se pueda repetir y restaurar.",
+      "contents": [
+        "Tu primer script: shebang, permisos de ejecución y PATH",
+        "Variables, comillas y argumentos",
+        "Decisiones: códigos de salida, pruebas, if y case",
+        "Repetir sin copiar: bucles, lectura de ficheros y funciones",
+        "Fallar bien: set -euo pipefail, trap, depuración y ShellCheck",
+        "Scripts repetibles: idempotencia y una copia de seguridad automatizada"
+      ],
+      "importance": "Automatizar evita pasos olvidados y deja escrito cómo se hace cada tarea. Un script descuidado, en cambio, repite un error a gran velocidad, así que la seguridad se aprende desde el principio.",
+      "official_resources": [
+        {
+          "label": "Manual de bash(1) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man1/bash.1.html"
+        },
+        {
+          "label": "Manual de tar(1) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man1/tar.1.html"
+        },
+        {
+          "label": "Manual de mktemp(1) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man1/mktemp.1.html"
+        },
+        {
+          "label": "Manual de crontab(5) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man5/crontab.5.html"
+        },
+        {
+          "label": "ShellCheck: código del proyecto",
+          "url": "https://github.com/koalaman/shellcheck"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Ubuntu: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@ubuntu"
+        },
+        {
+          "label": "The Linux Foundation: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@LinuxfoundationOrg"
+        }
+      ],
+      "practical_activity": [
+        "Escribir scripts que reciban argumentos, validen su uso y devuelvan códigos de salida distintos.",
+        "Revisar con ShellCheck un script defectuoso sin ejecutarlo y corregirlo.",
+        "Crear una copia de seguridad de ~/curso con retención y modo de ensayo.",
+        "Restaurar la última copia en una carpeta temporal y compararla con el original."
+      ],
+      "deliverable_evidence": [
+        "El script copia.sh sin avisos de ShellCheck.",
+        "Salida del ensayo y listado de ~/copias tras varias ejecuciones.",
+        "Salida de la comprobación de restauración y confirmación de que no queda tarea programada."
+      ],
+      "evaluation": "Se comprueba que el script valida su entrada, se puede repetir sin efectos no deseados, borra solo sus propias copias y que la restauración se ha verificado.",
+      "quiz": [
+        {
+          "type": "code_snippet",
+          "question": "El archivo se llama «nota final.txt» y este script falla al recibirlo entre comillas. ¿Cuál es la corrección?\n\n#!/usr/bin/env bash\nfichero=$1\nwc -l $fichero",
+          "options": [
+            "Escribir wc -l \"$fichero\" en la última línea",
+            "Escribir wc -l '$fichero' en la última línea",
+            "Ejecutar el script con sudo para leer el archivo",
+            "Cambiar fichero=$1 por export fichero=$1"
+          ],
+          "answer": "Escribir wc -l \"$fichero\" en la última línea",
+          "explanation": "Sin comillas, Bash separa el valor en dos palabras. Las comillas dobles lo mantienen entero; las simples impedirían sustituir la variable."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu script usa set -euo pipefail y termina sin avisar cuando grep no encuentra ningún error, que es un caso normal. ¿Qué haces?",
+          "options": [
+            "Tratar ese caso: grep ERROR app.log || true",
+            "Quitar set -euo pipefail de todo el script",
+            "Ejecutar grep con sudo para que lea más líneas",
+            "Añadir set -x para que deje de detenerse"
+          ],
+          "answer": "Tratar ese caso: grep ERROR app.log || true",
+          "explanation": "grep devuelve 1 cuando no hay coincidencias. Se acepta solo en esa orden, sin desactivar la protección del resto."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un script debe avisar a quien lo llama de que se usó sin el argumento obligatorio. ¿Qué es lo adecuado?",
+          "options": [
+            "Escribir el uso en stderr y salir con exit 2",
+            "Escribir el uso y terminar con exit 0",
+            "Pedir el dato con read aunque lo lance cron",
+            "Seguir con el argumento vacío sin decir nada"
+          ],
+          "answer": "Escribir el uso en stderr y salir con exit 2",
+          "explanation": "Un código distinto de 0 indica el fallo y el mensaje va a la salida de errores. Con cron no hay nadie que conteste a read."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Este paso de configuración se ejecuta cada noche y el archivo no para de crecer. ¿Qué lo hace repetible?\n\necho \"limite=100\" >> app.conf",
+          "options": [
+            "Añadirla solo si grep -qxF no la encuentra",
+            "Cambiar >> por 2>> para separar los errores",
+            "Poner set -e al principio del archivo",
+            "Ejecutarlo cada semana en lugar de cada noche"
+          ],
+          "answer": "Añadirla solo si grep -qxF no la encuentra",
+          "explanation": "Comprobar antes de añadir deja el mismo resultado tras una o muchas ejecuciones, que es la idea de idempotencia."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tienes una copia diaria en tar.gz desde hace un mes. ¿Qué demuestra que sirve?",
+          "options": [
+            "Extraerla en otra carpeta y comparar el contenido",
+            "Ver que el archivo existe y que ocupa varios megas",
+            "Comprobar que la tarea de cron aparece en crontab -l",
+            "Leer en el registro que el script terminó con éxito"
+          ],
+          "answer": "Extraerla en otra carpeta y comparar el contenido",
+          "explanation": "Solo una restauración prueba que los datos se pueden recuperar. Las demás señales no dicen qué hay dentro ni si se puede extraer."
+        }
+      ]
+    },
+    {
+      "position": 6,
+      "title": "Direcciones IP, subredes y rutas",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Explicar el modelo TCP/IP, calcular direcciones y subredes con CIDR y unir redes con rutas en IPv4 e IPv6, comprobándolo en espacios de nombres de red.",
+      "contents": [
+        "El modelo TCP/IP: capas y qué viaja en cada una",
+        "Direcciones IPv4, máscaras y notación CIDR",
+        "Calcular subredes y reconocer rangos privados y reservados",
+        "Interfaces y redes de práctica con ip y espacios de nombres de red",
+        "Puerta de enlace y tabla de rutas: unir redes con un router",
+        "IPv6: direcciones, prefijos y convivencia con IPv4"
+      ],
+      "importance": "Casi cualquier avería en cloud y DevOps acaba en una pregunta de red: qué dirección tiene algo, en qué subred está y por qué ruta se llega. Sin esta base, las reglas de cortafuegos y las redes virtuales de cualquier proveedor son recetas sin sentido.",
+      "official_resources": [
+        {
+          "label": "RFC 1122: requisitos para equipos en Internet",
+          "url": "https://www.rfc-editor.org/rfc/rfc1122.html"
+        },
+        {
+          "label": "RFC 4632: CIDR",
+          "url": "https://www.rfc-editor.org/rfc/rfc4632.html"
+        },
+        {
+          "label": "RFC 1918: direcciones privadas",
+          "url": "https://www.rfc-editor.org/rfc/rfc1918.html"
+        },
+        {
+          "label": "RFC 4291: arquitectura de direcciones IPv6",
+          "url": "https://www.rfc-editor.org/rfc/rfc4291.html"
+        },
+        {
+          "label": "Manual de ip-netns(8) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man8/ip-netns.8.html"
+        },
+        {
+          "label": "Manual de ip-route(8) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man8/ip-route.8.html"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Practical Networking: canal en YouTube (subredes y fundamentos, en inglés)",
+          "url": "https://www.youtube.com/@PracticalNetworking"
+        },
+        {
+          "label": "Ben Eater: canal en YouTube (cómo funciona una red, en inglés)",
+          "url": "https://www.youtube.com/@BenEater"
+        },
+        {
+          "label": "RIPE NCC: canal en YouTube (IPv6 y direccionamiento, en inglés)",
+          "url": "https://www.youtube.com/@ripencc"
+        }
+      ],
+      "practical_activity": [
+        "Calcular a mano la red, la difusión y los equipos utilizables de varios bloques y comprobarlos con Python.",
+        "Construir con espacios de nombres la red de cliente, router, servidor e internet.",
+        "Escribir y ejecutar los scripts que crean y borran la red del curso en IPv4 e IPv6.",
+        "Romper una ruta o el reenvío a propósito y explicar el síntoma observado."
+      ],
+      "deliverable_evidence": [
+        "Hoja de cálculo de subredes con la comprobación de Python.",
+        "Scripts montar-red.sh y desmontar-red.sh.",
+        "Salida de las tablas de rutas y de un ping entre cliente y servidor por IPv4 e IPv6."
+      ],
+      "evaluation": "Quiz de aplicación sobre subredes, rutas y diagnóstico básico de conectividad, más la revisión de los scripts de red.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Un equipo tiene 10.10.10.70/26. ¿Qué otra dirección está en su misma subred?",
+          "options": [
+            "10.10.10.60",
+            "10.10.10.130",
+            "10.10.10.120",
+            "10.10.11.70"
+          ],
+          "answer": "10.10.10.120",
+          "explanation": "Con /26 los bloques son de 64. La .70 pertenece a 10.10.10.64/26, cuyos equipos van de .65 a .126, así que .120 está dentro."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Necesitas una subred para 50 servidores desperdiciando lo menos posible. ¿Qué prefijo eliges?",
+          "options": [
+            "/27",
+            "/26",
+            "/25",
+            "/24"
+          ],
+          "answer": "/26",
+          "explanation": "Un /26 ofrece 62 direcciones utilizables. Un /27 solo da 30, y /25 o /24 sobran bastante."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El cliente tiene puerta de enlace y el router reenvía, pero el ping al servidor se pierde sin ningún error. ¿Qué revisas primero?",
+          "options": [
+            "La ruta de vuelta en el servidor",
+            "La máscara de la interfaz lo",
+            "El registro DNS del servidor",
+            "El estado de la tabla ARP de internet"
+          ],
+          "answer": "La ruta de vuelta en el servidor",
+          "explanation": "La conversación es de ida y vuelta: si el servidor no tiene ruta hacia la red del cliente, recibe la petición pero no puede contestar. Con una IP no interviene el DNS."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Lee la tabla y responde. ¿Por dónde sale un paquete hacia 10.10.20.10?\n\ndefault via 10.10.10.1 dev veth-cli\n10.10.10.0/24 dev veth-cli scope link\n10.10.20.0/24 via 10.10.10.99 dev veth-cli",
+          "options": [
+            "Por 10.10.10.1",
+            "Directo por el enlace",
+            "Se descarta por haber dos rutas",
+            "Por 10.10.10.99"
+          ],
+          "answer": "Por 10.10.10.99",
+          "explanation": "Gana la ruta con el prefijo más largo que coincida: 10.10.20.0/24 es más concreta que default."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "IPv4 funciona entre dos redes unidas por un router Linux, pero IPv6 no. Las direcciones y rutas IPv6 están bien. ¿Qué compruebas?",
+          "options": [
+            "El reenvío IPv4 del router",
+            "El reenvío IPv6 del router",
+            "La tabla ARP de los extremos",
+            "La difusión de cada subred"
+          ],
+          "answer": "El reenvío IPv6 del router",
+          "explanation": "IPv4 e IPv6 tienen configuraciones de reenvío separadas. IPv6 no usa ARP ni difusión."
+        }
+      ]
+    },
+    {
+      "position": 7,
+      "title": "DNS y DHCP",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Seguir la resolución de un nombre desde el cliente hasta el servidor autoritativo, consultarla con dig y montar un DNS y un DHCP de laboratorio con dnsmasq.",
+      "contents": [
+        "Cómo un nombre se convierte en dirección: jerarquía, servidores y caché",
+        "Registros DNS: A, AAAA, CNAME, MX, TXT, NS y PTR",
+        "Consultar el DNS con dig y leer sus respuestas",
+        "Cómo resuelve nombres Linux: /etc/hosts, resolv.conf y systemd-resolved",
+        "Tu servidor DNS de laboratorio con dnsmasq: zonas, TTL y caché",
+        "DHCP: cómo un equipo recibe dirección, puerta de enlace y DNS"
+      ],
+      "importance": "Muchos incidentes que parecen de red son de nombres: un registro erróneo, una caché antigua o un equipo sin configuración. Saber preguntar al servidor correcto separa en minutos un fallo de DNS de uno de conectividad.",
+      "official_resources": [
+        {
+          "label": "RFC 1034: conceptos del DNS",
+          "url": "https://www.rfc-editor.org/rfc/rfc1034.html"
+        },
+        {
+          "label": "RFC 1035: implementación del DNS",
+          "url": "https://www.rfc-editor.org/rfc/rfc1035.html"
+        },
+        {
+          "label": "RFC 2131: DHCP",
+          "url": "https://www.rfc-editor.org/rfc/rfc2131.html"
+        },
+        {
+          "label": "Manual de dig(1) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man1/dig.1.html"
+        },
+        {
+          "label": "Manual de resolvectl(1) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man1/resolvectl.1.html"
+        },
+        {
+          "label": "Manual de dnsmasq(8) en Ubuntu 26.04",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man8/dnsmasq.8.html"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Practical Networking: canal en YouTube (en inglés)",
+          "url": "https://www.youtube.com/@PracticalNetworking"
+        },
+        {
+          "label": "RIPE NCC: canal en YouTube (DNS y numeración, en inglés)",
+          "url": "https://www.youtube.com/@ripencc"
+        },
+        {
+          "label": "Cloudflare: canal oficial en YouTube (en inglés)",
+          "url": "https://www.youtube.com/@Cloudflare"
+        }
+      ],
+      "practical_activity": [
+        "Consultar distintos tipos de registro y seguir la delegación de un dominio público.",
+        "Montar la zona lab.test con dnsmasq y consultarla desde el espacio cliente.",
+        "Observar cómo una caché conserva un dato antiguo hasta que vence su TTL.",
+        "Añadir DHCP a la red del curso y pedir una concesión leyendo los cuatro mensajes."
+      ],
+      "deliverable_evidence": [
+        "Script dns.sh y salida de dig de al menos tres registros de lab.test.",
+        "Comparación entre la respuesta del autoritativo y la de la caché tras un cambio.",
+        "Registro con DISCOVER, OFFER, REQUEST y ACK, y dirección obtenida."
+      ],
+      "evaluation": "Quiz de diagnóstico de resolución y DHCP, más la comprobación de la zona y la concesión en el laboratorio.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Cambiaste un registro A. El servidor autoritativo da la IP nueva, pero tu resolutor sigue dando la antigua. ¿Qué explica esto?",
+          "options": [
+            "El registro necesita un CNAME",
+            "La caché aún no ha agotado el TTL",
+            "El servidor raíz guarda la IP vieja",
+            "Falta crear el registro PTR"
+          ],
+          "answer": "La caché aún no ha agotado el TTL",
+          "explanation": "Los resolutores conservan la respuesta hasta que vence el TTL con el que la recibieron. Los servidores raíz solo delegan."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una consulta con dig devuelve status NOERROR y ANSWER: 0 para el tipo AAAA. ¿Qué significa?",
+          "options": [
+            "El nombre no existe en esa zona",
+            "El servidor no pudo resolver la consulta",
+            "El nombre existe, pero sin registros AAAA",
+            "La consulta agotó el tiempo de espera"
+          ],
+          "answer": "El nombre existe, pero sin registros AAAA",
+          "explanation": "NOERROR sin respuesta indica que no hay datos de ese tipo. Un nombre inexistente daría NXDOMAIN y un fallo de resolución, SERVFAIL."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "getent hosts api.lab.test devuelve 192.0.2.10 y dig @10.10.20.10 api.lab.test devuelve 10.10.20.10. ¿Dónde miras?",
+          "options": [
+            "En /etc/hosts del equipo",
+            "En el registro SOA de la zona",
+            "En el servidor DHCP de la red",
+            "En los servidores raíz del DNS"
+          ],
+          "answer": "En /etc/hosts del equipo",
+          "explanation": "getent sigue el orden del sistema, que lee primero /etc/hosts. dig con @ pregunta directamente al servidor e ignora ese fichero."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Quieres que tienda.lab.test sea un alias de web.lab.test. ¿Qué línea de dnsmasq lo hace?",
+          "options": [
+            "host-record=tienda.lab.test,web.lab.test",
+            "cname=web.lab.test,tienda.lab.test",
+            "txt-record=tienda.lab.test,web.lab.test",
+            "cname=tienda.lab.test,web.lab.test"
+          ],
+          "answer": "cname=tienda.lab.test,web.lab.test",
+          "explanation": "En dnsmasq, cname recibe primero el alias y después el destino. host-record espera direcciones y txt-record solo guarda texto."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un equipo recibe dirección por DHCP y llega a sus vecinos, pero no a otras redes. ¿Qué dato falta probablemente?",
+          "options": [
+            "La opción del servidor DNS",
+            "El nombre de dominio de búsqueda",
+            "La opción de puerta de enlace",
+            "El tiempo de concesión"
+          ],
+          "answer": "La opción de puerta de enlace",
+          "explanation": "Sin la opción de router el cliente no tiene ruta por defecto. Un DNS ausente afectaría a los nombres, no a alcanzar una IP de otra red."
+        }
+      ]
+    },
+    {
+      "position": 8,
+      "title": "TCP, UDP, HTTP y TLS",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Comprobar qué escucha en una máquina, distinguir los fallos de TCP y UDP, leer HTTP con curl y publicar un servicio con HTTPS verificando su certificado.",
+      "contents": [
+        "Puertos y sockets: saber qué está escuchando con ss",
+        "TCP y UDP: conexiones, garantías y formas de fallar",
+        "HTTP: peticiones, respuestas, métodos, cabeceras y códigos de estado",
+        "Probar y diagnosticar un servicio web con curl",
+        "TLS y certificados: qué garantizan y cómo inspeccionarlos",
+        "HTTPS en tu laboratorio: tu propia autoridad certificadora y nginx"
+      ],
+      "importance": "Publicar y diagnosticar servicios web es el trabajo diario en cloud y DevOps. Distinguir un rechazo de un tiempo agotado, un 502 de un 404 y un certificado mal emitido de un DNS erróneo ahorra horas.",
+      "official_resources": [
+        {
+          "label": "RFC 9293: TCP",
+          "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+        },
+        {
+          "label": "RFC 9110: semántica de HTTP",
+          "url": "https://www.rfc-editor.org/rfc/rfc9110.html"
+        },
+        {
+          "label": "RFC 8446: TLS 1.3",
+          "url": "https://www.rfc-editor.org/rfc/rfc8446.html"
+        },
+        {
+          "label": "curl: manual",
+          "url": "https://curl.se/docs/manpage.html"
+        },
+        {
+          "label": "OpenSSL 3.5: s_client",
+          "url": "https://docs.openssl.org/3.5/man1/openssl-s_client/"
+        },
+        {
+          "label": "nginx: servidores HTTPS",
+          "url": "https://nginx.org/en/docs/http/configuring_https_servers.html"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Practical Networking: canal en YouTube (TCP y TLS, en inglés)",
+          "url": "https://www.youtube.com/@PracticalNetworking"
+        },
+        {
+          "label": "Cloudflare: canal oficial en YouTube (HTTP y TLS, en inglés)",
+          "url": "https://www.youtube.com/@Cloudflare"
+        },
+        {
+          "label": "Cloudflare Developers: canal en YouTube (en inglés)",
+          "url": "https://www.youtube.com/@cloudflaredevelopers"
+        }
+      ],
+      "practical_activity": [
+        "Inventariar con ss los puertos en escucha e indicar quién puede llegar a cada uno.",
+        "Provocar rechazo, tiempo agotado y host inalcanzable y capturarlos con tcpdump.",
+        "Escribir un control de salud con curl que distinga los fallos.",
+        "Publicar saludo detrás de nginx con un certificado de una CA propia y provocar un 502."
+      ],
+      "deliverable_evidence": [
+        "Tabla de puertos de la máquina con dirección de escucha y programa.",
+        "Capturas de un saludo TCP y de un rechazo.",
+        "Script web.sh y salidas de curl con y sin la CA, sin claves privadas."
+      ],
+      "evaluation": "Quiz de diagnóstico de puertos, HTTP y TLS, más la demostración del servicio HTTPS del laboratorio.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Una API responde en la propia máquina, pero desde otra da Connection refused. ss muestra 127.0.0.1:8080. ¿Cuál es la causa?",
+          "options": [
+            "Solo escucha en la dirección de bucle",
+            "El certificado TLS ha caducado",
+            "El DNS de la otra máquina da un registro antiguo",
+            "El puerto efímero está agotado"
+          ],
+          "answer": "Solo escucha en la dirección de bucle",
+          "explanation": "Un socket en 127.0.0.1 solo admite conexiones de la misma máquina; en las demás direcciones no hay nadie escuchando."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "curl termina con el código 28 contra un servidor de otra red. ¿Qué situación encaja mejor?",
+          "options": [
+            "El puerto está cerrado y el servidor contesta con RST",
+            "El nombre no se pudo resolver a una IP",
+            "Algo descarta los paquetes o no hay vuelta",
+            "El servidor contestó con un estado 404"
+          ],
+          "answer": "Algo descarta los paquetes o no hay vuelta",
+          "explanation": "28 es tiempo agotado: no llegó respuesta. Un puerto cerrado daría 7, un fallo de nombre 6 y un 404 es una respuesta."
+        },
+        {
+          "type": "code_snippet",
+          "question": "¿Qué imprime esta orden si el servidor responde 404?\n\ncurl -sS http://127.0.0.1:8080/nada; echo $?",
+          "options": [
+            "Solo un mensaje de error y después 22",
+            "El cuerpo de la respuesta y después 0",
+            "El cuerpo de la respuesta y después 404",
+            "Nada y después el número 7"
+          ],
+          "answer": "El cuerpo de la respuesta y después 0",
+          "explanation": "Sin -f, curl considera correcta cualquier transferencia completada, sea cual sea el estado HTTP. Con -f saldría con 22."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "nginx termina TLS correctamente y el cliente recibe 502 Bad Gateway. ¿Qué revisas primero?",
+          "options": [
+            "Que el certificado del sitio incluya ese nombre",
+            "Que el cliente confíe en la autoridad",
+            "Que el registro A apunte a nginx",
+            "Que el programa de detrás esté en marcha"
+          ],
+          "answer": "Que el programa de detrás esté en marcha",
+          "explanation": "Si llega un 502 por HTTPS, ya funcionaron el DNS, TCP y TLS. El fallo está entre el proxy y el backend."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "curl indica que ningún nombre alternativo del certificado coincide con api.lab.test. ¿Qué arreglo es correcto?",
+          "options": [
+            "Usar -k en todas las llamadas a ese servicio",
+            "Copiar la clave privada de la autoridad al equipo cliente",
+            "Emitir un certificado con ese nombre en el SAN",
+            "Ampliar los días de validez del certificado"
+          ],
+          "answer": "Emitir un certificado con ese nombre en el SAN",
+          "explanation": "El cliente compara el nombre pedido con el SAN. Desactivar la verificación elimina la garantía de identidad y la validez no influye en el nombre."
+        }
+      ]
+    },
+    {
+      "position": 9,
+      "title": "SSH y administración remota",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Administrar un servidor por SSH verificando su identidad, autenticando con claves, cerrando el acceso por contraseña sin quedarse fuera, copiando ficheros y abriendo túneles.",
+      "contents": [
+        "Cómo funciona SSH: cifrado, identidad del servidor y primera conexión",
+        "Claves SSH: crearlas, instalarlas y protegerlas",
+        "Alias y opciones por servidor en ~/.ssh/config",
+        "Configurar el servidor SSH sin quedarte fuera",
+        "Copiar archivos entre máquinas con scp, sftp y rsync",
+        "Túneles SSH: llegar a servicios que no están expuestos"
+      ],
+      "importance": "SSH es la puerta de administración de casi cualquier servidor Linux, en la nube o fuera de ella. Usarlo mal abre el acceso a cualquiera o te deja sin él.",
+      "official_resources": [
+        {
+          "label": "OpenSSH: páginas de manual",
+          "url": "https://www.openssh.com/manual.html"
+        },
+        {
+          "label": "Manual de ssh(1)",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man1/ssh.1.html"
+        },
+        {
+          "label": "Manual de ssh_config(5)",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man5/ssh_config.5.html"
+        },
+        {
+          "label": "Manual de sshd_config(5)",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man5/sshd_config.5.html"
+        },
+        {
+          "label": "Ubuntu Server: servidor OpenSSH",
+          "url": "https://documentation.ubuntu.com/server/how-to/security/openssh-server/"
+        },
+        {
+          "label": "RFC 4251: arquitectura de SSH",
+          "url": "https://www.rfc-editor.org/rfc/rfc4251.html"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Learn Linux TV: canal en YouTube (OpenSSH, en inglés)",
+          "url": "https://www.youtube.com/@LearnLinuxTV"
+        },
+        {
+          "label": "Computerphile: canal en YouTube (criptografía de clave pública, en inglés)",
+          "url": "https://www.youtube.com/@Computerphile"
+        },
+        {
+          "label": "NetworkChuck: canal en YouTube (SSH, en inglés)",
+          "url": "https://www.youtube.com/@NetworkChuck"
+        }
+      ],
+      "practical_activity": [
+        "Arrancar un sshd de prácticas en el espacio servidor y verificar su huella antes de aceptarla.",
+        "Crear una clave con frase de paso, instalarla y definir un alias en ~/.ssh/config.",
+        "Desactivar el acceso por contraseña validando la configuración y probando con una sesión nueva.",
+        "Sincronizar una carpeta con rsync y llegar a saludo por un túnel."
+      ],
+      "deliverable_evidence": [
+        "Huella del servidor y salida de ssh -G del alias, sin claves privadas.",
+        "Salida de sshd -T y mensaje Permission denied (publickey) sin clave.",
+        "Ensayo y ejecución de rsync, y respuesta de curl a través del túnel."
+      ],
+      "evaluation": "Quiz de situaciones de acceso remoto y demostración de que el servidor del laboratorio solo admite clave.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Al conectar a un servidor conocido aparece REMOTE HOST IDENTIFICATION HAS CHANGED. ¿Qué haces primero?",
+          "options": [
+            "Borrar la entrada con ssh-keygen -R y reintentar enseguida",
+            "Averiguar la causa y verificar la huella por otra vía",
+            "Regenerar tu par de claves y volver a instalar la pública",
+            "Desactivar la comprobación de huellas para ese servidor"
+          ],
+          "answer": "Averiguar la causa y verificar la huella por otra vía",
+          "explanation": "La clave del servidor ya no es la guardada: puede ser una reinstalación o una suplantación. Hasta comprobarlo no se borra la entrada."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Con clave instalada, ssh vuelve a pedir contraseña y el registro dice bad ownership or modes for file authorized_keys. ¿Qué lo explica?",
+          "options": [
+            "La clave privada del cliente no tiene frase de paso",
+            "El fichero admite escritura de cualquier usuario",
+            "El servidor tiene desactivada la autenticación pública",
+            "El alias del cliente apunta a una clave que no existe"
+          ],
+          "answer": "El fichero admite escritura de cualquier usuario",
+          "explanation": "Con StrictModes, sshd no usa un authorized_keys que otros puedan modificar, porque podrían añadir sus propias claves."
+        },
+        {
+          "type": "code_snippet",
+          "question": "¿Qué usuario usa ssh web con este fichero?\n\nHost *\n    User luis\nHost web\n    User ana",
+          "options": [
+            "ana, porque el bloque más concreto siempre manda",
+            "El usuario local, al haber un conflicto",
+            "luis, porque gana el primer valor leído",
+            "ana, porque es el último valor del fichero"
+          ],
+          "answer": "luis, porque gana el primer valor leído",
+          "explanation": "ssh toma el primer valor obtenido de cada opción. Los valores generales deben escribirse al final."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tras poner PasswordAuthentication no, el servidor con UsePAM yes aún pide Password:. ¿Qué falta?",
+          "options": [
+            "KbdInteractiveAuthentication no",
+            "PubkeyAuthentication no",
+            "PermitRootLogin yes",
+            "StrictModes no"
+          ],
+          "answer": "KbdInteractiveAuthentication no",
+          "explanation": "PAM puede pedir la contraseña por el método interactivo, que se controla con una opción distinta de PasswordAuthentication."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un panel escucha en 127.0.0.1:3000 de un servidor remoto. ¿Qué orden permite abrirlo en tu equipo sin publicarlo?",
+          "options": [
+            "ssh -N -R 127.0.0.1:3000:127.0.0.1:3000 admin@servidor",
+            "ssh -N -L 127.0.0.1:3000:127.0.0.1:3000 admin@servidor",
+            "scp -P 3000 admin@servidor:/etc/hostname ./panel",
+            "ssh -N -L 0.0.0.0:22:servidor:3000 admin@127.0.0.1"
+          ],
+          "answer": "ssh -N -L 127.0.0.1:3000:127.0.0.1:3000 admin@servidor",
+          "explanation": "-L abre el puerto en tu máquina y el destino se resuelve en el servidor, donde 127.0.0.1 es el propio panel."
+        }
+      ]
+    },
+    {
+      "position": 10,
+      "title": "Firewall, NAT y protección del servidor",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Proteger un servidor filtrando el tráfico que entra y el que se reenvía, publicando solo lo necesario con NAT, retirando lo que sobra y manteniendo las actualizaciones de seguridad.",
+      "contents": [
+        "Cómo piensa un cortafuegos: cadenas, reglas, política y estado",
+        "nftables: filtrar el tráfico que llega a un servidor",
+        "ufw: proteger tu máquina Ubuntu sin cerrarte la puerta",
+        "NAT: salida compartida y publicación de puertos",
+        "Reducir la superficie expuesta: puertos, servicios y cuentas que sobran",
+        "Actualizaciones de seguridad y reinicios pendientes"
+      ],
+      "importance": "Un servidor expuesto sin cortafuegos ni actualizaciones se compromete por descuidos evitables. Las mismas ideas reaparecen en los grupos de seguridad y las pasarelas NAT de la nube.",
+      "official_resources": [
+        {
+          "label": "Proyecto netfilter: nftables",
+          "url": "https://netfilter.org/projects/nftables/"
+        },
+        {
+          "label": "Manual de nft(8)",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man8/nft.8.html"
+        },
+        {
+          "label": "Manual de ufw(8)",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man8/ufw.8.html"
+        },
+        {
+          "label": "Ubuntu Server: cortafuegos",
+          "url": "https://documentation.ubuntu.com/server/how-to/security/firewalls/"
+        },
+        {
+          "label": "Ubuntu Server: actualizaciones automáticas",
+          "url": "https://documentation.ubuntu.com/server/how-to/software/automatic-updates/"
+        },
+        {
+          "label": "RFC 3022: NAT tradicional",
+          "url": "https://www.rfc-editor.org/rfc/rfc3022.html"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Practical Networking: canal en YouTube (NAT, en inglés)",
+          "url": "https://www.youtube.com/@PracticalNetworking"
+        },
+        {
+          "label": "Learn Linux TV: canal en YouTube (cortafuegos en Linux, en inglés)",
+          "url": "https://www.youtube.com/@LearnLinuxTV"
+        },
+        {
+          "label": "NetworkChuck: canal en YouTube (redes y seguridad, en inglés)",
+          "url": "https://www.youtube.com/@NetworkChuck"
+        }
+      ],
+      "practical_activity": [
+        "Inventariar puertos y decidir quién debe llegar a cada uno.",
+        "Escribir reglas nftables para servidor y router y probar lo permitido y lo bloqueado.",
+        "Activar ufw en la máquina permitiendo antes SSH y comprobarlo desde fuera.",
+        "Detener un servicio olvidado, bloquear cuentas y revisar las actualizaciones."
+      ],
+      "deliverable_evidence": [
+        "Ficheros nft-servidor.nft y nft-router.nft con las pruebas de puertos.",
+        "Salida de ufw status verbose.",
+        "Registro de revisión con hallazgos, cambios y cómo deshacerlos."
+      ],
+      "evaluation": "Quiz de reglas, NAT y protección, más la demostración de qué puertos responden desde cada espacio de red.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Un servidor tiene política drop en input y acepta el puerto 22. Sus propias consultas DNS no reciben respuesta. ¿Qué regla falta?",
+          "options": [
+            "Aceptar el tráfico con estado established,related",
+            "Aceptar el puerto 53 en la cadena forward",
+            "Rechazar en output todo lo que vaya al 22",
+            "Aceptar cualquier paquete con estado new"
+          ],
+          "answer": "Aceptar el tráfico con estado established,related",
+          "explanation": "La respuesta vuelve a un puerto efímero. Aceptar lo establecido deja entrar las respuestas sin abrir nada a conexiones nuevas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Vas a activar ufw en un servidor remoto recién instalado. ¿Qué secuencia es segura?",
+          "options": [
+            "ufw enable y, cuando funcione, ufw allow OpenSSH",
+            "Tener consola, ufw allow OpenSSH y luego ufw enable",
+            "ufw deny 22 y reiniciar para aplicar los cambios",
+            "ufw enable desde tu única sesión y cerrarla para probar"
+          ],
+          "answer": "Tener consola, ufw allow OpenSSH y luego ufw enable",
+          "explanation": "La regla de SSH va antes de activar, y la consola permite deshacer si algo falla."
+        },
+        {
+          "type": "code_snippet",
+          "question": "En el router, ¿qué efecto tiene esta regla?\n\niifname \"veth-rint\" tcp dport 443 dnat to 10.10.20.10",
+          "options": [
+            "Cambia el origen de lo que sale hacia Internet",
+            "Bloquea el puerto 443 desde la red exterior",
+            "Envía al servidor interno lo que entra al 443",
+            "Permite el reenvío sin más reglas de filtrado"
+          ],
+          "answer": "Envía al servidor interno lo que entra al 443",
+          "explanation": "DNAT reescribe el destino. Si el reenvío tiene política drop, además hay que permitir ese tráfico en forward."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una persona deja el equipo. Su cuenta entraba con clave SSH. ¿Cómo la desactivas sin borrar sus ficheros?",
+          "options": [
+            "Bloquear solo su contraseña con usermod -L",
+            "Cambiar su shell de inicio por nano",
+            "Borrar la cuenta con deluser y su carpeta",
+            "Bloquear la contraseña y caducar la cuenta"
+          ],
+          "answer": "Bloquear la contraseña y caducar la cuenta",
+          "explanation": "Bloquear la contraseña no afecta a las claves. La caducidad de la cuenta impide ambos accesos y es reversible."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Se instaló un kernel con un arreglo de seguridad y existe /var/run/reboot-required. ¿Qué significa?",
+          "options": [
+            "El arreglo no actúa hasta que se reinicie",
+            "La instalación falló y debe repetirse",
+            "El kernel nuevo ya sustituyó al que estaba en uso",
+            "Solo hay que reiniciar el servicio SSH"
+          ],
+          "answer": "El arreglo no actúa hasta que se reinicie",
+          "explanation": "El kernel en memoria sigue siendo el anterior. El reinicio debe planificarse y verificarse después."
+        }
+      ]
+    },
+    {
+      "position": 11,
+      "title": "Diagnóstico metódico",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Pasar de un síntoma a la causa con pruebas ordenadas por capas, reparar sin crear daños nuevos y dejar constancia de lo ocurrido.",
+      "contents": [
+        "Del «no funciona» a una hipótesis: método, alcance y registro",
+        "La máquina primero: recursos, disco, servicios y logs",
+        "Capa de red: interfaz, dirección, vecinos y ruta",
+        "Nombres, puertos y cortafuegos: dónde se pierde la conexión",
+        "TLS y aplicación: cuando la conexión llega y la respuesta falla",
+        "Caso completo: averías encadenadas y nota de incidencia"
+      ],
+      "importance": "Quien opera sistemas dedica buena parte del tiempo a averiguar por qué algo falla. Un método evita cambios a ciegas y convierte cada incidencia en aprendizaje.",
+      "official_resources": [
+        {
+          "label": "Google SRE: diagnóstico eficaz de problemas",
+          "url": "https://sre.google/sre-book/effective-troubleshooting/"
+        },
+        {
+          "label": "Google SRE: cultura de análisis sin culpables",
+          "url": "https://sre.google/sre-book/postmortem-culture/"
+        },
+        {
+          "label": "Manual de journalctl(1)",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man1/journalctl.1.html"
+        },
+        {
+          "label": "Manual de ss(8)",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man8/ss.8.html"
+        },
+        {
+          "label": "Manual de tcpdump(8)",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man8/tcpdump.8.html"
+        },
+        {
+          "label": "curl: certificados de CA",
+          "url": "https://curl.se/docs/sslcerts.html"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Learn Linux TV: canal en YouTube (administración de Linux, en inglés)",
+          "url": "https://www.youtube.com/@LearnLinuxTV"
+        },
+        {
+          "label": "Practical Networking: canal en YouTube (redes, en inglés)",
+          "url": "https://www.youtube.com/@PracticalNetworking"
+        },
+        {
+          "label": "NetworkChuck: canal en YouTube (redes, en inglés)",
+          "url": "https://www.youtube.com/@NetworkChuck"
+        }
+      ],
+      "practical_activity": [
+        "Diagnosticar un servicio detenido registrando hipótesis y pruebas.",
+        "Provocar y reparar fallos de recursos, de red, de nombres, de cortafuegos y de TLS.",
+        "Resolver tres averías encadenadas.",
+        "Redactar la nota de incidencia con prevención."
+      ],
+      "deliverable_evidence": [
+        "Registros de incidencia con hipótesis, pruebas y resultados.",
+        "Salidas antes y después de cada reparación, sin claves privadas.",
+        "Nota final con causa, solución y prevención."
+      ],
+      "evaluation": "Quiz de situaciones de fallo y defensa de la nota de incidencia del caso completo.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Un usuario avisa de que «la web no va». ¿Cuál es el mejor primer paso?",
+          "options": [
+            "Reiniciar el servidor web y preguntar si ya funciona",
+            "Concretar qué ve, desde dónde y desde cuándo",
+            "Revisar una por una todas las reglas del cortafuegos",
+            "Renovar el certificado por si hubiera caducado"
+          ],
+          "answer": "Concretar qué ve, desde dónde y desde cuándo",
+          "explanation": "Sin síntoma y alcance no hay hipótesis que probar, y un cambio a ciegas puede borrar las pistas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "cliente no llega a servidor, pero router sí. El reenvío del router está activo. ¿Qué revisas?",
+          "options": [
+            "La ruta de vuelta en la tabla de servidor",
+            "El certificado que presenta el servidor web",
+            "El registro A del nombre en el servidor DNS",
+            "El espacio libre en el disco de servidor"
+          ],
+          "answer": "La ruta de vuelta en la tabla de servidor",
+          "explanation": "router comparte red con servidor y no necesita ruta de vuelta por defecto; cliente está en otra red."
+        },
+        {
+          "type": "code_snippet",
+          "question": "¿Qué sugiere esta salida?\n\nss muestra LISTEN 10.10.20.10:443\nnc desde cliente: timed out",
+          "options": [
+            "El programa web está detenido en el servidor",
+            "El nombre resuelve a una dirección antigua",
+            "Algo descarta el tráfico antes de llegar al programa",
+            "El certificado no incluye el nombre pedido"
+          ],
+          "answer": "Algo descarta el tráfico antes de llegar al programa",
+          "explanation": "Hay quien escucha, pero el intento no recibe respuesta: conviene mirar reglas drop y contadores, y la ruta."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "nginx responde 502 por HTTPS. ¿Dónde es más probable encontrar la causa?",
+          "options": [
+            "En la confianza del cliente en la CA",
+            "En los registros DNS que usa el cliente",
+            "En el registro de errores y el backend",
+            "En la tabla de rutas del cliente"
+          ],
+          "answer": "En el registro de errores y el backend",
+          "explanation": "Si hay respuesta HTTP, nombre, red y TLS funcionan. nginx no obtiene respuesta válida del programa de detrás."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tras arreglar una ruta, curl pasa de tiempo agotado al resolver a no poder conectar. ¿Qué haces?",
+          "options": [
+            "Deshacer la ruta, porque el error ha cambiado",
+            "Dar la incidencia por resuelta, porque ya se ha avanzado",
+            "Conservar el arreglo y diagnosticar el nuevo síntoma",
+            "Reiniciar la máquina para aplicar todos los cambios"
+          ],
+          "answer": "Conservar el arreglo y diagnosticar el nuevo síntoma",
+          "explanation": "Un error distinto indica que se ha superado una capa. Quedan averías hasta que pase la prueba original."
+        }
+      ]
+    },
+    {
+      "position": 12,
+      "title": "Proyecto final: publicar, proteger y reparar un servicio",
+      "level": "capstone",
+      "duration": "2 semanas",
+      "duration_weeks": 2,
+      "objective": "Publicar un servicio protegido en el laboratorio, demostrar que cumple sus requisitos, reparar averías inyectadas y entregar documentación con la que otra persona pueda operarlo.",
+      "contents": [
+        "El encargo: requisitos, diseño y criterios de aceptación",
+        "Preparar el servidor: cuentas, permisos y administración con claves SSH",
+        "Desplegar el servicio con systemd y publicarlo detrás de nginx",
+        "Nombre, certificado y HTTPS de extremo a extremo",
+        "Cerrar lo que sobra: cortafuegos, publicación por NAT y actualizaciones",
+        "Resolver las averías inyectadas",
+        "Documentar y entregar: guía de operación, evidencias y defensa"
+      ],
+      "importance": "Reúne lo aprendido en una entrega completa: pasar de un encargo a un servicio comprobado, cerrado, reparable y documentado es el trabajo habitual de quien opera sistemas, y deja una evidencia que puedes explicar.",
+      "official_resources": [
+        {
+          "label": "Manual de systemd.exec(5)",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man5/systemd.exec.5.html"
+        },
+        {
+          "label": "Manual de sshd_config(5)",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man5/sshd_config.5.html"
+        },
+        {
+          "label": "Manual de nft(8)",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man8/nft.8.html"
+        },
+        {
+          "label": "Manual de ip-netns(8)",
+          "url": "https://manpages.ubuntu.com/manpages/resolute/en/man8/ip-netns.8.html"
+        },
+        {
+          "label": "nginx: configurar servidores HTTPS",
+          "url": "https://nginx.org/en/docs/http/configuring_https_servers.html"
+        },
+        {
+          "label": "Google SRE: diagnóstico eficaz de problemas",
+          "url": "https://sre.google/sre-book/effective-troubleshooting/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Learn Linux TV: canal en YouTube (administración de Linux, en inglés)",
+          "url": "https://www.youtube.com/@LearnLinuxTV"
+        },
+        {
+          "label": "Practical Networking: canal en YouTube (redes, en inglés)",
+          "url": "https://www.youtube.com/@PracticalNetworking"
+        },
+        {
+          "label": "NetworkChuck: canal en YouTube (redes, en inglés)",
+          "url": "https://www.youtube.com/@NetworkChuck"
+        }
+      ],
+      "practical_activity": [
+        "Convertir el encargo en requisitos, diagrama y criterios de aceptación.",
+        "Desplegar el servicio con unidades propias, HTTPS y administración solo con clave.",
+        "Publicar el servicio por NAT, filtrar el tráfico y comprobarlo con un script de aceptación.",
+        "Resolver cinco averías inyectadas registrando hipótesis y pruebas.",
+        "Entregar la guía de operación y las evidencias y defender el diseño."
+      ],
+      "deliverable_evidence": [
+        "Documento de diseño con requisitos, diagrama y criterios de aceptación.",
+        "Unidades, configuración y script de comprobación, sin claves privadas ni frases de paso.",
+        "Salidas de aceptación, reglas de cortafuegos y puertos en escucha.",
+        "Registro de las cinco incidencias.",
+        "Guía de operación y autoevaluación con la rúbrica."
+      ],
+      "evaluation": "Rúbrica del proyecto, quiz de situaciones y defensa del diseño y de una avería resuelta.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "El encargo dice que «solo administración puede entrar en el servidor». ¿Qué criterio de aceptación lo comprueba mejor?",
+          "options": [
+            "Que quien administra confirme que puede entrar con su clave desde la oficina",
+            "Que entre la clave desde la oficina y fallen el intento sin clave y desde otra red",
+            "Que el fichero de configuración de SSH contenga PasswordAuthentication no",
+            "Que el puerto 22 aparezca en la lista de puertos en escucha del servidor"
+          ],
+          "answer": "Que entre la clave desde la oficina y fallen el intento sin clave y desde otra red",
+          "explanation": "Un requisito de acceso se demuestra con lo que debe funcionar y con lo que debe fallar, probado desde fuera. Leer la configuración o ver el puerto no prueba el comportamiento."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Tras reiniciar la máquina ocurre esto. ¿Qué falta?\n\nsudo systemctl start web-red\nsystemctl is-active web-red\ninactive",
+          "options": [
+            "Habilitar web-red para que arranque en la siguiente vez",
+            "Volver a emitir el certificado, que se pierde al reiniciar",
+            "Montar la red, porque el espacio servidor ya no existe",
+            "Ejecutar daemon-reload para que se lea de nuevo la unidad"
+          ],
+          "answer": "Montar la red, porque el espacio servidor ya no existe",
+          "explanation": "Los espacios de red desaparecen al reiniciar. ConditionPathExists hace que la unidad se omita sin error, y el registro lo indica. Los ficheros del certificado permanecen."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "HTTPS responde desde cliente, pero internet recibe «Could not connect» con el nombre bien resuelto a 203.0.113.1. ¿Qué revisas primero?",
+          "options": [
+            "La regla de NAT de destino y el reenvío en router",
+            "El registro A del servidor DNS de laboratorio",
+            "Los nombres incluidos en el certificado del servicio",
+            "El proceso de saludo que escucha en el puerto 8080"
+          ],
+          "answer": "La regla de NAT de destino y el reenvío en router",
+          "explanation": "El nombre ya lleva a router y el servicio funciona por dentro. Lo que solo usa internet es la publicación por NAT y el reenvío."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Todas las pruebas de comprobar.sh salen bien, pero tu clave recibe «Permission denied (publickey)». ¿Qué haces?",
+          "options": [
+            "Dar el servicio por sano, porque las pruebas automáticas han pasado",
+            "Activar de nuevo la contraseña para recuperar el acceso cuanto antes",
+            "Crear otro par de claves y sustituir el que venías usando",
+            "Leer el registro de lab-sshd para ver por qué rechaza la clave"
+          ],
+          "answer": "Leer el registro de lab-sshd para ver por qué rechaza la clave",
+          "explanation": "Las pruebas automáticas solo detectan lo que preguntan. El motivo del rechazo se ve en el servidor, por ejemplo permisos del fichero de claves. Reactivar contraseñas quita una protección."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué convierte unas notas en una guía de operación útil para otra persona?",
+          "options": [
+            "Que incluya la frase de paso para poder probar la administración",
+            "Que permita levantar y comprobar el servicio tras un reinicio sin preguntar",
+            "Que describa con detalle la teoría de TLS, NAT y DNS del proyecto",
+            "Que reúna capturas de pantalla de cada orden que se ejecutó"
+          ],
+          "answer": "Que permita levantar y comprobar el servicio tras un reinicio sin preguntar",
+          "explanation": "Una guía se valida siguiéndola desde cero: órdenes en orden, resultado esperado y qué hacer si falla. Nunca contiene secretos."
+        }
+      ]
+    }
+  ]
+}

@@ -33,6 +33,10 @@ import type { DatabaseClient } from '../lib/persistence/database'
 const clients: DatabaseClient[] = []
 const hash = (value: string) => createHash('sha256').update(value, 'utf8').digest('hex')
 
+/** Bundled after the data migrations: new databases and old ones get them whole, so no fix lists them. */
+const ADDED_AFTER_MIGRATIONS = ['Fundamentos de Linux y redes']
+const migratedRoadmaps = bundledRoadmaps.filter(({ seed }) => !ADDED_AFTER_MIGRATIONS.includes(seed.title))
+
 async function emptyDb() {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'moodle-seed-sync-')), 'test.db')
   const db = await openSqliteDb(file)
@@ -90,8 +94,11 @@ async function degrade(db: DatabaseClient) {
     await write(db, fix, oldNumber ?? null)
   }
   for (const fix of CRITICAL_MODULE_CONTENT_FIXES) await write(db, fix, fix.from)
-  await db.run('UPDATE roadmaps SET category_id = NULL')
-  await db.run('DELETE FROM roadmap_topics')
+  for (const { roadmap } of ROADMAP_TAXONOMY) {
+    const id = await roadmapId(db, roadmap)
+    await db.run('UPDATE roadmaps SET category_id = NULL WHERE id = ?', [id])
+    await db.run('DELETE FROM roadmap_topics WHERE roadmap_id = ?', [id])
+  }
   for (const rename of [...LESSON_RENAMES, ...RENAMED_LESSONS]) await renameLessonBack(db, rename)
 }
 
@@ -159,7 +166,10 @@ describe('seed metadata sync data', () => {
       ...QUIZ_FIXES.map(fix => JSON.stringify([fix.roadmap, fix.module])),
       ...NEW_MODULES.map(item => JSON.stringify([item.roadmap, item.columns.title]))
     ].sort())
-      .toEqual([...columns.keys()].filter(key => JSON.parse(key)[1] !== null).sort())
+      .toEqual([...columns.keys()].filter(key => {
+        const [roadmap, module] = JSON.parse(key)
+        return module !== null && !ADDED_AFTER_MIGRATIONS.includes(roadmap)
+      }).sort())
   })
 
   it('knows in 0026 the values the earlier migrations write', () => {
@@ -199,7 +209,7 @@ describe('seed metadata sync data', () => {
 
   it('has the taxonomy of every bundled roadmap, as a fresh seed stores it', async () => {
     const db = await seededDb()
-    expect(ROADMAP_TAXONOMY.map(item => item.roadmap)).toEqual(bundledRoadmaps.map(({ seed }) => seed.title))
+    expect(ROADMAP_TAXONOMY.map(item => item.roadmap)).toEqual(migratedRoadmaps.map(({ seed }) => seed.title))
     for (const { roadmap, category, topics } of ROADMAP_TAXONOMY) {
       const id = await roadmapId(db, roadmap)
       expect(await db.get('SELECT c.key, c.label FROM roadmaps r JOIN roadmap_categories c ON c.id = r.category_id WHERE r.id = ?', [id])).toEqual(category)
