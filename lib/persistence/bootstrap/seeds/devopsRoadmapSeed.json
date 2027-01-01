@@ -606,7 +606,7 @@
         }
       ],
       "practical_activity": [
-        "Instalar Prometheus y Grafana en un clúster local.",
+        "Levantar Prometheus y Grafana con Docker Compose.",
         "Crear o importar un dashboard básico.",
         "Instalar Loki o configurar Fluentd para centralizar logs.",
         "Consultar logs de una app desplegada.",

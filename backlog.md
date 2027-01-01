@@ -75,7 +75,7 @@ recogerán antes de iniciar su implementación.
 
 ### [ ] Auditoría de contenido de los roadmaps (2026-12-31)
 
-Estado: auditoría hecha; resueltos A1-A3, A5-A7 y B1-B4, resto pendiente.
+Estado: auditoría hecha; resueltos A1-A3, A5-A7, B1-B4 y C1-C8, resto pendiente.
 
 Alcance: los 11 roadmaps incluidos (134 módulos, 894 lecciones) en el repo y
 en la PostgreSQL local de desarrollo. La comparación BBDD/repo, la estructura
@@ -160,31 +160,49 @@ la lista con el resultado: los puntos siguientes reflejan lo que queda.
 
 #### Bloque C. Errores de impacto medio
 
-- [ ] **C1. AWS:** los presupuestos incluyen los créditos y pueden no avisar
+- [x] **C1. AWS:** los presupuestos incluyen los créditos y pueden no avisar
   (`m01-l06`); la CLI y las identidades se usan antes de enseñarse (módulos 0 a
   6); el proyecto final borra el repositorio ECR antes de usarlo y no da al rol
   permisos de lectura (`m11-l01`, `m11-l02`, `m11-l04`).
-- [ ] **C2. Kubernetes/OpenShift:** `targetPort` de Route mal explicado y mal
+  Resuelto: gasto neto frente a bruto en Budgets, AWS CloudShell y un usuario
+  IAM de laboratorio antes de usar la CLI, y el repositorio ECR se borra solo en
+  la limpieza total, con lectura de ECR en el rol. Verificado contra la
+  documentación, sin cuenta AWS.
+- [x] **C2. Kubernetes/OpenShift:** `targetPort` de Route mal explicado y mal
   usado (`m08-l03`, `m11-l03`); las NetworkPolicies del proyecto impiden el
   tráfico interno y su prueba no demuestra el aislamiento (`m11-l01`); falta
   avisar de la retirada de ingress-nginx (`m03-l02`, `m11-l03`).
-- [ ] **C3. DevOps:** la práctica de monitorización exige un clúster y las
+  Resuelto: `targetPort` corregido, políticas con prueba positiva y negativa y
+  aviso de la retirada de ingress-nginx. Lo específico de OpenShift no se ha
+  ejecutado en un clúster.
+- [x] **C3. DevOps:** la práctica de monitorización exige un clúster y las
   lecciones usan Docker Compose, que tampoco se enseña antes (módulo 9).
-- [ ] **C4. DevSecOps:** una prueba negativa del proyecto da un falso OK
+  Resuelto: introducción a Docker Compose antes de usarlo, práctica de logs con
+  Loki y Alloy en Compose y actividad del seed sin clúster.
+- [x] **C4. DevSecOps:** una prueba negativa del proyecto da un falso OK
   (`m11-l04`, `m11-l05`); serializaciones de SPDX incorrectas (`m05-l01`);
   laboratorios con imágenes sin soporte. Alpine 3.20 ya pasó a 3.22 (con soporte
   hasta mayo de 2027), pero queda 3.21 en el módulo 9 y el proyecto final, además
   del módulo 4 de DevOps y el 9 de AWS. También `golang:1.24`: las versiones con
   soporte son 1.26 y 1.27.
-- [ ] **C5. IA:** OWASP LLM Top 10 2025 en vez de la edición 2026 (módulos 3, 4,
+  Resuelto: la prueba negativa solo da OK si falla la verificación de la firma,
+  serializaciones de SPDX corregidas e imágenes `alpine:3.25` y `golang:1.27`
+  en todos los roadmaps.
+- [x] **C5. IA:** OWASP LLM Top 10 2025 en vez de la edición 2026 (módulos 3, 4,
   9 y 10); modelos personalizados de Bedrock (`m05-l01`, `m05-l05`);
   laboratorio de autoescalado no reproducible (`m07-l04`); el proyecto final
   exige tres repositorios y la lección recomienda uno (`m10-l00`).
-- [ ] **C6. Azure:** las redes virtuales nuevas ya no tienen salida a Internet
+  Resuelto: identificadores de la edición 2026, despliegue on-demand de modelos
+  personalizados, laboratorio de autoescalado autocontenido y un proyecto final
+  obligatorio con dos opcionales.
+- [x] **C6. Azure:** las redes virtuales nuevas ya no tienen salida a Internet
   implícita (`m04-l02`, incluida la respuesta 4).
-- [ ] **C7. Terraform/OpenTofu:** `const = true` ya permite variables en `source`
+  Resuelto: subredes privadas por defecto y métodos de salida explícitos.
+- [x] **C7. Terraform/OpenTofu:** `const = true` ya permite variables en `source`
   en ambas herramientas (`m06-l03`).
-- [ ] **C8. SRE:** se pide PromQL en el módulo 1 y se enseña en el 3 (`m01-l01`).
+  Resuelto: `const = true` desde Terraform 1.15 y OpenTofu 1.12.
+- [x] **C8. SRE:** se pide PromQL en el módulo 1 y se enseña en el 3 (`m01-l01`).
+  Resuelto: explicación mínima de PromQL en el módulo 1.
 
 #### Bloque D. Coherencia y mantenimiento
 
@@ -223,6 +241,12 @@ la lista con el resultado: los puntos siguientes reflejan lo que queda.
 - [ ] **D9. Las explicaciones del quiz son públicas antes de responder.** La
   respuesta pública del quiz oculta el índice correcto, pero incluye
   `explanation`, que suele revelar la respuesta. Afecta a todos los roadmaps.
+
+- [ ] **D10. Alta en AWS.** El módulo 1 usa el registro clásico, con usuario root.
+  El registro nuevo de AWS no lo crea; hoy solo se avisa en una frase. Revisar
+  el módulo para cubrir ambos.
+- [ ] **D11. Plan mensual de IA.** El mes 4 sigue pidiendo `LLMOps Starter Kit`
+  como entregable, aunque el proyecto final ya lo marca como opcional.
 
 #### Bloque E. Ampliaciones de roadmaps existentes
 

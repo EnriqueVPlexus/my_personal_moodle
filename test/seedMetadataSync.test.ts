@@ -15,6 +15,8 @@ import {
   ROADMAP_TAXONOMY,
   type ColumnFix
 } from '../migrations/0023_seed_metadata_sync'
+import { FOLLOW_UP_FIXES } from '../migrations/0024_seed_metadata_follow_up'
+import { previousValue } from './seedFollowUpPrevious'
 import type { DatabaseClient } from '../lib/persistence/database'
 
 const clients: DatabaseClient[] = []
@@ -101,13 +103,35 @@ describe('seed metadata sync data', () => {
     ]
   }))
 
-  it('targets the current seed output and never lists it as an old value', () => {
-    for (const fix of COLUMN_FIXES) {
+  const sameColumn = (a: Pick<ColumnFix, 'roadmap' | 'module' | 'column'>, b: Pick<ColumnFix, 'roadmap' | 'module' | 'column'>) =>
+    a.roadmap === b.roadmap && a.module === b.module && a.column === b.column
+
+  it('keeps 0023 as it was applied', () => {
+    expect(hash(JSON.stringify([ROADMAP_TAXONOMY, LESSON_RENAMES, COLUMN_FIXES])))
+      .toBe('6c8426dcf50ed4f83924f409097a145b2db1e92c471ab8cc5ca20d661d620791')
+  })
+
+  it('chains 0023 and 0024 to the current seed output, never listed as an old value', () => {
+    const chain: ColumnFix[] = [
+      ...COLUMN_FIXES.filter(fix => !FOLLOW_UP_FIXES.some(later => sameColumn(fix, later))),
+      ...FOLLOW_UP_FIXES
+    ]
+    for (const fix of chain) {
       const label = `${fix.roadmap} / ${fix.module} / ${fix.column}`
       const current = columns.get(JSON.stringify([fix.roadmap, fix.module ?? null]))![fix.column]
       expect(fix.to, label).toBe(current ?? null)
       if (fix.to === null) continue
       expect(fix.from, label).not.toContain(typeof fix.to === 'number' ? fix.to : hash(fix.to))
+    }
+  })
+
+  it('knows in 0024 the value each column held after 0023', () => {
+    for (const later of FOLLOW_UP_FIXES) {
+      const label = `${later.module} ${later.column}`
+      expect(later.from, label).toContain(hash(previousValue(later)))
+      for (const earlier of COLUMN_FIXES.filter(fix => sameColumn(fix, later))) {
+        expect(later.from, label).toEqual(expect.arrayContaining(earlier.from as string[]))
+      }
     }
   })
 
@@ -161,6 +185,42 @@ describe('seed metadata sync (SQLite)', () => {
     expect(await snapshot(db)).toEqual(fresh)
     expect(await syncBundledSeedMetadata(db)).toBe(0)
     expect(console.warn).not.toHaveBeenCalled()
+  })
+
+  it('upgrades a database already synced by 0023, then stays quiet on every start', async () => {
+    const db = await seededDb()
+    const fresh = await snapshot(db)
+    for (const later of FOLLOW_UP_FIXES) await write(db, later, previousValue(later))
+
+    expect(await syncBundledSeedMetadata(db)).toBe(FOLLOW_UP_FIXES.length)
+    expect(await snapshot(db)).toEqual(fresh)
+    vi.mocked(console.info).mockClear()
+    expect(await syncBundledSeedMetadata(db)).toBe(0)
+    expect(await syncBundledSeedMetadata(db)).toBe(0)
+    expect(await snapshot(db)).toEqual(fresh)
+    expect(console.info).not.toHaveBeenCalled()
+    expect(console.warn).not.toHaveBeenCalled()
+  })
+
+  it('fills blank columns of 0024 in a single start', async () => {
+    const db = await seededDb()
+    const fresh = await snapshot(db)
+    for (const later of FOLLOW_UP_FIXES) await write(db, later, null)
+
+    await syncBundledSeedMetadata(db)
+
+    expect(await snapshot(db)).toEqual(fresh)
+    expect(await syncBundledSeedMetadata(db)).toBe(0)
+  })
+
+  it('keeps an admin edit in a column of 0024', async () => {
+    const db = await seededDb()
+    for (const later of FOLLOW_UP_FIXES) await write(db, later, '["Own"]')
+    const edited = await snapshot(db)
+
+    expect(await syncBundledSeedMetadata(db)).toBe(0)
+    expect(await snapshot(db)).toEqual(edited)
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('deliverable_evidence was edited'))
   })
 
   it('renames the lessons keeping ids and progress, and backfill finds them', async () => {

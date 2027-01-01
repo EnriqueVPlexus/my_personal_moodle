@@ -8,7 +8,8 @@
         "a659af1562aa346b802434b217b69a8e89de27d073df4fab5059f0a7c9de7e8d"
       ],
       "Regiones y Availability Zones": [
-        "217f4b921ca27ebe250d8a79c21167250941f6e7ed2d00c265c16246d9bd0b7f"
+        "217f4b921ca27ebe250d8a79c21167250941f6e7ed2d00c265c16246d9bd0b7f",
+        "3300248ac1d54db580a15fab457f444b60c832b0e37fb367382624d4fa666fee"
       ],
       "Elasticidad y escalabilidad": [
         "cede3e62b33d21dee5d987a50a72bdfb1c0cad4572fc1918d7dbcd8b9a008092"
@@ -22,13 +23,16 @@
     },
     "Cuenta AWS, Free Tier, seguridad inicial y control de costes": {
       "Crear la cuenta AWS y elegir el plan inicial de AWS Free Tier (Free plan) o de pago": [
-        "5ac124676e494115304c92d8a45a1775185ae9b53353cdde06da375926706938"
+        "5ac124676e494115304c92d8a45a1775185ae9b53353cdde06da375926706938",
+        "d97a46929cc49547e501878bc73742f849452cde958595c80e8d5b81f884ff63"
       ],
       "Modelo actual de AWS Free Tier: 100 USD de créditos de bienvenida más hasta 100 USD adicionales por completar actividades; el periodo inicial termina a los 6 meses o al agotar los créditos, lo que ocurra antes": [
-        "aacf099303c5dc6332b9fbedc7dc83b059e73a7368fa16287c8bb3ca85d46b52"
+        "aacf099303c5dc6332b9fbedc7dc83b059e73a7368fa16287c8bb3ca85d46b52",
+        "1d7e91e07d662cec7caee901189c686aefb2fd073cfbadcec42fa8343906e37f"
       ],
       "Al terminar el periodo de AWS Free Tier la cuenta se cierra; hay 90 días para pasar al plan de pago antes de perder los datos": [
-        "98d42be2f172179431138a1f804f829416ea565bd1c86b9da76faa42024d515a"
+        "98d42be2f172179431138a1f804f829416ea565bd1c86b9da76faa42024d515a",
+        "a4c35fb554fd847865ff070c5f2783bed0c084904b049dc7301697e66ffe0030"
       ],
       "El plan inicial de AWS Free Tier solo da acceso a servicios seleccionados; el resto exige pasar al plan de pago": [
         "eafed3fd176ee4ae6be94ff26f2cb87a7f0a0c1491e656c9d3bd9a9e034a26a5"
@@ -38,16 +42,19 @@
       ],
       "Activar MFA en el usuario root y no usarlo para el trabajo diario": [
         "a422b70851ee21921bae5535031f2c54fa6edacf46882e42a7831b196a2b4388",
-        "e67b4c0012c627c266fd5b81ffca707d30ebd775f9cbc8d2e7f1a537249a6d32"
+        "e67b4c0012c627c266fd5b81ffca707d30ebd775f9cbc8d2e7f1a537249a6d32",
+        "e5f61c6ba9d98b00e5e7dabe84c4eba36f83db1e248704ea28c8a0999167b3a8"
       ],
       "Crear una alerta de presupuesto con AWS Budgets y revisar el consumo con Billing and Cost Management": [
-        "3498c62d8136b759145d9c5ef8d55bbf23725d35f01d333a7e08c7f245741d0b"
+        "3498c62d8136b759145d9c5ef8d55bbf23725d35f01d333a7e08c7f245741d0b",
+        "88878fc7198749f019938d3f605768df96ceaff6a38e68a60e34b0d2c59d52fb"
       ],
       "Estimar costes con AWS Pricing Calculator antes de desplegar": [
         "7aa9b9b36c888d3f5e39f33e1754b8a6206d7eb9583cd315ee393be74d8c9b20"
       ],
       "Costes frecuentes que sorprenden: NAT Gateway, direcciones IPv4 públicas (se cobran por hora, estén en uso o no) y Elastic IPs sin asociar": [
-        "49965ad3dfd7ce4af21766ab1e93e140db40b5906d0b966dacd12df58b92a8b0"
+        "49965ad3dfd7ce4af21766ab1e93e140db40b5906d0b966dacd12df58b92a8b0",
+        "d054fa59297a51a0027241078ef4e7588a95274f4a3a8a561ddef6d3bdcc95a8"
       ],
       "Hábito de limpieza: eliminar o terminar los recursos al acabar cada laboratorio": [
         "f1d762015d33304cd03469852cb38d73cc0506a56e7024eeb9f52d88089e7f95"
@@ -55,7 +62,8 @@
     },
     "Amazon EC2": {
       "Qué es EC2": [
-        "9da55947a0c36e5fb9e5401fb769c903b5862bd23f916443e1cf9157c2fdb090"
+        "9da55947a0c36e5fb9e5401fb769c903b5862bd23f916443e1cf9157c2fdb090",
+        "14c19c9e2bdb29b2b6e63d67ec25a89f9ae99006dc1ce62b1191cb2ab65cf02a"
       ],
       "Tipos de instancia": [
         "e83582b41f4ab5522325933b53386ac0818e755996cd4870cd41b265624feba2"
@@ -67,22 +75,27 @@
         "f9098feecbc519a97fccfc5dbc0a4e5f269d4c34530c83de82c1c62273e96ec2"
       ],
       "Pares de claves": [
-        "d30a0254ecd5193db555b0cc0c51386136ec7e5a2ed0a75e3405c8c31ffc16f7"
+        "d30a0254ecd5193db555b0cc0c51386136ec7e5a2ed0a75e3405c8c31ffc16f7",
+        "5b89f4b105821baab2250777ab38db28fb3b2180f6b0abb40525dbc258fe987d"
       ],
       "Security Groups": [
-        "2683acdcdc59c89b49418500fefc6d9e274b6fb500fa472ce2910999084100e7"
+        "2683acdcdc59c89b49418500fefc6d9e274b6fb500fa472ce2910999084100e7",
+        "c289c0c8f5c60f9ae076afed66a809bfaa7e33035b3470529992109edb86a852"
       ],
       "Acceso SSH": [
         "08337541e0cf22c74e4af5ffcd2d56aa703aca5f8125ede49f322c75599835b6",
-        "290e052ebc4b4c35033b439624f336a32dbddf758e7f5b4c1f583132c621f746"
+        "290e052ebc4b4c35033b439624f336a32dbddf758e7f5b4c1f583132c621f746",
+        "8fb49282ed0783f0f03b60444d67c8840897e730c6072d81c03352966203252b"
       ],
       "User Data básico": [
-        "71257098a75bcdde1c5cbdf98f9c968162592e0cc447cbcb1ea4aeb58ccbf2de"
+        "71257098a75bcdde1c5cbdf98f9c968162592e0cc447cbcb1ea4aeb58ccbf2de",
+        "674419ac634df83465afa6a6f2e9350070cb5e4ea01f108aa8ef1e82d77675bb"
       ]
     },
     "Amazon S3": {
       "Qué es S3": [
-        "075bec1f74f67f1b9fde37422c03799e2621859f34b868ee403440a45fac05fc"
+        "075bec1f74f67f1b9fde37422c03799e2621859f34b868ee403440a45fac05fc",
+        "e0ff82f9eccd55711e3727ce11bf1df724c0a71b8fdbf10a14dfc09daa003b0e"
       ],
       "Buckets y objetos": [
         "dfd9680d814928c477fafbcbd57c5be29bb182679708fd98d1783e42dfd43f25"
@@ -100,7 +113,8 @@
     "AWS IAM": {
       "Usuarios": [
         "1fb2992a10a346f2eac70e7a5f01e47dba72e43edeebdffc8cfb91264691a6ad",
-        "12504d8531a43b140948bea76f428c414bd754fa252abeca7da63ae05e9e8c15"
+        "12504d8531a43b140948bea76f428c414bd754fa252abeca7da63ae05e9e8c15",
+        "86b2025ca684bfa1bc838678467d0f26d46c655602a41de2093933cf6ebf676f"
       ],
       "Grupos": [
         "c3ca9e9fa7e9b37205485ce5fddb95a980eddac4850f1789a4c9bc179f2ad911"
@@ -117,7 +131,8 @@
     },
     "Amazon VPC y red en AWS": {
       "Qué es una VPC": [
-        "38696519384168c5a7b60188e39858557e2318b7c753754e6840347e14d1fc2a"
+        "38696519384168c5a7b60188e39858557e2318b7c753754e6840347e14d1fc2a",
+        "abe28ed6124919f578d668537e615c9510f5222532ae4ac9ad79113999adda57"
       ],
       "Subred pública y privada": [
         "5d97b3050d56fac3897ad907efaf72947ecfedc20a0b16d5f17044d6cd1921c6"
@@ -129,7 +144,8 @@
         "460afb9d285647597c50431e9c1c129aeb484965899b28e22ed5d1afe89ad011"
       ],
       "Security Groups": [
-        "6192c7a053d0db593c10d0fa0cff9ce355a9dea5ba47a47273eea697b386ffa7"
+        "6192c7a053d0db593c10d0fa0cff9ce355a9dea5ba47a47273eea697b386ffa7",
+        "364b1c5bc48ed17a104242cd1a21b3a2e48ea7c3ccfe0dd222acb51949ce0db5"
       ],
       "NACL": [
         "c1a056cda6d8235ca4a51a79cc934598c5a8bc934f54138328636359be494668"
@@ -141,20 +157,24 @@
     "Amazon CloudWatch y observabilidad": {
       "Métricas": [
         "bd7728343df9b614748fac053cd66c99a84262c26a0da743f1534d3e7d684846",
-        "07badc9d21f0b5ce9a4294e7a6a3f5f3d2cb8e2235f7aa8f3b6b4b21396ca729"
+        "07badc9d21f0b5ce9a4294e7a6a3f5f3d2cb8e2235f7aa8f3b6b4b21396ca729",
+        "802968b38fb3759004356149790ee9219a7147cae710112c6692002bb5c5133f"
       ],
       "Logs": [
-        "85882b3a72a0406416ea19cde52ce7bc6ff4d7eb5da671a03eced5908379ed44"
+        "85882b3a72a0406416ea19cde52ce7bc6ff4d7eb5da671a03eced5908379ed44",
+        "76b96f93cbb5d624f8920a5ce3516a86bbf956f1aa1512d39e0109def1555ae6"
       ],
       "Alarmas": [
-        "54c587f313352fed88e404cb79a0bdfe04d7e461abd2b08a81405b234c99162f"
+        "54c587f313352fed88e404cb79a0bdfe04d7e461abd2b08a81405b234c99162f",
+        "7643378723bb76fde04130b1a59947ef6f615792c74c4cff3088f08480de74a9"
       ],
       "Eventos": [
         "827d12ac10e433cc0b235fd76213d6226d08f770129bebe419f86f39b0d12838",
         "0267a3059d3bec2f55ed989c009d6fbc5b0354083dd9cac38338f24d1518ae37"
       ],
       "Monitorización básica de EC2": [
-        "508dc536d2a4da3c4755b667a92a15be80a6dae7edb161a233443cc585280600"
+        "508dc536d2a4da3c4755b667a92a15be80a6dae7edb161a233443cc585280600",
+        "6bc0b5e76489dc2de95e1a9bc6ad41e15b5aa256fff84d1cec4d4f8ae769ccfd"
       ]
     },
     "AWS CLI": {
@@ -210,7 +230,8 @@
     },
     "Docker": {
       "Imágenes": [
-        "0b50759bb4da2297ae90e12000b11a1efe94c60a52a89695ce816f8a981372ea"
+        "0b50759bb4da2297ae90e12000b11a1efe94c60a52a89695ce816f8a981372ea",
+        "b0a9b3c4eed14ae2b4ccf01327e19ef4d2dca904bd737a633694051d12fdbac9"
       ],
       "Contenedores": [
         "f1b7168acb4b11d3239fbe1d2c342da84648fbd24f3ae44238e6e9895d5ad007"
@@ -251,24 +272,28 @@
       ],
       "Docker": [
         "7bb9482dda066098e480b42cb259f60be73de17fb7c32855593cc2dbb5147d45",
-        "63aaecd2bbf293f86416cb3a379787942ba6381afd1cfa68aba6fb9aee354661"
+        "63aaecd2bbf293f86416cb3a379787942ba6381afd1cfa68aba6fb9aee354661",
+        "01d068021f1f334b244ee073ffbc2a9ae764751eb9445b210516d6e7a7871927"
       ],
       "EC2": [
-        "807b9dfcf2afcf13804dc849c1826aebeabab5024cfa707dae206040bbab084b"
+        "807b9dfcf2afcf13804dc849c1826aebeabab5024cfa707dae206040bbab084b",
+        "245667fd455461f4272b9014ece0cc0a04941967ac33b6c8e77b53cafcd9ed01"
       ],
       "S3": [
         "0adc640663455a81f50676723011c5d88463fc281398d962b901549b145650d4"
       ],
       "IAM": [
         "e08d4fc341f171f95bd8c38a2e1fab762771944f6078292abc298727f41513aa",
-        "1175f705c0dd3f88d7077234a28c29c82039e464e27d7fa77a55b3bb060a1e4e"
+        "1175f705c0dd3f88d7077234a28c29c82039e464e27d7fa77a55b3bb060a1e4e",
+        "29033bba98c742da72730ba2ecfb6d5143a75c93e233e65af6be46800be810a1"
       ],
       "CloudWatch": [
         "51b9ebbb25ef517cc513e44d4e7c548b3214726b7cac3bae792832d2f2b470b6"
       ],
       "Terraform opcional": [
         "35b2e6f582f70d77bc0ff4507ae117b04cd08be31258c3f61f266d3d9ef78b46",
-        "f7dc6d928b734d6d26eb6c33b3ddf75ecb866f616f343bb8a2758734649623cc"
+        "f7dc6d928b734d6d26eb6c33b3ddf75ecb866f616f343bb8a2758734649623cc",
+        "a2064f58ab724320c229bea292cc992ab789a040a3078475a70ce47c196306b9"
       ]
     }
   },
@@ -361,7 +386,8 @@
         "ef211be3c6e11335d7d31f938e943923e02481c6d975b161ad183f2d4af4ab4a"
       ],
       "Direcciones IP públicas y privadas": [
-        "d26724f7dd915e37a3170fa37c22085779595ebd943a4b7f3a29cc7d6132e54d"
+        "d26724f7dd915e37a3170fa37c22085779595ebd943a4b7f3a29cc7d6132e54d",
+        "e8c9ee687e74b563695372664082961741a84aff8395d0848ffd7cec7246ab77"
       ],
       "DNS, rutas y conectividad entre redes": [
         "6aa62d5d20ce01db2f9d633ac03a0cd3b879e7f25ef480e1e941ac0ab767454d"
@@ -601,7 +627,8 @@
     },
     "Fase 2 - Docker y contenedores": {
       "Imagen vs contenedor": [
-        "681f70daab761353f0db7c6cdab3e09cacbd1fd56d8638dce50f515a672dbf7c"
+        "681f70daab761353f0db7c6cdab3e09cacbd1fd56d8638dce50f515a672dbf7c",
+        "a20d1ab5a840f56a41397c04e3cf7756e8769d163344da7ce731be68a66585a5"
       ],
       "Dockerfile": [
         "b635f976649d92831e685d92635dec5f6098ca4fed2f057c8a9a82598a88622e"
@@ -610,16 +637,19 @@
         "55c2ea16b33b8f7ad8aff6e8954f950f16ef1388cc553cfb9509b0c5d14b766e"
       ],
       "Puertos y redes básicas": [
-        "69f9e8a3470cb99d8e79299e8a9508d5df864a046f29f22cdb06c841fa867ba5"
+        "69f9e8a3470cb99d8e79299e8a9508d5df864a046f29f22cdb06c841fa867ba5",
+        "e86c7b610828781d46d40a0a091702f0bb652b9624018ca15c8eb382e8d8982e"
       ],
       "Volúmenes": [
-        "42b7e80597e900e78adb491de8726868d670debb69b6c5cfa38425ef7d71b887"
+        "42b7e80597e900e78adb491de8726868d670debb69b6c5cfa38425ef7d71b887",
+        "0c781071e06a3eeba9f5f1243fcdbb230d86ac6c8c6b5d34bd7947133cb9955d"
       ],
       "Variables de entorno": [
         "05ec3ee4e1969420a9ac54e52a74ba4adcaeb25123694a58d9ab3c4fdb1321e7"
       ],
       "Buenas prácticas mínimas para imágenes": [
-        "e3539ce7ad1289896b2d364694a677b617d083524cebe36c7994a8dcf8ebee97"
+        "e3539ce7ad1289896b2d364694a677b617d083524cebe36c7994a8dcf8ebee97",
+        "ad0043a5e7a356b69d4885c6768673c7661e08081268ab10ee0b736011534bb9"
       ]
     },
     "Fase 2 - Terraform e Infraestructura como Código": {
@@ -730,13 +760,15 @@
         "5ac5a89b4f6f297cc4bdd4a01cfd16ed82a29eaede6381c18e6280bebb7af4a0"
       ],
       "Prometheus": [
-        "b69c33408e15d2857a1d5c60c04c478aa6c6fba14eb87b0494ed12642e6f6d1d"
+        "b69c33408e15d2857a1d5c60c04c478aa6c6fba14eb87b0494ed12642e6f6d1d",
+        "6994ab9aae58ad0601e87366fef7485e1fe79f93268b5ef2877275b27de48df9"
       ],
       "Grafana": [
         "c370173cc2cff5274bad9a101e00e8d505ddbe92c035acc376c3a1066d204732"
       ],
       "Loki": [
-        "f137c0f39cf33e5d18158ca9d3fc80c113c5e808bc09631abcf8aa7557f9a67f"
+        "f137c0f39cf33e5d18158ca9d3fc80c113c5e808bc09631abcf8aa7557f9a67f",
+        "65f8a3c0e08c43f6ba7cedda66635cc89313fbca1c54dabf49e3a171414f3dd0"
       ],
       "Fluentd o Fluent Bit": [
         "48979c3c62b311dc9dd7e8cf2042966e2c57ab0bce3240584c2d0f713d66956c"
@@ -760,7 +792,8 @@
       ],
       "Build de imagen Docker": [
         "b7aba1551513857e27d573d0b2e6d057c60bece128b1b092323a5b7237c61c2d",
-        "60ef0b4e8d2243f99c02331dc444ffcf51753bea2cbd93ea39a5108860a0cc23"
+        "60ef0b4e8d2243f99c02331dc444ffcf51753bea2cbd93ea39a5108860a0cc23",
+        "54d11db1d36f1bf61dabf6fc36f702eb0dd90637e6cf1c01e08dbeb424cec9da"
       ],
       "Validaciones automáticas": [
         "9b629fd2da1f081d94a543ca64b6b0630f9ccd22fefa633e69b6e4c6a85df71d"
@@ -778,19 +811,23 @@
       ],
       "Higiene de la cadena de suministro: fijar GitHub Actions por SHA, verificar firmas o digests de las versiones y rotar secretos tras un incidente (caso Trivy v0.69.4, CVE-2026-33634)": [
         "487b80a67b95b049ab366a6775e560f16df108bcae7342381e5a530e343279ad",
-        "bc2a4bddc80e4d855e20ae41f8517114bd17a3811c544648b823e210e5f7a0c3"
+        "bc2a4bddc80e4d855e20ae41f8517114bd17a3811c544648b823e210e5f7a0c3",
+        "87399b171c1b0c3cf38de31bb09b4bfea5b88354e1d787145e86ce65fce61b29"
       ],
       "Principio de mínimo privilegio": [
         "7a09d7e0e2d2fb37f2cf3f9084dacd75bd308034e8afaabf24d279b87581f32e",
-        "37cd46b337e675a3e3fba976b08f1ec8b52c5826b3439af3b5b37d82cd56e875"
+        "37cd46b337e675a3e3fba976b08f1ec8b52c5826b3439af3b5b37d82cd56e875",
+        "0be21fc1c747effa8cae1ff124a6353dabaf3c244fe3bbb220c1cf9fabaef643"
       ],
       "No ejecutar contenedores como root cuando sea posible": [
         "2e6650895275e527cd7c1f51c5611f621c5ce25befa110a743ab8dcc2f3927ab",
-        "20e420d1610954944b608463282958b8c2c6c7cc27ed401b3111a82137d1bb94"
+        "20e420d1610954944b608463282958b8c2c6c7cc27ed401b3111a82137d1bb94",
+        "751a8a2732f5cddff2c6f56119d0b563002512c513bc7ca2ef155599cc44fb30"
       ],
       "Gestión de secretos": [
         "8b940119772f4e167a01c50f9882653f3fe872cbb6d5e6c6e4c67d4d1d7e7f56",
-        "de2c8f190a4943fef9dccbaa572cf5cfc4f92ee21fd757ef785a9254bad92ca7"
+        "de2c8f190a4943fef9dccbaa572cf5cfc4f92ee21fd757ef785a9254bad92ca7",
+        "45496111b9984778c5c5a73a039f0b53c5c20d9a57e32c06a2b950abc870b935"
       ],
       "Validaciones de seguridad en pipeline": [
         "27af45847af08d9d6348cc75a8ea68fe69bcc3e02e521cfdbc10b2a9d4fb96d6",
@@ -909,7 +946,8 @@
         "24167edffc5b5ecb18c9ab6663758c2d7f1e7350413822682c885b040d30a5c2"
       ],
       "Formatos SPDX y CycloneDX": [
-        "284f31f03cead1e4e900019c3bd613c8312eadbe34dc8e982f593beda3579687"
+        "284f31f03cead1e4e900019c3bd613c8312eadbe34dc8e982f593beda3579687",
+        "baaf59b28ac1457935db44172dd77b91b6ce6d958622b3af7c2b4c9a93853d29"
       ],
       "Componentes, versiones, relaciones y licencias": [
         "71a9f7e3dca1c88a01351f5abfdb5dfa4b14d4112dbcb29221ac890f688c5ca5",
@@ -942,13 +980,15 @@
         "e6d65a8d250688057f6c91142b544a7a89d049efa2f9acc6c2b10606460ec79a",
         "ac73092f99be7a4442de595d89e43d37fde81c0c681431073f337a0ee8d79a65",
         "aaf2a6b3d8f6119e43812623a201134f12a74845a89677cf902e7d5001e14b47",
-        "38ff17646c70bbe286692bea35f8177c0f0a3498f210763885e1c7c334caa168"
+        "38ff17646c70bbe286692bea35f8177c0f0a3498f210763885e1c7c334caa168",
+        "98edb8ca21dff3150015cc9d72cc99514dfd417f133393cd2bf1406a8bf6e4aa"
       ],
       "Almacenamiento inmutable de artefactos": [
         "f98cc381ea5fa98eefebdd171b013b73bfee5ca9a9b21fc8e4d6d91e84b3b06a",
         "ccdcf04d55c711898437e8f156d813163085adb0a52bd85b746b169505ec5b4a",
         "2a647f8c5fb352661531039c5f784a28f7285febb47838e1b9635cf1ae7a7402",
-        "a2d4cbd6b71520606edc3e43e9424fd3579a66c0fb5c8f1de01dfdfc86f75798"
+        "a2d4cbd6b71520606edc3e43e9424fd3579a66c0fb5c8f1de01dfdfc86f75798",
+        "bb5421b1d696d81a661027e10693da0411314dc3a6236efc4e360e02d6e9cbcb"
       ],
       "Verificación de identidad, repositorio, revisión y workflow": [
         "8dd724f11ffdcd0b75969fd3eb2a54da46c11fb4bcc6ab8fb37416a65d6b5426"
@@ -960,7 +1000,8 @@
       ],
       "Firmas de imágenes y artefactos": [
         "ebbf0d16facd259914a1cc469d72b1b489442d629e235f3ab6f79fd1a80bb707",
-        "f602070b56ba3305687b1a1093ab6b5c46aae0f4e583a28d5cb93c94ac14116d"
+        "f602070b56ba3305687b1a1093ab6b5c46aae0f4e583a28d5cb93c94ac14116d",
+        "11ef358437a5afb6873b646584b3ee152d7fece767c65eb5b3776165c26e2e83"
       ],
       "Sigstore, Cosign, Fulcio y Rekor": [
         "7bb4e8d44616b85a0a1abba61280db5af6f3cb9cc164eeb728eddfc4949737a8"
@@ -970,7 +1011,8 @@
       ],
       "Verificación antes de promoción o despliegue": [
         "8924dbc548861df5a70f3e047b4901fafb59ce558614dc9bfeed422500a7fe73",
-        "ae121df17b40f0afe5a6d25e564c255e32bf1f15b1cd77edcb071ae98c6df096"
+        "ae121df17b40f0afe5a6d25e564c255e32bf1f15b1cd77edcb071ae98c6df096",
+        "97a8bbbbd5709b58ea70719a90f8c82d7255ab15e95408c9f952827fa2dc8b3c"
       ],
       "Rotación, revocación y almacenamiento de evidencias": [
         "be7d719cdc5804d9ac6a3daae5a9b9a07a491e9574661c716bcf309b84ad4e1f"
@@ -989,7 +1031,8 @@
       ],
       "Aislamiento y ciclo de vida de runners": [
         "485950e9766e2f8b1ec5e932a5bcfc9fada130d967226f170e19f3463ad8828a",
-        "c1323a4899aa364490cf1925b83fbb5e6eae5079a8569fec9d9ea6d8bb676872"
+        "c1323a4899aa364490cf1925b83fbb5e6eae5079a8569fec9d9ea6d8bb676872",
+        "0d26e4283504a50c91cb993b9cf069426b93c891fb7ab5aa12f1a2580b566106"
       ],
       "Separación entre pull requests, ramas protegidas y despliegues": [
         "a63dfa9d4b6fdf45d7341e3a2bbb43ad8936df5c5a129f72803688368433b6ee"
@@ -1000,26 +1043,32 @@
     },
     "Seguridad de imágenes y registros de contenedores": {
       "Imágenes base, versiones fijadas y actualización": [
-        "bbdd38518d25e235be3783e0bf1e7dc788d8ed434d9afe66953ba87498e3ae05"
+        "bbdd38518d25e235be3783e0bf1e7dc788d8ed434d9afe66953ba87498e3ae05",
+        "16df0ff923aa7e8376f0dc1c441f4c9e2f5778c3cad247014324294da49fc5e1"
       ],
       "Build multi-stage y reducción de componentes innecesarios": [
         "d802d44c19126a9eefba2cb0492ea692921ae0d7d942908553852b407d33c80f",
-        "fd605134fefae723709058a05135fc687859d5812248197240d740c7c8371b1f"
+        "fd605134fefae723709058a05135fc687859d5812248197240d740c7c8371b1f",
+        "ac4634f81fa70e637bc48d90de0c6f8d11504d9acb64bdf008af9d0f6c39fd2b"
       ],
       "Usuarios no privilegiados y configuración segura": [
         "fad95aa03ad7103165eacce9362d1a271a5c2446f3abd895571571206b0e1cdd",
-        "63a84d06c7e50ce0858d24b0da90971b3b10fcf9e7a1a877f7bd8ad8a33cdd9c"
+        "63a84d06c7e50ce0858d24b0da90971b3b10fcf9e7a1a877f7bd8ad8a33cdd9c",
+        "26df7f079a79d59032bf1ccfc6c629a350ac113be3825c7f65b112470ed1fd7a"
       ],
       "Análisis de vulnerabilidades y gestión de excepciones": [
-        "9842e35bbd99b12112f903c8c02ec7718ee6ee24a1a47cb188b5e3b8e3c44707"
+        "9842e35bbd99b12112f903c8c02ec7718ee6ee24a1a47cb188b5e3b8e3c44707",
+        "ec5da7753f8b54acadbbc079145781698dd4a3a33cd1824ec130f0a838525b4e"
       ],
       "Registros, permisos, retención y promoción de imágenes": [
         "bb15ff7cde0b02b98320cb383c74ae042f5cf8ab1d4ad52f4d7be542b7c9253d",
-        "69b7b7bccd2eb31820317dca851b83ed14ee460b15739adedffaa760310e75ab"
+        "69b7b7bccd2eb31820317dca851b83ed14ee460b15739adedffaa760310e75ab",
+        "d5d3795627dee8421d58a4a7d628681e9a0ba85051de394de7ef87bd23f8e078"
       ],
       "Firma, SBOM y verificación antes del despliegue": [
         "beafc6a5c41a869879e4629eca7cf11d0197fe06d9dc4aa7c376ac8bad3ed6c1",
-        "fd4c84852c80462c1c091ecdb7c14336ee2e220a009d8f08364481b5b55e30ce"
+        "fd4c84852c80462c1c091ecdb7c14336ee2e220a009d8f08364481b5b55e30ce",
+        "09ec6680ee4d5b5e271ea058d6c47795c52aa0e0dfb2b658e46b1d5513832372"
       ]
     },
     "Seguridad de IaC y políticas cloud": {
@@ -1047,31 +1096,37 @@
         "32d1838d93e844cf313d570bc2a93f5ea9dd1f14c13b165d7e8c871709eb45e7",
         "4e0dd9ada9cdcd142278209864b62bc12943cb703f0da8f31f75452b99d8debe",
         "a65672c1242744d135c370d8355b6f295a62ae8ef114d12699874cef053d0271",
-        "bb13a7f875e096adade3cea1b1bc7625df8b222254a59255be9f6dd4ccb2d5d5"
+        "bb13a7f875e096adade3cea1b1bc7625df8b222254a59255be9f6dd4ccb2d5d5",
+        "d6580c738c778da817c175ca4aa9f9ba24e7ce819c74fdde06e8017b9a14b0eb"
       ],
       "Análisis de código y dependencias con triage de hallazgos": [
         "291b24aebe17bc230c4d5852ffeff2053520687499a952b02304860bf6662a7e",
-        "1a65d60c3279a98f3a7aef9963ccb6ac72e670bc6500192da8ee795c7a00dba0"
+        "1a65d60c3279a98f3a7aef9963ccb6ac72e670bc6500192da8ee795c7a00dba0",
+        "e9e5d8c70de9334f236126519882e9e46413287816ab248ec749df698888ad2e"
       ],
       "Gestión de secretos e identidad de workload": [
         "6638d2528c6af94b096be13940e61e15fe27393efad3a1ef901cea80b27f40ed",
-        "40e939d968de05d7a7d8a33ed3dc6b8a29448c08444520499d8dfc1958e48e34"
+        "40e939d968de05d7a7d8a33ed3dc6b8a29448c08444520499d8dfc1958e48e34",
+        "ba989f24afceaa6aaf085d7a0311282b23294893a12e0424741c7385da393708"
       ],
       "Build reproducible y SBOM asociado al artefacto": [
         "6b7099ded9a841ca0da5f3bc76482e55766bd6040ec0dac5ae6b187ef64392f3",
         "6b4b8260cf72716837711acf279c4e756d6f1687cbc66bc0e0f7f2a4c57158a0",
         "21e02d471c978a031d8885ef471962e0155fa4de415d56ab99ba40ccd4fa22fe",
-        "1ae8c5bc6d6deb17cb816030e24359d7ee7618847c1e1f96cdccbf4a551ca4eb"
+        "1ae8c5bc6d6deb17cb816030e24359d7ee7618847c1e1f96cdccbf4a551ca4eb",
+        "1936cd636fc55e1c7997bb485ebdad19c16e95c49690c85d93fb0047fbe9c473"
       ],
       "Procedencia y firma verificables": [
         "1eb61a975b5892afb8fb9d8d3372d1c2e27f9db696aef48b0a37f5099e3b21a9",
-        "866977966157ecb2422ccd3e29c1002689957e05079bc4b1dede6f23d8f5f136"
+        "866977966157ecb2422ccd3e29c1002689957e05079bc4b1dede6f23d8f5f136",
+        "374f90889075c9214b470308879d2b51e1b85c3a92e39390d593897a9785fbb9"
       ],
       "Análisis y promoción controlada de imagen o paquete": [
         "b1574a028fe95901ff70175fbb65d482c212a4d80bf97e27f460138a52030854",
         "f55eb569e5d7fd31ba939c9936da03611254b1047df446caa6b541f37a26a4f1",
         "5a3b5a5509225060e34857e4c59cdf9d8ba80bb7725abe3b55b9eb9e45e30e97",
-        "60b56fcb1d9a3cd3588e7328904850a37159326b0f079cfc6c5b869a73516660"
+        "60b56fcb1d9a3cd3588e7328904850a37159326b0f079cfc6c5b869a73516660",
+        "2497086d27b4fc29baa28d826a9c927fd97fb35ddd4f0ed54a68dfe541c78466"
       ],
       "Políticas, evidencias, respuesta y mantenimiento del flujo": [
         "03a2cfd82eb033d7ea81c4d0a588f07d4069eb0e68d9b59ff85ecfd7f33d900b",
@@ -1098,10 +1153,12 @@
         "ff9471bbc7f9957e377e8a47a3bf9d1d5e214b582eb464f769085b57a1225c26"
       ],
       "Agentes": [
-        "10fd5da6fa5ff32e4f8b83b59edfcd456b174a0632a011067c53f7461a03dd86"
+        "10fd5da6fa5ff32e4f8b83b59edfcd456b174a0632a011067c53f7461a03dd86",
+        "2c613a76354aab931643c88d442b7e47ebc0e0f1d985c5ff96e2b83dde91947f"
       ],
       "Limitaciones y riesgos": [
-        "a65fbc485bfc3d8c5adb80d66917fb2ec7b9373eb369797a57608aec7d407af9"
+        "a65fbc485bfc3d8c5adb80d66917fb2ec7b9373eb369797a57608aec7d407af9",
+        "71bfd0eac6cb329d09378e906c655ec9faa94cb2acef457e8a7397350f920576"
       ]
     },
     "Python aplicado a AI Engineering": {
@@ -1127,7 +1184,8 @@
         "ab4f7ca284b20ea917a06dc8f9e6922db7c6a56b44d5147893157524d479bd7e"
       ],
       "gestión de secretos": [
-        "7faeda4e116280e1ffcb42f9f4ed4464ada2c74bdc2d26483e72b6a5b42cb148"
+        "7faeda4e116280e1ffcb42f9f4ed4464ada2c74bdc2d26483e72b6a5b42cb148",
+        "4c3e39306102f395c75aa12cae794136294e044228f2024e60de70dc272d6393"
       ]
     },
     "Prompt engineering serio para DevOps/SRE": {
@@ -1141,10 +1199,12 @@
         "4d94823f54410f4aa3f5a2971fc960f1f9f0c4e217a4f47001b87b61953c02df"
       ],
       "tool/function calling": [
-        "ab7c44f5057bc61c07bc2a50aae9aaee4f125d2fb1c0b5427e40aa06e47b006c"
+        "ab7c44f5057bc61c07bc2a50aae9aaee4f125d2fb1c0b5427e40aa06e47b006c",
+        "837b8b6168ea96257c01c7b3fd8412febcdc5487224de52e10677a76dc74b2c5"
       ],
       "prompt injection": [
-        "55c04bc3d650051e44993de3aecef38a4b9f3f027f29bccd88778d2e74dd1ca1"
+        "55c04bc3d650051e44993de3aecef38a4b9f3f027f29bccd88778d2e74dd1ca1",
+        "da628cdc6621ba435a78d807b89007dd4a5e3b51d2e8907cc731463e173bc95d"
       ],
       "evaluación de prompts": [
         "0d81ae45bcd9bde810804e3a690a1c26d4e7ec479ba59ca8ac81394ea1bf66ec"
@@ -1182,7 +1242,8 @@
         "0d2bc880ac3069a09a5bb978cdaea8c5e55bdc347a4ab72b5cd809f16ca0cd3c"
       ],
       "control de alucinaciones": [
-        "d1a53d356f98e2c97d24618355d8360b08bb916d01bbb0f90759fa341df93ea9"
+        "d1a53d356f98e2c97d24618355d8360b08bb916d01bbb0f90759fa341df93ea9",
+        "3eac83175bd9631145e65a0f29146917f2821e336da0b03c4ba483ed897928c7"
       ]
     },
     "Agentes de IA y ChatOps para operación": {
@@ -1200,16 +1261,19 @@
         "52c273e7efd7c2370c5447966d877886798e6fca8f8034cf6dd70074a9509ef5"
       ],
       "human-in-the-loop": [
-        "c290b35d83e304d8b0be384e0dc17272b237f227138bc44d411e0587d336831e"
+        "c290b35d83e304d8b0be384e0dc17272b237f227138bc44d411e0587d336831e",
+        "c36637d041342da23ec8fb80184bb52f21f9835abf6713dccc2a357ebcfc3751"
       ],
       "permisos y límites": [
-        "7875bb1ef45de1582bed6aa5cf1b991cdf2654439cf048daadf5fc880345245f"
+        "7875bb1ef45de1582bed6aa5cf1b991cdf2654439cf048daadf5fc880345245f",
+        "35151cd28590d145af26ed9f553ab2fac704a08cd38e155dc2d94d03006f5118"
       ],
       "ChatOps": [
         "776d6b51eec0a2660f058b4363d17cd98f1490732123f198e9bab4e89e52494a"
       ],
       "automatización segura": [
-        "dfada0f6a3e4b308928e860b245c8f23c9cf0b75ccc450448905b67e93735aa7"
+        "dfada0f6a3e4b308928e860b245c8f23c9cf0b75ccc450448905b67e93735aa7",
+        "b222ea910327f966b275cbed3ea1bad5ee65c04ded31af4323bdac0f2d7b9b1d"
       ]
     },
     "Plataformas cloud de IA: Azure OpenAI, AWS Bedrock y Google Gemini Enterprise Agent Platform (antes Vertex AI)": {
@@ -1219,7 +1283,8 @@
       ],
       "AWS Bedrock": [
         "8ca91a3a1a706037e977dacb455b4a1be4fd04ffaba26d79300e40cd5bcabd70",
-        "84e6d27970b5a12e97f9eb96eca8163d2c09883ec395b66855ecec6a576dbe74"
+        "84e6d27970b5a12e97f9eb96eca8163d2c09883ec395b66855ecec6a576dbe74",
+        "8721f82a6826b667060cc4a49bd468da4371f87c3d3bc220c8ac5dfa4116e202"
       ],
       "Google Gemini Enterprise Agent Platform (antes Vertex AI) / Gemini": [
         "659b06a5198cee247c88c3936637a7b756ac55200631c039d869ae1834b9a97f"
@@ -1231,7 +1296,8 @@
         "75a3ce254136897c8b381e724a29b64fed7fc828bb160737adfdcf2c29ae4c32"
       ],
       "costes": [
-        "721f73c033d0aa01018431f019c370cd0763d8667876e008cd3ffff7d9680f59"
+        "721f73c033d0aa01018431f019c370cd0763d8667876e008cd3ffff7d9680f59",
+        "e7ab032fd47c8312b2d51b233e05d88fd91016240af4411d858c9cbb2f88b179"
       ],
       "seguridad": [
         "f698080175cc04e73321bc72b2a254fc3a9c32b1b85a8c4e4140359b84de1629",
@@ -1291,7 +1357,8 @@
         "aa9fe19f8b0fedbaf24b452b3007aef6d0c2068d687efcb53580f32843157b6d"
       ],
       "autoscaling": [
-        "e9979ef2e92bfbfa32b002ead128a6a10e925e751d811a097503e7197b8f1173"
+        "e9979ef2e92bfbfa32b002ead128a6a10e925e751d811a097503e7197b8f1173",
+        "7b9e8c4c00cb170994a71fce08e224cf6e038d2c1d08810202006c58374516b6"
       ],
       "canary deployments": [
         "b13936975bf95ec767d4769d85984b33be71d7e5dff9891fcec6786af441e294"
@@ -1346,36 +1413,45 @@
     "Seguridad, privacidad y gobierno de IA": {
       "OWASP LLM Top 10": [
         "c2d1745c87d8571c15eda00dc38e046c9a02836858f801768a230ab5e37bedb3",
-        "905162fb314b1560410e20c94ce2bf70c7559d556c18e7b22ec4294b9034add4"
+        "905162fb314b1560410e20c94ce2bf70c7559d556c18e7b22ec4294b9034add4",
+        "2322ddb7b818b9b0e5751335f4cca3133027d923d5c0e1070d2d88a78bde0ac5"
       ],
       "prompt injection": [
-        "0b2db4812db156edebc7a8b4cab8ab1a5a04788a83ad2973fa34fad58e750d0d"
+        "0b2db4812db156edebc7a8b4cab8ab1a5a04788a83ad2973fa34fad58e750d0d",
+        "1ed2eb302731175c65fae0c777895ed9ae02f1e6d60420bd27734f4cd0e73fe8"
       ],
       "sensitive information disclosure": [
         "670ee257976435d2375d83853263b6982538da3c40b5f5fcbb25d2464f7132c8",
-        "8fab2e2ad8c1d93d2f1381fe3af31b99cc42424dc0d48bbf5065b536660ca6e2"
+        "8fab2e2ad8c1d93d2f1381fe3af31b99cc42424dc0d48bbf5065b536660ca6e2",
+        "370f3e863f97908f1cb2e71e9812a902850a32fcf066e16a1d8d443cb1b55dd3"
       ],
       "supply chain": [
-        "2b9206a50ca3d812b7697831200caedd48688fa93cc6855d9f3835a4610eaf0c"
+        "2b9206a50ca3d812b7697831200caedd48688fa93cc6855d9f3835a4610eaf0c",
+        "9e5a8cb620a4f68223b32a57702451d8a7aba6b1c1fdbe809e42783ecd822c4d"
       ],
       "excessive agency": [
-        "8832e6b40e8b24e60140143255419ec2ad34f7bc1fcd7f55cfe5d176d3893611"
+        "8832e6b40e8b24e60140143255419ec2ad34f7bc1fcd7f55cfe5d176d3893611",
+        "b6442b17cfebeb2958963f5ff2b82c11cdd8d2547c8dcd654f55d9c9dec26407"
       ],
       "model denial of service": [
         "d6d59da0ed92f3b4cecf0a6e592e5d923d9994abef2dbbc7fe29b7a3386269f0",
-        "d98bac0f2d705c970f8011450f7271a27e2dfb0a7cf5b3934a9f93563fea83af"
+        "d98bac0f2d705c970f8011450f7271a27e2dfb0a7cf5b3934a9f93563fea83af",
+        "ee9b43f9d4e88d0d4be91b53345a91b90cca88892bc1b8ea268fb23c36119ec0"
       ],
       "AI RMF": [
         "7fe7b0ed8c95a605dfa2507ade86e04725413623ea8ee377acc1c31cd63f7963"
       ],
       "auditoría": [
-        "eb1a8aa99ee4ddfbb0547bce3d331968914b080c4666c0aa9da8a386d8abd52e"
+        "eb1a8aa99ee4ddfbb0547bce3d331968914b080c4666c0aa9da8a386d8abd52e",
+        "648c7cd6c23a0cc3af8896bb16fabcaf6d2aca660cb9324bea403b39f8cdaeae"
       ],
       "RBAC": [
-        "8573869483c56eb443e206d1f4df916f11ce6927e0265af58d39f4cba5a25aed"
+        "8573869483c56eb443e206d1f4df916f11ce6927e0265af58d39f4cba5a25aed",
+        "8b3cbb4b1171e42d6780e6020357814f3694eef6e4571078be7ec5afaf189dc4"
       ],
       "retención de datos": [
-        "e9157b4b2056a30ef6a99e4aa99437ece4ee9ed0aeadfb38e2ce212664f14e45"
+        "e9157b4b2056a30ef6a99e4aa99437ece4ee9ed0aeadfb38e2ce212664f14e45",
+        "5bc5174c38a61da0004047b37cd8bd696dfa409f17c1eb0e7449d7e6acd4b23b"
       ],
       "políticas de uso": [
         "2789b7ee3a8a91b9a38127fe050972dd790eff6247393dafeab2b1dd4805f06d"
@@ -1383,19 +1459,24 @@
     },
     "Proyecto final y posicionamiento profesional": {
       "Cómo afrontar el proyecto final": [
-        "b208b599a226d6ad19059bfeb40126a886446aefaa211b743da7c5e8df13b7f9"
+        "b208b599a226d6ad19059bfeb40126a886446aefaa211b743da7c5e8df13b7f9",
+        "95aaf2f49aaee58ccff69afaf216642a31930d7243ba3321b7205efc01e43092"
       ],
       "Proyecto: AI Incident Copilot": [
-        "38236928e204a00c279ae182184e2f978453516f669d16199dcf8df9bbd3b738"
+        "38236928e204a00c279ae182184e2f978453516f669d16199dcf8df9bbd3b738",
+        "3afca4489920764173afb25ea19df19b16802929629516c3c29ef5137664400b"
       ],
       "Proyecto: Runbook RAG Assistant": [
-        "4cecd58f05048c0d64a5ad1a46f06e0dae3dca56f9962b5619f8ee21484ad54f"
+        "4cecd58f05048c0d64a5ad1a46f06e0dae3dca56f9962b5619f8ee21484ad54f",
+        "b2b43505309a931a11b5bc10ee583fcb9e73a850b86db7a3266d8db4d98ed8b2"
       ],
       "Proyecto: LLMOps Starter Kit": [
-        "5b785119b365bb9ceb8dd006eb3b6dcca19979408bf2eb5bc98fb0364e455b93"
+        "5b785119b365bb9ceb8dd006eb3b6dcca19979408bf2eb5bc98fb0364e455b93",
+        "774b9045ebfcfa25459868f6b519b40b15edf7f4f33e9682da32dfdd3953218b"
       ],
       "Posicionamiento profesional: CV, LinkedIn y demo": [
-        "4d41ba53741ca245a7349f7e4237ab06a6d323ca05ebc2d1ec3ff21f5039e393"
+        "4d41ba53741ca245a7349f7e4237ab06a6d323ca05ebc2d1ec3ff21f5039e393",
+        "64048880953e8a34b1bce55b09a0a106acfaf7fce80e95b07f06150e4a709716"
       ]
     }
   },
@@ -1479,10 +1560,12 @@
         "732f954ca85e0374e9120d6b68cf6398a6aa94d7ca3819451b614b582f744fed"
       ],
       "Ingress y Gateway API: conceptos y controladores": [
-        "db89ddeaa21087275cc2b3c77d5ab27e8a7e59fde7d25521b1ec9b7c69863bf6"
+        "db89ddeaa21087275cc2b3c77d5ab27e8a7e59fde7d25521b1ec9b7c69863bf6",
+        "f893fcb495bdc834acdc61f20f07e6a4dd7b219a273f84870b468646e982a7c0"
       ],
       "NetworkPolicy ingress/egress, selectors y requisitos del plugin de red": [
-        "2e1f87af961109e43ecc62b89c2bfb631c6a896372d9adb14066f7544b11d909"
+        "2e1f87af961109e43ecc62b89c2bfb631c6a896372d9adb14066f7544b11d909",
+        "3864a76b106a389cba0306beedbb7dc7729b2d4f8d3a47fb0941db0f136b9c79"
       ],
       "Troubleshooting por capas: DNS, Service, endpoints, rutas y políticas": [
         "49b96dbb05aa4cbb2819bf601cf9b6a37188a06dc77dfe5d4fa8ef23bf72464f"
@@ -1595,7 +1678,8 @@
       ],
       "Ingress Controller y relación entre Route, Service y Pods": [
         "dd604f2142abecab79e8ffc85463d268390932e9a26b2d4311887fe324d1fa76",
-        "30756a4bbe787d1383d029051d3f063cfc71da37e45feda4aab521c5af33fddf"
+        "30756a4bbe787d1383d029051d3f063cfc71da37e45feda4aab521c5af33fddf",
+        "a3e2a37482afd7be0685660f604c40cef4739644058f92db1c4807c094c32bc7"
       ],
       "Labels, annotations, ownership y límites de exposición": [
         "ade08d897a5994cee895c4a33eab01fcd7fa16b7a1571fb2fe1592f622fcdeab",
@@ -1643,7 +1727,8 @@
       ],
       "Autoservicio basado en Projects, quotas, roles, Operators y pipelines existentes": [
         "03563ed7aa2762d88e2a02bcfaff0546548e248b691b54508cbcc13fb0ba341d",
-        "f46c6190fc1553ad07343f3a0859c168aff415e70c4a90642888ac1ec4544ef1"
+        "f46c6190fc1553ad07343f3a0859c168aff415e70c4a90642888ac1ec4544ef1",
+        "fd7635ba824a7d50d771688903a95ce609e82c87ba88624d16b033084dd5f8a1"
       ],
       "GitOps como mecanismo de reconciliación integrado, no como sustituto del diseño de plataforma": [
         "f5a7726bf59254adf97c799da42a736e6a2003abcdd6a9eab80400cbf54f27ce",
@@ -1660,14 +1745,16 @@
       ],
       "Namespaces/Projects, RBAC, quotas, NetworkPolicies y ownership": [
         "ca133df4f2a0f5ab907c2145aed1bc15b78a9e1e11e30ed2538200676b340c6b",
-        "de629fc1c46460413f910d6201650d9cf9e08ebeea276fb491dba39aa8f5033b"
+        "de629fc1c46460413f910d6201650d9cf9e08ebeea276fb491dba39aa8f5033b",
+        "964871de04c07a14db882847307466c599295e34a6e718bf54b12bf1373bca51"
       ],
       "Placement, requests/limits, disponibilidad y storage": [
         "5386066a601a5382380987e773c58a60a5b95d6ff61e961ea39c9503033242cf"
       ],
       "Ruta de publicación en Kubernetes y mapeo de diferencias OpenShift": [
         "2854b86588e366197ce24f3af05f85ab7eb3bd7857e2d87ab7b9c2d75a631042",
-        "692f4b0f9f71d8ebab7e0dc76cbdadc49ce7babbc23ef684a3b6cb91288bd05d"
+        "692f4b0f9f71d8ebab7e0dc76cbdadc49ce7babbc23ef684a3b6cb91288bd05d",
+        "fba92dfa70c4e04a0044f852f2389bef33bc12c9b25aba996f2fbb11e1259050"
       ],
       "Operación de Operators, observabilidad básica y ciclo de upgrade": [
         "e9d788fbeb7ee2c67fcb4801ca17e655bb0fc9f41e0efe48de47a399259e7b2b",
@@ -1705,7 +1792,8 @@
         "5650e0422edec941389a4487ec173fc9a3fe9b98e83a0a81401e91ec125a226f"
       ],
       "Indicadores orientados a solicitudes, latencia, disponibilidad y calidad": [
-        "7aeb164853a9b66b8c85dfa630c822eb9b0306cba93db3953512d935a7021541"
+        "7aeb164853a9b66b8c85dfa630c822eb9b0306cba93db3953512d935a7021541",
+        "a59357d1b631fa0f11105047408e047192cd0e0bb90ff41f1eb92da98475dac6"
       ],
       "Eventos buenos y eventos elegibles; ventanas y objetivos": [
         "a31cbbc7c1abb39e8da8b0986e5c4a485469c3b8e00b068a040edde0ad30e376"
@@ -2056,7 +2144,8 @@
         "c435491b4f882ba86698ca063f114b4ace87859e61d76aadc839815a73e4d365"
       ],
       "Fuentes locales, Git y registries": [
-        "1194c15de9a09723807f220770ea6630c6e7225ab528edc1514d62775a4a17f6"
+        "1194c15de9a09723807f220770ea6630c6e7225ab528edc1514d62775a4a17f6",
+        "dccaa793e69b392b460aac84986a056c626b9f4bdb60bf919b7d0814b0b8dff8"
       ],
       "Versionado semántico y compatibilidad": [
         "e04e22e86081691fa97e0fcc3948fab585cd97da5bb0686f1640a425fd3c63fc"
