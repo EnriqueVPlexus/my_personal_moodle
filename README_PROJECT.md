@@ -326,7 +326,7 @@ Limitación conocida: en el **primer arranque con esta funcionalidad** aún no h
 
 El arranque (`openDb()`) memoiza una única inicialización en vuelo por proceso, y `ensureBundledRoadmaps`/`seedInitialAdmin` se ejecutan en una transacción bajo un advisory lock de PostgreSQL (`pg_advisory_xact_lock`, `lib/persistence/bootstrap/bootstrapLock.ts`), leyendo `bundled_roadmap_seeds` después de obtener el lock. Así varias peticiones o procesos al arrancar no siembran un roadmap varias veces. En SQLite, `BEGIN IMMEDIATE` ya serializa las escrituras.
 
-Quizzes del seed: cada módulo de los 11 roadmaps lleva 5 preguntas con 4 opciones en el campo `quiz` de su seed (`seeds/*RoadmapSeed.json`). `test/seed-coherence.test.ts` exige 5 preguntas por módulo, 4 opciones distintas de 140 caracteres como máximo con la respuesta entre ellas, una explicación que no cite posiciones (las opciones se barajan en cada intento) y que, por roadmap, la respuesta correcta sea la más larga en un 35 % de las preguntas como mucho. El seed no modifica roadmaps ya existentes: las instalaciones existentes reciben los cambios de contenido mediante migraciones de datos (`0005_roadmap_content_fixes`, `0022_critical_module_content`, `0023_seed_metadata_sync`, `0024_seed_metadata_follow_up`, `0025_seed_levels_durations_links`, `0026_module_quizzes_lesson_titles`). El campo público `evaluation` nunca se genera a partir de las preguntas ni de las respuestas del quiz.
+Quizzes del seed: cada módulo de los 11 roadmaps lleva 5 preguntas con 4 opciones en el campo `quiz` de su seed (`seeds/*RoadmapSeed.json`). `test/seed-coherence.test.ts` exige 5 preguntas por módulo, 4 opciones distintas de 140 caracteres como máximo con la respuesta entre ellas, una explicación que no cite posiciones (las opciones se barajan en cada intento) y que, por roadmap, la respuesta correcta sea la más larga en un 35 % de las preguntas como mucho. El seed no modifica roadmaps ya existentes: las instalaciones existentes reciben los cambios de contenido mediante migraciones de datos (`0005_roadmap_content_fixes`, `0022_critical_module_content`, `0023_seed_metadata_sync`, `0024_seed_metadata_follow_up`, `0025_seed_levels_durations_links`, `0026_module_quizzes_lesson_titles`, `0027_roadmap_expansion_modules`). El campo público `evaluation` nunca se genera a partir de las preguntas ni de las respuestas del quiz.
 
 ### Material de estudio de las lecciones
 
@@ -351,6 +351,8 @@ de roadmaps lo incluye (`lessons[].content`; en `update`, un `content` ausente c
 **Metadatos, cuestionarios y demás cambios de los seeds.** La migración `0023_seed_metadata_sync` (Postgres) y `syncBundledSeedMetadata` al arrancar (SQLite, que ejecuta la misma lógica y los mismos datos exportados por la migración) ponen al día las bases existentes con los seeds actuales: columnas de roadmaps y módulos (incluidos niveles y cuestionarios vacíos), categoría y temas, y dos lecciones renombradas (SRE y Terraform), que conservan su identificador y su progreso. Una columna se escribe solo si está vacía o conserva un valor publicado antes; lo demás se considera edición de un admin, se respeta y se avisa por consola. El texto de duración y las semanas mínimas y máximas cambian juntos o no cambian. La categoría solo se asigna si el roadmap no tiene ninguna y los temas solo si no tiene ninguno. En SQLite esto se comprueba en cada arranque (en Postgres la migración se aplica una sola vez), por lo que un valor que un admin deje vacío, o devuelva a uno publicado antes, se vuelve a sobrescribir. Ocurre también al vaciar una lista que el seed publicó vacía en alguna versión, como los vídeos de apoyo de cuatro módulos de IA. El roadmap antiguo «IA para DevOps» no se toca. La migración `0024_seed_metadata_follow_up` aplica la misma regla, con sus propios datos, a cuatro columnas que cambiaron después (la actividad de monitorización de DevOps, el recurso OWASP 2026 y la actividad y los entregables del proyecto final de IA); al arrancar, SQLite encadena 0023 y 0024. La migración `0025_seed_levels_durations_links` repite la regla para los niveles, las duraciones declaradas (AWS, DevOps e IA, con el plan mensual y el stack en la metodología), los enlaces de recursos y vídeos y la actividad del proyecto final de IA. SQLite encadena las tres: cada columna la juzga solo la última migración que la gestiona, así que una edición de un admin se avisa una vez por arranque. Otra migración del mismo tipo se añade como un elemento más (`columnStep`) en la lista de `seedMetadataSync.ts`.
 
 **Cuestionarios de 5 preguntas y títulos de lecciones.** La migración `0026_module_quizzes_lesson_titles` (Postgres; SQLite la ejecuta al arrancar desde la misma lista, antes del backfill de lecciones) pone el `quiz_bank` de todos los módulos con la misma regla que 0025: solo si está vacío o conserva un valor publicado antes; un cuestionario editado por un admin se respeta y se avisa. Los cuestionarios ya empezados conservan su copia de las preguntas. Además renombra dos lecciones («Microsoft Foundry / Azure OpenAI» y la de elegir el siguiente roadmap en «Introducción a Cloud Computing»), con su entrada en `modules.contents`, sin cambiar identificadores ni progreso. Si el módulo ya tiene una lección con el título nuevo no se toca; en una lista de contenidos editada solo se sustituye el elemento antiguo (si ya no está, la lista se conserva, se avisa y la lección se renombra igualmente). Vaciar un cuestionario desde la administración guarda `[]`, que cuenta como edición y no se vuelve a rellenar; los vaciados antes de este cambio quedaron como `NULL`, no se distinguen de los que nunca tuvieron cuestionario y reciben el del seed. Importar un roadmap sin preguntas en un módulo incluido también deja `NULL`.
+
+**Módulos nuevos en bases existentes.** La migración `0027_roadmap_expansion_modules` (Postgres; SQLite la ejecuta al arrancar, antes del backfill de lecciones) añade a cada roadmap existente, identificado por título, los módulos nuevos que le falten (si varios comparten título, solo al primero por identificador, que es el que rellena el backfill de lecciones). Cada uno se coloca tras el módulo que le precede en el seed; si ese módulo ya no está, antes del proyecto final, y si tampoco, al final. Los módulos existentes no cambian su orden relativo, aunque un admin los haya reordenado o tengan posiciones vacías o repetidas. Las lecciones se crean sin texto y las rellena el backfill del arranque. También añade «Docker Compose para varios servicios» al módulo de Docker de DevOps (si el módulo no tiene ninguna lección, como en bases sembradas por versiones antiguas, solo se actualiza su lista de contenidos), sustituye «la app del módulo anterior» en la actividad de Helm por el nombre del módulo y actualiza duraciones, semanas y metodología con la misma regla que 0025: las ediciones de un admin se respetan y se avisan. No toca usuarios, progreso ni accesos. SQLite anota en la tabla `seed_item_ledger` cada módulo o lección ya insertado o encontrado (también al sembrar una base nueva), de modo que lo que un admin borre o renombre no vuelve a insertarse. También anota como tratados los elementos de un roadmap incluido ya sembrado que se hubiera borrado o renombrado, así que uno creado o importado después con ese título no recibe los módulos nuevos (tampoco si se recupera el título original). Postgres no necesita esa tabla porque aplica la migración una sola vez. `down` no hace nada.
 
 **Criterio de niveles.** El nivel de un módulo indica los conocimientos previos que exige, medidos desde cero y no desde el inicio de su roadmap: `beginner`, ninguno técnico más allá del manejo habitual del ordenador; `intermediate`, manejo de una base que el módulo no enseña (Git, terminal, contenedores, nube, programación); `advanced`, experiencia práctica previa en la propia materia o varias de esas bases a la vez; `capstone`, proyecto final que integra el roadmap. Con este criterio se ha unificado el CI/CD básico (intermedio en DevOps, AWS y GitOps); el resto de módulos no se ha vuelto a auditar.
 
@@ -391,20 +393,31 @@ Si un texto supera el límite, esa lección se omite y se
 registra un aviso con roadmap, módulo y lección (el arranque no falla); un test unitario sobre
 `lessonContentSets` lo detecta antes de publicar.
 
+Duración declarada de los roadmaps ampliados: AWS 15 o 16 semanas, DevOps Junior 13, Kubernetes/OpenShift 14, IA 45 (11 meses), DevSecOps 14, SRE 18, Azure 14 y FinOps 17. Los módulos añadidos son:
+
+- AWS: «Alta disponibilidad en AWS: balanceo de carga y Auto Scaling», «Bases de datos en AWS: Amazon RDS y DynamoDB» y «Contenedores y serverless: Amazon ECS, Fargate y Lambda».
+- DevOps Junior: «Fase 3 - Configuración, salud y exposición en Kubernetes» (y la lección «Docker Compose para varios servicios» en el módulo de Docker).
+- Kubernetes/OpenShift: «Migración a Gateway API y diagnóstico con kubectl debug».
+- IA: «Operación de modelos propios y AI gateway».
+- DevSecOps: «DAST, respuesta a dependencias comprometidas y Cyber Resilience Act».
+- SRE: «Monitorización sintética y de usuarios reales».
+- Azure: «Salida a Internet, balanceo de carga y secretos con Key Vault».
+- FinOps: «FinOps para cargas de trabajo de IA».
+
 Estado del material incluido (todos los roadmaps incluidos tienen material):
 
 | Roadmap | Fichero | Lecciones |
 | --- | --- | --- |
-| Roadmap AWS para cantera junior DevOps | `aws.json` | 76 (12 módulos) |
-| Microsoft Azure: fundamentos y servicios principales | `azure.json` | 72 (12 módulos) |
-| Roadmap desde 0 a DevOps Junior | `devops.json` | 82 (12 módulos) |
-| DevSecOps y seguridad de la cadena de suministro | `devsecops.json` | 73 (12 módulos) |
-| Roadmap IA para SRE/DevOps - Versión 2.0 | `ai.json` | 93 (11 módulos) |
-| Kubernetes y OpenShift para Platform Engineers | `kubernetes.json` | 72 (12 módulos) |
-| SRE y observabilidad para entornos cloud | `sre.json` | 73 (12 módulos) |
+| Roadmap AWS para cantera junior DevOps | `aws.json` | 97 (15 módulos) |
+| Microsoft Azure: fundamentos y servicios principales | `azure.json` | 79 (13 módulos) |
+| Roadmap desde 0 a DevOps Junior | `devops.json` | 90 (13 módulos) |
+| DevSecOps y seguridad de la cadena de suministro | `devsecops.json` | 80 (13 módulos) |
+| Roadmap IA para SRE/DevOps - Versión 2.0 | `ai.json` | 100 (12 módulos) |
+| Kubernetes y OpenShift para Platform Engineers | `kubernetes.json` | 79 (13 módulos) |
+| SRE y observabilidad para entornos cloud | `sre.json` | 80 (13 módulos) |
 | Terraform y OpenTofu para Cloud Engineers | `terraform.json` | 91 (15 módulos) |
 | GitOps y CI/CD avanzado con GitHub Actions y Argo CD | `gitops.json` | 90 (12 módulos) |
-| FinOps para entornos AWS y cloud | `finops.json` | 85 (12 módulos) |
+| FinOps para entornos AWS y cloud | `finops.json` | 92 (13 módulos) |
 | Introducción a Cloud Computing | `cloud.json` | 87 (12 módulos) |
 
 Los administradores pueden limitar cada cuenta de usuario a una selección de

@@ -26,7 +26,7 @@
     "Repositorio y calidad de entrega": "20%",
     "Cuestionarios": "10%"
   },
-  "duration": "12 semanas",
+  "duration": "13 semanas",
   "modules": [
     {
       "position": 0,
@@ -533,7 +533,8 @@
         "Puertos y redes básicas",
         "Volúmenes",
         "Variables de entorno",
-        "Buenas prácticas mínimas para imágenes"
+        "Buenas prácticas mínimas para imágenes",
+        "Docker Compose para varios servicios"
       ],
       "importance": "Docker permite empaquetar aplicaciones de forma reproducible y es una base directa para CI/CD y Kubernetes.",
       "official_resources": [
@@ -1003,6 +1004,143 @@
     },
     {
       "position": 8,
+      "title": "Fase 3 - Configuración, salud y exposición en Kubernetes",
+      "duration": "1 semana",
+      "objective": "Configurar una aplicación con ConfigMap y Secret en su namespace, declarar recursos y sondas de salud, y publicarla por HTTP con Ingress y Gateway API.",
+      "contents": [
+        "Namespaces: separar y nombrar recursos",
+        "ConfigMap: configuración fuera de la imagen",
+        "Secret: datos sensibles y sus límites",
+        "Requests, limits y cuotas",
+        "Sondas de arranque, disponibilidad y vida",
+        "Exposición HTTP con Ingress",
+        "Gateway API: la evolución de Ingress"
+      ],
+      "importance": "Desplegar no basta para operar: la configuración, las credenciales, los recursos, las sondas y la entrada HTTP deciden si una aplicación es segura, estable y accesible.",
+      "official_resources": [
+        {
+          "label": "Kubernetes - ConfigMaps",
+          "url": "https://kubernetes.io/docs/concepts/configuration/configmap/"
+        },
+        {
+          "label": "Kubernetes - Secrets",
+          "url": "https://kubernetes.io/docs/concepts/configuration/secret/"
+        },
+        {
+          "label": "Kubernetes - Resource management",
+          "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+        },
+        {
+          "label": "Kubernetes - Probes",
+          "url": "https://kubernetes.io/docs/concepts/workloads/pods/probes/"
+        },
+        {
+          "label": "Kubernetes - Ingress",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/ingress/"
+        },
+        {
+          "label": "Kubernetes - Gateway API",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/gateway/"
+        },
+        {
+          "label": "Retirada de Ingress NGINX",
+          "url": "https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "Canal Kubernetes Community",
+          "url": "https://www.youtube.com/@KubernetesCommunity"
+        },
+        {
+          "label": "Buscar en YouTube: Kubernetes ConfigMap, Secrets y probes",
+          "url": "https://www.youtube.com/results?search_query=kubernetes+configmap+secrets+probes+espa%C3%B1ol"
+        },
+        {
+          "label": "Buscar en YouTube: Kubernetes Gateway API",
+          "url": "https://www.youtube.com/results?search_query=kubernetes+gateway+api+espa%C3%B1ol"
+        }
+      ],
+      "practical_activity": [
+        "Desplegar la aplicación en un namespace propio.",
+        "Externalizar la configuración en un ConfigMap y las credenciales en un Secret.",
+        "Declarar requests y limits y provocar un Pod Pending y un OOMKilled.",
+        "Añadir sondas de arranque, disponibilidad y vida y provocar sus fallos.",
+        "Publicar la aplicación con un Ingress y con un HTTPRoute.",
+        "Eliminar el clúster y comprobar que no queda nada."
+      ],
+      "deliverable_evidence": [
+        "Manifiestos YAML sin valores secretos.",
+        "Salida de kubectl con las sondas, un reinicio y la cuota aplicada.",
+        "Respuestas curl a través del Ingress y del HTTPRoute.",
+        "README con los fallos provocados, su diagnóstico y la limpieza."
+      ],
+      "evaluation": "Revisión de los manifiestos y preguntas sobre configuración, secretos, recursos, sondas y exposición HTTP.",
+      "quiz": [
+        {
+          "type": "code_snippet",
+          "question": "Cambias un valor de un ConfigMap que el Deployment consume con `configMapKeyRef` y ejecutas `kubectl apply`. Los Pods siguen con el valor antiguo. ¿Qué haces?",
+          "options": [
+            "Esperar dos minutos a que el kubelet actualice la variable en el contenedor",
+            "Ejecutar `kubectl rollout restart` para crear Pods que lean el valor nuevo",
+            "Borrar el Service para que vuelva a resolver la configuración de sus Pods",
+            "Añadir `immutable: true` al ConfigMap y volver a aplicarlo sobre los Pods"
+          ],
+          "answer": "Ejecutar `kubectl rollout restart` para crear Pods que lean el valor nuevo",
+          "explanation": "Las variables de entorno se fijan al crear el contenedor. Solo los ficheros montados sin subPath se actualizan en caliente. Un reinicio progresivo del Deployment crea Pods que leen el valor actual."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un compañero propone subir a Git el YAML de un Secret porque «los valores van cifrados en base64». ¿Qué respondes?",
+          "options": [
+            "Es válido si el repositorio es privado, ya que solo el clúster puede decodificarlo",
+            "Es válido con `stringData`, porque la API cifra ese campo antes de almacenarlo",
+            "Base64 se revierte sin clave: el fichero expone la contraseña a quien lo lea",
+            "Base64 es seguro, pero conviene añadir `type: Opaque` para ocultar el valor"
+          ],
+          "answer": "Base64 se revierte sin clave: el fichero expone la contraseña a quien lo lea",
+          "explanation": "Base64 es una codificación, no un cifrado. Tanto data como stringData dejan el valor al alcance de quien lea el fichero. Hay que mantenerlo fuera de Git o usar un gestor de secretos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una API tarda hasta 90 segundos en arrancar y Kubernetes la reinicia antes de que termine, por su sonda de vida. ¿Qué cambio es el adecuado?",
+          "options": [
+            "Eliminar la sonda de vida y confiar en la de disponibilidad para reiniciarla",
+            "Subir los límites de memoria para que el kubelet retrase la sonda de vida",
+            "Cambiar la sonda de vida a `tcpSocket` para que ignore el tiempo de arranque",
+            "Añadir una `startupProbe` cuyo margen cubra con holgura esos 90 segundos"
+          ],
+          "answer": "Añadir una `startupProbe` cuyo margen cubra con holgura esos 90 segundos",
+          "explanation": "Mientras la sonda de arranque no tenga éxito, la de vida no se ejecuta. Así se tolera un arranque largo sin relajar la detección posterior. La de disponibilidad nunca reinicia."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Al superar el tráfico, un contenedor aparece como `OOMKilled` una y otra vez. Tiene `requests.memory: 128Mi` y `limits.memory: 128Mi`. ¿Qué haces primero?",
+          "options": [
+            "Medir su consumo bajo carga y ajustar el límite o corregir la fuga de memoria",
+            "Subir la petición de CPU para que el planificador le reserve más memoria libre",
+            "Añadir réplicas con `kubectl scale` para que cada una tenga un límite mayor",
+            "Quitar la sonda de disponibilidad para que el núcleo no termine el proceso"
+          ],
+          "answer": "Medir su consumo bajo carga y ajustar el límite o corregir la fuga de memoria",
+          "explanation": "OOMKilled indica que el proceso fue terminado por memoria. Primero hay que saber cuánta necesita y si crece sin parar. La CPU no aporta memoria y las réplicas no cambian el límite de cada contenedor."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un `HTTPRoute` en el namespace `pagos` apunta con `parentRefs` a un Gateway de `traefik`, y su estado indica `NotAllowedByListeners`. ¿Cuál es la causa?",
+          "options": [
+            "El Service de destino no tiene Pods listos en sus EndpointSlices",
+            "El listener del Gateway no admite rutas procedentes de ese namespace",
+            "La ruta necesita `ingressClassName` para elegir el controlador",
+            "El puerto indicado en `backendRefs` no existe en el Service destino"
+          ],
+          "answer": "El listener del Gateway no admite rutas procedentes de ese namespace",
+          "explanation": "El Gateway decide qué rutas se conectan mediante allowedRoutes; por defecto solo las de su namespace. Un puerto inexistente daría BackendNotFound y un HTTPRoute no usa ingressClassName."
+        }
+      ]
+    },
+    {
+      "position": 9,
       "title": "Fase 3 - Helm y GitOps",
       "duration": "1 semana",
       "objective": "Empaquetar una aplicación con Helm y entender GitOps usando Argo CD o Flux.",
@@ -1045,7 +1183,7 @@
         }
       ],
       "practical_activity": [
-        "Crear un Helm chart básico para la app del módulo anterior.",
+        "Crear un Helm chart básico para la app del módulo «Fase 3 - Configuración, salud y exposición en Kubernetes».",
         "Parametrizar imagen, puerto y réplicas en values.yaml.",
         "Instalar el chart en el clúster local.",
         "Configurar Argo CD o Flux para sincronizar desde Git."
@@ -1121,7 +1259,7 @@
       ]
     },
     {
-      "position": 9,
+      "position": 10,
       "title": "Fase 3 - Monitoring y logging",
       "duration": "1 semana",
       "objective": "Instalar una base de observabilidad con Prometheus, Grafana y logging centralizado con Loki o Fluentd.",
@@ -1242,7 +1380,7 @@
       ]
     },
     {
-      "position": 10,
+      "position": 11,
       "title": "Fase 4 - Pipeline de CI/CD",
       "duration": "1 semana",
       "objective": "Configurar un pipeline que construya, valide y prepare el despliegue de una app, idealmente hacia Kubernetes con GitOps.",
@@ -1362,7 +1500,7 @@
       ]
     },
     {
-      "position": 11,
+      "position": 12,
       "title": "Fase 4 - Seguridad y hardening",
       "duration": "1 semana",
       "objective": "Aplicar controles básicos de seguridad sobre imágenes, Dockerfiles, Terraform y manifiestos antes de desplegar.",

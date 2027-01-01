@@ -3,8 +3,8 @@
   "description": "Ruta intermedia para pasar de desplegar workloads básicos a operar una plataforma Kubernetes multi-equipo. Profundiza en capacidad, scheduling, disponibilidad, networking, storage, seguridad, multi-tenancy, Operators y operaciones de OpenShift. No repite la introducción a Pods, Deployments, Services, Helm, GitOps ni Prometheus/Grafana del roadmap DevOps.",
   "category": "Cloud y DevOps",
   "topics": ["Kubernetes", "OpenShift", "Platform Engineering", "Containers", "Networking", "Security", "Storage", "Multi-tenancy"],
-  "duration": "13 semanas",
-  "duration_weeks_min": 12,
+  "duration": "14 semanas",
+  "duration_weeks_min": 14,
   "duration_weeks_max": 14,
   "version": "v1.0.0",
   "published_at": "2026-12-05T00:00:00.000Z",
@@ -332,6 +332,81 @@
     },
     {
       "position": 4,
+      "title": "Migración a Gateway API y diagnóstico con kubectl debug",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Planificar y ensayar la migración de ingress-nginx a Gateway API sin corte de servicio y diagnosticar Pods y nodos con kubectl debug aplicando el mínimo privilegio.",
+      "contents": [
+        "Retirada de ingress-nginx: inventario y diferencias de comportamiento",
+        "GatewayClass, Gateway y HTTPRoute en un clúster local",
+        "TLS y referencias entre namespaces con ReferenceGrant",
+        "Reparto de tráfico, filtros y conversión con ingress2gateway",
+        "Migración sin corte y situación de OpenShift",
+        "Diagnóstico con kubectl debug: contenedores efímeros y copias de Pods",
+        "Depuración de nodos, perfiles, RBAC y seguridad"
+      ],
+      "importance": "El controlador ingress-nginx ya no recibe parches de seguridad y muchos clústeres aún lo usan; migrarlo bien y depurar sin abrir accesos excesivos son tareas directas del equipo de plataforma.",
+      "official_resources": [
+        { "label": "Gateway API: migrar desde Ingress-NGINX", "url": "https://gateway-api.sigs.k8s.io/guides/getting-started/migrating-from-ingress-nginx/" },
+        { "label": "Kubernetes: comportamientos de Ingress-NGINX antes de migrar", "url": "https://kubernetes.io/blog/2026/02/27/ingress-nginx-before-you-migrate/" },
+        { "label": "Kubernetes: depurar Pods en ejecución", "url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/" },
+        { "label": "OKD 4.22: Gateway API", "url": "https://docs.okd.io/4.22/networking/ingress_load_balancing/configuring_gateway_api/understand-gateway-api.html" }
+      ],
+      "support_videos": [
+        { "label": "CNCF: charlas sobre Gateway API y depuración (canal oficial)", "url": "https://www.youtube.com/@cncf" }
+      ],
+      "practical_activity": [
+        "Inventariar los Ingress y anotaciones de un manifiesto o clúster de formación y decidir qué hacer con cada comportamiento implícito.",
+        "Publicar una aplicación con Gateway API en kind con TLS, ReferenceGrant y reparto de tráfico, y convertir sus Ingress con ingress2gateway.",
+        "Diagnosticar un contenedor sin shell, un arranque fallido y un nodo con kubectl debug, con un rol acotado."
+      ],
+      "deliverable_evidence": [
+        "Plan de migración por fases con criterios de avance y vuelta atrás.",
+        "Manifiestos revisados, avisos de ingress2gateway y salida del script de comprobación.",
+        "Registro de diagnóstico con el perfil usado, permisos concedidos y limpieza verificada."
+      ],
+      "evaluation": "Revisión del plan de migración, de los manifiestos probados y de la justificación de privilegios usados al depurar.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Un Ingress usa `rewrite-target` y su ruta `Exact /IP` atiende hoy las llamadas a `/ip`. Lo traduces como `Exact /IP` con URLRewrite. ¿Qué ocurrirá?",
+          "options": ["Las llamadas a /ip seguirán funcionando, porque URLRewrite activa el modo regex", "Las llamadas a /ip dejarán de coincidir, porque Exact distingue mayúsculas", "El Gateway rechazará la ruta, porque no admite mayúsculas en los paths", "El Gateway redirigirá /ip a /IP con un 301 antes de aplicar la reescritura"],
+          "answer": "Las llamadas a /ip dejarán de coincidir, porque Exact distingue mayúsculas",
+          "explanation": "En ingress-nginx, rewrite-target vuelve regex, por prefijo y sin distinguir mayúsculas, las rutas del host. Gateway API no hace esa conversión, así que hay que corregir el cliente o declarar la regex explícitamente."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu HTTPRoute en el namespace `tienda` apunta a un Service de `pagos`. Muestra Accepted=True y ResolvedRefs=False con RefNotPermitted. ¿Qué haces?",
+          "options": ["Crear en tienda un ReferenceGrant que autorice al Service de pagos", "Abrir allowedRoutes del Gateway a todos los namespaces del clúster", "Crear en pagos un ReferenceGrant para las HTTPRoute de tienda", "Añadir al Service de pagos la etiqueta que exige el listener"],
+          "answer": "Crear en pagos un ReferenceGrant para las HTTPRoute de tienda",
+          "explanation": "El permiso lo concede el namespace que posee el destino. allowedRoutes y sus etiquetas controlan qué rutas se adjuntan al Gateway, no qué backends de otros namespaces pueden usar."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Durante la migración ya has movido por DNS dos hosts al Gateway. Un equipo cambia una ruta. ¿Qué práctica mantiene posible la vuelta atrás?",
+          "options": ["Aplicar el cambio en la HTTPRoute y en el Ingress mientras conviven", "Aplicar el cambio solo en la HTTPRoute, que es la que ya recibe el tráfico", "Borrar el Ingress antiguo y guardar una copia en el repositorio", "Subir el TTL del DNS para que los clientes dejen de alternar"],
+          "answer": "Aplicar el cambio en la HTTPRoute y en el Ingress mientras conviven",
+          "explanation": "Volver a la IP antigua solo sirve si esa entrada sigue sirviendo lo mismo. Si los Ingress se quedan atrás o se borran, la vuelta atrás devuelve un comportamiento obsoleto o nada."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un compañero ejecuta `kubectl debug` sobre un Pod de un namespace con Pod Security `restricted` y la admisión lo rechaza. ¿Qué cambio es el adecuado?",
+          "options": ["Usar --profile=sysadmin para que el contenedor tenga más privilegios", "Quitar la etiqueta enforce del namespace mientras dura la depuración", "Copiar el Pod a kube-system, donde la política no suele aplicarse", "Usar --profile=restricted para que el contenedor cumpla la política"],
+          "answer": "Usar --profile=restricted para que el contenedor cumpla la política",
+          "explanation": "Los contenedores efímeros pasan por la misma admisión que el resto. El perfil restricted genera un securityContext compatible; relajar la política o mover el Pod elimina una protección para saltarse un control."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Das a la guardia `patch` en `pods/ephemeralcontainers`, `get` en `pods` y `create` en `pods/attach`, sin acceso a Secrets. ¿Qué riesgo queda?",
+          "options": ["Pueden crear Pods nuevos que monten cualquier Secret del namespace", "Pueden leer desde el contenedor inyectado lo que el Pod tiene montado", "Pueden borrar el Pod y sustituirlo por otro con una imagen propia", "Pueden cambiar la imagen y el comando de los contenedores originales"],
+          "answer": "Pueden leer desde el contenedor inyectado lo que el Pod tiene montado",
+          "explanation": "El contenedor efímero comparte red y, con target, procesos; desde ahí se alcanza el token y los volúmenes del Pod. Los permisos citados no permiten crear, borrar ni modificar los contenedores existentes."
+        }
+      ]
+    },
+    {
+      "position": 5,
       "title": "Storage, StatefulSets y protección de datos",
       "level": "intermediate",
       "duration": "1 semana",
@@ -406,7 +481,7 @@
       ]
     },
     {
-      "position": 5,
+      "position": 6,
       "title": "Identidad, RBAC y seguridad de Pods",
       "level": "intermediate",
       "duration": "1 semana",
@@ -481,7 +556,7 @@
       ]
     },
     {
-      "position": 6,
+      "position": 7,
       "title": "Multi-tenancy, Projects y guardrails de plataforma",
       "level": "intermediate",
       "duration": "1 semana",
@@ -555,7 +630,7 @@
       ]
     },
     {
-      "position": 7,
+      "position": 8,
       "title": "OpenShift: arquitectura, Operators y extensibilidad",
       "level": "intermediate",
       "duration": "1 semana",
@@ -629,7 +704,7 @@
       ]
     },
     {
-      "position": 8,
+      "position": 9,
       "title": "OpenShift: Projects, Routes y publicación de aplicaciones",
       "level": "intermediate",
       "duration": "1 semana",
@@ -702,7 +777,7 @@
       ]
     },
     {
-      "position": 9,
+      "position": 10,
       "title": "Operación diaria, upgrades y troubleshooting de OpenShift",
       "level": "advanced",
       "duration": "1 semana",
@@ -776,7 +851,7 @@
       ]
     },
     {
-      "position": 10,
+      "position": 11,
       "title": "Platform Engineering: autoservicio y caminos de oro",
       "level": "advanced",
       "duration": "1 semana",
@@ -850,7 +925,7 @@
       ]
     },
     {
-      "position": 11,
+      "position": 12,
       "title": "Proyecto final: plataforma multi-equipo en Kubernetes y OpenShift",
       "level": "capstone",
       "duration": "2 semanas",

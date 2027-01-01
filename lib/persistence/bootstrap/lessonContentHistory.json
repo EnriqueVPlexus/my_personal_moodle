@@ -298,13 +298,15 @@
     "Proyecto final": {
       "Integración de GitHub": [
         "ee6175049d29ffb278d08b71e1e73f6d7df6b83931e52da4f23da248a5346f71",
-        "8ea44bfe78b98d3c46e34183505422c45f936ff18a1f1a9db35bf60c7fc4bc68"
+        "8ea44bfe78b98d3c46e34183505422c45f936ff18a1f1a9db35bf60c7fc4bc68",
+        "d35771480cb57809f8e7f50bf6136f00ef7847430de2ccace37426ad60ed51a4"
       ],
       "Docker": [
         "7bb9482dda066098e480b42cb259f60be73de17fb7c32855593cc2dbb5147d45",
         "63aaecd2bbf293f86416cb3a379787942ba6381afd1cfa68aba6fb9aee354661",
         "01d068021f1f334b244ee073ffbc2a9ae764751eb9445b210516d6e7a7871927",
-        "5aae5570080c3eddd3dbd255bbab6283aa004466530886ddeade0cd48aa8326a"
+        "5aae5570080c3eddd3dbd255bbab6283aa004466530886ddeade0cd48aa8326a",
+        "4e8b03f1ba6f954f2b70eba777c20ba0e5203e8d93fab74434f2a76c21935aa4"
       ],
       "EC2": [
         "807b9dfcf2afcf13804dc849c1826aebeabab5024cfa707dae206040bbab084b",
@@ -328,6 +330,75 @@
         "35b2e6f582f70d77bc0ff4507ae117b04cd08be31258c3f61f266d3d9ef78b46",
         "f7dc6d928b734d6d26eb6c33b3ddf75ecb866f616f343bb8a2758734649623cc",
         "a2064f58ab724320c229bea292cc992ab789a040a3078475a70ce47c196306b9"
+      ]
+    },
+    "Alta disponibilidad en AWS: balanceo de carga y Auto Scaling": {
+      "Diseñar para que un fallo no corte el servicio": [
+        "031c5ab8e55bdcc369a5ab5e12c36767731735a042017ef7644256da9dc125aa"
+      ],
+      "Launch templates y security groups encadenados": [
+        "316ff6995b0901e8e9f7ff651d133c4c50d24df3537494866a96fc3476521952"
+      ],
+      "Application Load Balancer: listeners, target groups y health checks": [
+        "e7a51085235dcfb2937a3302fd402476bf0679ac169aa94f50815ac19d6baafd"
+      ],
+      "HTTPS en el balanceador con AWS Certificate Manager": [
+        "5d9eb0f10ac74da90857471027decefd6b2ca48da18ebf03f3ae499ed211cc4e"
+      ],
+      "EC2 Auto Scaling: grupos y health checks": [
+        "429f33c3fbdc8526fe46f84e01e3042716da32456aaf3b3b6e3d463581ec56df"
+      ],
+      "Escalado con target tracking e instance refresh": [
+        "51e586c79b8b47c7d8047ff10254ae76511dfb4acce4562b3e14a1a8917ba40c"
+      ],
+      "Laboratorio: alta disponibilidad de principio a fin": [
+        "7f250b67fc2e77dc675643d524d2064ef8463f5763fc212798e98dda7590e283"
+      ]
+    },
+    "Bases de datos en AWS: Amazon RDS y DynamoDB": {
+      "Elegir la base de datos según cómo se consulta": [
+        "d938e0d5b3eb50bb47f920b53bbba81b78fde1cfa643854eb0ee4041d5ffbb23"
+      ],
+      "RDS privada: subnet group y security groups": [
+        "e4efee7c12540698f32ca7d9fdf1cbf53f7981205a24b92456225d710722e46c"
+      ],
+      "Multi-AZ y réplicas de lectura": [
+        "3baed637ad84b6280821d0e238788f48aac4c59e4f83aef829be1db4cfbb67b8"
+      ],
+      "Copias de seguridad y restauración": [
+        "201fff34dc00622f88e518e6248138acf709b1add6379f417529afdbbee64e6e"
+      ],
+      "Laboratorio: PostgreSQL privado con Secrets Manager": [
+        "4e2e3a17a59ad367e76779655731b9311480658351f723968173c803729a008c"
+      ],
+      "DynamoDB: claves, índices, Query y Scan": [
+        "8c9dc1e4400c7909fc1e86952dbecf9456c062861d2efb8fd840e9146f4dc5f9"
+      ],
+      "DynamoDB: capacidad, permisos y protecciones": [
+        "5d4d6f7d8dfa9160972ff77f257387b7b6819c7b97ad2a5f8f038a14a6884838"
+      ]
+    },
+    "Contenedores y serverless: Amazon ECS, Fargate y Lambda": {
+      "Publicar imágenes en Amazon ECR": [
+        "070327ae5d8f5682aa4c38393f555d56061d4f6105f732270baba1acb9b8ba4f"
+      ],
+      "Amazon ECS y Fargate: task definitions y roles": [
+        "5dffef27e23922765270279e5be851ddefb7ecf149b2616bff5d5d6edb942cb6"
+      ],
+      "Servicios detrás de un ALB, despliegues y logs": [
+        "5e294854d63439ae8053297410ccdd68dcee2ba94903d36bf151edc5561a0576"
+      ],
+      "Laboratorio: un servicio en Fargate": [
+        "b3a23b00df8ee4c573e79c7265ac0ddd08d7c8f815df05de5759d234dc65775c"
+      ],
+      "AWS Lambda: handler, triggers y permisos": [
+        "86e77755f97f5be2d14f48e4343610f7559e34495d08be52910c4e16fde237af"
+      ],
+      "Límites, reintentos y laboratorio con S3": [
+        "648b90163fb10ed3662e82b7d4b00b215de3a971bf32b08faa2b959362db3c2f"
+      ],
+      "Elegir entre EC2, ECS y Lambda": [
+        "7c656746476f448c7a8f9d602c5927f9acf77986f4486f121ad479fb1c062e41"
       ]
     }
   },
@@ -579,6 +650,29 @@
       "Monitorización, estrategia de despliegue y próximos pasos": [
         "eb714fc474d00338f609d760873ac27aac46d53c6823ad45ad88cab9e23f7ed3"
       ]
+    },
+    "Salida a Internet, balanceo de carga y secretos con Key Vault": {
+      "Salida a Internet explícita: subredes privadas y métodos de salida": [
+        "616ede339711eaef577fc74c1aab00fa9cd22a5274a1aa7690ac89b01bbc0a3a"
+      ],
+      "NAT Gateway: IP de salida propia, zonas y puertos SNAT": [
+        "c792c046ba98eed99d763cff30b7cc6b77d7cdc2c6dd370b34152558cef60d0d"
+      ],
+      "Azure Load Balancer: capa 4, zonas y sondas de salud": [
+        "184df6f5fdfa0ddd6116ebe54bd647c7db152c2517bac02b1954e1a841513996"
+      ],
+      "Application Gateway y Azure Front Door: balanceo HTTP regional y global": [
+        "f37d3423fcb9210087ffd94f1a2d9b60c872361a3a58f894eba50665e780fb7d"
+      ],
+      "Elegir balanceador y diseñar sondas resistentes a fallos de zona": [
+        "bf468596ff0fbea8e278a9b8427e02ffc2e5a574273b761ac02fd3d350deac4e"
+      ],
+      "Azure Key Vault: RBAC, soft delete y purge protection": [
+        "50b5352473a8c9ecc890b77797b651aa69e9bf6a34128d1557e51afecc2225f4"
+      ],
+      "Referencias de Key Vault en App Service y acceso privado": [
+        "ac9f760b4a74998e2c39aeea28d6fefe363eee2c4638bf6309a60da1e1c88382"
+      ]
     }
   },
   "Roadmap desde 0 a DevOps Junior": {
@@ -600,7 +694,8 @@
         "0893fc4c1a5d6ff0bb6834ad662923545b903c95ff4a1ef33b2840020ea035ef"
       ],
       "Mapa de herramientas del roadmap": [
-        "16c19b47b4c2d87f28c25dfb8523046a189702f79e3a5f5ff669b28595d12fa9"
+        "16c19b47b4c2d87f28c25dfb8523046a189702f79e3a5f5ff669b28595d12fa9",
+        "9fd5bfc2d832705ef01d38e053fa8312c8689cba62ed6d0174fa01cd47b71272"
       ]
     },
     "Fase 1 - Linux y Bash Scripting": {
@@ -687,11 +782,15 @@
         "0c781071e06a3eeba9f5f1243fcdbb230d86ac6c8c6b5d34bd7947133cb9955d"
       ],
       "Variables de entorno": [
-        "05ec3ee4e1969420a9ac54e52a74ba4adcaeb25123694a58d9ab3c4fdb1321e7"
+        "05ec3ee4e1969420a9ac54e52a74ba4adcaeb25123694a58d9ab3c4fdb1321e7",
+        "9c94b8a5b018c15cd84f91228375cbaedf7befd98b3ea69cd2ca22b308fc5d70"
       ],
       "Buenas prácticas mínimas para imágenes": [
         "e3539ce7ad1289896b2d364694a677b617d083524cebe36c7994a8dcf8ebee97",
         "ad0043a5e7a356b69d4885c6768673c7661e08081268ab10ee0b736011534bb9"
+      ],
+      "Docker Compose para varios servicios": [
+        "908b071a2d505844e16ce7a5fbfae4b6456cc461e701ba477def71604b9f6a61"
       ]
     },
     "Fase 2 - Terraform e Infraestructura como Código": {
@@ -748,7 +847,8 @@
         "cddba7e264a8fba686eb6a3653ac23cc24c699d30c56ecc46a5295b771c04c1f"
       ],
       "Deployments": [
-        "a8c1eae6ca5e0a87f840f7d4edb743858022a7351b6e0449c369179807cd216b"
+        "a8c1eae6ca5e0a87f840f7d4edb743858022a7351b6e0449c369179807cd216b",
+        "281953c76991f46248078c56976cacdfad22a29192a6363e7ded1ad45f6c2e52"
       ],
       "ReplicaSets": [
         "57888730eb226d2f4709ca00ec2a93399ebe555b3e9247d07917aeb666400ed5"
@@ -770,7 +870,8 @@
     },
     "Fase 3 - Helm y GitOps": {
       "Charts de Helm": [
-        "d56db7e90ed411bd262bf0a1a594035f061666323a0e402b9b6b014303724d4e"
+        "d56db7e90ed411bd262bf0a1a594035f061666323a0e402b9b6b014303724d4e",
+        "4f2cc78dabacc2dfb12bc6ce5489fb34007c4a10d5ee400e264f3586912e66d6"
       ],
       "values.yaml": [
         "5f90a6165b2a881451b55a3453acf491c35837bdbb2cdb57bde45c4f1a5a11e1",
@@ -807,7 +908,8 @@
       ],
       "Prometheus": [
         "b69c33408e15d2857a1d5c60c04c478aa6c6fba14eb87b0494ed12642e6f6d1d",
-        "6994ab9aae58ad0601e87366fef7485e1fe79f93268b5ef2877275b27de48df9"
+        "6994ab9aae58ad0601e87366fef7485e1fe79f93268b5ef2877275b27de48df9",
+        "a1afa15022e3040f681976c66f584a95adf02bfe15d7ff351fae4b62dee4f237"
       ],
       "Grafana": [
         "c370173cc2cff5274bad9a101e00e8d505ddbe92c035acc376c3a1066d204732"
@@ -889,6 +991,29 @@
       "Criterios de aceptación y riesgo": [
         "4b818dd5308f81bb3e47f14131106751a168e31d2b61fdef8faad2f654a0f3fe",
         "8573a28b6d5837392e882f03f78c7dcdd01d1ae8190cfe66531fa42c6ae8d22f"
+      ]
+    },
+    "Fase 3 - Configuración, salud y exposición en Kubernetes": {
+      "Namespaces: separar y nombrar recursos": [
+        "e1e7920c45b0d15edd497b874e7c3e923df65869cf15b04a2d702380a10a45c7"
+      ],
+      "ConfigMap: configuración fuera de la imagen": [
+        "569a21db3373eb979ef26c388689cbbed6fbd6f100dd6ce61d8c79f4df2c6d38"
+      ],
+      "Secret: datos sensibles y sus límites": [
+        "65960e316373b3e03679d4d3a684f77ffdf7c3a37f747e73ced74fed8de4df99"
+      ],
+      "Requests, limits y cuotas": [
+        "146e2b0610b42280ab244e932fdc2fc3d5bb869b4c8ac44ebca58241c3c94884"
+      ],
+      "Sondas de arranque, disponibilidad y vida": [
+        "68a864441efc828199d5de8d401d0979a4cbe3153dd9c12741f6ecb3e036de5a"
+      ],
+      "Exposición HTTP con Ingress": [
+        "2869695d94e3b5128d3a5b6c3f490094ff58887b249826631d6e6be95322d33b"
+      ],
+      "Gateway API: la evolución de Ingress": [
+        "5eb3c67e330f29c678a5e3ce9f61e12b4fe6db5d06e46a38a8eb0bcf8695a37e"
       ]
     }
   },
@@ -1207,6 +1332,29 @@
         "03a2cfd82eb033d7ea81c4d0a588f07d4069eb0e68d9b59ff85ecfd7f33d900b",
         "6a021c06650758e0f256182d223f52bcf598c113936945c9f07796d4ded9d3f6",
         "b2a414cc2e0ec4a569e69b1a8eb9a676d0d3f543121938b2b7326f130d22410c"
+      ]
+    },
+    "DAST, respuesta a dependencias comprometidas y Cyber Resilience Act": {
+      "DAST: pruebas dinámicas, alcance y autorización": [
+        "a844ee29ecee38df583229566f272b3336f9ca403a2d2909482f7483713fcaf9"
+      ],
+      "Baseline de ZAP con Automation Framework": [
+        "8fb76340fef856c0d51f8bc57f123e8b4841c21f3a4a4f2cac3d12a75f61509f"
+      ],
+      "Pruebas de API con OpenAPI, escaneo activo y autorización": [
+        "e6fddaa89d7f4d7bb5c8da3b24dc146cc776c1e1720a89c993fe2ceea118a47d"
+      ],
+      "Dependencia comprometida: detectar la exposición": [
+        "80c8f235b1e6a57013e60e26cb8c45dedcc85a5f51cf28e170cc2d6714af1e96"
+      ],
+      "Contener, rotar, reconstruir y comunicar": [
+        "ee8e99546db1c18fa6f992071559d585bd06ba2e21b0be7ffec3b070d16c5505"
+      ],
+      "Cyber Resilience Act: alcance, roles y periodo de soporte": [
+        "7eabc0c1ecadb3b9056a8d7f3b70678936ba5b0732fbeb5a560fd0e9ab7c736c"
+      ],
+      "CRA: notificación de vulnerabilidades e incidentes": [
+        "6768a2bf35a1e978921d2844aae6d687e15a8c7100093ee08af9d286252d0243"
       ]
     }
   },
@@ -1570,6 +1718,29 @@
         "64048880953e8a34b1bce55b09a0a106acfaf7fce80e95b07f06150e4a709716",
         "40de25017be65592c6a1f62486011c0b5bc2da1ae588748e0549b45a4ac3c716"
       ]
+    },
+    "Operación de modelos propios y AI gateway": {
+      "Servir un modelo propio con vLLM: primer arranque en CPU": [
+        "95548bed2f260b0d1ebbf7e809b1d8bac759b514a7d7f73025c117719eabe9c7"
+      ],
+      "Batching continuo y caché KV": [
+        "0c0bb307f0dabce2655b3b225b2924923d7146a52f977425dafcb1b2d9cb030c"
+      ],
+      "Dimensionar la memoria de GPU": [
+        "8e4d5d3fe12441d742298daf0c021600f674e5d6f92baef920e444d90f4c4926"
+      ],
+      "Cuantización: memoria, velocidad y calidad": [
+        "958a88f21f326aba2f9defd5fc644308fd8f08c93864ad064c9f50e997b215d3"
+      ],
+      "Latencia, rendimiento y prueba de carga": [
+        "200a201f53bb03d826a1eda911a0daecb6378c1474bd98065086b575a23160dd"
+      ],
+      "AI gateway: enrutado, claves y fallback": [
+        "f864d386a2a89da44721891ae9101ee569a9d3964387155751ee7a99317a2c0a"
+      ],
+      "Límites, presupuestos, caché y observabilidad en el gateway": [
+        "7c4ddf61653732625c352d03231c2e83cbd77d7deafb0e5bf198d643b13bb9bf"
+      ]
     }
   },
   "Kubernetes y OpenShift para Platform Engineers": {
@@ -1651,7 +1822,8 @@
         "79e393caf97f00c80d137ea707e53090c59d913bf288c477246c8e884ddf3795"
       ],
       "DNS de Services, EndpointSlices y resolución de nombres": [
-        "732f954ca85e0374e9120d6b68cf6398a6aa94d7ca3819451b614b582f744fed"
+        "732f954ca85e0374e9120d6b68cf6398a6aa94d7ca3819451b614b582f744fed",
+        "f71d76bc4da7f3427c9f8272c779023da6e5305ebc30502b0559aeb9795c14a6"
       ],
       "Ingress y Gateway API: conceptos y controladores": [
         "db89ddeaa21087275cc2b3c77d5ab27e8a7e59fde7d25521b1ec9b7c69863bf6",
@@ -1884,6 +2056,29 @@
         "ecc9a382db3bf68128a8c926f49464bbbc8ee950f2e011e106adf17fe5fdd587",
         "703bbb7a27b9d77d437a22069308e7b71ad9983ef97ccc965e1f1b067b2f0d74"
       ]
+    },
+    "Migración a Gateway API y diagnóstico con kubectl debug": {
+      "Retirada de ingress-nginx: inventario y diferencias de comportamiento": [
+        "437a7f0c67c7d5c86798249c2fcddcd9acbb420ae77107d6d36abf78403d95ba"
+      ],
+      "GatewayClass, Gateway y HTTPRoute en un clúster local": [
+        "068e98d01d6692cf619c9e6984603d18dd9d662b03c9a6f148b5bcebddd96d5e"
+      ],
+      "TLS y referencias entre namespaces con ReferenceGrant": [
+        "0882afa68bf2cf1a9da718a143851a9c0e2c5b33d6b967fe1e6d497826498930"
+      ],
+      "Reparto de tráfico, filtros y conversión con ingress2gateway": [
+        "c6d45df1390820208d40e400900d85e1a86174b3d9c604ddca5acef162625402"
+      ],
+      "Migración sin corte y situación de OpenShift": [
+        "cd1c4a5f8603ae5749ff6a631af87b426d421fe8e056272431d14c1f5f3ab098"
+      ],
+      "Diagnóstico con kubectl debug: contenedores efímeros y copias de Pods": [
+        "c98651cb96c25495eab4fae186c1f95c4e12174b6d630be678d8c9430846dc1d"
+      ],
+      "Depuración de nodos, perfiles, RBAC y seguridad": [
+        "cf34b5a2f086bd6a6ca55d447c1c0b9859825f21603000c778321cadc3a85135"
+      ]
     }
   },
   "SRE y observabilidad para entornos cloud": {
@@ -1899,7 +2094,8 @@
         "3641f5ec8157aca711286fcb4251bd17679045de070021ff2d75d11e7501c527"
       ],
       "Responsabilidades, colaboración entre desarrollo y operaciones": [
-        "fcda1c4819767bd862a65566677a902e5a9e7379d08b7b00dfa1aebc3eccdc2c"
+        "fcda1c4819767bd862a65566677a902e5a9e7379d08b7b00dfa1aebc3eccdc2c",
+        "45714576cf9b7ed36c002e5030d4cd19ee74a61ff115351967ce860fedd5e4ab"
       ],
       "Trade-offs entre disponibilidad, cambios, complejidad y coste": [
         "489c6129dec18b54cbc0a6c01026401022295987aaac0c32fb0df4fcaaf1aecb"
@@ -2085,7 +2281,8 @@
         "8120ef85b7e067e2e65d16f1a3c0c9a425656c2baddd103c5bff2e89df6d92c3"
       ],
       "Pruebas controladas de fallo y game days": [
-        "7c96a29cf2ecba35cad76c1188394e18a6479fbfa1f7ca4b34219b1de266fe4d"
+        "7c96a29cf2ecba35cad76c1188394e18a6479fbfa1f7ca4b34219b1de266fe4d",
+        "58449b6adab49c0bae220d330f36c0fa9ae12cf3f02f957f2df6686006baf7bf"
       ],
       "Riesgo, blast radius y autorización de experimentos": [
         "499283aaef968689c1c9bbc81ec58f1c36065e76a84d8c10c6d807244fc06fd6"
@@ -2113,7 +2310,8 @@
     },
     "Proyecto final: plataforma de fiabilidad cloud": {
       "Definición de usuarios, arquitectura, dependencias y límites de fallo": [
-        "965e30c0a6015ac25245bd1e8ce43a152dce51712b1322ad36eca829002b6d48"
+        "965e30c0a6015ac25245bd1e8ce43a152dce51712b1322ad36eca829002b6d48",
+        "de6890b8dc94b565bf500866cc0b1c62278bb0009d85aa4b321fbfb3e9b87619"
       ],
       "SLI, SLO, presupuesto de error y política de cambios": [
         "bd0b807d33d62f4db5131a9e1a64fec2e072e13c8f61170fb23f199c8351eea4"
@@ -2125,13 +2323,38 @@
         "48f36cac27b694617071aeafca18faff2cb5a442be5b81ba8789484df7dc936f"
       ],
       "Runbook, incidente simulado y postmortem": [
-        "b3fe93415696ad83f5046d10f48692b879d760c31b059093a57773604ef73817"
+        "b3fe93415696ad83f5046d10f48692b879d760c31b059093a57773604ef73817",
+        "d98f8752abdf4eca7951a53385fe0910a5893ce4f88d570cdf8e767b54dfcc7b"
       ],
       "Coste, privacidad, retención, permisos y portabilidad": [
         "9658cf062d05ec0a359c035a2de0fb6ba5f5f3371184a805ab9580e4df130f14"
       ],
       "Plan de validación, operación y evolución": [
-        "9e0788000f52d9ec2b883510894530ca6d211c517ec92e2fa607b90cc2fd4a7c"
+        "9e0788000f52d9ec2b883510894530ca6d211c517ec92e2fa607b90cc2fd4a7c",
+        "c8eac0eca34e663b6a1d942aa3e354f0f24d95173c64e29be6000b87ea0e272e"
+      ]
+    },
+    "Monitorización sintética y de usuarios reales": {
+      "Monitorización sintética: qué mide y cómo alimenta un SLI": [
+        "ffe6f831176a8cb214e04948af5a8935d2ae5565ef12f6404510c4d7f3223156"
+      ],
+      "Blackbox exporter: sondas HTTP como código": [
+        "2ca950a01ce69f2c9bcfba64ea42ac6f8c44f1ffe0ca2aea5ccc78be47ca9144"
+      ],
+      "Comprobaciones de API y navegador como código": [
+        "f760b253d9d9fe3973f8d311359aa42e5e58323f9af6b9d406d1e0db47642505"
+      ],
+      "Ubicaciones de sondeo y alertas sin ruido": [
+        "b20ff86ef1634ade53da74d104962413818070eb2dbe86376a1c17d0523e2778"
+      ],
+      "RUM y Core Web Vitals: percentiles y segmentos": [
+        "158a867b930a0bcbd5ecd04c688f6642d828d8d8a43ddbf2d8055e1634f03844"
+      ],
+      "Instrumentar el navegador: muestreo, cardinalidad y privacidad": [
+        "6983d3bdf51e7269bb203eb885088ce6d61374b2c2aaf8799f98f5160c70bd6b"
+      ],
+      "De sondas y usuarios reales a SLI de experiencia": [
+        "f5821ddf8a38a7ee0abf5040e649a13359f25578f1de81d9787ed0987857eacc"
       ]
     }
   },
@@ -2973,7 +3196,8 @@
     },
     "FinOps multicloud": {
       "Jerarquías de facturación: cuentas, suscripciones y proyectos": [
-        "bb875a5f70821370463c29e17ace1cf70f9e867cb8fab111058380a17ae05ff9"
+        "bb875a5f70821370463c29e17ace1cf70f9e867cb8fab111058380a17ae05ff9",
+        "b4e21f8c616da6d524864438514f2c47dca4d1e99afe9ed2d9f7b00e9948ede2"
       ],
       "Microsoft Cost Management: análisis de costes, presupuestos y exportaciones": [
         "1b203bfe7797ace34ed6a3f962c431099759955ee27bcd23e4d6774ebcbd703b"
@@ -2982,66 +3206,105 @@
         "226f9e8211483a5f2dd556fff596795ea2ac107addc3e060103a8c1a666531cc"
       ],
       "Exportaciones FOCUS de cada proveedor, su versión y su disponibilidad": [
-        "496b8db429960af5fcbfd30b284569f421c46579614166300772205fccf44cc6"
+        "496b8db429960af5fcbfd30b284569f421c46579614166300772205fccf44cc6",
+        "9816bacf5b66f683672e4e3bc11db7de05cfc5a33b0f6a5bfac3cd74aeca11cf"
       ],
       "Equivalencias y diferencias entre modelos de descuento por compromiso": [
-        "de9cdf1cd9257e286024cab51d80d2736545a277a473fe06a31e42baf8687685"
+        "de9cdf1cd9257e286024cab51d80d2736545a277a473fe06a31e42baf8687685",
+        "c264ddd4842e31f96cd395a0d90d6fd91567fdf797bad641f5922859c730eb95"
       ],
       "Normalización de servicios, etiquetas, divisas y periodos": [
         "f9adafa8fd93bd932f6479dd251bd1bbd8292430a765b5c7ffdd62964d47bfe4"
       ],
       "Límites de comparar proveedores solo por su tarifa de lista": [
-        "84eb8b90e23bda43f93e9b6f82008c42f24c4b619431a1771561a2ed4ef1e8b0"
+        "84eb8b90e23bda43f93e9b6f82008c42f24c4b619431a1771561a2ed4ef1e8b0",
+        "c89678a7e7b6bec15d3834f21da4da6bd239c6b83895e38d743fd311f8ac504b"
       ]
     },
     "Métricas, unit economics, forecasting y gobierno": {
       "KPIs de FinOps: asignación, cobertura, utilización, desviación y desperdicio": [
-        "7ed741c31545cd60f2280a3b8024f842bf3a393c295e3f469a3f92df9aba0680"
+        "7ed741c31545cd60f2280a3b8024f842bf3a393c295e3f469a3f92df9aba0680",
+        "7f8cfe8b5de00c19369ae41d679b5ecdec74025f030e9d69eb7d2a89411fcdf0"
       ],
       "Unit economics: coste por cliente, transacción o unidad de producto": [
-        "e7d0642f28f0d23a2c36546efd7d1f8793e80cf3de90d8f6d5434344d3335844"
+        "e7d0642f28f0d23a2c36546efd7d1f8793e80cf3de90d8f6d5434344d3335844",
+        "0d8642f8c4d7de298448e694dfdb4352dcdda617b8b7eeedd90719cd6d9a9e3f"
       ],
       "Forecasting basado en tendencia y en impulsores de negocio": [
         "f9353d1ad1ac3f1c3cfc6aa1c7ef8a92e66e6d395909c680d4ceb0c448c78b33"
       ],
       "Presupuestos, desviaciones y ciclo de revisión": [
-        "77e91c84ed090162429c94dc26854a24c6cb113b1240db9c32815853238c86b3"
+        "77e91c84ed090162429c94dc26854a24c6cb113b1240db9c32815853238c86b3",
+        "f8a68611a7244b95aace75d4759ea46139c0033d8d1afbac354b3b5a2a97d946"
       ],
       "Gestión de anomalías con responsables y tiempos de respuesta": [
-        "2fbc8d88e63c566f0170f4448a4d390bc2395c9701640b663f6d7fecf7d9ffcc"
+        "2fbc8d88e63c566f0170f4448a4d390bc2395c9701640b663f6d7fecf7d9ffcc",
+        "791d1cc132b0887343ee988e4a708881a45caabd89e8d60e6b080af0fa14d159"
       ],
       "Políticas, decisiones y excepciones sin frenar a los equipos": [
-        "4334b2ab65a62fb442534a73336abe31c83b5632d619d20bd6c95a2e5afd22b4"
+        "4334b2ab65a62fb442534a73336abe31c83b5632d619d20bd6c95a2e5afd22b4",
+        "3154ef1c6898d04836fba19ca92a37dc7438b9ad36cd43db7ebda2e8a1b35e58"
       ],
       "Sostenibilidad: huella de carbono como dimensión de decisión junto al coste": [
         "ec7ec92d480162cc3662de81cca6ff601564b8fb93f07d4c5c52d3df0dec4fd9"
       ],
       "Cultura, formación e incentivos compartidos": [
-        "f7fc62c1ef4a810095d49212180c13c2157341b3883345be3b1ee9ee5a628dde"
+        "f7fc62c1ef4a810095d49212180c13c2157341b3883345be3b1ee9ee5a628dde",
+        "7b8b5203d1900a63c0c13fbf2349780abc09cdd9ef36f467e26b65999a616edb"
       ]
     },
     "Proyecto final: práctica FinOps de extremo a extremo": {
       "Contexto de negocio, equipos, productos y objetivos": [
-        "1533b451a6fc7b0098520c67a141aa98adbcc2dc37a7c3b21ff07b8e9114b87e"
+        "1533b451a6fc7b0098520c67a141aa98adbcc2dc37a7c3b21ff07b8e9114b87e",
+        "0dc77011836c5af7ac92b3d6f440f6faaa08b33a09bb479c764ba51bb3743e80"
       ],
       "Ingesta de datos FOCUS de ejemplo y controles de calidad": [
-        "bc3226016a910581a2272699b4fede98fd141faf2cd7ccbc09d80d5c5b84289b"
+        "bc3226016a910581a2272699b4fede98fd141faf2cd7ccbc09d80d5c5b84289b",
+        "2196e693d52075b506ba8995ac89c92caeb51ba3ffd6e7a777a81dcaffbe4427"
       ],
       "Asignación con etiquetas, categorías y reparto de costes compartidos": [
-        "cd482c37f237009d2ee264b9342560cc428c594d0b816aefa29c24993227689d"
+        "cd482c37f237009d2ee264b9342560cc428c594d0b816aefa29c24993227689d",
+        "9d74c7ea38a72895e81404d9b3945bf92fcbe0de0e6f4b5c2b07a71d11a8f87e"
       ],
       "Backlog de optimización de uso y tarifa priorizado": [
-        "2961022dfa1b002ca40892f7baa24f33515267ee8b951362247a46cab787a410"
+        "2961022dfa1b002ca40892f7baa24f33515267ee8b951362247a46cab787a410",
+        "4a4c1823b917ad6e5fb52fba8a969be60509455b89be3e7a87414eb3163cbded"
       ],
       "Guardarraíles: estimación de coste en IaC, políticas, presupuestos y anomalías": [
         "32f5b7bf65c9b3bf683280d54e5a8974898804cb22eff74bfb0956f6a954fb81",
-        "5f31991312ef85455f457e19c9b792eede5433078d444a9df1e1ef400b05319b"
+        "5f31991312ef85455f457e19c9b792eede5433078d444a9df1e1ef400b05319b",
+        "0864a63893da5f2c8f5848ef55f508af0f8cbc48684d16ebcd7cef231607d4cd"
       ],
       "Cuadro de mando con KPIs, unit economics y previsión": [
-        "09b17f4b2ef19d34031aaf3a920ce6e6674f5a1fb2c21c4d40d203a55cccb429"
+        "09b17f4b2ef19d34031aaf3a920ce6e6674f5a1fb2c21c4d40d203a55cccb429",
+        "418b5063d4d8408ca0bd50dd52ec488975b13c7df7b128f747951ebe1a272707"
       ],
       "Modelo operativo, roadmap de madurez y presentación a dirección y equipos": [
-        "0ea9bab0c3233d09acb3061360c4b267b3c964b4d59615432787f43a9fe5c995"
+        "0ea9bab0c3233d09acb3061360c4b267b3c964b4d59615432787f43a9fe5c995",
+        "e8b01a2a32254fceaff996e64d9e1a48e935ce7354a987cfa8bb2c632bace41e"
+      ]
+    },
+    "FinOps para cargas de trabajo de IA": {
+      "Costes de la IA: tokens, horas de GPU y capacidad aprovisionada": [
+        "1f9cae010467468a72973f090c3484451cfd1aca971ecf076121a210cdc4470e"
+      ],
+      "Asignar el gasto de IA a equipos y funcionalidades": [
+        "96b31e99ea535fecd63641867356b374e6b77c7d0b12a59b3037e34eb3566591"
+      ],
+      "Coste por petición y por tarea resuelta": [
+        "462302e42d576d8c8ae7d3d54a82945a918109d0728f5e3581935d38d93dce33"
+      ],
+      "Optimizar la inferencia: modelo, caché, lotes y límites": [
+        "1556312dfbae8d92b210bf5722770fcdfbf2222a254cc0fa2070540b17eefef8"
+      ],
+      "GPU propia, capacidad aprovisionada o API: punto de equilibrio": [
+        "36097b1a91652e7e582a36c151f8447c24f60f91641025bc7ba1d3f54fb1a816"
+      ],
+      "Previsiones, presupuestos y anomalías en cargas de IA": [
+        "c8848e822b467f8610db2c2b70fed0fd1b927acba965b8b00a0b4f37f60cd8a2"
+      ],
+      "FOCUS 1.5 y la guía de la FinOps Foundation para IA": [
+        "84a49ca19fa90911344d3130e7de8874e707e0b5b6e425e8f7e811cd02d17f83"
       ]
     }
   },

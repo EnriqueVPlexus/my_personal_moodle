@@ -17,7 +17,7 @@ const seedCases = [
   {
     file: '../lib/persistence/bootstrap/seeds/awsRoadmapSeed.json',
     title: 'Roadmap AWS para cantera junior DevOps',
-    moduleCount: 12,
+    moduleCount: 15,
     weights: ['20%', '40%', '20%', '20%']
   }
 ]

@@ -201,16 +201,17 @@ describeIfPostgres('migration 0005: roadmap content fixes (real postgres, throwa
       '0023_seed_metadata_sync',
       '0024_seed_metadata_follow_up',
       '0025_seed_levels_durations_links',
-      '0026_module_quizzes_lesson_titles'
+      '0026_module_quizzes_lesson_titles',
+      '0027_roadmap_expansion_modules'
     ])
 
     const aws = seedFor(AWS_TITLE)
     const rows = await moduleRows(awsRoadmap)
 
-    // Existing ids untouched, exactly one module added.
+    // Existing ids untouched; 0005 adds one module and 0027 three more.
     const idsAfter = (await sql<{ id: number }>`SELECT id FROM modules ORDER BY id`.execute(db)).rows.map(r => r.id)
     expect(idsAfter).toEqual(expect.arrayContaining(idsBefore))
-    expect(rows).toHaveLength(12)
+    expect(rows).toHaveLength(15)
     expect(rows.filter(r => r.title === NEW_AWS_MODULE)).toHaveLength(1)
 
     // Every old module keeps its id and sits at the position of the current seed.

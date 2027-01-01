@@ -5,13 +5,14 @@ import { promises as fs } from 'node:fs'
 import { Pool, Client } from 'pg'
 import { Kysely, PostgresDialect } from 'kysely'
 import { FileMigrationProvider, Migrator } from 'kysely/migration'
-import { bundledRoadmaps, buildSeedColumns, deriveModuleLessonTitles } from '../../lib/persistence/bootstrap/roadmapSeed'
+import { buildSeedColumns, deriveModuleLessonTitles } from '../../lib/persistence/bootstrap/roadmapSeed'
 import { CRITICAL_MODULE_CONTENT_FIXES } from '../../lib/persistence/bootstrap/criticalModuleContentFix'
 import { COLUMN_FIXES, LESSON_RENAMES, ROADMAP_TAXONOMY, up } from '../../migrations/0023_seed_metadata_sync'
 import { FOLLOW_UP_FIXES, up as followUp } from '../../migrations/0024_seed_metadata_follow_up'
 import { SEED_FIXES, up as seedFixes } from '../../migrations/0025_seed_levels_durations_links'
 import { QUIZ_FIXES, RENAMED_LESSONS, up as quizzesAndTitles } from '../../migrations/0026_module_quizzes_lesson_titles'
 import { previousValue } from '../seedFollowUpPrevious'
+import { bundledBefore0027 } from '../helpers/roadmapExpansion'
 import before0026 from '../fixtures/seed-values-before-0026.json'
 import before0025 from '../fixtures/seed-values-before-0025.json'
 
@@ -25,6 +26,8 @@ import before0025 from '../fixtures/seed-values-before-0025.json'
 const DATABASE_URL = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL
 const describeIfPostgres = DATABASE_URL ? describe : describe.skip
 const MIGRATION_FOLDER = path.join(__dirname, '..', '..', 'migrations')
+// These migrations stop at 0026, so the catalog is the one without the 0027 additions.
+const catalogAt0026 = bundledBefore0027()
 
 describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway schema)', () => {
   const schemaName = `seed_sync_test_${Date.now()}_${Math.random().toString(36).slice(2)}`
@@ -106,7 +109,7 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
     db = new Kysely<any>({ dialect: new PostgresDialect({ pool }) })
     expect((await migrator().migrateTo('0022_critical_module_content')).error).toBeUndefined()
 
-    for (const { seed } of bundledRoadmaps) {
+    for (const { seed } of catalogAt0026) {
       const built = buildSeedColumns(seed)
       const roadmapId = await insert('roadmaps', { title: seed.title, version: 'v1.0.0', ...older(seed.title, undefined, built.roadmap) })
       roadmapIds.set(seed.title, roadmapId)
@@ -156,7 +159,7 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
     expect(warn.mock.calls).toEqual([[expect.stringContaining('objective was edited')]])
 
     const after = await snapshot()
-    for (const { seed } of bundledRoadmaps) {
+    for (const { seed } of catalogAt0026) {
       const built = buildSeedColumns(seed)
       const roadmap = after.roadmaps.find(row => row.id === roadmapIds.get(seed.title))!
       expect(roadmap, seed.title).toMatchObject(asBefore0025(seed.title, undefined, built.roadmap))
@@ -196,7 +199,7 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
     expect(warn).not.toHaveBeenCalled()
 
     const after = await snapshot()
-    for (const { seed } of bundledRoadmaps) {
+    for (const { seed } of catalogAt0026) {
       for (const seedModule of buildSeedColumns(seed).modules) {
         const row = after.modules.find(item => item.id === moduleIds.get(`${seed.title}/${seedModule.title}`))!
         const isEdited = seed.title === edited.roadmap && seedModule.title === edited.module
@@ -227,7 +230,7 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
     expect(warn).not.toHaveBeenCalled()
 
     const after = await snapshot()
-    for (const { seed } of bundledRoadmaps) {
+    for (const { seed } of catalogAt0026) {
       const built = buildSeedColumns(seed)
       expect(after.roadmaps.find(row => row.id === roadmapIds.get(seed.title)), seed.title).toMatchObject(built.roadmap)
       for (const seedModule of built.modules) {
@@ -268,7 +271,7 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
     expect(warn.mock.calls).toEqual([[expect.stringContaining('quiz_bank was edited')]])
 
     const after = await snapshot()
-    for (const { seed } of bundledRoadmaps) {
+    for (const { seed } of catalogAt0026) {
       for (const seedModule of buildSeedColumns(seed).modules) {
         const row = after.modules.find(item => item.id === moduleIds.get(`${seed.title}/${seedModule.title}`))!
         const isEdited = seed.title === edited.roadmap && seedModule.title === edited.module

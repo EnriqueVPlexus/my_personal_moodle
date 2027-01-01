@@ -133,16 +133,16 @@ describe('SQLite database bootstrap', () => {
     expect(roadmapTotal.count).toBe(11)
     expect(await db.get('SELECT id FROM roadmaps WHERE title = ?', ['IA para DevOps'])).toBeUndefined()
     expect(devopsRoadmap.title).toBe('Roadmap desde 0 a DevOps Junior')
-    expect(modulesByRoadmap['Roadmap AWS para cantera junior DevOps']).toBe(12)
-    expect(modulesByRoadmap['Roadmap IA para SRE/DevOps - Versión 2.0']).toBe(11)
-    expect(modulesByRoadmap['Roadmap desde 0 a DevOps Junior']).toBe(12)
-    expect(modulesByRoadmap['Microsoft Azure: fundamentos y servicios principales']).toBe(12)
-    expect(modulesByRoadmap['Kubernetes y OpenShift para Platform Engineers']).toBe(12)
-    expect(modulesByRoadmap['DevSecOps y seguridad de la cadena de suministro']).toBe(12)
-    expect(modulesByRoadmap['SRE y observabilidad para entornos cloud']).toBe(12)
+    expect(modulesByRoadmap['Roadmap AWS para cantera junior DevOps']).toBe(15)
+    expect(modulesByRoadmap['Roadmap IA para SRE/DevOps - Versión 2.0']).toBe(12)
+    expect(modulesByRoadmap['Roadmap desde 0 a DevOps Junior']).toBe(13)
+    expect(modulesByRoadmap['Microsoft Azure: fundamentos y servicios principales']).toBe(13)
+    expect(modulesByRoadmap['Kubernetes y OpenShift para Platform Engineers']).toBe(13)
+    expect(modulesByRoadmap['DevSecOps y seguridad de la cadena de suministro']).toBe(13)
+    expect(modulesByRoadmap['SRE y observabilidad para entornos cloud']).toBe(13)
     expect(modulesByRoadmap['Terraform y OpenTofu para Cloud Engineers']).toBe(15)
     expect(modulesByRoadmap['GitOps y CI/CD avanzado con GitHub Actions y Argo CD']).toBe(12)
-    expect(modulesByRoadmap['FinOps para entornos AWS y cloud']).toBe(12)
+    expect(modulesByRoadmap['FinOps para entornos AWS y cloud']).toBe(13)
     expect(modulesByRoadmap['Introducción a Cloud Computing']).toBe(12)
     expect(admin.role).toBe('admin')
     expect(admin.is_active).toBe(1)
@@ -193,11 +193,11 @@ describe('SQLite database bootstrap', () => {
     ]))
     expect(awsMetadata).toMatchObject({
       category_key: 'cloud-y-devops',
-      duration_weeks_min: 12,
-      duration_weeks_max: 13,
+      duration_weeks_min: 15,
+      duration_weeks_max: 16,
       topic_count: 6
     })
-    expect(classifiedAwsModules.count).toBe(12)
+    expect(classifiedAwsModules.count).toBe(15)
     expect(lessonTotal.count).toBeGreaterThan(0)
     expect(modulesWithoutLessons).toBeUndefined()
 
@@ -225,7 +225,7 @@ describe('SQLite database bootstrap', () => {
     expect(roadmaps.count).toBe(11)
     expect(duplicateRoadmaps).toEqual([])
     expect(duplicateModules).toEqual([])
-    expect(modules.count).toBe(134)
+    expect(modules.count).toBe(144)
     expect(admins.count).toBe(1)
 
     await Promise.all(dbs.map(client => client.close()))
@@ -317,7 +317,7 @@ describe('SQLite database bootstrap', () => {
     expect(gitopsCicdAdvancedRoadmapCount.count).toBe(1)
     expect(finopsAwsCloudRoadmapCount.count).toBe(1)
     expect(cloudComputingIntroRoadmapCount.count).toBe(1)
-    expect(moduleCount.count).toBe(134)
+    expect(moduleCount.count).toBe(144)
     expect(adminCount.count).toBe(1)
     expect(roadmapProgressTable.name).toBe('user_roadmap_progress')
     expect(lessonProgressIndexes.map((index: any) => index.name)).toEqual(expect.arrayContaining([

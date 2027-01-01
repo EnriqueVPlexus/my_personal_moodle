@@ -12,9 +12,9 @@
     "Cloud Engineer con foco en IA productiva"
   ],
   "positioning_goal": "Convertir un perfil SRE/DevOps en AI Platform / LLMOps / MLOps Engineer capaz de construir, desplegar, securizar, observar y operar soluciones de IA generativa en producción.",
-  "duration": "43 semanas",
+  "duration": "45 semanas",
   "estimated_duration": {
-    "total_months": 10,
+    "total_months": 11,
     "weekly_commitment_hours": "5-8",
     "mode": "compatible con trabajo a jornada completa"
   },
@@ -1260,7 +1260,164 @@
       ]
     },
     {
-      "id": "m09-observability-evaluation",
+      "id": "m09-model-serving-ai-gateway",
+      "title": "Operación de modelos propios y AI gateway",
+      "level": "advanced",
+      "duration_weeks": 2,
+      "goal": "Servir un modelo propio con vLLM, dimensionar su memoria, medirlo bajo carga y ofrecerlo a varios equipos mediante un AI gateway con claves, límites, fallback y observabilidad.",
+      "importance_for_sre_devops": "Operar modelos propios sin dimensionar ni medir lleva a pagar GPU ociosa o a degradar el servicio, y sin un gateway no hay control de quién usa qué ni de cuánto cuesta.",
+      "topics": [
+        "Servir un modelo propio con vLLM: primer arranque en CPU",
+        "Batching continuo y caché KV",
+        "Dimensionar la memoria de GPU",
+        "Cuantización: memoria, velocidad y calidad",
+        "Latencia, rendimiento y prueba de carga",
+        "AI gateway: enrutado, claves y fallback",
+        "Límites, presupuestos, caché y observabilidad en el gateway"
+      ],
+      "resources": [
+        {
+          "type": "free",
+          "provider": "vLLM",
+          "title": "instalación en CPU",
+          "url": "https://docs.vllm.ai/en/latest/getting_started/installation/cpu/",
+          "priority": "high"
+        },
+        {
+          "type": "free",
+          "provider": "vLLM",
+          "title": "optimización y ajuste",
+          "url": "https://docs.vllm.ai/en/latest/configuration/optimization/",
+          "priority": "high"
+        },
+        {
+          "type": "free",
+          "provider": "vLLM",
+          "title": "métricas",
+          "url": "https://docs.vllm.ai/en/latest/usage/metrics/",
+          "priority": "high"
+        },
+        {
+          "type": "free",
+          "provider": "vLLM",
+          "title": "seguridad",
+          "url": "https://docs.vllm.ai/en/latest/usage/security/",
+          "priority": "high"
+        },
+        {
+          "type": "free",
+          "provider": "LiteLLM",
+          "title": "claves virtuales",
+          "url": "https://docs.litellm.ai/docs/proxy/virtual_keys",
+          "priority": "high"
+        },
+        {
+          "type": "free",
+          "provider": "LiteLLM",
+          "title": "fiabilidad y fallbacks",
+          "url": "https://docs.litellm.ai/docs/proxy/reliability",
+          "priority": "high"
+        },
+        {
+          "type": "free",
+          "provider": "Agent Router",
+          "title": "documentación (antes Envoy AI Gateway)",
+          "url": "https://theagentrouter.ai/",
+          "priority": "high"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "PyTorch: charlas sobre vLLM e inferencia (canal oficial)",
+          "url": "https://www.youtube.com/@PyTorch"
+        },
+        {
+          "label": "CNCF: charlas sobre AI gateways (canal oficial)",
+          "url": "https://www.youtube.com/@cncf"
+        }
+      ],
+      "project": {
+        "name": "Modelo propio tras un AI gateway",
+        "description": "Servir un modelo pequeño con vLLM, medirlo bajo carga y ofrecerlo mediante un AI gateway con claves, límites y fallback.",
+        "features": [
+          "Servir SmolLM2-135M-Instruct con vLLM en CPU y comprobar salud, respuestas, errores y métricas.",
+          "Estimar la capacidad de caché KV de dos modelos y contrastar una con el log del motor.",
+          "Medir calidad y rendimiento de dos precisiones y ejecutar una prueba de carga con tres concurrencias.",
+          "Poner LiteLLM delante del modelo con claves, presupuesto de equipo, límites y un fallback probado."
+        ]
+      },
+      "deliverables": [
+        "Informe de dimensionado con fórmula, hipótesis y dato medido.",
+        "Tabla de la prueba de carga con percentiles y concurrencia máxima según un objetivo.",
+        "Configuración del gateway sin secretos y salida de las respuestas 403, 422, 429 y del fallback.",
+        "Comprobación de que no quedan procesos ni contenedores del laboratorio."
+      ],
+      "evaluation": "Defender con mediciones propias cuántas réplicas y qué límites por equipo pondrías para una carga y un objetivo de latencia dados.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Un servidor vLLM no da errores, pero el P95 se dispara: caché KV cerca de 1, cola creciente y desalojos. ¿Qué cambio ataca la causa?",
+          "options": [
+            "Dar más memoria a la caché o admitir menos secuencias simultáneas por réplica",
+            "Aumentar el tiempo de espera de los clientes para que las peticiones no se corten antes",
+            "Activar la caché de respuestas en cada cliente y mantener igual el motor",
+            "Subir la longitud máxima de contexto para que cada secuencia tenga más holgura"
+          ],
+          "answer": "Dar más memoria a la caché o admitir menos secuencias simultáneas por réplica",
+          "explanation": "Los desalojos indican falta de caché KV. Se alivia con más memoria para ella, menos secuencias a la vez o más réplicas; ampliar el contexto la empeora."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un modelo tiene 28 capas, 4 cabezas KV, 28 cabezas de atención y dimensión 128, con caché en 16 bits. ¿Cuánto ocupa cada token?\n\nbytes = 2 × capas × cabezas_kv × dimensión × bytes_por_valor",
+          "options": [
+            "401.408 bytes, unos 392 KiB por cada token",
+            "57.344 bytes, unos 56 KiB por cada token",
+            "28.672 bytes, unos 28 KiB por cada token",
+            "14.336 bytes, unos 14 KiB por cada token"
+          ],
+          "answer": "57.344 bytes, unos 56 KiB por cada token",
+          "explanation": "2 × 28 × 4 × 128 × 2 = 57.344. Se usan las cabezas KV y no las de atención, y se cuentan clave y valor."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Dos pruebas de carga idénticas, con la misma semilla y sin reiniciar el servidor: la segunda rinde el doble. ¿Qué conclusión es correcta?",
+          "options": [
+            "El motor ha aprendido del tráfico y conservará esa mejora en producción",
+            "La concurrencia configurada se ha duplicado sola entre una ejecución y otra",
+            "Los prompts repetidos aciertan en la caché de prefijos y la cifra no es representativa",
+            "El modelo ha pasado a usar menos bits por peso después de la primera prueba"
+          ],
+          "answer": "Los prompts repetidos aciertan en la caché de prefijos y la cifra no es representativa",
+          "explanation": "La misma semilla genera los mismos prompts y el prefix caching evita recalcularlos. Para medir capacidad hay que variar la semilla y repetir."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El modelo principal cae. Hay fallback configurado, las claves de un equipo reciben 500 y las de otro reciben respuesta. ¿Qué revisas primero?",
+          "options": [
+            "Si esas claves tienen permiso para usar el modelo de reserva",
+            "Si ese equipo ha superado su presupuesto mensual de gasto",
+            "Si ese equipo ha superado su límite de peticiones por minuto",
+            "Si la caché de respuestas está desactivada para ese equipo"
+          ],
+          "answer": "Si esas claves tienen permiso para usar el modelo de reserva",
+          "explanation": "El gateway omite el fallback cuando la clave no está autorizada para el grupo de reserva. Presupuesto y ritmo darían 422 o 429, no 500."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres que un equipo de cinco servicios no gaste más de 200 USD al mes entre todos y poder revocar cada servicio por separado. ¿Qué configuras?",
+          "options": [
+            "Una sola clave compartida por los cinco servicios con un límite de tokens por minuto",
+            "Un equipo con presupuesto y una clave virtual propia para cada servicio, con margen",
+            "Cinco claves sin equipo, cada una con un presupuesto mensual de 200 USD",
+            "La clave maestra en cada servicio y una alerta de gasto en el proveedor"
+          ],
+          "answer": "Un equipo con presupuesto y una clave virtual propia para cada servicio, con margen",
+          "explanation": "El presupuesto de equipo suma el gasto de sus claves y cada clave se bloquea sola. Se deja margen porque la comprobación es previa a cada petición."
+        }
+      ]
+    },
+    {
+      "id": "m10-observability-evaluation",
       "title": "Observabilidad, evaluación y calidad de apps IA",
       "level": "advanced",
       "duration_weeks": 4,
@@ -1382,7 +1539,7 @@
       ]
     },
     {
-      "id": "m10-security-governance-ai",
+      "id": "m11-security-governance-ai",
       "title": "Seguridad, privacidad y gobierno de IA",
       "level": "advanced",
       "duration_weeks": 4,
@@ -1506,7 +1663,7 @@
       ]
     },
     {
-      "id": "m11-capstone-portfolio",
+      "id": "m12-capstone-portfolio",
       "title": "Proyecto final y posicionamiento profesional",
       "level": "capstone",
       "duration_weeks": 4,
@@ -1707,6 +1864,14 @@
     },
     {
       "month": 8,
+      "focus": "Operación de modelos propios y AI gateway",
+      "outputs": [
+        "informe de dimensionado y prueba de carga",
+        "gateway con claves, presupuesto y fallback probado"
+      ]
+    },
+    {
+      "month": 9,
       "focus": "Observabilidad, evaluación y calidad",
       "outputs": [
         "dashboard de observabilidad",
@@ -1714,7 +1879,7 @@
       ]
     },
     {
-      "month": 9,
+      "month": 10,
       "focus": "Seguridad, privacidad y gobierno",
       "outputs": [
         "controles OWASP",
@@ -1722,7 +1887,7 @@
       ]
     },
     {
-      "month": 10,
+      "month": 11,
       "focus": "Proyecto final y posicionamiento profesional",
       "outputs": [
         "AI Incident Copilot (obligatorio)",

@@ -3,9 +3,9 @@
   "description": "Itinerario práctico para integrar seguridad en el ciclo de vida de software y proteger la cadena de suministro desde el código hasta el despliegue cloud. Cubre modelado de amenazas, dependencias, secretos, SBOM, builds, procedencia, firma de artefactos, CI/CD, contenedores, IaC y políticas de despliegue. Los laboratorios usan repositorios y artefactos de ejemplo, sin pruebas contra sistemas de terceros.",
   "category": "Cloud y DevOps",
   "topics": ["DevSecOps", "Seguridad de la cadena de suministro", "SBOM", "SLSA", "Sigstore", "Seguridad cloud", "CI/CD", "Infrastructure as Code"],
-  "duration": "13 semanas",
-  "duration_weeks_min": 13,
-  "duration_weeks_max": 15,
+  "duration": "14 semanas",
+  "duration_weeks_min": 14,
+  "duration_weeks_max": 14,
   "version": "v1.0.0",
   "published_at": "2026-12-07T00:00:00.000Z",
   "objectives": [
@@ -840,6 +840,84 @@
     },
     {
       "position": 11,
+      "title": "DAST, respuesta a dependencias comprometidas y Cyber Resilience Act",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Probar dinámicamente una aplicación y su API con autorización y alcance definidos, responder a una dependencia comprometida y preparar las obligaciones de ingeniería derivadas del Cyber Resilience Act.",
+      "contents": [
+        "DAST: pruebas dinámicas, alcance y autorización",
+        "Baseline de ZAP con Automation Framework",
+        "Pruebas de API con OpenAPI, escaneo activo y autorización",
+        "Dependencia comprometida: detectar la exposición",
+        "Contener, rotar, reconstruir y comunicar",
+        "Cyber Resilience Act: alcance, roles y periodo de soporte",
+        "CRA: notificación de vulnerabilidades e incidentes"
+      ],
+      "importance": "Parte de los fallos solo aparece con la aplicación en marcha, una dependencia maliciosa obliga a actuar en horas y, para los productos comercializados en la Unión Europea, la notificación del CRA ya tiene plazos exigibles.",
+      "official_resources": [
+        { "label": "ZAP: Automation Framework", "url": "https://www.zaproxy.org/docs/desktop/addons/automation-framework/" },
+        { "label": "OWASP API Security Top 10 2023", "url": "https://api-security.owasp.org/editions/2023/en/0x11-t10/" },
+        { "label": "npm: configuración de npm 12", "url": "https://docs.npmjs.com/cli/v12/using-npm/config" },
+        { "label": "Reglamento (UE) 2024/2847: Cyber Resilience Act", "url": "https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng" },
+        { "label": "Comisión Europea: notificación según el CRA", "url": "https://digital-strategy.ec.europa.eu/en/policies/cra-reporting" }
+      ],
+      "support_videos": [
+        { "label": "OWASP Foundation", "url": "https://www.youtube.com/@OWASPGLOBAL" },
+        { "label": "OpenSSF", "url": "https://www.youtube.com/@openssf" }
+      ],
+      "practical_activity": [
+        "Escanear en una red aislada la API vulnerable del laboratorio con un plan pasivo y otro activo, y triar los hallazgos.",
+        "Escribir una prueba de autorización por objeto, corregir la API y demostrar que las mismas pruebas pasan.",
+        "Resolver un simulacro de paquete comprometido: localizarlo en lockfiles y SBOM, forzar una versión segura y controlar los scripts de instalación.",
+        "Completar una ficha de ámbito del CRA y ensayar los plazos y el contenido de una alerta temprana."
+      ],
+      "deliverable_evidence": [
+        "Documento de alcance y autorización, planes de ZAP versionados e informes antes y después de corregir.",
+        "Registro del simulacro con ventana de exposición, credenciales a rotar, acciones y comunicado.",
+        "Ficha de ámbito del CRA con dudas para el equipo legal y lista de preparación para notificar."
+      ],
+      "evaluation": "Quiz de alcance y límites de DAST, respuesta a dependencias comprometidas y obligaciones de notificación del CRA.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "El baseline de ZAP contra tu API termina sin hallazgos de riesgo alto y el equipo quiere declararla libre de inyecciones. ¿Qué respondes?",
+          "options": ["El baseline solo analiza pasivamente; las inyecciones requieren un escaneo activo autorizado", "Es correcto, porque el spider envía cargas de ataque a cada parámetro que descubre", "Es correcto si el plan devolvió un 2, porque ese código confirma que no hay inyecciones", "Basta con repetir el mismo baseline varias veces hasta cubrir todas las cargas posibles"],
+          "answer": "El baseline solo analiza pasivamente; las inyecciones requieren un escaneo activo autorizado",
+          "explanation": "El análisis pasivo observa peticiones y respuestas sin modificarlas, así que no envía entradas maliciosas. Además hay que comprobar cuánta superficie se cubrió."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El escaneo activo con el token de Ana no informa de nada, pero sospechas que Ana puede leer pedidos de Luis. ¿Qué haces?",
+          "options": ["Subir la intensidad de todas las reglas hasta que ZAP deduzca a quién pertenece cada pedido", "Escribir una prueba con dos usuarios que exija rechazar el pedido del otro y dejarla en CI", "Dar la autorización por buena, porque un 200 con token válido es la respuesta esperada", "Repetir el escaneo con un token de administrador para cubrir más operaciones de la API"],
+          "answer": "Escribir una prueba con dos usuarios que exija rechazar el pedido del otro y dejarla en CI",
+          "explanation": "El escáner no conoce las reglas de propiedad de los datos. La autorización por objeto se prueba con usuarios distintos y un resultado esperado explícito."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un paquete de tu lockfile publicó ayer una versión con código que roba tokens, y tu CI la instaló. ¿Cuál es la respuesta adecuada?",
+          "options": ["Actualizar a la versión corregida y reutilizar el runner para no perder la caché del build", "Borrar cachés y logs de inmediato y rotar después solo las credenciales con uso anómalo", "Preservar evidencias, rotar desde un equipo limpio lo accesible y reconstruir sin cachés", "Esperar al análisis completo del código malicioso antes de revocar cualquier credencial"],
+          "answer": "Preservar evidencias, rotar desde un equipo limpio lo accesible y reconstruir sin cachés",
+          "explanation": "El código ya pudo leer todo lo accesible durante la instalación. Se guardan evidencias, se revoca desde un equipo no afectado y se reconstruye en un entorno limpio."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Tu CI usa npm 12. Una dependencia nueva trae un postinstall sin aprobar y quieres que el pipeline falle en lugar de continuar. ¿Qué añades a npm ci?",
+          "options": ["--dangerously-allow-all-scripts", "--min-release-age=7 sin más cambios", "--package-lock-only en el paso de build", "--strict-allow-scripts"],
+          "answer": "--strict-allow-scripts",
+          "explanation": "Por defecto npm 12 omite los scripts no aprobados y avisa. El modo estricto convierte ese aviso en error. La edad mínima no controla la ejecución de scripts."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En 2027 descubres que una vulnerabilidad de tu producto, vendido desde 2025 y dentro del ámbito del CRA, se está explotando. ¿Qué corresponde?",
+          "options": ["Alerta temprana en 24 horas, aunque todavía no exista parche, y notificación en 72 horas", "Nada hasta el 11 de diciembre de 2027, porque antes no se aplica ninguna obligación", "Un único informe completo, que se envía cuando el parche esté publicado y verificado", "Nada, porque los productos comercializados antes de 2027 quedan fuera de la notificación"],
+          "answer": "Alerta temprana en 24 horas, aunque todavía no exista parche, y notificación en 72 horas",
+          "explanation": "El artículo 14 se aplica desde el 11 de septiembre de 2026, también a productos ya comercializados. El informe final llega 14 días después de haber una medida correctora."
+        }
+      ]
+    },
+    {
+      "position": 12,
       "title": "Proyecto final: pipeline de entrega verificable",
       "level": "capstone",
       "duration": "2 semanas",

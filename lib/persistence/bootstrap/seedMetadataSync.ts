@@ -14,6 +14,9 @@ import {
   QUIZ_FIXES,
   syncQuizzesAndTitles
 } from '../../../migrations/0026_module_quizzes_lesson_titles'
+import { EXPANSION_FIXES, planExpansion, syncExpansion } from '../../../migrations/0027_roadmap_expansion_modules'
+import { retiredExpansionItems } from './roadmapSeed'
+import { seedItemLedger } from './seedItemLedger'
 import { CATALOG_SEED_LOCK, withBootstrapLock } from './bootstrapLock'
 import type { DatabaseClient } from '../database'
 
@@ -61,6 +64,21 @@ const STEPS: SyncStep[] = [
     fixes: [...QUIZ_FIXES, ...CONTENT_FIXES],
     plan: planQuizAndTitleSync,
     sync: syncQuizzesAndTitles
+  },
+  {
+    // Also inserts modules and lessons, once each: the ledger remembers them.
+    fixes: EXPANSION_FIXES,
+    plan: async store => {
+      const ledger = seedItemLedger(store)
+      const { writes, skipped } = await planExpansion(store, ledger)
+      return { writes: writes + (await retiredExpansionItems(store, ledger)).length, skipped }
+    },
+    sync: async store => {
+      const ledger = seedItemLedger(store)
+      const changed = await syncExpansion(store, ledger)
+      for (const item of await retiredExpansionItems(store, ledger)) await ledger.add(item)
+      return changed
+    }
   }
 ]
 

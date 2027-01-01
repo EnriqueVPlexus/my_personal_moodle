@@ -46,37 +46,37 @@ function assertRoadmapSeed(seed, expected) {
 
 assertRoadmapSeed(awsSeed, {
   title: 'Roadmap AWS para cantera junior DevOps',
-  moduleCount: 12,
+  moduleCount: 15,
   evaluationWeights: ['20%', '40%', '20%', '20%']
 })
 
 assertRoadmapSeed(devopsSeed, {
   title: 'Roadmap desde 0 a DevOps Junior',
-  moduleCount: 12,
+  moduleCount: 13,
   evaluationWeights: ['45%', '25%', '20%', '10%']
 })
 
 assertRoadmapSeed(azureSeed, {
   title: 'Microsoft Azure: fundamentos y servicios principales',
-  moduleCount: 12,
+  moduleCount: 13,
   evaluationWeights: ['25%', '40%', '25%', '10%']
 })
 
 assertRoadmapSeed(kubernetesPlatformSeed, {
   title: 'Kubernetes y OpenShift para Platform Engineers',
-  moduleCount: 12,
+  moduleCount: 13,
   evaluationWeights: ['20%', '40%', '25%', '15%']
 })
 
 assertRoadmapSeed(devsecopsSupplyChainSeed, {
   title: 'DevSecOps y seguridad de la cadena de suministro',
-  moduleCount: 12,
+  moduleCount: 13,
   evaluationWeights: ['20%', '35%', '25%', '20%']
 })
 
 assertRoadmapSeed(sreObservabilityCloudSeed, {
   title: 'SRE y observabilidad para entornos cloud',
-  moduleCount: 12,
+  moduleCount: 13,
   evaluationWeights: ['20%', '35%', '25%', '20%']
 })
 
@@ -94,7 +94,7 @@ assertRoadmapSeed(gitopsCicdAdvancedSeed, {
 
 assertRoadmapSeed(finopsAwsCloudSeed, {
   title: 'FinOps para entornos AWS y cloud',
-  moduleCount: 12,
+  moduleCount: 13,
   evaluationWeights: ['20%', '35%', '25%', '20%']
 })
 

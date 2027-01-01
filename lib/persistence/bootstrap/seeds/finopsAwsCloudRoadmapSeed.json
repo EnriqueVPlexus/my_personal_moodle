@@ -12,9 +12,9 @@
     "Kubernetes",
     "Gobernanza"
   ],
-  "duration": "16 semanas",
-  "duration_weeks_min": 14,
-  "duration_weeks_max": 18,
+  "duration": "17 semanas",
+  "duration_weeks_min": 17,
+  "duration_weeks_max": 17,
   "version": "v1.0.0",
   "published_at": "2026-12-27T00:00:00.000Z",
   "objectives": [
@@ -1337,6 +1337,127 @@
     },
     {
       "position": 10,
+      "title": "FinOps para cargas de trabajo de IA",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Medir, asignar, optimizar y prever el coste de funcionalidades de IA con unidades de coste y de valor explícitas.",
+      "contents": [
+        "Costes de la IA: tokens, horas de GPU y capacidad aprovisionada",
+        "Asignar el gasto de IA a equipos y funcionalidades",
+        "Coste por petición y por tarea resuelta",
+        "Optimizar la inferencia: modelo, caché, lotes y límites",
+        "GPU propia, capacidad aprovisionada o API: punto de equilibrio",
+        "Previsiones, presupuestos y anomalías en cargas de IA",
+        "FOCUS 1.5 y la guía de la FinOps Foundation para IA"
+      ],
+      "importance": "El gasto de IA depende de cada prompt y puede cambiar de un día a otro sin desplegar infraestructura; sin asignación, límites y coste por resultado no se puede decidir si una funcionalidad compensa.",
+      "official_resources": [
+        {
+          "label": "FinOps Foundation: FinOps for AI overview",
+          "url": "https://www.finops.org/wg/finops-for-ai-overview/"
+        },
+        {
+          "label": "FinOps Foundation: Managing AI token costs",
+          "url": "https://www.finops.org/insights/token-economics/"
+        },
+        {
+          "label": "FOCUS specification",
+          "url": "https://focus.finops.org/focus-specification/"
+        },
+        {
+          "label": "AWS: track usage and costs in Amazon Bedrock",
+          "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/cost-management.html"
+        },
+        {
+          "label": "Microsoft Learn: provisioned throughput",
+          "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput"
+        }
+      ],
+      "support_videos": [
+        {
+          "label": "FinOps Foundation: canal oficial en YouTube",
+          "url": "https://www.youtube.com/@FinOpsFoundation"
+        }
+      ],
+      "practical_activity": [
+        "Generar un mes ficticio de uso y calcular su coste por tipo de token.",
+        "Asignar el gasto a equipos, conciliarlo con una factura ficticia y tratar lo no asignado.",
+        "Comparar coste por petición y por tarea resuelta, y simular las palancas de optimización.",
+        "Calcular el punto de equilibrio de capacidad propia, detectar un bucle de agente y leer una muestra con propiedades de FOCUS 1.5."
+      ],
+      "deliverable_evidence": [
+        "Tabla de asignación conciliada, con la diferencia frente a la factura y el gasto sin propietario.",
+        "Comparación de escenarios de optimización con su validación de calidad y reversión.",
+        "Cálculo de equilibrio con supuestos declarados y fecha de revisión.",
+        "Ficha de la funcionalidad: propietario, unidad de valor, presupuesto, límites, alertas y datos que faltan."
+      ],
+      "evaluation": "Quiz sobre unidades de coste, asignación, coste por resultado, optimización y punto de equilibrio.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Un proveedor devuelve input_tokens sin incluir la caché, y cache_read y cache_write aparte. Tu informe solo suma input y output. ¿Qué pasa?",
+          "options": [
+            "Infraestima consumo y coste: faltan las lecturas y escrituras de caché",
+            "Sobrestima el coste, porque la caché ya estaba incluida en la salida",
+            "El total es correcto, ya que los tokens en caché no se facturan nunca",
+            "Solo falla el número de peticiones, que se cuenta por cada tipo de token"
+          ],
+          "answer": "Infraestima consumo y coste: faltan las lecturas y escrituras de caché",
+          "explanation": "Cuando el campo de entrada excluye la caché, hay que sumar lectura y escritura, cada una con su tarifa. Otras API sí las incluyen en la entrada, así que conviene leer la definición."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Cinco aplicaciones llaman a un modelo con la misma clave. Finanzas pide el gasto del mes pasado por equipo y no hay registros propios. ¿Qué respondes?",
+          "options": [
+            "Lo reparto a partes iguales y lo presento como el gasto real de cada equipo",
+            "No puede reconstruirse con fiabilidad; propongo una identidad por aplicación desde ahora",
+            "Activo etiquetas hoy y vuelvo a consultar el mes pasado ya desglosado",
+            "Exporto la factura diaria, que identifica qué aplicación hizo cada llamada"
+          ],
+          "answer": "No puede reconstruirse con fiabilidad; propongo una identidad por aplicación desde ahora",
+          "explanation": "La factura agrega por tipo de uso y día, y las etiquetas no son retroactivas. Cualquier reparto del pasado sería un supuesto declarado como tal, no una medición."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Por tarea, el modelo A cuesta 0,08 y resuelve el 80 %; el B cuesta 0,05 y resuelve el 40 %. ¿Cuál sale más barato por tarea resuelta?",
+          "options": [
+            "B, porque cada tarea cuesta menos con independencia del resultado",
+            "Cuestan lo mismo, porque el precio y la calidad bajan a la vez",
+            "A: sale a 0,10 por resolución, frente a 0,125 del modelo B",
+            "No se puede comparar sin conocer antes el precio por millón de tokens"
+          ],
+          "answer": "A: sale a 0,10 por resolución, frente a 0,125 del modelo B",
+          "explanation": "Se divide el coste entre la proporción resuelta: 0,08/0,80 = 0,10 y 0,05/0,40 = 0,125. El coste posterior de los fallos agrandaría la diferencia."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Las instrucciones de un asistente empiezan con la hora exacta y siguen con 3.000 tokens fijos. La caché nunca registra lecturas. ¿Qué cambias?",
+          "options": [
+            "Subo el máximo de tokens de salida para que la respuesta quepa entera",
+            "Envío las peticiones del asistente por la API de procesamiento por lotes",
+            "Compro capacidad aprovisionada para que el prefijo quede siempre guardado",
+            "Muevo la hora detrás del contenido fijo, para que el prefijo sea idéntico"
+          ],
+          "answer": "Muevo la hora detrás del contenido fijo, para que el prefijo sea idéntico",
+          "explanation": "La caché exige un prefijo idéntico. Un dato que cambia al principio invalida todo lo que sigue; al final, el contenido estable puede reutilizarse."
+        },
+        {
+          "type": "code_snippet",
+          "question": "El cálculo `coste_fijo / (capacidad_maxima * precio_api)` devuelve 1.3 para alojar un modelo en GPU propias. ¿Qué concluyes?",
+          "options": [
+            "Ni a plena carga iguala a la API con esos supuestos",
+            "Compensa desde que se use más del 13 % de la capacidad",
+            "Ahorra un 30 % frente a la API en cualquier volumen",
+            "Conviene reservar ya un año para llegar al equilibrio"
+          ],
+          "answer": "Ni a plena carga iguala a la API con esos supuestos",
+          "explanation": "Un equilibrio por encima de 1 exige usar más del 100 % de la capacidad, algo imposible. Habría que mejorar rendimiento o tarifa, o seguir con la API."
+        }
+      ]
+    },
+    {
+      "position": 11,
       "title": "Métricas, unit economics, forecasting y gobierno",
       "level": "advanced",
       "duration": "1 semana",
@@ -1472,7 +1593,7 @@
       ]
     },
     {
-      "position": 11,
+      "position": 12,
       "title": "Proyecto final: práctica FinOps de extremo a extremo",
       "level": "capstone",
       "duration": "2 semanas",
