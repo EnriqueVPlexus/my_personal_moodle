@@ -60,8 +60,8 @@ describe('userRepository (postgres backend)', () => {
       rows: [{ user_id: 1, roadmap_id: 2 }, { user_id: 1, roadmap_id: 3 }]
     }))
     expect(await findAllUserRoadmapAccess(fakeDb(poolAll))).toEqual([
-      { user_id: 1, roadmap_id: 2 },
-      { user_id: 1, roadmap_id: 3 }
+      { user_id: 1, roadmap_id: 2, starts_at: null, expires_at: null },
+      { user_id: 1, roadmap_id: 3, starts_at: null, expires_at: null }
     ])
 
     const { pool: poolIds } = createFakePool(async () => ({

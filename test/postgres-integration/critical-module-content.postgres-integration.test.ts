@@ -58,8 +58,8 @@ describeIfPostgres('migration 0022: critical module content (real postgres, thro
     scopedPool = new Pool({ connectionString: DATABASE_URL, max: 2, ssl, Client: ScopedSchemaClient as unknown as typeof Client })
     db = new Kysely<any>({ dialect: new PostgresDialect({ pool: scopedPool }) })
 
-    const upTo19 = await migrator().migrateTo('0019_devsecops_slsa_spec_url')
-    expect(upTo19.error).toBeUndefined()
+    const upTo21 = await migrator().migrateTo('0021_scorm_access_windows')
+    expect(upTo21.error).toBeUndefined()
 
     const roadmapIds = new Map<string, number>()
     for (const fix of FIXES) {

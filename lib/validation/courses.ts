@@ -6,6 +6,8 @@ import {
   MAX_COURSE_CATEGORY_LENGTH,
   SCORM_VERSIONS
 } from '../domains/courses/types'
+import { normalizeAccessWindow } from '../domains/access/windows'
+import { courseUserAccessEntriesField, nullableAccessDateField } from './accessWindows'
 import { bodyObject, optionalText, positiveInt, queryObject, text } from './primitives'
 
 export const scormVersionSchema = z.enum(SCORM_VERSIONS, {
@@ -81,7 +83,24 @@ const assignedUserIdsField = z
   .max(5000, 'No puedes asignar más de 5000 usuarios a la vez.')
   .optional()
 
-export const importCourseMetadataSchema = bodyObject({
+function validateCourseGlobalWindow(
+  value: { starts_at?: string | null; expires_at?: string | null },
+  ctx: z.RefinementCtx
+) {
+  if (value.starts_at === undefined && value.expires_at === undefined) return
+  const result = normalizeAccessWindow({
+    starts_at: value.starts_at,
+    expires_at: value.expires_at
+  })
+  if (!result.ok) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: result.error
+    })
+  }
+}
+
+const importCourseMetadataFields = {
   title: optionalText('título', 180),
   description: optionalText('descripción', 2000),
   category: courseCategorySchema.optional(),
@@ -89,15 +108,21 @@ export const importCourseMetadataSchema = bodyObject({
   is_mandatory: z.boolean({ error: 'El campo «obligatorio» debe ser verdadero o falso.' }).optional(),
   is_published: z.boolean({ error: 'El campo «publicado» debe ser verdadero o falso.' }).optional(),
   visibility: courseVisibilitySchema.optional(),
-  assigned_user_ids: assignedUserIdsField
-})
+  starts_at: nullableAccessDateField,
+  expires_at: nullableAccessDateField,
+  assigned_user_ids: assignedUserIdsField,
+  assigned_user_access: courseUserAccessEntriesField('assigned_user_access', 5000).optional()
+}
 
-export const importCourseBodySchema = importCourseMetadataSchema.extend({
+export const importCourseMetadataSchema = bodyObject(importCourseMetadataFields).superRefine(validateCourseGlobalWindow)
+
+export const importCourseBodySchema = bodyObject({
+  ...importCourseMetadataFields,
   zip_base64: z
     .string({ error: 'Falta el paquete SCORM (zip_base64).' })
     .trim()
     .min(1, 'El paquete SCORM no puede estar vacío.')
-})
+}).superRefine(validateCourseGlobalWindow)
 
 export const updateCourseBodySchema = bodyObject({
   title: text('título', 180).optional(),
@@ -107,8 +132,11 @@ export const updateCourseBodySchema = bodyObject({
   is_mandatory: z.boolean({ error: 'El campo «obligatorio» debe ser verdadero o falso.' }).optional(),
   is_published: z.boolean({ error: 'El campo «publicado» debe ser verdadero o falso.' }).optional(),
   visibility: courseVisibilitySchema.optional(),
-  assigned_user_ids: assignedUserIdsField
-}).refine(
+  starts_at: nullableAccessDateField,
+  expires_at: nullableAccessDateField,
+  assigned_user_ids: assignedUserIdsField,
+  assigned_user_access: courseUserAccessEntriesField('assigned_user_access', 5000).optional()
+}).superRefine(validateCourseGlobalWindow).refine(
   (value) =>
     value.title !== undefined ||
     value.description !== undefined ||
@@ -117,7 +145,10 @@ export const updateCourseBodySchema = bodyObject({
     value.is_mandatory !== undefined ||
     value.is_published !== undefined ||
     value.visibility !== undefined ||
-    value.assigned_user_ids !== undefined,
+    value.starts_at !== undefined ||
+    value.expires_at !== undefined ||
+    value.assigned_user_ids !== undefined ||
+    value.assigned_user_access !== undefined,
   { message: 'Debes indicar al menos un campo a actualizar.' }
 )
 

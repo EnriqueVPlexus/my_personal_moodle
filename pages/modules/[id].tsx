@@ -294,7 +294,7 @@ export default function ModulePage() {
       }
       if (!res.ok) {
         setModule(null)
-        setLoadError(res.status === 404 ? 'El módulo ya no existe.' : 'No se pudo cargar el módulo.')
+        setLoadError(res.status === 404 ? 'El módulo no existe o no tienes acceso actualmente.' : 'No se pudo cargar el módulo.')
         return
       }
       const data = await res.json()

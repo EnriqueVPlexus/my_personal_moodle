@@ -55,7 +55,8 @@ export const ENTITY_LABELS: Record<string, string> = {
   evidence: 'Evidencias',
   issue: 'Incidencias',
   course: 'Cursos de formación',
-  group: 'Grupos'
+  group: 'Grupos',
+  report: 'Reportes'
 }
 
 export const ENTITY_SINGULAR_LABELS: Record<string, string> = {
@@ -66,7 +67,8 @@ export const ENTITY_SINGULAR_LABELS: Record<string, string> = {
   evidence: 'Evidencia',
   issue: 'Incidencia',
   course: 'Curso',
-  group: 'Grupo'
+  group: 'Grupo',
+  report: 'Reporte'
 }
 
 export const ACTION_LABELS: Record<string, string> = {
@@ -101,7 +103,8 @@ export const ACTION_LABELS: Record<string, string> = {
   'course.delete': 'Curso SCORM eliminado',
   'group.create': 'Grupo creado',
   'group.update': 'Grupo actualizado',
-  'group.delete': 'Grupo eliminado'
+  'group.delete': 'Grupo eliminado',
+  'report.export': 'Reporte exportado'
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -113,7 +116,8 @@ const ROLE_LABELS: Record<string, string> = {
 const LEVEL_LABELS: Record<string, string> = {
   beginner: 'Inicial',
   intermediate: 'Intermedio',
-  advanced: 'Avanzado'
+  advanced: 'Avanzado',
+  capstone: 'Proyecto final'
 }
 
 const REVIEW_STATUS_LABELS: Record<string, string> = {
@@ -128,6 +132,8 @@ const FIELD_LABELS: Record<string, string> = {
   previous_role: 'Rol anterior',
   can_view_all_roadmaps: 'Acceso a roadmaps',
   roadmap_ids: 'Roadmaps asignados',
+  roadmap_access: 'Acceso a roadmaps (vigencia)',
+  roadmap_assignments: 'Roadmaps del grupo (vigencia)',
   student_ids: 'Alumnos asignados',
   converted_groups_to_admin: 'Subgrupos convertidos en grupos admin',
   released_subgroup_memberships: 'Alumnos sacados de subgrupos de mentor',
@@ -167,11 +173,19 @@ const FIELD_LABELS: Record<string, string> = {
   is_mandatory: 'Obligatorio',
   is_published: 'Publicado',
   assigned_user_ids: 'Usuarios asignados',
+  assigned_user_access: 'Usuarios asignados (vigencia)',
+  course_assignments: 'Cursos SCORM del grupo (vigencia)',
+  starts_at: 'Disponible desde',
+  expires_at: 'Caduca el',
   name: 'Nombre',
   scope: 'Tipo de grupo',
   member_ids: 'Alumnos',
   mentor_ids: 'Mentores',
-  course_ids: 'Cursos SCORM'
+  course_ids: 'Cursos SCORM',
+  report_type: 'Tipo de reporte',
+  format: 'Formato',
+  total_rows: 'Registros exportados',
+  filename: 'Archivo'
 }
 
 const FIELD_ORDER = Object.keys(FIELD_LABELS)
@@ -254,6 +268,7 @@ function resolveTone(action: string, record: JsonRecord | null): AuditTone {
   }
   if (action.endsWith('.delete') || action === 'user.deactivate') return 'danger'
   if (action === 'lesson.content_update') return record?.change === 'removed' ? 'warning' : 'info'
+  if (action === 'report.export') return 'info'
   if (action === 'user.reset_password') return 'warning'
   if (
     action.endsWith('.create') ||
@@ -402,7 +417,15 @@ function buildSummary(action: string, record: JsonRecord | null): string | null 
     'course.delete': () => (title ? `Se eliminó el curso SCORM «${title}».` : 'Se eliminó un curso SCORM.'),
     'group.create': () => (name ? `Se creó el grupo «${name}».` : 'Se creó un nuevo grupo.'),
     'group.update': () => (name ? `Se actualizó el grupo «${name}».` : 'Se actualizó un grupo.'),
-    'group.delete': () => (name ? `Se eliminó el grupo «${name}».` : 'Se eliminó un grupo.')
+    'group.delete': () => (name ? `Se eliminó el grupo «${name}».` : 'Se eliminó un grupo.'),
+    'report.export': () => {
+      const reportType = asString(record?.report_type)
+      const fmt = asString(record?.format)?.toUpperCase()
+      const total = asNumber(record?.total_rows)
+      const label = reportType || 'reporte'
+      const countText = total !== null ? ` (${total} ${total === 1 ? 'registro' : 'registros'})` : ''
+      return `Se exportó el reporte «${label}»${fmt ? ` en formato ${fmt}` : ''}${countText}.`
+    }
   }
 
   return builders[action]?.() ?? null
@@ -499,6 +522,38 @@ function buildTargetSummary(
           .filter(Boolean)
           .join(' · ') || entityRef
       )
+    },
+    'group.create': () => {
+      const groupName = asString(record?.name)
+      const members = Array.isArray(record?.member_ids) ? record.member_ids.length : null
+      const roadmaps = Array.isArray(record?.roadmap_assignments)
+        ? record.roadmap_assignments.length
+        : Array.isArray(record?.roadmap_ids)
+          ? record.roadmap_ids.length
+          : null
+      const membersText = members !== null ? `${members} ${members === 1 ? 'alumno' : 'alumnos'}` : null
+      const roadmapsText = roadmaps !== null ? `${roadmaps} ${roadmaps === 1 ? 'roadmap' : 'roadmaps'}` : null
+      return [groupName, membersText, roadmapsText].filter(Boolean).join(' · ') || entityRef
+    },
+    'group.update': () => {
+      const groupName = asString(record?.name)
+      const members = Array.isArray(record?.member_ids) ? record.member_ids.length : null
+      const roadmaps = Array.isArray(record?.roadmap_assignments)
+        ? record.roadmap_assignments.length
+        : Array.isArray(record?.roadmap_ids)
+          ? record.roadmap_ids.length
+          : null
+      const membersText = members !== null ? `${members} ${members === 1 ? 'alumno' : 'alumnos'}` : null
+      const roadmapsText = roadmaps !== null ? `${roadmaps} ${roadmaps === 1 ? 'roadmap' : 'roadmaps'}` : null
+      return [groupName, membersText, roadmapsText].filter(Boolean).join(' · ') || entityRef
+    },
+    'group.delete': () => asString(record?.name) || entityRef,
+    'report.export': () => {
+      const reportType = asString(record?.report_type)
+      const fmt = asString(record?.format)?.toUpperCase()
+      const total = asNumber(record?.total_rows)
+      const countText = total !== null ? `${total} ${total === 1 ? 'registro' : 'registros'}` : null
+      return [reportType, fmt, countText].filter(Boolean).join(' · ') || entityRef
     }
   }
 
@@ -506,6 +561,39 @@ function buildTargetSummary(
   if (plainDetails) return plainDetails
   if (fields.length > 0) return fields.slice(0, 2).map(field => field.value).join(' · ')
   return entityRef
+}
+
+function formatAuditShortDate(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim())
+  if (!match) return null
+  return `${match[3]}/${match[2]}/${match[1]}`
+}
+
+function formatAuditWindowItem(item: unknown, names: AuditNameLookup): string {
+  if (!item || typeof item !== 'object') return String(item)
+  const obj = item as JsonRecord
+  const title = nameOf(names.roadmaps, obj.roadmap_id)
+  const start = formatAuditShortDate(obj.starts_at)
+  const end = formatAuditShortDate(obj.expires_at)
+  if (start && end) return `${title} (${start} – ${end})`
+  if (start) return `${title} (desde ${start})`
+  if (end) return `${title} (hasta ${end})`
+  return `${title} (sin límite)`
+}
+
+function formatAuditScopedWindowItem(
+  item: unknown,
+  label: string
+): string {
+  if (!item || typeof item !== 'object') return String(item)
+  const obj = item as JsonRecord
+  const start = formatAuditShortDate(obj.starts_at)
+  const end = formatAuditShortDate(obj.expires_at)
+  if (start && end) return `${label} (${start} – ${end})`
+  if (start) return `${label} (desde ${start})`
+  if (end) return `${label} (hasta ${end})`
+  return `${label} (sin límite)`
 }
 
 function formatFieldValue(
@@ -582,6 +670,30 @@ function formatFieldValue(
     return value.length > 0 ? value.map(String).join(', ') : null
   }
 
+  if ((key === 'starts_at' || key === 'expires_at') && typeof value === 'string') {
+    return formatAuditShortDate(value) ?? value
+  }
+  if ((key === 'roadmap_access' || key === 'roadmap_assignments') && Array.isArray(value)) {
+    return value.length > 0
+      ? value.map(item => formatAuditWindowItem(item, names)).join('; ')
+      : 'Ninguno'
+  }
+  if (key === 'assigned_user_access' && Array.isArray(value)) {
+    return value.length > 0
+      ? value.map(item => {
+        const obj = item as JsonRecord
+        return formatAuditScopedWindowItem(item, nameOf(names.users, obj?.user_id))
+      }).join('; ')
+      : 'Ninguno'
+  }
+  if (key === 'course_assignments' && Array.isArray(value)) {
+    return value.length > 0
+      ? value.map(item => {
+        const obj = item as JsonRecord
+        return formatAuditScopedWindowItem(item, nameOf(names.courses, obj?.course_id))
+      }).join('; ')
+      : 'Ninguno'
+  }
   if (Array.isArray(value)) {
     return value.length > 0 ? value.map(String).join(', ') : null
   }
@@ -617,7 +729,10 @@ const ROW_SHOWN_KEYS_BY_ACTION: Record<string, readonly string[]> = {
   'lesson.update': ['title', 'completed'],
   'lesson.delete': ['title'],
   'lesson.content_update': ['title', 'change'],
-  'evidence.review': ['review_status', 'user_id', 'module_id']
+  'evidence.review': ['review_status', 'user_id', 'module_id'],
+  'group.create': ['name'],
+  'group.update': ['name'],
+  'group.delete': ['name']
 }
 
 function buildFields(

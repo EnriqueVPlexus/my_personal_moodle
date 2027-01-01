@@ -1,4 +1,10 @@
 import type { DatabaseClient } from '../../../persistence/database'
+import {
+  getAccessWindowStatus,
+  resolveEffectiveAccessStatus,
+  toIsoOrNull,
+  type AccessWindow
+} from '../../access/windows'
 import type { CourseRepository } from '../ports'
 import {
   COURSE_OTHER_CATEGORY_VALUE,
@@ -9,6 +15,8 @@ import {
   type CourseAssignedGroupSummary,
   type CourseCategory,
   type CourseProgressStatus,
+  type CourseUserAccessEntry,
+  type CourseUserAccessInput,
   type CourseVisibility,
   type ScormVersion,
   type TrainingCourse,
@@ -32,6 +40,8 @@ const SELECT_COURSE_SQL = `
          tc.is_mandatory,
          tc.is_published,
          tc.visibility,
+         tc.starts_at,
+         tc.expires_at,
          tc.created_by_user_id,
          creator.name AS created_by_name,
          creator.email AS created_by_email,
@@ -114,6 +124,8 @@ function mapCourseRow(row: Record<string, unknown>): TrainingCourse {
     is_mandatory: Boolean(Number(row.is_mandatory ?? 0)),
     is_published: Boolean(Number(row.is_published ?? 0)),
     visibility: normalizeVisibility(row.visibility),
+    starts_at: toIsoOrNull(row.starts_at),
+    expires_at: toIsoOrNull(row.expires_at),
     created_by_user_id: toNullableNumber(row.created_by_user_id),
     created_by_name: typeof row.created_by_name === 'string' ? row.created_by_name : null,
     created_by_email: typeof row.created_by_email === 'string' ? row.created_by_email : null,
@@ -168,6 +180,8 @@ const SELECT_VISIBLE_COURSE_COLUMNS = `
          tc.is_mandatory,
          tc.is_published,
          tc.visibility,
+         tc.starts_at,
+         tc.expires_at,
          tc.created_by_user_id,
          creator.name AS created_by_name,
          creator.email AS created_by_email,
@@ -220,37 +234,134 @@ function buildVisibilityPredicate(includeUnpublished: boolean): string {
  * Persistence repository for SCORM training courses, user assignments, and
  * SCORM learner progress across SQLite and PostgreSQL.
  */
+function placeholders(values: unknown[]): string {
+  return values.map(() => '?').join(', ')
+}
+
 export function createCourseRepository(db: DatabaseClient): CourseRepository {
+  async function attachAccessWindowsForUser(
+    items: TrainingCourseWithProgress[],
+    userId: number,
+    options: { includeUnpublished?: boolean; nowIso?: string } = {}
+  ): Promise<TrainingCourseWithProgress[]> {
+    if (items.length === 0) return []
+    if (options.includeUnpublished) {
+      return items.map((course) => ({
+        ...course,
+        access_status: 'active' as const,
+        access_starts_at: course.starts_at ?? null,
+        access_expires_at: course.expires_at ?? null
+      }))
+    }
+
+    const nowIso = options.nowIso ?? new Date().toISOString()
+    const courseIds = items.map((c) => c.id)
+    const inClause = placeholders(courseIds)
+    const [directRows, groupRows] = await Promise.all([
+      db.all<Record<string, unknown>>(
+        `SELECT course_id, starts_at, expires_at
+         FROM training_course_access
+         WHERE user_id = ?
+           AND course_id IN (${inClause})`,
+        [userId, ...courseIds]
+      ),
+      db.all<Record<string, unknown>>(
+        `SELECT ugc.course_id, ugc.starts_at, ugc.expires_at
+         FROM user_group_courses ugc
+         INNER JOIN user_group_members ugm ON ugm.group_id = ugc.group_id
+         WHERE ugm.user_id = ?
+           AND ugc.course_id IN (${inClause})`,
+        [userId, ...courseIds]
+      )
+    ])
+
+    const directByCourse = new Map<number, AccessWindow[]>()
+    for (const row of directRows) {
+      const courseId = Number(row.course_id)
+      const list = directByCourse.get(courseId) ?? []
+      list.push({ starts_at: toIsoOrNull(row.starts_at), expires_at: toIsoOrNull(row.expires_at) })
+      directByCourse.set(courseId, list)
+    }
+
+    const groupByCourse = new Map<number, AccessWindow[]>()
+    for (const row of groupRows) {
+      const courseId = Number(row.course_id)
+      const list = groupByCourse.get(courseId) ?? []
+      list.push({ starts_at: toIsoOrNull(row.starts_at), expires_at: toIsoOrNull(row.expires_at) })
+      groupByCourse.set(courseId, list)
+    }
+
+    return items.map((course) => {
+      const globalWindow: AccessWindow = {
+        starts_at: course.starts_at ?? null,
+        expires_at: course.expires_at ?? null
+      }
+      const windows: AccessWindow[] = []
+      if (course.visibility === 'all') {
+        windows.push(globalWindow)
+      }
+      const grantWindows = [
+        ...(directByCourse.get(course.id) ?? []),
+        ...(groupByCourse.get(course.id) ?? [])
+      ]
+      for (const grant of grantWindows) {
+        if (grant.starts_at === null && grant.expires_at === null) {
+          windows.push(globalWindow)
+        } else {
+          windows.push(grant)
+        }
+      }
+
+      const effective = resolveEffectiveAccessStatus(windows, nowIso)
+      return {
+        ...course,
+        access_status: effective.status === 'none' ? 'active' : effective.status,
+        access_starts_at: effective.next_starts_at,
+        access_expires_at: effective.status === 'active' ? effective.active_expires_at : effective.latest_expired_at
+      }
+    })
+  }
+
   async function attachAdminStats(courses: TrainingCourse[]): Promise<TrainingCourseAdminSummary[]> {
     if (courses.length === 0) return []
+    const nowIso = new Date().toISOString()
 
-    const accessRows = await db.all<{ course_id: number; user_id: number }>(
-      `SELECT course_id, user_id
+    const accessRows = await db.all<Record<string, unknown>>(
+      `SELECT course_id, user_id, starts_at, expires_at
        FROM training_course_access
        ORDER BY course_id ASC, user_id ASC`
     )
     const assignedMap = new Map<number, number[]>()
+    const assignedAccessMap = new Map<number, CourseUserAccessEntry[]>()
     for (const row of accessRows) {
       const courseId = Number(row.course_id)
+      const userId = Number(row.user_id)
+      const starts_at = toIsoOrNull(row.starts_at)
+      const expires_at = toIsoOrNull(row.expires_at)
       const list = assignedMap.get(courseId) ?? []
-      list.push(Number(row.user_id))
+      list.push(userId)
       assignedMap.set(courseId, list)
+      const accessList = assignedAccessMap.get(courseId) ?? []
+      accessList.push({
+        user_id: userId,
+        starts_at,
+        expires_at,
+        status: getAccessWindowStatus({ starts_at, expires_at }, nowIso)
+      })
+      assignedAccessMap.set(courseId, accessList)
     }
 
-    const groupRows = await db.all<{
-      course_id: number | string
-      id: number | string
-      name: string
-      member_count: number | string
-    }>(
+    const groupRows = await db.all<Record<string, unknown>>(
       `SELECT ugc.course_id,
               ug.id,
               ug.name,
+              ugc.starts_at,
+              ugc.expires_at,
               COUNT(ugm.user_id) AS member_count
        FROM user_group_courses ugc
        INNER JOIN user_groups ug ON ug.id = ugc.group_id
        LEFT JOIN user_group_members ugm ON ugm.group_id = ug.id
-       GROUP BY ugc.course_id, ug.id, ug.name
+       GROUP BY ugc.course_id, ug.id, ug.name, ugc.starts_at, ugc.expires_at
        ORDER BY ugc.course_id ASC, LOWER(ug.name) ASC, ug.id ASC`
     )
     const assignedGroupsMap = new Map<number, CourseAssignedGroupSummary[]>()
@@ -260,7 +371,9 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
       list.push({
         id: Number(row.id),
         name: String(row.name ?? ''),
-        member_count: Number(row.member_count ?? 0)
+        member_count: Number(row.member_count ?? 0),
+        starts_at: toIsoOrNull(row.starts_at),
+        expires_at: toIsoOrNull(row.expires_at)
       })
       assignedGroupsMap.set(courseId, list)
     }
@@ -285,6 +398,7 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
       return {
         ...course,
         assigned_user_ids: assignedMap.get(course.id) ?? [],
+        assigned_user_access: assignedAccessMap.get(course.id) ?? [],
         assigned_groups: assignedGroupsMap.get(course.id) ?? [],
         learners_started: stats?.started ?? 0,
         learners_completed: stats?.completed ?? 0
@@ -299,8 +413,8 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
            title, description, category, scorm_version, manifest_identifier,
            launch_path, launch_parameters, storage_key, package_size_bytes,
            estimated_minutes, is_mandatory, is_published, visibility,
-           created_by_user_id, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           starts_at, expires_at, created_by_user_id, created_at, updated_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           input.title,
           input.description,
@@ -315,6 +429,8 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
           input.isMandatory ? 1 : 0,
           input.isPublished ? 1 : 0,
           input.visibility,
+          input.startsAt,
+          input.expiresAt,
           input.createdByUserId,
           input.nowIso,
           input.nowIso
@@ -342,17 +458,20 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
     async findAdminById(id) {
       const course = await this.findById(id)
       if (!course) return null
-      const [assigned, groupRows, statRow] = await Promise.all([
-        this.getAssignedUserIds(id),
-        db.all<{ id: number | string; name: string; member_count: number | string }>(
+      const nowIso = new Date().toISOString()
+      const [assignedAccess, groupRows, statRow] = await Promise.all([
+        this.getAssignedUserAccess?.(id) ?? Promise.resolve([]),
+        db.all<Record<string, unknown>>(
           `SELECT ug.id,
                   ug.name,
+                  ugc.starts_at,
+                  ugc.expires_at,
                   COUNT(ugm.user_id) AS member_count
            FROM user_group_courses ugc
            INNER JOIN user_groups ug ON ug.id = ugc.group_id
            LEFT JOIN user_group_members ugm ON ugm.group_id = ug.id
            WHERE ugc.course_id = ?
-           GROUP BY ug.id, ug.name
+           GROUP BY ug.id, ug.name, ugc.starts_at, ugc.expires_at
            ORDER BY LOWER(ug.name) ASC, ug.id ASC`,
           [id]
         ),
@@ -366,11 +485,17 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
       ])
       return {
         ...course,
-        assigned_user_ids: assigned,
+        assigned_user_ids: assignedAccess.map((entry) => entry.user_id),
+        assigned_user_access: assignedAccess.map((entry) => ({
+          ...entry,
+          status: getAccessWindowStatus(entry, nowIso)
+        })),
         assigned_groups: groupRows.map((row) => ({
           id: Number(row.id),
           name: String(row.name ?? ''),
-          member_count: Number(row.member_count ?? 0)
+          member_count: Number(row.member_count ?? 0),
+          starts_at: toIsoOrNull(row.starts_at),
+          expires_at: toIsoOrNull(row.expires_at)
         })),
         learners_started: Number(statRow?.learners_started ?? 0),
         learners_completed: Number(statRow?.learners_completed ?? 0)
@@ -386,7 +511,7 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
          ORDER BY tc.is_mandatory DESC, tc.created_at DESC, tc.id DESC`,
         params
       )
-      return rows.map(mapCourseWithProgressRow)
+      return attachAccessWindowsForUser(rows.map(mapCourseWithProgressRow), userId, options)
     },
 
     async findVisibleForUser(courseId, userId, options = {}) {
@@ -397,19 +522,24 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
          WHERE tc.id = ? AND ${buildVisibilityPredicate(includeUnpublished)}`,
         params
       )
-      return row ? mapCourseWithProgressRow(row) : null
+      if (!row) return null
+      const [hydrated] = await attachAccessWindowsForUser([mapCourseWithProgressRow(row)], userId, options)
+      return hydrated ?? null
     },
 
     async hasUserAccess(courseId, userId, options = {}) {
       const includeUnpublished = Boolean(options.includeUnpublished)
-      const params: unknown[] = includeUnpublished ? [courseId] : [courseId, userId, userId]
-      const row = await db.get<{ id: number } | undefined>(
-        `SELECT tc.id
-         FROM training_courses tc
-         WHERE tc.id = ? AND ${buildVisibilityPredicate(includeUnpublished)}`,
-        params
-      )
-      return Boolean(row)
+      if (includeUnpublished) {
+        const row = await db.get<{ id: number } | undefined>(
+          `SELECT tc.id
+           FROM training_courses tc
+           WHERE tc.id = ? AND ${buildVisibilityPredicate(true)}`,
+          [courseId]
+        )
+        return Boolean(row)
+      }
+      const course = await this.findVisibleForUser(courseId, userId, options)
+      return Boolean(course && (course.access_status ?? 'active') === 'active')
     },
 
     async update(id, input) {
@@ -444,6 +574,14 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
         sets.push('visibility = ?')
         params.push(input.visibility)
       }
+      if (input.startsAt !== undefined) {
+        sets.push('starts_at = ?')
+        params.push(input.startsAt)
+      }
+      if (input.expiresAt !== undefined) {
+        sets.push('expires_at = ?')
+        params.push(input.expiresAt)
+      }
 
       sets.push('updated_at = ?')
       params.push(input.updatedAt)
@@ -456,15 +594,25 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
       return Number(res.changes ?? 0) > 0
     },
 
-    async replaceAssignedUsers(courseId, userIds, assignedAtIso) {
+    async replaceAssignedUsers(courseId, userIds, assignedAtIso, assignments) {
       await db.run('DELETE FROM training_course_access WHERE course_id = ?', [courseId])
       const uniqueIds = Array.from(new Set(userIds.filter((uid) => Number.isInteger(uid) && uid > 0)))
+      const windowByUser = new Map<number, { starts_at: string | null; expires_at: string | null }>()
+      if (assignments) {
+        for (const item of assignments) {
+          windowByUser.set(item.user_id, {
+            starts_at: item.starts_at ?? null,
+            expires_at: item.expires_at ?? null
+          })
+        }
+      }
       for (const userId of uniqueIds) {
+        const win = windowByUser.get(userId) ?? { starts_at: null, expires_at: null }
         await db.run(
-          `INSERT INTO training_course_access (course_id, user_id, assigned_at)
-           VALUES (?, ?, ?)
+          `INSERT INTO training_course_access (course_id, user_id, starts_at, expires_at, assigned_at)
+           VALUES (?, ?, ?, ?, ?)
            ON CONFLICT (course_id, user_id) DO NOTHING`,
-          [courseId, userId, assignedAtIso]
+          [courseId, userId, win.starts_at, win.expires_at, assignedAtIso]
         )
       }
     },
@@ -478,6 +626,21 @@ export function createCourseRepository(db: DatabaseClient): CourseRepository {
         [courseId]
       )
       return rows.map((row) => Number(row.user_id))
+    },
+
+    async getAssignedUserAccess(courseId): Promise<CourseUserAccessInput[]> {
+      const rows = await db.all<Record<string, unknown>>(
+        `SELECT user_id, starts_at, expires_at
+         FROM training_course_access
+         WHERE course_id = ?
+         ORDER BY user_id ASC`,
+        [courseId]
+      )
+      return rows.map((row) => ({
+        user_id: Number(row.user_id),
+        starts_at: toIsoOrNull(row.starts_at),
+        expires_at: toIsoOrNull(row.expires_at)
+      }))
     },
 
     async deleteById(id) {

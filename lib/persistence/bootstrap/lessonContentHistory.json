@@ -73,7 +73,8 @@
         "2683acdcdc59c89b49418500fefc6d9e274b6fb500fa472ce2910999084100e7"
       ],
       "Acceso SSH": [
-        "08337541e0cf22c74e4af5ffcd2d56aa703aca5f8125ede49f322c75599835b6"
+        "08337541e0cf22c74e4af5ffcd2d56aa703aca5f8125ede49f322c75599835b6",
+        "290e052ebc4b4c35033b439624f336a32dbddf758e7f5b4c1f583132c621f746"
       ],
       "User Data básico": [
         "71257098a75bcdde1c5cbdf98f9c968162592e0cc447cbcb1ea4aeb58ccbf2de"
@@ -149,7 +150,8 @@
         "54c587f313352fed88e404cb79a0bdfe04d7e461abd2b08a81405b234c99162f"
       ],
       "Eventos": [
-        "827d12ac10e433cc0b235fd76213d6226d08f770129bebe419f86f39b0d12838"
+        "827d12ac10e433cc0b235fd76213d6226d08f770129bebe419f86f39b0d12838",
+        "0267a3059d3bec2f55ed989c009d6fbc5b0354083dd9cac38338f24d1518ae37"
       ],
       "Monitorización básica de EC2": [
         "508dc536d2a4da3c4755b667a92a15be80a6dae7edb161a233443cc585280600"
@@ -173,7 +175,9 @@
       ],
       "Comandos básicos sobre S3 y EC2": [
         "553df0658352a2e287831adaac422afcea7a0c53a3abca14f955a6c860315604",
-        "a50b43c0b1cca8057c415eb038be9c3c3936a0c25fcff2100df500dac528817d"
+        "a50b43c0b1cca8057c415eb038be9c3c3936a0c25fcff2100df500dac528817d",
+        "6e67335a66108d1d0c02d62d4acad3bebebbe61aa5bc35c09b807501d82710d3",
+        "7a9317bf86f0dc146f0ede992cac915c6342bc73a4faa080dba36bdc9fe83de0"
       ]
     },
     "Terraform": {
@@ -182,7 +186,9 @@
       ],
       "init": [
         "45be81b533b602221aba37c584220f9294f34b7a0e8ab89a0e7d7e642586517c",
-        "426f9b3d21173cde8eeffd72d2911343eb6ff40495eee95224e6c3940ac4d955"
+        "426f9b3d21173cde8eeffd72d2911343eb6ff40495eee95224e6c3940ac4d955",
+        "45b33a5f618f59dfefa5ed4980f7002f7ad4a7ed6ad733cba2164f4f570c3db0",
+        "cf015924ff6215b8c800b7860dba7c7f8cd0a82979c1ac11011e6eeded0f239c"
       ],
       "plan": [
         "a8fc7bdecdd8b049f03a8b4801a2487d23ca6093db574dd470ac68f2cd500afe"
@@ -392,7 +398,8 @@
         "ac89b59bf7e50c51d1c69f1c67a20f2f7264392a357cf84affbd541157dadae4"
       ],
       "Blob Storage para objetos no estructurados y sitios estáticos": [
-        "85921ade41109fff7a439766a223bf637aea34b5351700827189198bd8ad6b56"
+        "85921ade41109fff7a439766a223bf637aea34b5351700827189198bd8ad6b56",
+        "6788960681cffaa856ec331d4208af12a175bbb8b56f07987ebdb253a2092b34"
       ],
       "Azure Files para recursos compartidos administrados": [
         "74cd92ecb5c33fc72acd6612dd1d55967da24ae9005e9cd36dfa0daeec03ef73"
@@ -523,7 +530,8 @@
         "6836ab75c4808a886eedd6ddad5813b24cdd20415ead872b3aa56e6ed74aaba7"
       ],
       "Responsabilidad compartida y seguridad inicial": [
-        "cc0c53ba37c79359e4b433e0cd63846de228f971e1acc44931f4579f0d587305"
+        "cc0c53ba37c79359e4b433e0cd63846de228f971e1acc44931f4579f0d587305",
+        "0893fc4c1a5d6ff0bb6834ad662923545b903c95ff4a1ef33b2840020ea035ef"
       ],
       "Mapa de herramientas del roadmap": [
         "16c19b47b4c2d87f28c25dfb8523046a189702f79e3a5f5ff669b28595d12fa9"
@@ -537,7 +545,8 @@
         "f2c68223ad98624bab1c5b4eee1f098653ab59b5b59a369d6550c974a1892448"
       ],
       "Procesos y servicios básicos": [
-        "265e4dbd88ab9dd5dae42f4bb005d4255f18aad93688e04bf048ba63c1864bc4"
+        "265e4dbd88ab9dd5dae42f4bb005d4255f18aad93688e04bf048ba63c1864bc4",
+        "5ba5904acea34d2d7d612d35f2aa16fdca32daf46c8fa58597215c7a47c0f5d1"
       ],
       "Variables, condicionales y bucles en Bash": [
         "b41a831f57841a3e7dea2c5c98d88393700f8f5aaf06fd93b160ed64d6a997f9"
@@ -571,7 +580,8 @@
     },
     "Fase 1 - Cloud básico: AWS, GCP o Azure": {
       "Máquinas virtuales: EC2, Compute Engine o Azure VM": [
-        "73636e0d625dfe811d59cdd9ca83d672c7beb43b22a8e6b60b96130dc3f1ff51"
+        "73636e0d625dfe811d59cdd9ca83d672c7beb43b22a8e6b60b96130dc3f1ff51",
+        "39260b1b70da2a708611e91675f1db983b7ffc249726fd6f8c7c6baa54b088bb"
       ],
       "Claves SSH y acceso seguro": [
         "4cc2fad44e13b2fbad6ba0179a255e1b2f08fdbddfd26b44280d5e0bb4ae508f"
@@ -672,13 +682,15 @@
         "2061da4e7fd9a01d564276ac2fc5e160fc9ff8be98c251895c3e1018d32a3e28"
       ],
       "kubectl get, describe, logs y exec": [
-        "b33025dc061240406d65f6320411cf2620df3aa135b4f7507fca3fe5df0203b2"
+        "b33025dc061240406d65f6320411cf2620df3aa135b4f7507fca3fe5df0203b2",
+        "22da2f789b8f9edff67a07e1ccb23da89f93949291bc8bd7b2dc9220c9e75e8a"
       ],
       "Escalado de réplicas": [
         "311092e2e4fa6c114543742a8786e38c21a8a385f8d00ce43958dee1a43544d9"
       ],
       "Troubleshooting básico": [
-        "e7498fc001ac1250d07280c37f9f6ce79f31f1bf3a2c64df4cd9518728d5f453"
+        "e7498fc001ac1250d07280c37f9f6ce79f31f1bf3a2c64df4cd9518728d5f453",
+        "9a0a4e38749bf87091e51633f8b288c6bc9487b460502f31caa8de1dea033aec"
       ]
     },
     "Fase 3 - Helm y GitOps": {
@@ -690,7 +702,8 @@
         "fa0ba0bdc4fed1e58e70fe4a7a81268fb309a81e7e88f7576942038d64a78faa"
       ],
       "Templates básicos": [
-        "c3f19de12ee9f31cb83451461f062dda3ea8b5b674e1a4f107f2fd9f4f88b1cc"
+        "c3f19de12ee9f31cb83451461f062dda3ea8b5b674e1a4f107f2fd9f4f88b1cc",
+        "9cfa8285795891ec387ce45fee5ccdf225ec8c37e90497da835dedfc5d8ca1cf"
       ],
       "Instalación y actualización con Helm": [
         "5108d582c24b0ebb648d45efb201d6e52c086925a9dfbe75125bd2c90706061a"
@@ -710,7 +723,8 @@
         "6652e262d50230a2bdca0c70d17f4d90df021af94d41d9bf721f16020447490d"
       ],
       "Logs": [
-        "28ccc38524d16d4a941a8cd78280b973ac9c35ae55c233475fdeecf193c09255"
+        "28ccc38524d16d4a941a8cd78280b973ac9c35ae55c233475fdeecf193c09255",
+        "0898c9456ff516b1bd8e865e83b80fb27bb5019195b6857d00cc5a8ee559990d"
       ],
       "Dashboards": [
         "5ac5a89b4f6f297cc4bdd4a01cfd16ed82a29eaede6381c18e6280bebb7af4a0"
@@ -745,7 +759,8 @@
         "f84fe0c3878927da072ab5bd86fa33a77e2dc0fb209f01f545850de6c13dbfed"
       ],
       "Build de imagen Docker": [
-        "b7aba1551513857e27d573d0b2e6d057c60bece128b1b092323a5b7237c61c2d"
+        "b7aba1551513857e27d573d0b2e6d057c60bece128b1b092323a5b7237c61c2d",
+        "60ef0b4e8d2243f99c02331dc444ffcf51753bea2cbd93ea39a5108860a0cc23"
       ],
       "Validaciones automáticas": [
         "9b629fd2da1f081d94a543ca64b6b0630f9ccd22fefa633e69b6e4c6a85df71d"
@@ -762,19 +777,24 @@
         "f63005bfa1f324aa2001e8ffd1537200a2bc0929cb936c43d10971750c8b20ad"
       ],
       "Higiene de la cadena de suministro: fijar GitHub Actions por SHA, verificar firmas o digests de las versiones y rotar secretos tras un incidente (caso Trivy v0.69.4, CVE-2026-33634)": [
-        "487b80a67b95b049ab366a6775e560f16df108bcae7342381e5a530e343279ad"
+        "487b80a67b95b049ab366a6775e560f16df108bcae7342381e5a530e343279ad",
+        "bc2a4bddc80e4d855e20ae41f8517114bd17a3811c544648b823e210e5f7a0c3"
       ],
       "Principio de mínimo privilegio": [
-        "7a09d7e0e2d2fb37f2cf3f9084dacd75bd308034e8afaabf24d279b87581f32e"
+        "7a09d7e0e2d2fb37f2cf3f9084dacd75bd308034e8afaabf24d279b87581f32e",
+        "37cd46b337e675a3e3fba976b08f1ec8b52c5826b3439af3b5b37d82cd56e875"
       ],
       "No ejecutar contenedores como root cuando sea posible": [
-        "2e6650895275e527cd7c1f51c5611f621c5ce25befa110a743ab8dcc2f3927ab"
+        "2e6650895275e527cd7c1f51c5611f621c5ce25befa110a743ab8dcc2f3927ab",
+        "20e420d1610954944b608463282958b8c2c6c7cc27ed401b3111a82137d1bb94"
       ],
       "Gestión de secretos": [
-        "8b940119772f4e167a01c50f9882653f3fe872cbb6d5e6c6e4c67d4d1d7e7f56"
+        "8b940119772f4e167a01c50f9882653f3fe872cbb6d5e6c6e4c67d4d1d7e7f56",
+        "de2c8f190a4943fef9dccbaa572cf5cfc4f92ee21fd757ef785a9254bad92ca7"
       ],
       "Validaciones de seguridad en pipeline": [
-        "27af45847af08d9d6348cc75a8ea68fe69bcc3e02e521cfdbc10b2a9d4fb96d6"
+        "27af45847af08d9d6348cc75a8ea68fe69bcc3e02e521cfdbc10b2a9d4fb96d6",
+        "b18d6923d0b8f537777df15d100a292bea6f2ac594a4ce3d2028e32ba8da6f62"
       ],
       "Criterios de aceptación y riesgo": [
         "4b818dd5308f81bb3e47f14131106751a168e31d2b61fdef8faad2f654a0f3fe"
@@ -873,7 +893,8 @@
         "ef54a13c48b799da580024a756e9e58bd6d24627115a81d5cc31fecacce49187"
       ],
       "Identidad de workload y federación OIDC": [
-        "a9950bf1797c4ad09f4388bc45105afc60894fd4f11856468ae62178b05360d9"
+        "a9950bf1797c4ad09f4388bc45105afc60894fd4f11856468ae62178b05360d9",
+        "cd5bb41e1d8cc770ce4ab888a01120b6089ce5ed9aa13b06606b3bb0c00f77a8"
       ],
       "Permisos mínimos para repositorios, jobs y entornos": [
         "fc32d78a85b576657e2ddf05f3f244aba4b5f893af46e15cac8bc4cefc47f9a6"
@@ -884,19 +905,22 @@
     },
     "SBOM e inventario de componentes": {
       "SBOM: alcance, momento de generación y consumidores": [
-        "898c3cbc750ff748f87321d5d131e5b7e7897fd0a0167f94c8a7df67e3ba52be"
+        "898c3cbc750ff748f87321d5d131e5b7e7897fd0a0167f94c8a7df67e3ba52be",
+        "24167edffc5b5ecb18c9ab6663758c2d7f1e7350413822682c885b040d30a5c2"
       ],
       "Formatos SPDX y CycloneDX": [
         "284f31f03cead1e4e900019c3bd613c8312eadbe34dc8e982f593beda3579687"
       ],
       "Componentes, versiones, relaciones y licencias": [
-        "71a9f7e3dca1c88a01351f5abfdb5dfa4b14d4112dbcb29221ac890f688c5ca5"
+        "71a9f7e3dca1c88a01351f5abfdb5dfa4b14d4112dbcb29221ac890f688c5ca5",
+        "215511967ccb00e5762fbd306b832ee0b0133c5264823491fff9fc65f08b80b1"
       ],
       "SBOM fuente frente a SBOM del artefacto construido": [
         "7c8eac575eca4337882b2515e98650fd02b87e486f417ea06f572a885c49b509"
       ],
       "Validación, almacenamiento y actualización del inventario": [
-        "f63248a85282521c946e92d9a11100bc6848bbf3c376b09f4895aed37714e487"
+        "f63248a85282521c946e92d9a11100bc6848bbf3c376b09f4895aed37714e487",
+        "9cda345fe61be4227d87a71b8cb2b3ba7ebeb38a016b4ec0e40b315c06a8bb33"
       ],
       "Límites de cobertura y datos sensibles en metadatos": [
         "8519c292af7e5a4d0e7839a33aff3670a9bf42b38b82f744eb8f0d360afc8f8b"
@@ -916,11 +940,15 @@
       ],
       "Aislamiento de builders, dependencias fijadas y revisión de scripts": [
         "e6d65a8d250688057f6c91142b544a7a89d049efa2f9acc6c2b10606460ec79a",
-        "ac73092f99be7a4442de595d89e43d37fde81c0c681431073f337a0ee8d79a65"
+        "ac73092f99be7a4442de595d89e43d37fde81c0c681431073f337a0ee8d79a65",
+        "aaf2a6b3d8f6119e43812623a201134f12a74845a89677cf902e7d5001e14b47",
+        "38ff17646c70bbe286692bea35f8177c0f0a3498f210763885e1c7c334caa168"
       ],
       "Almacenamiento inmutable de artefactos": [
         "f98cc381ea5fa98eefebdd171b013b73bfee5ca9a9b21fc8e4d6d91e84b3b06a",
-        "ccdcf04d55c711898437e8f156d813163085adb0a52bd85b746b169505ec5b4a"
+        "ccdcf04d55c711898437e8f156d813163085adb0a52bd85b746b169505ec5b4a",
+        "2a647f8c5fb352661531039c5f784a28f7285febb47838e1b9635cf1ae7a7402",
+        "a2d4cbd6b71520606edc3e43e9424fd3579a66c0fb5c8f1de01dfdfc86f75798"
       ],
       "Verificación de identidad, repositorio, revisión y workflow": [
         "8dd724f11ffdcd0b75969fd3eb2a54da46c11fb4bcc6ab8fb37416a65d6b5426"
@@ -931,7 +959,8 @@
         "79d280df7ca97388602f22512c1c66883a1efc0c2aaf3b065458c62242bb08a7"
       ],
       "Firmas de imágenes y artefactos": [
-        "ebbf0d16facd259914a1cc469d72b1b489442d629e235f3ab6f79fd1a80bb707"
+        "ebbf0d16facd259914a1cc469d72b1b489442d629e235f3ab6f79fd1a80bb707",
+        "f602070b56ba3305687b1a1093ab6b5c46aae0f4e583a28d5cb93c94ac14116d"
       ],
       "Sigstore, Cosign, Fulcio y Rekor": [
         "7bb4e8d44616b85a0a1abba61280db5af6f3cb9cc164eeb728eddfc4949737a8"
@@ -940,7 +969,8 @@
         "aa031466b69f2ee524e293132deabdeb4af103d263749dc1ff3084eb464a109f"
       ],
       "Verificación antes de promoción o despliegue": [
-        "8924dbc548861df5a70f3e047b4901fafb59ce558614dc9bfeed422500a7fe73"
+        "8924dbc548861df5a70f3e047b4901fafb59ce558614dc9bfeed422500a7fe73",
+        "ae121df17b40f0afe5a6d25e564c255e32bf1f15b1cd77edcb071ae98c6df096"
       ],
       "Rotación, revocación y almacenamiento de evidencias": [
         "be7d719cdc5804d9ac6a3daae5a9b9a07a491e9574661c716bcf309b84ad4e1f"
@@ -948,7 +978,8 @@
     },
     "Hardening de pipelines CI/CD": {
       "Amenazas sobre workflows, runners, plugins y artefactos": [
-        "7a6e338af023f948ee6e68dff732f34a0c911bfa790770520ac620400b22b6a3"
+        "7a6e338af023f948ee6e68dff732f34a0c911bfa790770520ac620400b22b6a3",
+        "644244c791e30776da28f56b1312d1db57c3b247ee3dfc408bf6332b4db81be1"
       ],
       "Permisos mínimos para jobs y tokens": [
         "5facb5ee2d78c032d4413ecb084729ea5dddeb423433e627c6f21456bcb4328c"
@@ -957,7 +988,8 @@
         "b63b87e878d1ac9e9e89b0bb7257583974d99e206752f5798b11e8cc07735ab7"
       ],
       "Aislamiento y ciclo de vida de runners": [
-        "485950e9766e2f8b1ec5e932a5bcfc9fada130d967226f170e19f3463ad8828a"
+        "485950e9766e2f8b1ec5e932a5bcfc9fada130d967226f170e19f3463ad8828a",
+        "c1323a4899aa364490cf1925b83fbb5e6eae5079a8569fec9d9ea6d8bb676872"
       ],
       "Separación entre pull requests, ramas protegidas y despliegues": [
         "a63dfa9d4b6fdf45d7341e3a2bbb43ad8936df5c5a129f72803688368433b6ee"
@@ -971,16 +1003,19 @@
         "bbdd38518d25e235be3783e0bf1e7dc788d8ed434d9afe66953ba87498e3ae05"
       ],
       "Build multi-stage y reducción de componentes innecesarios": [
-        "d802d44c19126a9eefba2cb0492ea692921ae0d7d942908553852b407d33c80f"
+        "d802d44c19126a9eefba2cb0492ea692921ae0d7d942908553852b407d33c80f",
+        "fd605134fefae723709058a05135fc687859d5812248197240d740c7c8371b1f"
       ],
       "Usuarios no privilegiados y configuración segura": [
-        "fad95aa03ad7103165eacce9362d1a271a5c2446f3abd895571571206b0e1cdd"
+        "fad95aa03ad7103165eacce9362d1a271a5c2446f3abd895571571206b0e1cdd",
+        "63a84d06c7e50ce0858d24b0da90971b3b10fcf9e7a1a877f7bd8ad8a33cdd9c"
       ],
       "Análisis de vulnerabilidades y gestión de excepciones": [
         "9842e35bbd99b12112f903c8c02ec7718ee6ee24a1a47cb188b5e3b8e3c44707"
       ],
       "Registros, permisos, retención y promoción de imágenes": [
-        "bb15ff7cde0b02b98320cb383c74ae042f5cf8ab1d4ad52f4d7be542b7c9253d"
+        "bb15ff7cde0b02b98320cb383c74ae042f5cf8ab1d4ad52f4d7be542b7c9253d",
+        "69b7b7bccd2eb31820317dca851b83ed14ee460b15739adedffaa760310e75ab"
       ],
       "Firma, SBOM y verificación antes del despliegue": [
         "beafc6a5c41a869879e4629eca7cf11d0197fe06d9dc4aa7c376ac8bad3ed6c1",
@@ -1010,17 +1045,23 @@
     "Proyecto final: pipeline de entrega verificable": {
       "Modelo de amenazas y requisitos de seguridad del pipeline": [
         "32d1838d93e844cf313d570bc2a93f5ea9dd1f14c13b165d7e8c871709eb45e7",
-        "4e0dd9ada9cdcd142278209864b62bc12943cb703f0da8f31f75452b99d8debe"
+        "4e0dd9ada9cdcd142278209864b62bc12943cb703f0da8f31f75452b99d8debe",
+        "a65672c1242744d135c370d8355b6f295a62ae8ef114d12699874cef053d0271",
+        "bb13a7f875e096adade3cea1b1bc7625df8b222254a59255be9f6dd4ccb2d5d5"
       ],
       "Análisis de código y dependencias con triage de hallazgos": [
-        "291b24aebe17bc230c4d5852ffeff2053520687499a952b02304860bf6662a7e"
+        "291b24aebe17bc230c4d5852ffeff2053520687499a952b02304860bf6662a7e",
+        "1a65d60c3279a98f3a7aef9963ccb6ac72e670bc6500192da8ee795c7a00dba0"
       ],
       "Gestión de secretos e identidad de workload": [
-        "6638d2528c6af94b096be13940e61e15fe27393efad3a1ef901cea80b27f40ed"
+        "6638d2528c6af94b096be13940e61e15fe27393efad3a1ef901cea80b27f40ed",
+        "40e939d968de05d7a7d8a33ed3dc6b8a29448c08444520499d8dfc1958e48e34"
       ],
       "Build reproducible y SBOM asociado al artefacto": [
         "6b7099ded9a841ca0da5f3bc76482e55766bd6040ec0dac5ae6b187ef64392f3",
-        "6b4b8260cf72716837711acf279c4e756d6f1687cbc66bc0e0f7f2a4c57158a0"
+        "6b4b8260cf72716837711acf279c4e756d6f1687cbc66bc0e0f7f2a4c57158a0",
+        "21e02d471c978a031d8885ef471962e0155fa4de415d56ab99ba40ccd4fa22fe",
+        "1ae8c5bc6d6deb17cb816030e24359d7ee7618847c1e1f96cdccbf4a551ca4eb"
       ],
       "Procedencia y firma verificables": [
         "1eb61a975b5892afb8fb9d8d3372d1c2e27f9db696aef48b0a37f5099e3b21a9",
@@ -1028,7 +1069,9 @@
       ],
       "Análisis y promoción controlada de imagen o paquete": [
         "b1574a028fe95901ff70175fbb65d482c212a4d80bf97e27f460138a52030854",
-        "f55eb569e5d7fd31ba939c9936da03611254b1047df446caa6b541f37a26a4f1"
+        "f55eb569e5d7fd31ba939c9936da03611254b1047df446caa6b541f37a26a4f1",
+        "5a3b5a5509225060e34857e4c59cdf9d8ba80bb7725abe3b55b9eb9e45e30e97",
+        "60b56fcb1d9a3cd3588e7328904850a37159326b0f079cfc6c5b869a73516660"
       ],
       "Políticas, evidencias, respuesta y mantenimiento del flujo": [
         "03a2cfd82eb033d7ea81c4d0a588f07d4069eb0e68d9b59ff85ecfd7f33d900b",
@@ -1045,7 +1088,8 @@
         "3d97a160240ca0ef63741e554796f6f5bf5a440a1276166d67e2da3a93995290"
       ],
       "Tokens y contexto": [
-        "18c46a5879638568b20ea60ced474c4a1cb80ef8eccde5f6c9b8d036a5ba5b10"
+        "18c46a5879638568b20ea60ced474c4a1cb80ef8eccde5f6c9b8d036a5ba5b10",
+        "2e708ab48bfb1082dc87217a894835472c31df60678993bbe8af26dfef032260"
       ],
       "Embeddings": [
         "cd4459687dc7cad093cd980001f93e3b896f12f64d3369b9cae7cac2935915a8"
@@ -1106,7 +1150,8 @@
         "0d81ae45bcd9bde810804e3a690a1c26d4e7ec479ba59ca8ac81394ea1bf66ec"
       ],
       "versionado de prompts": [
-        "808334abb678d84a226ad07204cd3c6f7c8df4a04b704431795cd9d06cf2602b"
+        "808334abb678d84a226ad07204cd3c6f7c8df4a04b704431795cd9d06cf2602b",
+        "9b5d56ab32ab44c1b0815a413d487108614d3a14e388082cdfa5252f59bcaf26"
       ]
     },
     "RAG para documentación, runbooks y troubleshooting": {
@@ -1114,13 +1159,15 @@
         "c763c728ed57ae928413a782bc0e859838fb455859f0292408a1d378bbeef639"
       ],
       "embeddings": [
-        "dd061bbb1e6ef0287b9554c181b63b92abece7e26274f08138d2387f1a2d9f05"
+        "dd061bbb1e6ef0287b9554c181b63b92abece7e26274f08138d2387f1a2d9f05",
+        "27526a9e73dd913e2c2ec6b444e47c0ad7c5c34f3f90a44f62df39806ff0c175"
       ],
       "vector stores": [
         "a7008cf406d1a80c8ae2b0770840d23790b7792e81368c337bbdd3486da54ed0"
       ],
       "retrieval": [
-        "6ba8b4673e989a274cbf1c5cd19a3784f8550f7fc6ce11f247bd3f005afdf36d"
+        "6ba8b4673e989a274cbf1c5cd19a3784f8550f7fc6ce11f247bd3f005afdf36d",
+        "0f6d5875691a72193710e97dcf98b231f4095c3e020538c15bb284bd113b3f29"
       ],
       "reranking": [
         "3b76ad1a52926263fddb7315d1c2a2105e27e0a930f59d502e604eeaf6d834d0"
@@ -1140,7 +1187,8 @@
     },
     "Agentes de IA y ChatOps para operación": {
       "AI agents": [
-        "2d24341686158e65fdbb7ab2d5ecd7cb7917c5d0724d9214b7bc67d717759445"
+        "2d24341686158e65fdbb7ab2d5ecd7cb7917c5d0724d9214b7bc67d717759445",
+        "47089b99ca618ced20a9e965cf55832afccabe9a205536d55ecc00e8a555aa26"
       ],
       "tool calling": [
         "f35190622d61a05d6417e847a69e353999d470946881621cc32320d4b380fc56"
@@ -1166,10 +1214,12 @@
     },
     "Plataformas cloud de IA: Azure OpenAI, AWS Bedrock y Google Gemini Enterprise Agent Platform (antes Vertex AI)": {
       "Azure AI Foundry / Azure OpenAI": [
-        "7fb217cf35bb0aa2a5684a4933a7709324644a7f8fe12439a7e36e4ddebc1483"
+        "7fb217cf35bb0aa2a5684a4933a7709324644a7f8fe12439a7e36e4ddebc1483",
+        "f814bd88afdb8babd9497dbb3889576e9744b795fb84b648dc748022b731f93f"
       ],
       "AWS Bedrock": [
-        "8ca91a3a1a706037e977dacb455b4a1be4fd04ffaba26d79300e40cd5bcabd70"
+        "8ca91a3a1a706037e977dacb455b4a1be4fd04ffaba26d79300e40cd5bcabd70",
+        "84e6d27970b5a12e97f9eb96eca8163d2c09883ec395b66855ecec6a576dbe74"
       ],
       "Google Gemini Enterprise Agent Platform (antes Vertex AI) / Gemini": [
         "659b06a5198cee247c88c3936637a7b756ac55200631c039d869ae1834b9a97f"
@@ -1184,7 +1234,8 @@
         "721f73c033d0aa01018431f019c370cd0763d8667876e008cd3ffff7d9680f59"
       ],
       "seguridad": [
-        "f698080175cc04e73321bc72b2a254fc3a9c32b1b85a8c4e4140359b84de1629"
+        "f698080175cc04e73321bc72b2a254fc3a9c32b1b85a8c4e4140359b84de1629",
+        "4d1f7cde483eeed7dfccac8b1fe8d5e772fced8da6272179ebf125aff8b93258"
       ],
       "red privada": [
         "4202f4b10c2eff52d27f1e3098b1b1ce2b6c75132715f202ed5522de47fcffde"
@@ -1236,7 +1287,8 @@
         "13901585e3320529436e9a2ec6fde8f910bf25a4e8aeba4d327a44d4fd88e01a"
       ],
       "GPU basics": [
-        "eca2fb3d5ef5a1ad4aebb63258d5a4a16c665ff176d95d42d867394c3e2bf04b"
+        "eca2fb3d5ef5a1ad4aebb63258d5a4a16c665ff176d95d42d867394c3e2bf04b",
+        "aa9fe19f8b0fedbaf24b452b3007aef6d0c2068d687efcb53580f32843157b6d"
       ],
       "autoscaling": [
         "e9979ef2e92bfbfa32b002ead128a6a10e925e751d811a097503e7197b8f1173"
@@ -1248,7 +1300,8 @@
         "4dda40d8143acdecc1d51cd9e5f304d157e290f8465e4bc8cc89de64cb7cda06"
       ],
       "health checks": [
-        "9c03383d8446a7fd7c887941c9ae23099aa0955d8f1117a37e470f5f1e8b3f02"
+        "9c03383d8446a7fd7c887941c9ae23099aa0955d8f1117a37e470f5f1e8b3f02",
+        "48b9ec1402f8ffff3e699c393a0b3d09111cbda0d4499ccf99addb2a08b466eb"
       ],
       "resource requests/limits": [
         "c8818565887af8fdb630a85d79926308f1e799abaae6605d2e0c6c34530e69cb"
@@ -1265,19 +1318,23 @@
         "6c260ec52a366328600b9e19b19214e2d0c87caf99a30707fd6e58d8fe18bfe2"
       ],
       "latencia": [
-        "4cb80f2b64feb286fe0db0f3a539c68aba3501b80ba0ddf8fc2e5947f2dca7c9"
+        "4cb80f2b64feb286fe0db0f3a539c68aba3501b80ba0ddf8fc2e5947f2dca7c9",
+        "3c87fa63a103b916feb38868feb0dca3935e7185c976d67b062f9703d5f56bf7"
       ],
       "tokens y coste": [
-        "98da1946214b0cbfccf72ca8ee84347de31eb5ca0f75c26729a380e43ff9966d"
+        "98da1946214b0cbfccf72ca8ee84347de31eb5ca0f75c26729a380e43ff9966d",
+        "088319ae6a7dbdd85ddf7b543033c18b20d5d74c64c4df4dd202013fd9977b4a"
       ],
       "feedback loops": [
-        "cd41def23ca7732082c6d138146bcf969629362762fb0973bc778f1ca9dda912"
+        "cd41def23ca7732082c6d138146bcf969629362762fb0973bc778f1ca9dda912",
+        "d9ed175780a08249ca661cf1d4c760d2e721e0e1be514dc036f5985c7e6e1981"
       ],
       "quality gates": [
         "ea71279e95822a31e275e7943b4dcdb243226fd67a393d7fc5a554d234c9a980"
       ],
       "OpenTelemetry": [
-        "d732c947b51a19c7cdcdda760ec0cba94f8809039a4ea27e62b239f5423236f9"
+        "d732c947b51a19c7cdcdda760ec0cba94f8809039a4ea27e62b239f5423236f9",
+        "0852fd550f7aa18df26fd76df8ba94f0d4048cfc7186c15f9bbe41efad2e069f"
       ],
       "SLOs para IA": [
         "ace23238ece92446c5591e280367afe6a0c92d9938bd2463ec13db74d2c3012c"
@@ -1288,13 +1345,15 @@
     },
     "Seguridad, privacidad y gobierno de IA": {
       "OWASP LLM Top 10": [
-        "c2d1745c87d8571c15eda00dc38e046c9a02836858f801768a230ab5e37bedb3"
+        "c2d1745c87d8571c15eda00dc38e046c9a02836858f801768a230ab5e37bedb3",
+        "905162fb314b1560410e20c94ce2bf70c7559d556c18e7b22ec4294b9034add4"
       ],
       "prompt injection": [
         "0b2db4812db156edebc7a8b4cab8ab1a5a04788a83ad2973fa34fad58e750d0d"
       ],
       "sensitive information disclosure": [
-        "670ee257976435d2375d83853263b6982538da3c40b5f5fcbb25d2464f7132c8"
+        "670ee257976435d2375d83853263b6982538da3c40b5f5fcbb25d2464f7132c8",
+        "8fab2e2ad8c1d93d2f1381fe3af31b99cc42424dc0d48bbf5065b536660ca6e2"
       ],
       "supply chain": [
         "2b9206a50ca3d812b7697831200caedd48688fa93cc6855d9f3835a4610eaf0c"
@@ -1303,7 +1362,8 @@
         "8832e6b40e8b24e60140143255419ec2ad34f7bc1fcd7f55cfe5d176d3893611"
       ],
       "model denial of service": [
-        "d6d59da0ed92f3b4cecf0a6e592e5d923d9994abef2dbbc7fe29b7a3386269f0"
+        "d6d59da0ed92f3b4cecf0a6e592e5d923d9994abef2dbbc7fe29b7a3386269f0",
+        "d98bac0f2d705c970f8011450f7271a27e2dfb0a7cf5b3934a9f93563fea83af"
       ],
       "AI RMF": [
         "7fe7b0ed8c95a605dfa2507ade86e04725413623ea8ee377acc1c31cd63f7963"
@@ -1345,16 +1405,19 @@
         "b05c72a160d003fb337062fa912f2952bafc0b800cb13c32196ef3495bef12b5"
       ],
       "Control plane frente a data plane y reconciliación declarativa": [
-        "c48e206c91c72502407c36dcae0dc9d75eae02d0078b22ecf9ff8bb867174452"
+        "c48e206c91c72502407c36dcae0dc9d75eae02d0078b22ecf9ff8bb867174452",
+        "dd3095881d3b0ab0617690b20aa9b93b31f0fe739e8ff10bf25cb635d49d6f7c"
       ],
       "Cluster, node, namespace, API resources y extensiones": [
-        "ad0c8496a0e6a92088f08471d47644c5e536103fe10734828448eeb8c423cc87"
+        "ad0c8496a0e6a92088f08471d47644c5e536103fe10734828448eeb8c423cc87",
+        "80351ec7bdcf843c8154855db53da96e508c190407d1a9ec5160a880948577f3"
       ],
       "Diferencias entre Kubernetes upstream y una distribución administrada": [
         "6a2f5ce3f7f2d8f7e254cde4f8b4b1a0544094f2162fa9eb2210a51c54f9e677"
       ],
       "Planificación de clúster: topología, entornos, límites y responsabilidades operativas": [
-        "8909b6fae64d640a952f4cfd880cb020846f2ed4beadba93f8241fe1fdf9b971"
+        "8909b6fae64d640a952f4cfd880cb020846f2ed4beadba93f8241fe1fdf9b971",
+        "98fc9378707412ef32b36ec452c7667b3bbdf6a312046ab907dbbf3c9f4833ba"
       ],
       "Inventario y documentación del estado deseado frente al observado": [
         "f5ba46ef6e5ac4f033fa0204e6edc1fe58e9e01df0a7337ccb797a1b26258ea2"
@@ -1362,19 +1425,23 @@
     },
     "Capacidad, requests, limits y scheduling avanzado": {
       "CPU y memoria: requests, limits, QoS y efectos de overcommit": [
-        "858f201fdf09e9748820b23885c1ab4168ff3b5fa8830d722e7bf19b3dca7346"
+        "858f201fdf09e9748820b23885c1ab4168ff3b5fa8830d722e7bf19b3dca7346",
+        "9d84125bf73d957fdf395debc04052b8a23e1720eeb0f02a3cb357f7e0da6734"
       ],
       "Capacity y allocatable por nodo; consumo de componentes del sistema": [
-        "7a9f9603419105dea26c98241c2cbce93cedd7831ffe40c1e3d399888c69e710"
+        "7a9f9603419105dea26c98241c2cbce93cedd7831ffe40c1e3d399888c69e710",
+        "c6d17d7281078a0beb0f3bca6e164d34620d7d7005d43437a1687030e23ef7ac"
       ],
       "Taints, tolerations, node affinity y pod affinity/anti-affinity": [
-        "1508c304a391eed2718ae3528f3784f392030822d7a795ccbce88762b705d7d0"
+        "1508c304a391eed2718ae3528f3784f392030822d7a795ccbce88762b705d7d0",
+        "6822baa1dcd557da76d318d0ec7ac9a92d8dc2a9e52ee2d9c02ca2296e03b18c"
       ],
       "Topology spread constraints y distribución entre dominios de fallo": [
         "dcdbb5bc128bf5293958df8c6535d769d6f9ed4d8dd1edfa5188faeffcf109db"
       ],
       "PriorityClass, preemption y PodDisruptionBudget": [
-        "a6afb8b564826c10b2b74bf8a5aff239dec153014400a0eb613653737bdb9262"
+        "a6afb8b564826c10b2b74bf8a5aff239dec153014400a0eb613653737bdb9262",
+        "99a4b7d4250cb4e83491b421939a5f88c25ab64dd807e59431301ac6b0bc8d75"
       ],
       "Cluster autoscaling como concepto y límites de capacidad": [
         "5bbecfc16fc2b45426f33a4e429356b78cd8f168ebf48cee3f6fa46974d55fcf"
@@ -1382,10 +1449,12 @@
     },
     "Disponibilidad y operación de workloads": {
       "Readiness, liveness y startup probes: propósitos y configuración": [
-        "f2a5fb9aaf6e45fcf0e30eff8a39c53693b01f9a79b9a5318ccd5c83de9e3547"
+        "f2a5fb9aaf6e45fcf0e30eff8a39c53693b01f9a79b9a5318ccd5c83de9e3547",
+        "d7355d0629dd4e540d9ca62abff4fa352737a9008fe329a0905b10c72262daa1"
       ],
       "Rolling updates, historial de revisiones, rollback y estrategia de rollout": [
-        "b875d340627a77f4bd8b637736cf54f931699bde323e79edc96f09663993aa29"
+        "b875d340627a77f4bd8b637736cf54f931699bde323e79edc96f09663993aa29",
+        "5a33c62544aa5f9b01d5f408b569009db7e6a06d2a53eea6c7e2008b16c11c45"
       ],
       "PodDisruptionBudget y drenado voluntario de nodos": [
         "3cfe6039f3d59b578557d6cdc21f00b96e1b478355323ed06a3d21e625b8a5a5"
@@ -1394,10 +1463,12 @@
         "fce4f40d019779e71dcb89388bcf837dc9f08f515ddab33f95fa4c77b08bef93"
       ],
       "StatefulSet, DaemonSet y Jobs: cuándo encajan en operación": [
-        "f7f3c5b7686de4441f3c0775807970db12176738a3d812d1305ff77e9d4612f5"
+        "f7f3c5b7686de4441f3c0775807970db12176738a3d812d1305ff77e9d4612f5",
+        "17fa48a38b936968300aef4fa164904bdf3ed67e7ec7b7bfe436d8196351092b"
       ],
       "Diseño de runbooks y pruebas de recuperación de un workload": [
-        "90d81646e2e17f61011ff2e59d8a7a6377589a2af48dc272b29f57870a31b864"
+        "90d81646e2e17f61011ff2e59d8a7a6377589a2af48dc272b29f57870a31b864",
+        "4bfc7b5d1beab4c04961fb97e94c96e559fd1e025b50c71d8ba19fc906657fdd"
       ]
     },
     "Networking de clúster y políticas de tráfico": {
@@ -1417,7 +1488,8 @@
         "49b96dbb05aa4cbb2819bf601cf9b6a37188a06dc77dfe5d4fa8ef23bf72464f"
       ],
       "Diferencias de exposición en Kubernetes upstream y OpenShift Routes": [
-        "36bb5ef2adfb9e162a3828e8915ea93b6382b1079444c428e454ccee7eaf5c4c"
+        "36bb5ef2adfb9e162a3828e8915ea93b6382b1079444c428e454ccee7eaf5c4c",
+        "91fc75f15624abebba7458659f54e0000f2804811d69861643f4620a8ea68c73"
       ]
     },
     "Storage, StatefulSets y protección de datos": {
@@ -1434,7 +1506,8 @@
         "1dc2fede53fc39de3e02c360f79102c069ff3c1a9b435c73e5633765efe4bf6f"
       ],
       "Snapshots y límites del respaldo de volúmenes frente a backup de aplicación": [
-        "a8cf185a85a571ae51a72e5408b1811de969e2a054380cd58a4d9cb56f9acf9b"
+        "a8cf185a85a571ae51a72e5408b1811de969e2a054380cd58a4d9cb56f9acf9b",
+        "b7cdcc9d73416b316dc2084abc40cbb92d221a55ca7d700cff589241d15fdd7f"
       ],
       "Diagnóstico de PVC Pending, attach/mount errors y espacio agotado": [
         "5ff5931166bd835d38d93c74d09124e66867f72ce5ee5de34e2729977a285d99"
@@ -1454,7 +1527,8 @@
         "0147db5cf4f5cb84542f3c66fb1ac7ff6c0d508cb1ab42fd822be3d6d1ecb893"
       ],
       "Security Context Constraints en OpenShift: propósito y asignación": [
-        "b5d2879d7350e19e1875561afc69de59731f18660d63738f94929c04cd467dfc"
+        "b5d2879d7350e19e1875561afc69de59731f18660d63738f94929c04cd467dfc",
+        "77bf79c569511bad8a4844183f8de659c9954024c112f318bd5864c334faf574"
       ],
       "Secret management, tokens, auditabilidad y revisión periódica de bindings": [
         "ac45c174c8bb8cc8733229b3fedc25de6d28044564b897043b462514d8440ddc"
@@ -1465,24 +1539,29 @@
         "103d29953410446c957ef5291ce9f6d9d1ca45a775f739b8de6b8b183dc17917"
       ],
       "Modelo de aislamiento por identidad, red, recursos y políticas": [
-        "37ccf164696ff652a065f33106046f235a9816d7b82eb214b9e5295161b2778f"
+        "37ccf164696ff652a065f33106046f235a9816d7b82eb214b9e5295161b2778f",
+        "12a5361a71a78c03396d9d299eae1fe03cdb94eca02c7c79a7da583e02c2e334"
       ],
       "ResourceQuota, LimitRange y límites de objetos": [
-        "0ccd918edf059e8589bed9acbd02462b1ff11b7dc49818c4fd480d606dd21c0e"
+        "0ccd918edf059e8589bed9acbd02462b1ff11b7dc49818c4fd480d606dd21c0e",
+        "64d766cea1c7406140401c472000ec85efae5f3b3a877e7d883abe8940d8738f"
       ],
       "Default-deny NetworkPolicy y excepciones explícitas por flujo": [
         "5a152906b18bff0c815fbb153af23af74d78e960b87538ad7c2e45a6095ce9e7"
       ],
       "Roles de autoservicio, ownership y recuperación de recursos": [
-        "bccf10301e9be1d0bab3498defbd202cff57968697288a0e63b077d5b7dce442"
+        "bccf10301e9be1d0bab3498defbd202cff57968697288a0e63b077d5b7dce442",
+        "d056a77f38f3ec364a93b181f00e52da7c80a92077f9d97fb9607d52f857cfb3"
       ],
       "Límites de multi-tenancy de clúster compartido y cuándo separar clústeres": [
-        "a21d45ceb1d4f7099e1eeb55d049b679778feb1680400c5d61bab95c4574ee81"
+        "a21d45ceb1d4f7099e1eeb55d049b679778feb1680400c5d61bab95c4574ee81",
+        "e07a6c086a6f91cdbda05c87626231b13f90716c74a4e53726c2a0e5bb1c049a"
       ]
     },
     "OpenShift: arquitectura, Operators y extensibilidad": {
       "Arquitectura de OpenShift y Cluster Operators": [
-        "bd351db073bae38eb612fd25df38e8caec3a6295bdddd77f1f138eb5deba5247"
+        "bd351db073bae38eb612fd25df38e8caec3a6295bdddd77f1f138eb5deba5247",
+        "71650dc8402be3a1d627482473ced788d051599dc4ca37a496323b7e6f4a955a"
       ],
       "Operator pattern: custom resources, controladores y reconciliación": [
         "75df9895cbea38da93977ae8b86ca0ddef79ccfd4407b1d7bfb0f5165fdbe03e"
@@ -1491,10 +1570,12 @@
         "cb48015274486a775d589f670cac227427e6f5008eaf0bc36a40b0fbc1d6df2e"
       ],
       "Instalación, actualización y salud de Operators desde la plataforma": [
-        "51d01d3ac372b9b161afa1169faa5994c5d7e8f6de32956f2a8e095cb71d6121"
+        "51d01d3ac372b9b161afa1169faa5994c5d7e8f6de32956f2a8e095cb71d6121",
+        "1f46f1a5cee0ab484cd7b72a1527fbc98d47c3c169d3c3a64b62d4948a8403a3"
       ],
       "Diferencias entre un componente de Kubernetes upstream y un servicio integrado de OpenShift": [
-        "115b1604080dd473c2d326b854b8032cd9b4b76badc6e0cd161998502b4004cc"
+        "115b1604080dd473c2d326b854b8032cd9b4b76badc6e0cd161998502b4004cc",
+        "5c67ba21fb3a4fb6a96481e51a7fd6ca9b8a1db929e93c55dd2c5317e2c17441"
       ],
       "Matriz de compatibilidad y responsabilidad del operador de plataforma": [
         "4915dea5b196910302df505d8d346acfb6cb30b908e3e8ded0feb238f692b523"
@@ -1505,16 +1586,20 @@
         "78bc5c515fac715ca4d9a4d2f65f8b31f227e1dbedc0cf7deb65976cb2c5e433"
       ],
       "oc CLI, login, contextos y comandos de inspección de solo lectura": [
-        "4506af13a52771cc5e8ccca00adc9c805b6aa34b92080274721b268dcb9813c2"
+        "4506af13a52771cc5e8ccca00adc9c805b6aa34b92080274721b268dcb9813c2",
+        "d0f4ba604385c91a4a323d41420a91a72bf20dcf752bca56058b121e45211829"
       ],
       "Routes, hostnames, edge/passthrough/reencrypt TLS a nivel conceptual": [
-        "31f0fe8da9136ccb21c906a6e5cf75a6abb2f8af81d0b6683115204cda745648"
+        "31f0fe8da9136ccb21c906a6e5cf75a6abb2f8af81d0b6683115204cda745648",
+        "17603f75e369e969736bdfac9f1736e007220ce7c278d631fa3e8b6b167a2145"
       ],
       "Ingress Controller y relación entre Route, Service y Pods": [
-        "dd604f2142abecab79e8ffc85463d268390932e9a26b2d4311887fe324d1fa76"
+        "dd604f2142abecab79e8ffc85463d268390932e9a26b2d4311887fe324d1fa76",
+        "30756a4bbe787d1383d029051d3f063cfc71da37e45feda4aab521c5af33fddf"
       ],
       "Labels, annotations, ownership y límites de exposición": [
-        "ade08d897a5994cee895c4a33eab01fcd7fa16b7a1571fb2fe1592f622fcdeab"
+        "ade08d897a5994cee895c4a33eab01fcd7fa16b7a1571fb2fe1592f622fcdeab",
+        "0859e4cb1bf4f8ee75b23bbf6bef037641d936914a744da7c43fba156e5a0fe4"
       ],
       "Diferencias operativas entre Ingress upstream y OpenShift Route": [
         "7305193e10fb04f9c579c442652f66878988e178aa443c1877fb53400da6c9cc"
@@ -1522,27 +1607,33 @@
     },
     "Operación diaria, upgrades y troubleshooting de OpenShift": {
       "ClusterOperators y ClusterVersion como fuentes de estado de plataforma": [
-        "ccb4205c663a00eb2cd9ea35d186fd5da9941183b0e8ed55cd697de2b20b1978"
+        "ccb4205c663a00eb2cd9ea35d186fd5da9941183b0e8ed55cd697de2b20b1978",
+        "7b03c8553329cd38c3578d865bc0be718db9c19da25a255c8de2bd5ac47d4b15"
       ],
       "Planificación y prerequisitos de upgrades de OpenShift": [
-        "91b37e0baaa0389017ac69ac7731b6d214bfad37eef1a7d465f734a6caac76a8"
+        "91b37e0baaa0389017ac69ac7731b6d214bfad37eef1a7d465f734a6caac76a8",
+        "82b865be055e54186b6ae9c0a22cb8a476030aa0c966aaf477cf06ff1f223272"
       ],
       "MachineConfigPool, disponibilidad de nodos y mantenimiento gradual": [
-        "b508352f13c07802d64ee2e96277944657df341e84e18681f49013ffced7c475"
+        "b508352f13c07802d64ee2e96277944657df341e84e18681f49013ffced7c475",
+        "f2a95e5d8492708120396fb4047fe27b5127c6aad5ce173f945d90381e7bec39"
       ],
       "Cordoning, draining, PodDisruptionBudget y capacidad durante mantenimiento": [
         "cc1d6931cf760a13fd4a815ae3c116b5ef883b4dffbb826f8d6c554a8d397bfc"
       ],
       "Eventos, logs, condiciones, must-gather y soporte escalado": [
-        "65560be0fc25eb7c7e222feeb855e237365c46117925deb74692032d348f06d6"
+        "65560be0fc25eb7c7e222feeb855e237365c46117925deb74692032d348f06d6",
+        "2dd3d65360b04939b902a291d33bc52b8153bacca5dc99bf7cb2aa6cc641fd73"
       ],
       "Change plan, ventanas, criterios de abortar y comunicación de impacto": [
-        "f93d9a1ea9fc511ac59902ea5cdd2cae4772097518d614a4d23b7a163a25e62b"
+        "f93d9a1ea9fc511ac59902ea5cdd2cae4772097518d614a4d23b7a163a25e62b",
+        "f4223ea280ec457ce2804f4153d146449eb21118c4f46da904a89d344a7942fb"
       ]
     },
     "Platform Engineering: autoservicio y caminos de oro": {
       "Diferencia entre administrar clústeres y ofrecer una plataforma a equipos de producto": [
-        "94d37ac2b6f74613746ee01ea2544c0c8349f5a6d54fc8d81b26a29e858d5a05"
+        "94d37ac2b6f74613746ee01ea2544c0c8349f5a6d54fc8d81b26a29e858d5a05",
+        "35637e7e4d759c98a8df538bb1cbc5213fa2a0ef99c27c4edb11b4b8dd312bd7"
       ],
       "Developer personas, jornadas, fricción y necesidades internas": [
         "b02900c5beb0f90c3f8453c0ff66d15877bac4920bce0aa4adc2669cc8bc8bfe"
@@ -1551,10 +1642,12 @@
         "2604c289532eb879b2abe83df51ebca84e812447c0cf58b0b560e8972c6b948f"
       ],
       "Autoservicio basado en Projects, quotas, roles, Operators y pipelines existentes": [
-        "03563ed7aa2762d88e2a02bcfaff0546548e248b691b54508cbcc13fb0ba341d"
+        "03563ed7aa2762d88e2a02bcfaff0546548e248b691b54508cbcc13fb0ba341d",
+        "f46c6190fc1553ad07343f3a0859c168aff415e70c4a90642888ac1ec4544ef1"
       ],
       "GitOps como mecanismo de reconciliación integrado, no como sustituto del diseño de plataforma": [
-        "f5a7726bf59254adf97c799da42a736e6a2003abcdd6a9eab80400cbf54f27ce"
+        "f5a7726bf59254adf97c799da42a736e6a2003abcdd6a9eab80400cbf54f27ce",
+        "7c0f9dbc1ca9c2bb44af10256ffe80ba64d4108cf0bd1d89022d10c94677604f"
       ],
       "Medir adopción, tiempo de onboarding, fallos y satisfacción de equipos": [
         "6058444637df5313bbe4898d705cedaae30894f5abeaa5a82d7b22e772afd3c6"
@@ -1562,22 +1655,27 @@
     },
     "Proyecto final: plataforma multi-equipo en Kubernetes y OpenShift": {
       "Requisitos de dos tenants con distintas necesidades de confianza": [
-        "184f572389a512b9eabc71eff74853a1b88c55cc394e3887a608defe74e90307"
+        "184f572389a512b9eabc71eff74853a1b88c55cc394e3887a608defe74e90307",
+        "05fd285cb354daa5ffd8a5d226dd157db5d289db33034c1d6b5eef9986297496"
       ],
       "Namespaces/Projects, RBAC, quotas, NetworkPolicies y ownership": [
-        "ca133df4f2a0f5ab907c2145aed1bc15b78a9e1e11e30ed2538200676b340c6b"
+        "ca133df4f2a0f5ab907c2145aed1bc15b78a9e1e11e30ed2538200676b340c6b",
+        "de629fc1c46460413f910d6201650d9cf9e08ebeea276fb491dba39aa8f5033b"
       ],
       "Placement, requests/limits, disponibilidad y storage": [
         "5386066a601a5382380987e773c58a60a5b95d6ff61e961ea39c9503033242cf"
       ],
       "Ruta de publicación en Kubernetes y mapeo de diferencias OpenShift": [
-        "2854b86588e366197ce24f3af05f85ab7eb3bd7857e2d87ab7b9c2d75a631042"
+        "2854b86588e366197ce24f3af05f85ab7eb3bd7857e2d87ab7b9c2d75a631042",
+        "692f4b0f9f71d8ebab7e0dc76cbdadc49ce7babbc23ef684a3b6cb91288bd05d"
       ],
       "Operación de Operators, observabilidad básica y ciclo de upgrade": [
-        "e9d788fbeb7ee2c67fcb4801ca17e655bb0fc9f41e0efe48de47a399259e7b2b"
+        "e9d788fbeb7ee2c67fcb4801ca17e655bb0fc9f41e0efe48de47a399259e7b2b",
+        "6bc2972241d255b68145f5c10fabc0efcd71682d275de5f094314c134babf89d"
       ],
       "Autoservicio, documentación, runbooks y métricas de adopción": [
-        "e73d950b890d552410b632c94413fd2df80feb3b5b763cc981f9865814a38b10"
+        "e73d950b890d552410b632c94413fd2df80feb3b5b763cc981f9865814a38b10",
+        "ecc9a382db3bf68128a8c926f49464bbbc8ee950f2e011e106adf17fe5fdd587"
       ]
     }
   },
@@ -1675,7 +1773,7 @@
       "Enriquecimiento y centralización de logs": [
         "8df111f5949b85bb81affe913caecd99ee6211ac07997adabacbd4dd8ce5c937"
       ],
-      "Redacción de secretos y datos sensibles": [
+      "Enmascarado de secretos y datos sensibles": [
         "451b699e249ed75f850089d5d22cd5aab202493c2cba5f1db07875904039ca49"
       ],
       "Retención, muestreo, volumen y coste de almacenamiento": [
@@ -2094,7 +2192,7 @@
       "Revisión y publicación de planes como artefactos sensibles": [
         "31c4a0a1f0681932c372b6ce28404dcb68894d4b77214fadaf958cb937dbb8dd"
       ],
-      "Aprobaciones y separación de duties": [
+      "Aprobaciones y segregación de funciones": [
         "9a717779672ae5e239cb465ce5eeb2f74a6f9d753fe410c28ea9682f3a1b4bbc"
       ],
       "Credenciales efímeras y OIDC": [

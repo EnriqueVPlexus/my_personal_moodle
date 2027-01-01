@@ -225,10 +225,10 @@ describeIfPostgres('user_groups service, RBAC & inherited access (real postgres)
 
     const adminCourses = await courseRepo.listAllForAdmin()
     expect(adminCourses.find((c) => c.id === courseAwsId)?.assigned_groups).toEqual([
-      { id: groupAws.id, name: `${marker} Grupo AWS`, member_count: 1 }
+      { id: groupAws.id, name: `${marker} Grupo AWS`, member_count: 1, starts_at: null, expires_at: null }
     ])
     expect((await courseRepo.findAdminById(courseAwsId))?.assigned_groups).toEqual([
-      { id: groupAws.id, name: `${marker} Grupo AWS`, member_count: 1 }
+      { id: groupAws.id, name: `${marker} Grupo AWS`, member_count: 1, starts_at: null, expires_at: null }
     ])
 
     // Admin users list exposes group memberships and inherited access/supervision grants
@@ -241,7 +241,15 @@ describeIfPostgres('user_groups service, RBAC & inherited access (real postgres)
     const awsRef = { id: groupAws.id, name: `${marker} Grupo AWS` }
     const devopsRef = { id: groupDevops.id, name: `${marker} Grupo DevOps` }
     expect(studentARow?.inherited_roadmap_access).toEqual([
-      { roadmap_id: roadmapAwsId, group_names: [awsRef.name], groups: [awsRef] }
+      {
+        roadmap_id: roadmapAwsId,
+        group_names: [awsRef.name],
+        groups: [{ ...awsRef, starts_at: null, expires_at: null }],
+        effective_status: 'active',
+        active_expires_at: null,
+        next_starts_at: null,
+        latest_expired_at: null
+      }
     ])
     expect(mentor1Row?.inherited_managed_students).toEqual([
       { student_user_id: studentAId, group_names: [awsRef.name], groups: [awsRef] },

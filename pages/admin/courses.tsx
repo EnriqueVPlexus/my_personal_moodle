@@ -2,6 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
+import {
+  AccessWindowBadge,
+  AccessWindowEditor,
+  isoToDateInput,
+  type AccessWindowDraft
+} from '../../components/AccessWindowEditor'
 import { useAuth } from '../../components/AuthProvider'
 import CourseUserAssignmentPicker, { type AssignableUser } from '../../components/CourseUserAssignmentPicker'
 import Layout from '../../components/Layout'
@@ -42,7 +48,11 @@ type CourseEditDraft = {
   isMandatory: boolean
   isPublished: boolean
   visibility: CourseVisibility
+  startsAt: string
+  expiresAt: string
   assignedUserIds: number[]
+  assignedUserWindows: Record<number, AccessWindowDraft>
+  hadTimedUsers: boolean
 }
 
 function resolveCategorySubmission(selected: string, custom: string): string | null {
@@ -88,7 +98,10 @@ export default function AdminCoursesPage() {
   const [importVisibility, setImportVisibility] = useState<CourseVisibility>('all')
   const [importMandatory, setImportMandatory] = useState(false)
   const [importPublished, setImportPublished] = useState(true)
+  const [importWindow, setImportWindow] = useState<AccessWindowDraft>({ startsAt: '', expiresAt: '' })
+  const [showImportWindow, setShowImportWindow] = useState(false)
   const [importAssignedUserIds, setImportAssignedUserIds] = useState<number[]>([])
+  const [importAssignedUserWindows, setImportAssignedUserWindows] = useState<Record<number, AccessWindowDraft>>({})
   const [importing, setImporting] = useState(false)
   const [importError, setImportError] = useState('')
   const [importSuccess, setImportSuccess] = useState('')
@@ -246,6 +259,21 @@ export default function AdminCoursesPage() {
       return
     }
 
+    if (importWindow.startsAt && importWindow.expiresAt && importWindow.startsAt > importWindow.expiresAt) {
+      setImportError('La fecha de inicio no puede ser posterior a la fecha de caducidad.')
+      return
+    }
+    if (importVisibility === 'assigned') {
+      const invalidUser = importAssignedUserIds.find((uid) => {
+        const win = importAssignedUserWindows[uid]
+        return Boolean(win && win.startsAt && win.expiresAt && win.startsAt > win.expiresAt)
+      })
+      if (invalidUser !== undefined) {
+        setImportError('La fecha de inicio no puede ser posterior a la fecha de caducidad en los usuarios asignados.')
+        return
+      }
+    }
+
     const formData = new FormData()
     formData.append('file', selectedFile)
     if (importTitle.trim()) formData.append('title', importTitle.trim())
@@ -255,8 +283,26 @@ export default function AdminCoursesPage() {
     formData.append('is_mandatory', String(importMandatory))
     formData.append('is_published', String(importPublished))
     formData.append('visibility', importVisibility)
+    if (importWindow.startsAt) formData.append('starts_at', importWindow.startsAt)
+    if (importWindow.expiresAt) formData.append('expires_at', importWindow.expiresAt)
     if (importVisibility === 'assigned') {
       formData.append('assigned_user_ids', JSON.stringify(importAssignedUserIds))
+      const hasTimedUsers = importAssignedUserIds.some((uid) => {
+        const win = importAssignedUserWindows[uid]
+        return Boolean(win && (win.startsAt || win.expiresAt))
+      })
+      if (hasTimedUsers) {
+        formData.append(
+          'assigned_user_access',
+          JSON.stringify(
+            importAssignedUserIds.map((uid) => ({
+              user_id: uid,
+              starts_at: importAssignedUserWindows[uid]?.startsAt || null,
+              expires_at: importAssignedUserWindows[uid]?.expiresAt || null
+            }))
+          )
+        )
+      }
     }
 
     setImporting(true)
@@ -282,7 +328,10 @@ export default function AdminCoursesPage() {
       setImportVisibility('all')
       setImportMandatory(false)
       setImportPublished(true)
+      setImportWindow({ startsAt: '', expiresAt: '' })
+      setShowImportWindow(false)
       setImportAssignedUserIds([])
+      setImportAssignedUserWindows({})
       if (fileInputRef.current) {
         fileInputRef.current.value = ''
       }
@@ -300,6 +349,14 @@ export default function AdminCoursesPage() {
       return
     }
     const predefined = isPredefinedCourseCategory(course.category)
+    const assignedUserWindows: Record<number, AccessWindowDraft> = {}
+    let hadTimedUsers = false
+    for (const entry of course.assigned_user_access ?? []) {
+      const startsAt = isoToDateInput(entry.starts_at)
+      const expiresAt = isoToDateInput(entry.expires_at)
+      if (startsAt || expiresAt) hadTimedUsers = true
+      assignedUserWindows[entry.user_id] = { startsAt, expiresAt }
+    }
     setEditingId(course.id)
     setEditDraft({
       title: course.title,
@@ -310,7 +367,11 @@ export default function AdminCoursesPage() {
       isMandatory: course.is_mandatory,
       isPublished: course.is_published,
       visibility: course.visibility,
-      assignedUserIds: [...course.assigned_user_ids]
+      startsAt: isoToDateInput(course.starts_at),
+      expiresAt: isoToDateInput(course.expires_at),
+      assignedUserIds: [...course.assigned_user_ids],
+      assignedUserWindows,
+      hadTimedUsers
     })
     setCardFeedback((prev) => ({ ...prev, [course.id]: undefined }))
   }
@@ -349,9 +410,52 @@ export default function AdminCoursesPage() {
       estimatedMinutes = parsed
     }
 
+    if (editDraft.startsAt && editDraft.expiresAt && editDraft.startsAt > editDraft.expiresAt) {
+      setCardFeedback((prev) => ({
+        ...prev,
+        [courseId]: { type: 'error', message: 'La fecha de inicio no puede ser posterior a la fecha de caducidad.' }
+      }))
+      return
+    }
+    if (editDraft.visibility === 'assigned') {
+      const invalidUser = editDraft.assignedUserIds.find((uid) => {
+        const win = editDraft.assignedUserWindows[uid]
+        return Boolean(win && win.startsAt && win.expiresAt && win.startsAt > win.expiresAt)
+      })
+      if (invalidUser !== undefined) {
+        setCardFeedback((prev) => ({
+          ...prev,
+          [courseId]: { type: 'error', message: 'Corrige las fechas invertidas en los usuarios asignados.' }
+        }))
+        return
+      }
+    }
+
     setSavingEditId(courseId)
     setCardFeedback((prev) => ({ ...prev, [courseId]: undefined }))
     try {
+      const hasTimedUsers = editDraft.assignedUserIds.some((uid) => {
+        const win = editDraft.assignedUserWindows[uid]
+        return Boolean(win && (win.startsAt || win.expiresAt))
+      })
+      const assignedPayload = editDraft.visibility === 'assigned'
+        ? {
+            assigned_user_ids: editDraft.assignedUserIds,
+            ...(hasTimedUsers || editDraft.hadTimedUsers
+              ? {
+                  assigned_user_access: editDraft.assignedUserIds.map((uid) => ({
+                    user_id: uid,
+                    starts_at: editDraft.assignedUserWindows[uid]?.startsAt || null,
+                    expires_at: editDraft.assignedUserWindows[uid]?.expiresAt || null
+                  }))
+                }
+              : {})
+          }
+        : {
+            assigned_user_ids: [],
+            ...(editDraft.hadTimedUsers ? { assigned_user_access: [] } : {})
+          }
+
       const res = await fetch(`/api/courses/${courseId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -363,7 +467,9 @@ export default function AdminCoursesPage() {
           is_mandatory: editDraft.isMandatory,
           is_published: editDraft.isPublished,
           visibility: editDraft.visibility,
-          assigned_user_ids: editDraft.visibility === 'assigned' ? editDraft.assignedUserIds : []
+          starts_at: editDraft.startsAt || null,
+          expires_at: editDraft.expiresAt || null,
+          ...assignedPayload
         })
       })
       const data = await res.json().catch(() => null)
@@ -434,12 +540,20 @@ export default function AdminCoursesPage() {
                 o a usuarios concretos.
               </p>
             </div>
-            <Link
-              href="/courses"
-              className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-100"
-            >
-              Ver catálogo de alumnos
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/admin/reports?type=course_compliance"
+                className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-100"
+              >
+                Exportar cumplimiento
+              </Link>
+              <Link
+                href="/courses"
+                className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-100"
+              >
+                Ver catálogo de alumnos
+              </Link>
+            </div>
           </div>
 
           {!authLoading && user && !isAdmin ? (
@@ -471,7 +585,7 @@ export default function AdminCoursesPage() {
                 <div className="border-b border-slate-200 pb-4">
                   <h2 className="text-lg font-bold text-slate-950">Importar nuevo paquete SCORM (.zip)</h2>
                   <p className="mt-1 text-sm text-slate-600">
-                    Sube un archivo `.zip` con `imsmanifest.xml` (SCORM 1.2 o 2004). Si dejas el título vacío, se usará el del manifiesto.
+                    Sube un archivo .zip con imsmanifest.xml (SCORM 1.2 o 2004). Si dejas el título vacío, se usará el del manifiesto.
                   </p>
                 </div>
 
@@ -619,12 +733,47 @@ export default function AdminCoursesPage() {
                     </label>
                   </div>
 
+                  <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-medium text-slate-800">Vigencia global del curso (opcional)</span>
+                        {(importWindow.startsAt || importWindow.expiresAt) && (
+                          <AccessWindowBadge
+                            startsAt={importWindow.startsAt ? `${importWindow.startsAt}T00:00:00.000Z` : null}
+                            expiresAt={importWindow.expiresAt ? `${importWindow.expiresAt}T23:59:59.999Z` : null}
+                          />
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        aria-expanded={showImportWindow}
+                        onClick={() => setShowImportWindow((prev) => !prev)}
+                        className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                      >
+                        {showImportWindow ? 'Ocultar vigencia' : 'Configurar vigencia'}
+                      </button>
+                    </div>
+                    {showImportWindow && (
+                      <AccessWindowEditor
+                        idPrefix="import-course-window"
+                        startsAt={importWindow.startsAt}
+                        expiresAt={importWindow.expiresAt}
+                        showSaveActions={false}
+                        onChange={setImportWindow}
+                      />
+                    )}
+                  </div>
+
                   {importVisibility === 'assigned' && (
                     <div>
                       <p className="mb-1.5 text-sm font-medium text-slate-800">Usuarios con acceso al curso</p>
                       <CourseUserAssignmentPicker
                         users={users}
                         selectedIds={importAssignedUserIds}
+                        userWindows={importAssignedUserWindows}
+                        onUserWindowChange={(userId, next) =>
+                          setImportAssignedUserWindows((prev) => ({ ...prev, [userId]: next }))
+                        }
                         onChange={setImportAssignedUserIds}
                         idPrefix="import-assign"
                       />
@@ -781,6 +930,12 @@ export default function AdminCoursesPage() {
                                     ? assignedBadgeLabel
                                     : COURSE_VISIBILITY_LABELS.all}
                                 </span>
+                                {(course.starts_at || course.expires_at) && (
+                                  <AccessWindowBadge
+                                    startsAt={course.starts_at}
+                                    expiresAt={course.expires_at}
+                                  />
+                                )}
                               </div>
 
                               <h3 className="text-lg font-bold text-slate-950">{course.title}</h3>
@@ -806,9 +961,15 @@ export default function AdminCoursesPage() {
                                       key={group.id}
                                       href={`/admin/groups?group=${group.id}`}
                                       title={`Abrir el grupo «${group.name}»`}
-                                      className="inline-flex items-center rounded border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800 hover:bg-sky-100"
+                                      className="inline-flex items-center gap-1 rounded border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800 hover:bg-sky-100"
                                     >
-                                      {group.name} ({group.member_count})
+                                      <span>{group.name} ({group.member_count})</span>
+                                      {(group.starts_at || group.expires_at) && (
+                                        <AccessWindowBadge
+                                          startsAt={group.starts_at}
+                                          expiresAt={group.expires_at}
+                                        />
+                                      )}
                                     </Link>
                                   ))}
                                   {course.visibility === 'all' && (
@@ -1021,6 +1182,23 @@ export default function AdminCoursesPage() {
                                 </label>
                               </div>
 
+                              <div className="space-y-1.5">
+                                <span className="block text-xs font-semibold text-slate-700">
+                                  Vigencia global del curso (opcional)
+                                </span>
+                                <AccessWindowEditor
+                                  idPrefix={`edit-course-window-${course.id}`}
+                                  startsAt={editDraft.startsAt}
+                                  expiresAt={editDraft.expiresAt}
+                                  showSaveActions={false}
+                                  onChange={(next) =>
+                                    setEditDraft((prev) =>
+                                      prev ? { ...prev, startsAt: next.startsAt, expiresAt: next.expiresAt } : prev
+                                    )
+                                  }
+                                />
+                              </div>
+
                               {editDraft.visibility === 'assigned' && (
                                 <div className="space-y-2">
                                   {assignedGroups.length > 0 && (
@@ -1047,6 +1225,20 @@ export default function AdminCoursesPage() {
                                     users={users}
                                     selectedIds={editDraft.assignedUserIds}
                                     inheritedGroupsByUserId={inheritedGroupsByUserId}
+                                    userWindows={editDraft.assignedUserWindows}
+                                    onUserWindowChange={(userId, next) =>
+                                      setEditDraft((prev) =>
+                                        prev
+                                          ? {
+                                              ...prev,
+                                              assignedUserWindows: {
+                                                ...prev.assignedUserWindows,
+                                                [userId]: next
+                                              }
+                                            }
+                                          : prev
+                                      )
+                                    }
                                     onChange={(ids) =>
                                       setEditDraft((prev) => (prev ? { ...prev, assignedUserIds: ids } : prev))
                                     }

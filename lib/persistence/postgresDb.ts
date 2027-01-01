@@ -93,6 +93,8 @@ CREATE INDEX IF NOT EXISTS idx_user_connection_sessions_user_ended ON user_conne
 CREATE TABLE IF NOT EXISTS user_roadmap_access (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   roadmap_id INTEGER NOT NULL REFERENCES roadmaps(id) ON DELETE CASCADE,
+  starts_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id, roadmap_id)
 );
@@ -156,6 +158,8 @@ CREATE TABLE IF NOT EXISTS training_courses (
   is_mandatory INTEGER NOT NULL DEFAULT 0,
   is_published INTEGER NOT NULL DEFAULT 1,
   visibility TEXT NOT NULL DEFAULT 'all',
+  starts_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ,
   created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -165,6 +169,8 @@ CREATE INDEX IF NOT EXISTS idx_training_courses_category ON training_courses(cat
 CREATE TABLE IF NOT EXISTS training_course_access (
   course_id INTEGER NOT NULL REFERENCES training_courses(id) ON DELETE CASCADE,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  starts_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ,
   assigned_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (course_id, user_id)
 );
@@ -220,6 +226,8 @@ CREATE INDEX IF NOT EXISTS idx_user_group_mentors_mentor_user_id ON user_group_m
 CREATE TABLE IF NOT EXISTS user_group_roadmaps (
   group_id INTEGER NOT NULL REFERENCES user_groups(id) ON DELETE CASCADE,
   roadmap_id INTEGER NOT NULL REFERENCES roadmaps(id) ON DELETE CASCADE,
+  starts_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (group_id, roadmap_id)
 );
@@ -227,6 +235,8 @@ CREATE INDEX IF NOT EXISTS idx_user_group_roadmaps_roadmap_id ON user_group_road
 CREATE TABLE IF NOT EXISTS user_group_courses (
   group_id INTEGER NOT NULL REFERENCES user_groups(id) ON DELETE CASCADE,
   course_id INTEGER NOT NULL REFERENCES training_courses(id) ON DELETE CASCADE,
+  starts_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (group_id, course_id)
 );

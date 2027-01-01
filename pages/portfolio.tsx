@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/router'
 import Layout from '../components/Layout'
 import { useAuth } from '../components/AuthProvider'
+import { AccessWindowBadge } from '../components/AccessWindowEditor'
 import { branding } from '../lib/branding'
 import type { PortfolioResponse } from '../lib/contracts'
 
@@ -32,6 +33,10 @@ export default function PortfolioPage() {
   const routerRef = useRef(router)
   routerRef.current = router
   const { user, loading: authLoading } = useAuth()
+  const accessWindowByRoadmapId = new Map(
+    (user?.roadmap_access_windows ?? []).map(entry => [entry.roadmap_id, entry])
+  )
+  const managedRoadmapSet = new Set(user?.managed_roadmap_ids ?? [])
   const [portfolio, setPortfolio] = useState<PortfolioResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -164,11 +169,30 @@ export default function PortfolioPage() {
                 </div>
               ) : (
                 <div className="space-y-8">
-                  {portfolio.roadmaps.map(roadmap => (
+                  {portfolio.roadmaps.map(roadmap => {
+                    const accessWindow = accessWindowByRoadmapId.get(roadmap.id)
+                    const isManaged = user?.role === 'admin' || (user?.role === 'mentor' && managedRoadmapSet.has(roadmap.id))
+                    const isBlockedWindow =
+                      !isManaged &&
+                      Boolean(accessWindow && (accessWindow.status === 'expired' || accessWindow.status === 'scheduled'))
+                    return (
                     <div key={roadmap.id} className="panel p-6">
-                      <div className="border-b border-slate-100 pb-4">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-sky-700">Roadmap</span>
-                        <h2 className="mt-1 text-2xl font-bold text-slate-950">{roadmap.title}</h2>
+                      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-4">
+                        <div>
+                          <span className="text-xs font-semibold uppercase tracking-wider text-sky-700">Roadmap</span>
+                          <h2 className="mt-1 text-2xl font-bold text-slate-950">{roadmap.title}</h2>
+                        </div>
+                        {isBlockedWindow && accessWindow && (
+                          <AccessWindowBadge
+                            startsAt={accessWindow.next_starts_at}
+                            expiresAt={
+                              accessWindow.status === 'active'
+                                ? accessWindow.active_expires_at
+                                : accessWindow.latest_expired_at
+                            }
+                            status={accessWindow.status}
+                          />
+                        )}
                       </div>
 
                       <div className="mt-6 grid gap-4 md:grid-cols-2">
@@ -218,16 +242,23 @@ export default function PortfolioPage() {
 
                               <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
                                 <span>Entregado el {formatDate(item.updated_at)}</span>
-                                <Link href={`/modules/${item.module_id}`} className="font-semibold text-sky-700 hover:underline">
-                                  Ir al módulo →
-                                </Link>
+                                {isBlockedWindow && accessWindow ? (
+                                  <span className="font-medium text-slate-400">
+                                    {accessWindow.status === 'expired' ? 'Acceso caducado' : 'Acceso programado'}
+                                  </span>
+                                ) : (
+                                  <Link href={`/modules/${item.module_id}`} className="font-semibold text-sky-700 hover:underline">
+                                    Ir al módulo →
+                                  </Link>
+                                )}
                               </div>
                             </div>
                           )
                         })}
                       </div>
                     </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
             </>

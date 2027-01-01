@@ -1,3 +1,10 @@
+import {
+  computeCeilingWindow,
+  getAccessWindowStatus,
+  isWindowWithinCeiling,
+  normalizeAccessWindow,
+  resolveEffectiveAccessStatus
+} from '../access/windows'
 import { hashPassword } from '../auth/password'
 import type { UserRole } from '../auth/roles'
 import { DuplicateEmailError } from './errors'
@@ -15,9 +22,11 @@ import type { ConvertedGroup } from '../groups/subgroupMaintenance'
 import type { CourseAccessRow, GroupSupervisedRoadmapRow } from './ports'
 import type {
   AdminUserRecord,
+  DirectRoadmapAccessDetail,
   GroupOriginRef,
   GroupSupervisedRoadmap,
   InheritedRoadmapGrant,
+  InheritedRoadmapGroupRef,
   InheritedStudentGrant,
   UserCourseAccess,
   UserGroupMembershipSummary
@@ -34,11 +43,22 @@ export type AdminPorts = {
 
 export type AdminActor = { id: number }
 
+export type RoadmapAccessWindowInput = {
+  roadmap_id: number
+  starts_at: string | null
+  expires_at: string | null
+}
+
 export type UserCommand =
   | { action: 'set_active'; is_active: boolean }
   | { action: 'reset_password'; password: string }
   | { action: 'set_role'; role: UserRole }
-  | { action: 'set_roadmap_access'; can_view_all_roadmaps?: boolean; roadmap_ids?: number[] }
+  | {
+    action: 'set_roadmap_access'
+    can_view_all_roadmaps?: boolean
+    roadmap_ids?: number[]
+    roadmap_access?: RoadmapAccessWindowInput[]
+  }
   | { action: 'set_mentor_roadmaps'; roadmap_ids: number[] }
   | { action: 'set_mentor_students'; student_ids: number[] }
 
@@ -53,11 +73,14 @@ export type UserRuleViolation =
   | 'target_not_mentor'
   | 'unknown_roadmaps'
   | 'invalid_students'
+  | 'invalid_access_window'
+  | 'window_exceeds_group_ceiling'
 
 export type AuditDescriptor = { action: string; details: Record<string, unknown> }
 
 export type UserWithAccess = AdminUserRecord & {
   roadmap_access_ids: number[]
+  roadmap_access?: DirectRoadmapAccessDetail[]
   managed_roadmap_ids: number[]
   managed_student_ids: number[]
   groups?: UserGroupMembershipSummary[]
@@ -87,6 +110,7 @@ export function effectiveCanViewAll(user: Pick<AdminUserRecord, 'role' | 'can_vi
 }
 
 export type WithRoadmapAccessExtras = {
+  directRoadmapAccess?: DirectRoadmapAccessDetail[]
   groups?: UserGroupMembershipSummary[]
   inheritedRoadmapAccess?: InheritedRoadmapGrant[]
   inheritedManagedStudents?: InheritedStudentGrant[]
@@ -107,6 +131,11 @@ export function withRoadmapAccess(
     : managedSet
       ? roadmapAccessIds.filter(id => !managedSet.has(id))
       : roadmapAccessIds
+  const normalizedDirectAccess = user.role === 'admin'
+    ? []
+    : managedSet
+      ? (extras.directRoadmapAccess ?? []).filter(entry => !managedSet.has(entry.roadmap_id))
+      : (extras.directRoadmapAccess ?? [])
   const normalizedInheritedRoadmaps = user.role === 'admin'
     ? []
     : managedSet
@@ -117,6 +146,7 @@ export function withRoadmapAccess(
     ...user,
     can_view_all_roadmaps: effectiveCanViewAll(user),
     roadmap_access_ids: normalizedAccessIds,
+    roadmap_access: normalizedDirectAccess,
     managed_roadmap_ids: user.role === 'mentor' ? managedRoadmapIds : [],
     managed_student_ids: user.role === 'mentor' ? managedStudentIds : [],
     groups: extras.groups ?? [],
@@ -169,9 +199,62 @@ function collectOrigins<Row extends OriginRow>(rows: Row[], getTargetId: (row: R
     })
 }
 
-function toInheritedRoadmaps(rows: Array<{ roadmap_id: number; group_id: number; group_name: string }>): InheritedRoadmapGrant[] {
-  return collectOrigins(rows, row => row.roadmap_id)
-    .map(({ targetId, groups, group_names }) => ({ roadmap_id: targetId, group_names, groups }))
+function toInheritedRoadmaps(
+  rows: Array<{ roadmap_id: number; group_id: number; group_name: string; starts_at?: string | null; expires_at?: string | null }>,
+  nowIso: string
+): InheritedRoadmapGrant[] {
+  const byRoadmap = new Map<number, Map<number, InheritedRoadmapGroupRef>>()
+  for (const row of rows) {
+    const rid = Number(row.roadmap_id)
+    const gid = Number(row.group_id)
+    const groups = byRoadmap.get(rid) ?? new Map<number, InheritedRoadmapGroupRef>()
+    groups.set(gid, {
+      id: gid,
+      name: String(row.group_name ?? ''),
+      starts_at: row.starts_at ?? null,
+      expires_at: row.expires_at ?? null
+    })
+    byRoadmap.set(rid, groups)
+  }
+
+  return Array.from(byRoadmap.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([roadmap_id, groupMap]) => {
+      const groups = Array.from(groupMap.values()).sort(byGroupName)
+      const effective = resolveEffectiveAccessStatus(
+        groups.map(g => ({ starts_at: g.starts_at ?? null, expires_at: g.expires_at ?? null })),
+        nowIso
+      )
+      return {
+        roadmap_id,
+        group_names: groups.map(g => g.name),
+        groups,
+        ...(effective.status !== 'none' ? {
+          effective_status: effective.status,
+          active_expires_at: effective.active_expires_at,
+          next_starts_at: effective.next_starts_at,
+          latest_expired_at: effective.latest_expired_at
+        } : {})
+      }
+    })
+}
+
+function toDirectAccessDetails(
+  rows: Array<{ roadmap_id: number; starts_at?: string | null; expires_at?: string | null }>,
+  nowIso: string
+): DirectRoadmapAccessDetail[] {
+  return rows
+    .map(row => {
+      const starts_at = row.starts_at ?? null
+      const expires_at = row.expires_at ?? null
+      return {
+        roadmap_id: Number(row.roadmap_id),
+        starts_at,
+        expires_at,
+        status: getAccessWindowStatus({ starts_at, expires_at }, nowIso)
+      }
+    })
+    .sort((a, b) => a.roadmap_id - b.roadmap_id)
 }
 
 function toInheritedStudents(rows: Array<{ student_user_id: number; group_id: number; group_name: string }>): InheritedStudentGrant[] {
@@ -211,17 +294,21 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
   async function userWithRoadmapAccess(userId: number) {
     const user = await users.findById(userId)
     if (!user) return null
+    const nowIso = now().toISOString()
 
     if (user.role === 'user') {
-      const [roadmapAccess, groups, rawInheritedRoadmaps, courseRows] = await Promise.all([
+      const [roadmapAccess, directAccessRows, groups, rawInheritedRoadmaps, courseRows] = await Promise.all([
         users.findRoadmapAccessIds(userId),
+        users.findRoadmapAccess?.(userId) ?? Promise.resolve(null),
         users.findGroupMembershipsForUser?.(userId) ?? Promise.resolve([]),
         users.findInheritedRoadmapAccessForUser?.(userId) ?? Promise.resolve([]),
         users.findCourseAccessForUser?.(userId) ?? Promise.resolve([])
       ])
+      const resolvedDirect = directAccessRows ?? roadmapAccess.map(id => ({ roadmap_id: id, starts_at: null, expires_at: null }))
       return withRoadmapAccess(user, roadmapAccess, [], [], {
+        directRoadmapAccess: toDirectAccessDetails(resolvedDirect, nowIso),
         groups,
-        inheritedRoadmapAccess: toInheritedRoadmaps(rawInheritedRoadmaps),
+        inheritedRoadmapAccess: toInheritedRoadmaps(rawInheritedRoadmaps, nowIso),
         courseAccess: toCourseAccess(courseRows)
       })
     }
@@ -229,6 +316,7 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
     if (user.role === 'mentor') {
       const [
         roadmapAccess,
+        directAccessRows,
         managedRoadmaps,
         managedStudents,
         groups,
@@ -238,6 +326,7 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
         supervisedRows
       ] = await Promise.all([
         users.findRoadmapAccessIds(userId),
+        users.findRoadmapAccess?.(userId) ?? Promise.resolve(null),
         users.findMentorRoadmapIds(userId),
         users.findMentorStudentIds(userId),
         users.findGroupMembershipsForUser?.(userId) ?? Promise.resolve([]),
@@ -246,9 +335,11 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
         users.findCourseAccessForUser?.(userId) ?? Promise.resolve([]),
         users.findGroupSupervisedRoadmapsForMentor?.(userId) ?? Promise.resolve([])
       ])
+      const resolvedDirect = directAccessRows ?? roadmapAccess.map(id => ({ roadmap_id: id, starts_at: null, expires_at: null }))
       return withRoadmapAccess(user, roadmapAccess, managedRoadmaps, managedStudents, {
+        directRoadmapAccess: toDirectAccessDetails(resolvedDirect, nowIso),
         groups,
-        inheritedRoadmapAccess: toInheritedRoadmaps(rawInheritedRoadmaps),
+        inheritedRoadmapAccess: toInheritedRoadmaps(rawInheritedRoadmaps, nowIso),
         inheritedManagedStudents: toInheritedStudents(rawInheritedStudents),
         courseAccess: toCourseAccess(courseRows),
         groupSupervisedRoadmaps: toGroupSupervisedRoadmaps(supervisedRows)
@@ -323,7 +414,9 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
         ? allUsers.filter(user => (user.role === 'user' || user.role === 'mentor') && allowedUserSet.has(Number(user.id)))
         : allUsers
 
+      const nowIso = now().toISOString()
       const accessByUser = groupIdsByOwner(accessRows, row => row.user_id, row => row.roadmap_id)
+      const accessRowsByUser = groupRowsBy(accessRows, row => row.user_id)
       const managedRoadmapsByMentor = groupIdsByOwner(mentorRoadmapRows, row => row.mentor_user_id, row => row.roadmap_id)
       const managedStudentsByMentor = groupIdsByOwner(mentorStudentRows, row => row.mentor_user_id, row => row.student_user_id)
 
@@ -355,6 +448,10 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
         const rawAccess = accessByUser[id] || []
         const visibleRoadmapSet = visibleRoadmapSetFor(id)
         const scopedAccess = visibleRoadmapSet ? rawAccess.filter(rid => visibleRoadmapSet.has(rid)) : rawAccess
+        const rawUserAccessRows = accessRowsByUser[id] || []
+        const scopedDirectAccessRows = visibleRoadmapSet
+          ? rawUserAccessRows.filter(row => visibleRoadmapSet.has(Number(row.roadmap_id)))
+          : rawUserAccessRows
         const visibleGroups = user.role === 'admin'
           ? []
           : visibleGroupIdsForMentor
@@ -366,8 +463,9 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
           managedRoadmapsByMentor[id] || [],
           managedStudentsByMentor[id] || [],
           {
+            directRoadmapAccess: toDirectAccessDetails(scopedDirectAccessRows, nowIso),
             groups: visibleGroups,
-            inheritedRoadmapAccess: toInheritedRoadmaps(rawInheritedRoadmapsByUser[id] || []),
+            inheritedRoadmapAccess: toInheritedRoadmaps(rawInheritedRoadmapsByUser[id] || [], nowIso),
             inheritedManagedStudents: toInheritedStudents(rawInheritedStudentsByMentor[id] || []),
             courseAccess: isMentorViewer ? [] : toCourseAccess(courseAccessRowsByUser[id] || []),
             groupSupervisedRoadmaps: toGroupSupervisedRoadmaps(supervisedRowsByMentor[id] || [])
@@ -542,12 +640,21 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
           await tx.insertMentorRoadmapsMany(userId, roadmapIds, timestamp)
           const released = (await tx.releaseMentorSubgroupRoadmaps?.(userId, timestamp)) ?? []
           if (roadmapIds.length > 0) {
-            const currentAccessIds = await tx.findRoadmapAccessIds(userId)
+            const currentAccessRows = await (tx.findRoadmapAccess?.(userId) ?? Promise.resolve(null))
+            const currentAccessIds = currentAccessRows
+              ? currentAccessRows.map(row => row.roadmap_id)
+              : await tx.findRoadmapAccessIds(userId)
+            const windowsMap: Record<number, { starts_at: string | null; expires_at: string | null }> = {}
+            if (currentAccessRows) {
+              for (const row of currentAccessRows) {
+                windowsMap[row.roadmap_id] = { starts_at: row.starts_at, expires_at: row.expires_at }
+              }
+            }
             const roadmapSet = new Set(roadmapIds)
             const remainingAccessIds = currentAccessIds.filter(id => !roadmapSet.has(id))
             if (remainingAccessIds.length !== currentAccessIds.length) {
               await tx.deleteRoadmapAccess(userId)
-              await tx.insertRoadmapAccessMany(userId, remainingAccessIds, timestamp)
+              await tx.insertRoadmapAccessMany(userId, remainingAccessIds, timestamp, windowsMap)
             }
           }
           return released
@@ -608,7 +715,19 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
         return { status: 'rejected', violation: 'students_require_explicit_access' }
       }
 
-      const roadmapIds = command.roadmap_ids ?? []
+      const explicitAccess = command.roadmap_access
+      const normalizedWindowMap: Record<number, { starts_at: string | null; expires_at: string | null }> = {}
+      let roadmapIds: number[] = []
+      if (explicitAccess !== undefined) {
+        for (const entry of explicitAccess) {
+          const validated = normalizeAccessWindow({ starts_at: entry.starts_at, expires_at: entry.expires_at })
+          if (!validated.ok) return { status: 'rejected', violation: 'invalid_access_window' }
+          normalizedWindowMap[entry.roadmap_id] = validated.value
+        }
+        roadmapIds = Array.from(new Set(explicitAccess.map(entry => entry.roadmap_id)))
+      } else {
+        roadmapIds = command.roadmap_ids ?? []
+      }
 
       if (roadmapIds.length > 0) {
         const existingIds = await roadmaps.findExistingIds(roadmapIds)
@@ -623,18 +742,58 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
         }
       }
 
+      if (options?.mentorRoadmapIds !== undefined && roadmapIds.length > 0) {
+        const currentRowsForCheck = explicitAccess === undefined
+          ? await (users.findRoadmapAccess?.(userId) ?? Promise.resolve(null))
+          : null
+        const currentWindowById: Record<number, { starts_at: string | null; expires_at: string | null }> = {}
+        if (currentRowsForCheck) {
+          for (const row of currentRowsForCheck) {
+            currentWindowById[row.roadmap_id] = { starts_at: row.starts_at, expires_at: row.expires_at }
+          }
+        }
+        const baseRows = await (users.listMentorBaseGroupWindowsForStudent?.(actor.id, userId, roadmapIds) ?? Promise.resolve([]))
+        for (const rid of roadmapIds) {
+          const matching = baseRows.filter(row => row.roadmap_id === rid)
+          if (matching.length === 0 || matching.some(row => row.is_direct_pair)) continue
+          const ceiling = computeCeilingWindow(matching)
+          const effectiveWindow = explicitAccess !== undefined
+            ? normalizedWindowMap[rid]
+            : (currentWindowById[rid] ?? { starts_at: null, expires_at: null })
+          if (ceiling && !isWindowWithinCeiling(effectiveWindow, ceiling)) {
+            return { status: 'rejected', violation: 'window_exceeds_group_ceiling' }
+          }
+        }
+      }
+
       const keepViewAllFlag = target.role === 'mentor'
       const timestamp = now().toISOString()
       if (options?.mentorRoadmapIds !== undefined) {
         const allowedSet = new Set(options.mentorRoadmapIds)
-        const nextRoadmapIds = await unitOfWork.run(async ({ users: tx }) => {
-          const currentIds = await tx.findRoadmapAccessIds(userId)
+        const { mergedIds, mergedWindows } = await unitOfWork.run(async ({ users: tx }) => {
+          const currentRows = await (tx.findRoadmapAccess?.(userId) ?? Promise.resolve(null))
+          const currentIds = currentRows ? currentRows.map(r => r.roadmap_id) : await tx.findRoadmapAccessIds(userId)
+          const existingWindowById: Record<number, { starts_at: string | null; expires_at: string | null }> = {}
+          if (currentRows) {
+            for (const row of currentRows) {
+              existingWindowById[row.roadmap_id] = { starts_at: row.starts_at, expires_at: row.expires_at }
+            }
+          }
           const preservedIds = currentIds.filter(id => !allowedSet.has(id))
-          const mergedIds = Array.from(new Set([...preservedIds, ...roadmapIds]))
+          const nextIds = Array.from(new Set([...preservedIds, ...roadmapIds]))
+          const nextWindows: Record<number, { starts_at: string | null; expires_at: string | null }> = {}
+          for (const id of preservedIds) {
+            nextWindows[id] = existingWindowById[id] ?? { starts_at: null, expires_at: null }
+          }
+          for (const id of roadmapIds) {
+            nextWindows[id] = explicitAccess !== undefined
+              ? normalizedWindowMap[id]
+              : (existingWindowById[id] ?? { starts_at: null, expires_at: null })
+          }
           await tx.updateRoadmapAccessFlag(userId, keepViewAllFlag, timestamp)
           await tx.deleteRoadmapAccess(userId)
-          await tx.insertRoadmapAccessMany(userId, mergedIds, timestamp)
-          return mergedIds
+          await tx.insertRoadmapAccessMany(userId, nextIds, timestamp, nextWindows)
+          return { mergedIds: nextIds, mergedWindows: nextWindows }
         })
 
         const updatedUser = await userWithRoadmapAccess(userId)
@@ -646,6 +805,7 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
           ? {
             ...updatedUser,
             roadmap_access_ids: updatedUser.roadmap_access_ids.filter(id => allowedSet.has(id)),
+            roadmap_access: (updatedUser.roadmap_access ?? []).filter(entry => allowedSet.has(entry.roadmap_id)),
             inherited_roadmap_access: (updatedUser.inherited_roadmap_access ?? []).filter(grant =>
               allowedSet.has(grant.roadmap_id)
             ),
@@ -654,6 +814,9 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
           }
           : null
 
+        const timedAccess = mergedIds
+          .filter(id => mergedWindows[id]?.starts_at || mergedWindows[id]?.expires_at)
+          .map(id => ({ roadmap_id: id, starts_at: mergedWindows[id].starts_at, expires_at: mergedWindows[id].expires_at }))
         return {
           status: 'ok',
           user: scopedUser,
@@ -662,18 +825,36 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
             details: {
               email: target.email,
               can_view_all_roadmaps: keepViewAllFlag,
-              roadmap_ids: nextRoadmapIds
+              roadmap_ids: mergedIds,
+              ...(timedAccess.length > 0 ? { roadmap_access: timedAccess } : {})
             }
           }
         }
       }
 
-      await unitOfWork.run(async ({ users: tx }) => {
+      const savedWindows = await unitOfWork.run(async ({ users: tx }) => {
+        const currentRows = explicitAccess === undefined
+          ? await (tx.findRoadmapAccess?.(userId) ?? Promise.resolve(null))
+          : null
+        const nextWindows: Record<number, { starts_at: string | null; expires_at: string | null }> = {}
+        if (explicitAccess !== undefined) {
+          for (const id of roadmapIds) nextWindows[id] = normalizedWindowMap[id]
+        } else if (currentRows) {
+          const prevMap = new Map(currentRows.map(r => [r.roadmap_id, r]))
+          for (const id of roadmapIds) {
+            const prev = prevMap.get(id)
+            nextWindows[id] = { starts_at: prev?.starts_at ?? null, expires_at: prev?.expires_at ?? null }
+          }
+        }
         await tx.updateRoadmapAccessFlag(userId, keepViewAllFlag, timestamp)
         await tx.deleteRoadmapAccess(userId)
-        await tx.insertRoadmapAccessMany(userId, roadmapIds, timestamp)
+        await tx.insertRoadmapAccessMany(userId, roadmapIds, timestamp, nextWindows)
+        return nextWindows
       })
 
+      const timedAccess = roadmapIds
+        .filter(id => savedWindows[id]?.starts_at || savedWindows[id]?.expires_at)
+        .map(id => ({ roadmap_id: id, starts_at: savedWindows[id].starts_at, expires_at: savedWindows[id].expires_at }))
       return {
         status: 'ok',
         user: await userWithRoadmapAccess(userId),
@@ -682,7 +863,8 @@ export function makeAdminService(ports: AdminPorts, now: () => Date = () => new 
           details: {
             email: target.email,
             can_view_all_roadmaps: keepViewAllFlag,
-            roadmap_ids: roadmapIds
+            roadmap_ids: roadmapIds,
+            ...(timedAccess.length > 0 ? { roadmap_access: timedAccess } : {})
           }
         }
       }

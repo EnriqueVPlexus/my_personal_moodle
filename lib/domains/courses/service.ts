@@ -1,4 +1,5 @@
 import crypto from 'node:crypto'
+import { normalizeAccessWindow } from '../access/windows'
 import { extractMasteryScoreFromManifestXml, parseScormPackage } from './manifest'
 import type { CourseRepository, CourseStoragePort, CourseUnitOfWork } from './ports'
 import {
@@ -6,9 +7,12 @@ import {
   COURSE_PROGRESS_STATUSES,
   COURSE_VISIBILITIES,
   MAX_COURSE_CATEGORY_LENGTH,
+  CourseAccessWindowError,
+  CourseValidationError,
   isCourseProgressPerfectlyCompleted,
   type CourseCategory,
   type CourseProgressStatus,
+  type CourseUserAccessInput,
   type CourseVisibility,
   type ImportCourseInput,
   type SaveCourseProgressInput,
@@ -49,6 +53,75 @@ function normalizeEstimatedMinutes(value: number | null | undefined): number | n
 function normalizeAssignedUserIds(userIds: number[] | undefined): number[] {
   if (!Array.isArray(userIds)) return []
   return Array.from(new Set(userIds.filter((id) => Number.isInteger(id) && id > 0)))
+}
+
+function formatShortDateEs(iso: string | null | undefined): string | null {
+  if (!iso || typeof iso !== 'string') return null
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso.trim())
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : null
+}
+
+function buildBlockedWindowError(course: TrainingCourseWithProgress): CourseAccessWindowError {
+  if (course.access_status === 'scheduled') {
+    const startLabel = formatShortDateEs(course.access_starts_at)
+    const message = startLabel
+      ? `Este curso está programado y estará disponible a partir del ${startLabel}.`
+      : 'Este curso está programado y todavía no está disponible.'
+    return new CourseAccessWindowError('scheduled', message, {
+      startsAt: course.access_starts_at ?? null,
+      expiresAt: course.access_expires_at ?? null
+    })
+  }
+  const endLabel = formatShortDateEs(course.access_expires_at)
+  const message = endLabel
+    ? `Tu acceso a este curso caducó el ${endLabel}. Tu progreso y puntuación se conservan en tu historial.`
+    : 'Tu acceso a este curso ha caducado. Tu progreso y puntuación se conservan en tu historial.'
+  return new CourseAccessWindowError('expired', message, {
+    startsAt: course.access_starts_at ?? null,
+    expiresAt: course.access_expires_at ?? null
+  })
+}
+
+function normalizeAssignedUserAccess(
+  rawAccess: CourseUserAccessInput[] | undefined,
+  rawIds: number[] | undefined,
+  existingAccess: CourseUserAccessInput[] = []
+): { userIds: number[]; assignments: CourseUserAccessInput[] } {
+  if (rawAccess !== undefined) {
+    const byUser = new Map<number, CourseUserAccessInput>()
+    for (const item of rawAccess) {
+      if (!Number.isInteger(item.user_id) || item.user_id <= 0) continue
+      const validated = normalizeAccessWindow({ starts_at: item.starts_at, expires_at: item.expires_at })
+      if (!validated.ok) throw new CourseValidationError(validated.error)
+      byUser.set(item.user_id, {
+        user_id: item.user_id,
+        starts_at: validated.value.starts_at,
+        expires_at: validated.value.expires_at
+      })
+    }
+    const assignments = Array.from(byUser.values())
+    return {
+      userIds: assignments.map((entry) => entry.user_id),
+      assignments
+    }
+  }
+
+  const prevByUser = new Map<number, { starts_at: string | null; expires_at: string | null }>()
+  for (const prev of existingAccess) {
+    prevByUser.set(prev.user_id, { starts_at: prev.starts_at ?? null, expires_at: prev.expires_at ?? null })
+  }
+  const userIds = normalizeAssignedUserIds(rawIds)
+  return {
+    userIds,
+    assignments: userIds.map((user_id) => {
+      const prev = prevByUser.get(user_id)
+      return {
+        user_id,
+        starts_at: prev?.starts_at ?? null,
+        expires_at: prev?.expires_at ?? null
+      }
+    })
+  }
 }
 
 function sanitizeCmiData(
@@ -111,11 +184,20 @@ export function makeCourseService(ports: CourseServicePorts, config: CourseServi
 
   return {
     async importScormPackage(input: ImportCourseInput): Promise<TrainingCourseAdminSummary> {
+      const globalWindow = normalizeAccessWindow({
+        starts_at: input.startsAt,
+        expires_at: input.expiresAt
+      })
+      if (!globalWindow.ok) throw new CourseValidationError(globalWindow.error)
+      const { userIds: assignedIds, assignments: assignedAccess } = normalizeAssignedUserAccess(
+        input.assignedUserAccess,
+        input.assignedUserIds
+      )
+
       const { manifest, entries } = parseScormPackage(input.zipBuffer)
       const storageKey = generateStorageKey()
       const nowIso = now().toISOString()
       const resolvedTitle = normalizeOptionalText(input.title) ?? manifest.title ?? 'Curso SCORM sin título'
-      const assignedIds = normalizeAssignedUserIds(input.assignedUserIds)
 
       await storage.savePackageFiles(storageKey, entries)
 
@@ -136,12 +218,14 @@ export function makeCourseService(ports: CourseServicePorts, config: CourseServi
             isMandatory: Boolean(input.isMandatory),
             isPublished: input.isPublished ?? true,
             visibility: normalizeVisibility(input.visibility),
+            startsAt: globalWindow.value.starts_at,
+            expiresAt: globalWindow.value.expires_at,
             createdByUserId: input.createdByUserId,
             nowIso
           })
 
           if (assignedIds.length > 0) {
-            await repos.courses.replaceAssignedUsers(createdId, assignedIds, nowIso)
+            await repos.courses.replaceAssignedUsers(createdId, assignedIds, nowIso, assignedAccess)
           }
 
           return createdId
@@ -162,7 +246,10 @@ export function makeCourseService(ports: CourseServicePorts, config: CourseServi
       userId: number,
       options: { isAdmin?: boolean } = {}
     ): Promise<TrainingCourseWithProgress[]> {
-      return courses.listVisibleForUser(userId, { includeUnpublished: Boolean(options.isAdmin) })
+      return courses.listVisibleForUser(userId, {
+        includeUnpublished: Boolean(options.isAdmin),
+        nowIso: now().toISOString()
+      })
     },
 
     async getCourseForUser(
@@ -170,10 +257,15 @@ export function makeCourseService(ports: CourseServicePorts, config: CourseServi
       userId: number,
       options: { isAdmin?: boolean } = {}
     ): Promise<TrainingCourseWithProgress | null> {
+      const isAdmin = Boolean(options.isAdmin)
       const course = await courses.findVisibleForUser(courseId, userId, {
-        includeUnpublished: Boolean(options.isAdmin)
+        includeUnpublished: isAdmin,
+        nowIso: now().toISOString()
       })
       if (!course) return null
+      if (!isAdmin && course.access_status && course.access_status !== 'active') {
+        throw buildBlockedWindowError(course)
+      }
 
       const manifestFile = await storage
         .readPackageFile(course.storage_key, ['imsmanifest.xml'])
@@ -201,7 +293,10 @@ export function makeCourseService(ports: CourseServicePorts, config: CourseServi
       userId: number,
       options: { isAdmin?: boolean } = {}
     ): Promise<boolean> {
-      return courses.hasUserAccess(courseId, userId, { includeUnpublished: Boolean(options.isAdmin) })
+      return courses.hasUserAccess(courseId, userId, {
+        includeUnpublished: Boolean(options.isAdmin),
+        nowIso: now().toISOString()
+      })
     },
 
     resolveContentFilePath(course: Pick<TrainingCourse, 'storage_key'>, relativeSegments: string[]): string | null {
@@ -219,11 +314,29 @@ export function makeCourseService(ports: CourseServicePorts, config: CourseServi
       const existing = await courses.findById(courseId)
       if (!existing) return null
 
+      const windowChanged = input.startsAt !== undefined || input.expiresAt !== undefined
+      let nextStartsAt: string | null | undefined
+      let nextExpiresAt: string | null | undefined
+      if (windowChanged) {
+        const merged = normalizeAccessWindow({
+          starts_at: input.startsAt !== undefined ? input.startsAt : existing.starts_at,
+          expires_at: input.expiresAt !== undefined ? input.expiresAt : existing.expires_at
+        })
+        if (!merged.ok) throw new CourseValidationError(merged.error)
+        nextStartsAt = merged.value.starts_at
+        nextExpiresAt = merged.value.expires_at
+      }
+
+      const assignedChanged = input.assignedUserAccess !== undefined || input.assignedUserIds !== undefined
+      const existingAccess = assignedChanged && input.assignedUserAccess === undefined
+        ? await (courses.getAssignedUserAccess?.(courseId) ?? Promise.resolve([]))
+        : []
+      const normalizedAssigned = assignedChanged
+        ? normalizeAssignedUserAccess(input.assignedUserAccess, input.assignedUserIds, existingAccess)
+        : null
+
       const nowIso = now().toISOString()
       const cleanTitle = input.title !== undefined ? normalizeOptionalText(input.title) ?? existing.title : undefined
-      const assignedIds = input.assignedUserIds !== undefined
-        ? normalizeAssignedUserIds(input.assignedUserIds)
-        : undefined
 
       await unitOfWork.run(async (repos) => {
         await repos.courses.update(courseId, {
@@ -236,11 +349,18 @@ export function makeCourseService(ports: CourseServicePorts, config: CourseServi
           isMandatory: input.isMandatory,
           isPublished: input.isPublished,
           visibility: input.visibility !== undefined ? normalizeVisibility(input.visibility) : undefined,
+          startsAt: nextStartsAt,
+          expiresAt: nextExpiresAt,
           updatedAt: nowIso
         })
 
-        if (assignedIds !== undefined) {
-          await repos.courses.replaceAssignedUsers(courseId, assignedIds, nowIso)
+        if (normalizedAssigned !== null) {
+          await repos.courses.replaceAssignedUsers(
+            courseId,
+            normalizedAssigned.userIds,
+            nowIso,
+            normalizedAssigned.assignments
+          )
         }
       })
 
@@ -263,10 +383,15 @@ export function makeCourseService(ports: CourseServicePorts, config: CourseServi
       userId: number,
       options: { isAdmin?: boolean } = {}
     ): Promise<UserCourseProgress | null> {
-      const allowed = await courses.hasUserAccess(courseId, userId, {
-        includeUnpublished: Boolean(options.isAdmin)
+      const isAdmin = Boolean(options.isAdmin)
+      const course = await courses.findVisibleForUser(courseId, userId, {
+        includeUnpublished: isAdmin,
+        nowIso: now().toISOString()
       })
-      if (!allowed) return null
+      if (!course) return null
+      if (!isAdmin && course.access_status && course.access_status !== 'active') {
+        throw buildBlockedWindowError(course)
+      }
       return courses.getProgress(userId, courseId)
     },
 
@@ -276,10 +401,15 @@ export function makeCourseService(ports: CourseServicePorts, config: CourseServi
       input: SaveCourseProgressInput,
       options: { isAdmin?: boolean } = {}
     ): Promise<UserCourseProgress | null> {
-      const allowed = await courses.hasUserAccess(courseId, userId, {
-        includeUnpublished: Boolean(options.isAdmin)
+      const isAdmin = Boolean(options.isAdmin)
+      const course = await courses.findVisibleForUser(courseId, userId, {
+        includeUnpublished: isAdmin,
+        nowIso: now().toISOString()
       })
-      if (!allowed) return null
+      if (!course) return null
+      if (!isAdmin && course.access_status && course.access_status !== 'active') {
+        throw buildBlockedWindowError(course)
+      }
 
       const existing = await courses.getProgress(userId, courseId)
       if (isCourseProgressPerfectlyCompleted(existing)) {

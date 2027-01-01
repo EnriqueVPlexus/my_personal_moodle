@@ -195,6 +195,8 @@ describeIfPostgres('migration 0005: roadmap content fixes (real postgres, throwa
       '0017_sre_slo_engineering_url',
       '0018_gitops_slsa_spec_url',
       '0019_devsecops_slsa_spec_url',
+      '0020_roadmap_access_windows',
+      '0021_scorm_access_windows',
       '0022_critical_module_content'
     ])
 
@@ -256,7 +258,10 @@ describeIfPostgres('migration 0005: roadmap content fixes (real postgres, throwa
     const [renamed] = (await sql<Record<string, unknown>>`SELECT * FROM modules WHERE id = ${aiVertexModule}`.execute(db)).rows
     expect(renamed.title).toBe(cloudAi.title)
     expect(renamed.contents).toBe(cloudAi.contents)
-    expect(renamed.official_resources).toBe(cloudAi.official_resources)
+    // 0005 is a frozen historical snapshot from before udemy_business links moved to support_videos
+    const renamedResources = JSON.parse(renamed.official_resources as string) as Array<{ label: string; url: string }>
+    const currentOfficial = JSON.parse(cloudAi.official_resources as string) as Array<{ label: string; url: string }>
+    expect(renamedResources).toEqual(expect.arrayContaining(currentOfficial))
 
     // User data still points at the same modules.
     const [progress] = (await sql<{ current_module_id: number }>`SELECT current_module_id FROM user_roadmap_progress`.execute(db)).rows

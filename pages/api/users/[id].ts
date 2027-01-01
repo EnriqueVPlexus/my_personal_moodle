@@ -18,7 +18,9 @@ const VIOLATION_MESSAGES: Record<UserRuleViolation, string> = {
   students_require_explicit_access: 'Los alumnos solo pueden acceder a los roadmaps asignados explícitamente.',
   target_not_mentor: 'Esta operación solo se puede aplicar a usuarios con rol mentor.',
   unknown_roadmaps: 'Algún roadmap indicado no existe.',
-  invalid_students: 'Algún usuario indicado no existe o no puede asignarse como alumno de este mentor.'
+  invalid_students: 'Algún usuario indicado no existe o no puede asignarse como alumno de este mentor.',
+  invalid_access_window: 'Alguna ventana de fechas de acceso no es válida.',
+  window_exceeds_group_ceiling: 'Las fechas asignadas no pueden superar los límites del grupo base.'
 }
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -50,7 +52,9 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     }
     // Pair rule: only roadmaps the mentor is authorized for with this student.
     const studentRoadmapIds = scope.roadmapIdsByStudent[userId] ?? []
-    const requestedRoadmapIds = body.roadmap_ids ?? []
+    const requestedRoadmapIds = body.roadmap_access
+      ? body.roadmap_access.map(entry => entry.roadmap_id)
+      : (body.roadmap_ids ?? [])
     if (requestedRoadmapIds.some(id => !studentRoadmapIds.includes(id))) {
       return res.status(403).json({ error: 'Solo puedes matricular o desmatricular a este alumno en los roadmaps que le supervisas.' })
     }
@@ -63,11 +67,17 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
   if (outcome.status === 'rejected') {
     const error = VIOLATION_MESSAGES[outcome.violation]
+    if (outcome.violation === 'window_exceeds_group_ceiling') {
+      return res.status(403).json({ error })
+    }
     if (outcome.violation === 'unknown_roadmaps') {
       return res.status(400).json({ error, issues: [{ path: 'roadmap_ids', message: error }] })
     }
     if (outcome.violation === 'invalid_students') {
       return res.status(400).json({ error, issues: [{ path: 'student_ids', message: error }] })
+    }
+    if (outcome.violation === 'invalid_access_window') {
+      return res.status(400).json({ error, issues: [{ path: 'roadmap_access', message: error }] })
     }
     return res.status(400).json({ error })
   }

@@ -2,6 +2,12 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import {
+  AccessWindowBadge,
+  AccessWindowEditor,
+  isoToDateInput,
+  type AccessWindowDraft
+} from '../../components/AccessWindowEditor'
 import { useAuth } from '../../components/AuthProvider'
 import GroupMemberPicker, {
   type GroupCandidateUser,
@@ -27,7 +33,11 @@ type GroupFormState = {
   memberIds: number[]
   mentorIds: number[]
   roadmapIds: number[]
+  roadmapWindows: Record<number, AccessWindowDraft>
+  hadTimedRoadmaps?: boolean
   courseIds: number[]
+  courseWindows: Record<number, AccessWindowDraft>
+  hadTimedCourses?: boolean
 }
 
 const EMPTY_FORM: GroupFormState = {
@@ -36,7 +46,11 @@ const EMPTY_FORM: GroupFormState = {
   memberIds: [],
   mentorIds: [],
   roadmapIds: [],
-  courseIds: []
+  roadmapWindows: {},
+  hadTimedRoadmaps: false,
+  courseIds: [],
+  courseWindows: {},
+  hadTimedCourses: false
 }
 
 function normalizeSearch(value: string): string {
@@ -83,6 +97,8 @@ function GroupFormFields({
   const [mentorSearch, setMentorSearch] = useState('')
   const [roadmapSearch, setRoadmapSearch] = useState('')
   const [courseSearch, setCourseSearch] = useState('')
+  const [openWindowRoadmapId, setOpenWindowRoadmapId] = useState<number | null>(null)
+  const [openWindowCourseId, setOpenWindowCourseId] = useState<number | null>(null)
 
   const mentorSet = useMemo(() => new Set(state.mentorIds), [state.mentorIds])
   const memberSet = useMemo(() => new Set(state.memberIds), [state.memberIds])
@@ -260,23 +276,73 @@ function GroupFormFields({
                 filteredRoadmaps.map((roadmap) => {
                   const checked = state.roadmapIds.includes(roadmap.id)
                   const cbId = `${idPrefix}-roadmap-${roadmap.id}`
+                  const win = state.roadmapWindows[roadmap.id] ?? { startsAt: '', expiresAt: '' }
+                  const hasWindow = Boolean(win.startsAt || win.expiresAt)
+                  const isWindowOpen = checked && openWindowRoadmapId === roadmap.id
                   return (
-                    <label
-                      key={roadmap.id}
-                      htmlFor={cbId}
-                      className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50"
-                    >
-                      <input
-                        id={cbId}
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() =>
-                          onChange({ ...state, roadmapIds: toggleId(state.roadmapIds, roadmap.id) })
-                        }
-                        className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-sky-500"
-                      />
-                      <span className="truncate text-slate-800">{roadmap.title}</span>
-                    </label>
+                    <div key={roadmap.id} className="px-3 py-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label
+                          htmlFor={cbId}
+                          className="flex min-w-0 cursor-pointer items-center gap-2 text-sm hover:text-slate-950"
+                        >
+                          <input
+                            id={cbId}
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => {
+                              const nextIds = toggleId(state.roadmapIds, roadmap.id)
+                              if (checked && openWindowRoadmapId === roadmap.id) {
+                                setOpenWindowRoadmapId(null)
+                              }
+                              const nextWindows = { ...state.roadmapWindows }
+                              if (checked) {
+                                delete nextWindows[roadmap.id]
+                              }
+                              onChange({ ...state, roadmapIds: nextIds, roadmapWindows: nextWindows })
+                            }}
+                            className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-sky-500"
+                          />
+                          <span className="truncate text-slate-800">{roadmap.title}</span>
+                        </label>
+                        {checked && (
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            {hasWindow && (
+                              <AccessWindowBadge
+                                startsAt={win.startsAt ? `${win.startsAt}T00:00:00.000Z` : null}
+                                expiresAt={win.expiresAt ? `${win.expiresAt}T23:59:59.999Z` : null}
+                              />
+                            )}
+                            <button
+                              type="button"
+                              aria-label={`Configurar vigencia de ${roadmap.title}`}
+                              aria-expanded={isWindowOpen}
+                              onClick={() => setOpenWindowRoadmapId(isWindowOpen ? null : roadmap.id)}
+                              className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                            >
+                              {isWindowOpen ? 'Cerrar fechas' : 'Vigencia'}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      {isWindowOpen && (
+                        <AccessWindowEditor
+                          idPrefix={`${idPrefix}-roadmap-${roadmap.id}`}
+                          startsAt={win.startsAt}
+                          expiresAt={win.expiresAt}
+                          showSaveActions={false}
+                          onChange={(nextWin) =>
+                            onChange({
+                              ...state,
+                              roadmapWindows: {
+                                ...state.roadmapWindows,
+                                [roadmap.id]: nextWin
+                              }
+                            })
+                          }
+                        />
+                      )}
+                    </div>
                   )
                 })
               )}
@@ -315,34 +381,82 @@ function GroupFormFields({
                   filteredCourses.map((course) => {
                     const checked = state.courseIds.includes(course.id)
                     const cbId = `${idPrefix}-course-${course.id}`
+                    const win = state.courseWindows[course.id] ?? { startsAt: '', expiresAt: '' }
+                    const hasWindow = Boolean(win.startsAt || win.expiresAt)
+                    const isWindowOpen = checked && openWindowCourseId === course.id
                     return (
-                      <label
-                        key={course.id}
-                        htmlFor={cbId}
-                        className="flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm hover:bg-slate-50"
-                      >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <input
-                            id={cbId}
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() =>
-                              onChange({ ...state, courseIds: toggleId(state.courseIds, course.id) })
+                      <div key={course.id} className="px-3 py-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <label
+                            htmlFor={cbId}
+                            className="flex min-w-0 cursor-pointer items-center gap-2 text-sm hover:text-slate-950"
+                          >
+                            <input
+                              id={cbId}
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => {
+                                const nextIds = toggleId(state.courseIds, course.id)
+                                if (checked && openWindowCourseId === course.id) {
+                                  setOpenWindowCourseId(null)
+                                }
+                                const nextWindows = { ...state.courseWindows }
+                                if (checked) {
+                                  delete nextWindows[course.id]
+                                }
+                                onChange({ ...state, courseIds: nextIds, courseWindows: nextWindows })
+                              }}
+                              className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-sky-500"
+                            />
+                            <span className="truncate text-slate-800">{course.title}</span>
+                          </label>
+                          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                            <span
+                              className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-medium ${
+                                course.visibility === 'assigned'
+                                  ? 'border-amber-200 bg-amber-50 text-amber-800'
+                                  : 'border-slate-200 bg-slate-50 text-slate-600'
+                              }`}
+                            >
+                              {course.visibility === 'assigned' ? 'Restringido' : 'Todos (ya visible)'}
+                            </span>
+                            {checked && hasWindow && (
+                              <AccessWindowBadge
+                                startsAt={win.startsAt ? `${win.startsAt}T00:00:00.000Z` : null}
+                                expiresAt={win.expiresAt ? `${win.expiresAt}T23:59:59.999Z` : null}
+                              />
+                            )}
+                            {checked && (
+                              <button
+                                type="button"
+                                aria-label={`Configurar vigencia de ${course.title}`}
+                                aria-expanded={isWindowOpen}
+                                onClick={() => setOpenWindowCourseId(isWindowOpen ? null : course.id)}
+                                className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                              >
+                                {isWindowOpen ? 'Cerrar fechas' : 'Vigencia'}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        {isWindowOpen && (
+                          <AccessWindowEditor
+                            idPrefix={`${idPrefix}-course-${course.id}`}
+                            startsAt={win.startsAt}
+                            expiresAt={win.expiresAt}
+                            showSaveActions={false}
+                            onChange={(nextWin) =>
+                              onChange({
+                                ...state,
+                                courseWindows: {
+                                  ...state.courseWindows,
+                                  [course.id]: nextWin
+                                }
+                              })
                             }
-                            className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-sky-500"
                           />
-                          <span className="truncate text-slate-800">{course.title}</span>
-                        </span>
-                        <span
-                          className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-medium ${
-                            course.visibility === 'assigned'
-                              ? 'border-amber-200 bg-amber-50 text-amber-800'
-                              : 'border-slate-200 bg-slate-50 text-slate-600'
-                          }`}
-                        >
-                          {course.visibility === 'assigned' ? 'Restringido' : 'Todos (ya visible)'}
-                        </span>
-                      </label>
+                        )}
+                      </div>
                     )
                   })
                 )}
@@ -355,14 +469,41 @@ function GroupFormFields({
         )}
       </div>
 
-      <div className="flex flex-wrap justify-end gap-2 pt-1">
-        <button type="button" onClick={onCancel} disabled={submitting} className="secondary-action">
-          Cancelar
-        </button>
-        <button type="submit" disabled={submitting} className="primary-action">
-          {submitting ? 'Guardando…' : submitLabel}
-        </button>
-      </div>
+      {(() => {
+        const invalidRoadmaps = state.roadmapIds
+          .filter((rid) => {
+            const win = state.roadmapWindows[rid]
+            return Boolean(win && win.startsAt && win.expiresAt && win.startsAt > win.expiresAt)
+          })
+          .map((rid) => candidateRoadmaps.find((r) => r.id === rid)?.title ?? `#${rid}`)
+        const invalidCourses = isAdmin
+          ? state.courseIds
+            .filter((cid) => {
+              const win = state.courseWindows[cid]
+              return Boolean(win && win.startsAt && win.expiresAt && win.startsAt > win.expiresAt)
+            })
+            .map((cid) => candidateCourses.find((c) => c.id === cid)?.title ?? `SCORM #${cid}`)
+          : []
+        const invalidItems = [...invalidRoadmaps, ...invalidCourses]
+        const hasInvalidWindows = invalidItems.length > 0
+        return (
+          <div className="space-y-2 pt-1">
+            {hasInvalidWindows && (
+              <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                Corrige las fechas (inicio posterior a caducidad) en: {invalidItems.join(', ')}.
+              </p>
+            )}
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={onCancel} disabled={submitting} className="secondary-action">
+                Cancelar
+              </button>
+              <button type="submit" disabled={submitting || hasInvalidWindows} className="primary-action">
+                {submitting ? 'Guardando…' : submitLabel}
+              </button>
+            </div>
+          </div>
+        )
+      })()}
     </form>
   )
 }
@@ -564,6 +705,30 @@ export default function AdminGroupsPage() {
     setError('')
     setFeedback('')
     try {
+      const hasTimedRoadmaps = createForm.roadmapIds.some(
+        (id) => Boolean(createForm.roadmapWindows[id]?.startsAt || createForm.roadmapWindows[id]?.expiresAt)
+      )
+      const roadmapAssignmentsPayload = hasTimedRoadmaps
+        ? {
+            roadmap_assignments: createForm.roadmapIds.map((id) => ({
+              roadmap_id: id,
+              starts_at: createForm.roadmapWindows[id]?.startsAt || null,
+              expires_at: createForm.roadmapWindows[id]?.expiresAt || null
+            }))
+          }
+        : {}
+      const hasTimedCourses = createForm.courseIds.some(
+        (id) => Boolean(createForm.courseWindows[id]?.startsAt || createForm.courseWindows[id]?.expiresAt)
+      )
+      const courseAssignmentsPayload = hasTimedCourses
+        ? {
+            course_assignments: createForm.courseIds.map((id) => ({
+              course_id: id,
+              starts_at: createForm.courseWindows[id]?.startsAt || null,
+              expires_at: createForm.courseWindows[id]?.expiresAt || null
+            }))
+          }
+        : {}
       const payload = isAdmin
         ? {
             name: createForm.name.trim(),
@@ -571,13 +736,16 @@ export default function AdminGroupsPage() {
             member_ids: createForm.memberIds,
             mentor_ids: createForm.mentorIds,
             roadmap_ids: createForm.roadmapIds,
-            course_ids: createForm.courseIds
+            ...roadmapAssignmentsPayload,
+            course_ids: createForm.courseIds,
+            ...courseAssignmentsPayload
           }
         : {
             name: createForm.name.trim(),
             description: createForm.description.trim() || null,
             member_ids: createForm.memberIds,
-            roadmap_ids: createForm.roadmapIds
+            roadmap_ids: createForm.roadmapIds,
+            ...roadmapAssignmentsPayload
           }
 
       const res = await fetch('/api/admin/groups', {
@@ -605,13 +773,33 @@ export default function AdminGroupsPage() {
 
   function startEdit(group: UserGroupDetailContract) {
     setEditingGroupId(group.id)
+    const roadmapWindows: Record<number, AccessWindowDraft> = {}
+    let hadTimedRoadmaps = false
+    for (const roadmap of group.roadmaps) {
+      const startsAt = isoToDateInput(roadmap.starts_at)
+      const expiresAt = isoToDateInput(roadmap.expires_at)
+      if (startsAt || expiresAt) hadTimedRoadmaps = true
+      roadmapWindows[roadmap.id] = { startsAt, expiresAt }
+    }
+    const courseWindows: Record<number, AccessWindowDraft> = {}
+    let hadTimedCourses = false
+    for (const course of group.courses) {
+      const startsAt = isoToDateInput(course.starts_at)
+      const expiresAt = isoToDateInput(course.expires_at)
+      if (startsAt || expiresAt) hadTimedCourses = true
+      courseWindows[course.id] = { startsAt, expiresAt }
+    }
     setEditForm({
       name: group.name,
       description: group.description ?? '',
       memberIds: [...group.member_ids],
       mentorIds: [...group.mentor_ids],
       roadmapIds: [...group.roadmap_ids],
-      courseIds: [...group.course_ids]
+      roadmapWindows,
+      hadTimedRoadmaps,
+      courseIds: [...group.course_ids],
+      courseWindows,
+      hadTimedCourses
     })
     setExpandedGroupIds((prev) => ({ ...prev, [group.id]: true }))
     setPendingDeleteId(null)
@@ -629,6 +817,30 @@ export default function AdminGroupsPage() {
     setError('')
     setFeedback('')
     try {
+      const hasTimedRoadmaps = editForm.roadmapIds.some(
+        (id) => Boolean(editForm.roadmapWindows[id]?.startsAt || editForm.roadmapWindows[id]?.expiresAt)
+      )
+      const roadmapAssignmentsPayload = hasTimedRoadmaps || Boolean(editForm.hadTimedRoadmaps)
+        ? {
+            roadmap_assignments: editForm.roadmapIds.map((id) => ({
+              roadmap_id: id,
+              starts_at: editForm.roadmapWindows[id]?.startsAt || null,
+              expires_at: editForm.roadmapWindows[id]?.expiresAt || null
+            }))
+          }
+        : {}
+      const hasTimedCourses = editForm.courseIds.some(
+        (id) => Boolean(editForm.courseWindows[id]?.startsAt || editForm.courseWindows[id]?.expiresAt)
+      )
+      const courseAssignmentsPayload = hasTimedCourses || Boolean(editForm.hadTimedCourses)
+        ? {
+            course_assignments: editForm.courseIds.map((id) => ({
+              course_id: id,
+              starts_at: editForm.courseWindows[id]?.startsAt || null,
+              expires_at: editForm.courseWindows[id]?.expiresAt || null
+            }))
+          }
+        : {}
       const payload = isAdmin
         ? {
             name: editForm.name.trim(),
@@ -636,13 +848,16 @@ export default function AdminGroupsPage() {
             member_ids: editForm.memberIds,
             mentor_ids: editForm.mentorIds,
             roadmap_ids: editForm.roadmapIds,
-            course_ids: editForm.courseIds
+            ...roadmapAssignmentsPayload,
+            course_ids: editForm.courseIds,
+            ...courseAssignmentsPayload
           }
         : {
             name: editForm.name.trim(),
             description: editForm.description.trim() || null,
             member_ids: editForm.memberIds,
-            roadmap_ids: editForm.roadmapIds
+            roadmap_ids: editForm.roadmapIds,
+            ...roadmapAssignmentsPayload
           }
 
       const res = await fetch(`/api/admin/groups/${groupId}`, {
@@ -708,6 +923,9 @@ export default function AdminGroupsPage() {
             </div>
             {canAccess && (
               <div className="flex flex-wrap gap-2">
+                <Link href="/admin/reports?type=group_summary" className="secondary-action">
+                  Exportar reporte
+                </Link>
                 <Link href="/admin/users" className="secondary-action">
                   {isAdmin ? 'Ir a Usuarios' : 'Mis alumnos'}
                 </Link>
@@ -975,9 +1193,13 @@ export default function AdminGroupsPage() {
                                   {group.roadmaps.map((roadmap) => (
                                     <span
                                       key={roadmap.id}
-                                      className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800"
+                                      className="inline-flex flex-wrap items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800"
                                     >
-                                      {roadmap.title}
+                                      <span>{roadmap.title}</span>
+                                      <AccessWindowBadge
+                                        startsAt={roadmap.starts_at}
+                                        expiresAt={roadmap.expires_at}
+                                      />
                                     </span>
                                   ))}
                                 </div>
@@ -995,9 +1217,13 @@ export default function AdminGroupsPage() {
                                   {group.courses.map((course) => (
                                     <span
                                       key={course.id}
-                                      className="rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800"
+                                      className="inline-flex flex-wrap items-center gap-1.5 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800"
                                     >
-                                      {course.title}
+                                      <span>{course.title}</span>
+                                      <AccessWindowBadge
+                                        startsAt={course.starts_at}
+                                        expiresAt={course.expires_at}
+                                      />
                                     </span>
                                   ))}
                                 </div>

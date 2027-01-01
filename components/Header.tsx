@@ -127,6 +127,7 @@ function AdminDropdown({ isAdmin, isMentor }: { isAdmin: boolean; isMentor: bool
           {isAdmin ? (
             <>
               <NavLink href="/admin">Dashboard</NavLink>
+              <NavLink href="/admin/reports">Reportes</NavLink>
               <NavLink href="/admin/users">Usuarios</NavLink>
               <NavLink href="/admin/groups">Grupos</NavLink>
               <NavLink href="/admin/evidences">Evidencias</NavLink>
@@ -138,6 +139,7 @@ function AdminDropdown({ isAdmin, isMentor }: { isAdmin: boolean; isMentor: bool
           ) : (
             <>
               <NavLink href="/admin" exact>Dashboard</NavLink>
+              <NavLink href="/admin/reports">Reportes</NavLink>
               <NavLink href="/admin/users">Mis alumnos</NavLink>
               <NavLink href="/admin/groups">Grupos</NavLink>
               <NavLink href="/admin/evidences">Evidencias</NavLink>

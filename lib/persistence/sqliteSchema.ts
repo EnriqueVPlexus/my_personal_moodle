@@ -71,6 +71,8 @@ export async function migrateSqliteSchema(db: any) {
     CREATE TABLE IF NOT EXISTS user_roadmap_access (
       user_id INTEGER NOT NULL,
       roadmap_id INTEGER NOT NULL,
+      starts_at TEXT,
+      expires_at TEXT,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (user_id, roadmap_id),
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -153,6 +155,8 @@ export async function migrateSqliteSchema(db: any) {
       is_mandatory INTEGER NOT NULL DEFAULT 0,
       is_published INTEGER NOT NULL DEFAULT 1,
       visibility TEXT NOT NULL DEFAULT 'all',
+      starts_at TEXT,
+      expires_at TEXT,
       created_by_user_id INTEGER,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -165,6 +169,8 @@ export async function migrateSqliteSchema(db: any) {
     CREATE TABLE IF NOT EXISTS training_course_access (
       course_id INTEGER NOT NULL,
       user_id INTEGER NOT NULL,
+      starts_at TEXT,
+      expires_at TEXT,
       assigned_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (course_id, user_id),
       FOREIGN KEY (course_id) REFERENCES training_courses(id) ON DELETE CASCADE,
@@ -239,6 +245,8 @@ export async function migrateSqliteSchema(db: any) {
     CREATE TABLE IF NOT EXISTS user_group_roadmaps (
       group_id INTEGER NOT NULL,
       roadmap_id INTEGER NOT NULL,
+      starts_at TEXT,
+      expires_at TEXT,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (group_id, roadmap_id),
       FOREIGN KEY (group_id) REFERENCES user_groups(id) ON DELETE CASCADE,
@@ -250,6 +258,8 @@ export async function migrateSqliteSchema(db: any) {
     CREATE TABLE IF NOT EXISTS user_group_courses (
       group_id INTEGER NOT NULL,
       course_id INTEGER NOT NULL,
+      starts_at TEXT,
+      expires_at TEXT,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (group_id, course_id),
       FOREIGN KEY (group_id) REFERENCES user_groups(id) ON DELETE CASCADE,
@@ -420,6 +430,11 @@ export async function migrateSqliteSchema(db: any) {
   await ensureColumn(db, 'user_module_evidences', 'reviewed_at', 'TEXT')
   await ensureColumn(db, 'user_module_evidences', 'reviewed_by_user_id', 'INTEGER REFERENCES users(id) ON DELETE SET NULL')
 
+  await ensureColumn(db, 'user_roadmap_access', 'starts_at', 'TEXT')
+  await ensureColumn(db, 'user_roadmap_access', 'expires_at', 'TEXT')
+  await ensureColumn(db, 'user_group_roadmaps', 'starts_at', 'TEXT')
+  await ensureColumn(db, 'user_group_roadmaps', 'expires_at', 'TEXT')
+
   await db.exec(`
     CREATE TABLE IF NOT EXISTS roadmap_topics (
       roadmap_id INTEGER NOT NULL,
@@ -445,6 +460,12 @@ export async function migrateSqliteSchema(db: any) {
 
   await ensureColumn(db, 'users', 'is_active', 'INTEGER NOT NULL DEFAULT 1')
   await ensureColumn(db, 'users', 'can_view_all_roadmaps', 'INTEGER NOT NULL DEFAULT 1')
+  await ensureColumn(db, 'training_courses', 'starts_at', 'TEXT')
+  await ensureColumn(db, 'training_courses', 'expires_at', 'TEXT')
+  await ensureColumn(db, 'training_course_access', 'starts_at', 'TEXT')
+  await ensureColumn(db, 'training_course_access', 'expires_at', 'TEXT')
+  await ensureColumn(db, 'user_group_courses', 'starts_at', 'TEXT')
+  await ensureColumn(db, 'user_group_courses', 'expires_at', 'TEXT')
 
   const modulesWithoutComparableDuration = await db.all(
     `SELECT id, duration FROM modules

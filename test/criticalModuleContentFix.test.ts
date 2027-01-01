@@ -84,6 +84,6 @@ describe('public evaluation text', () => {
 
   it('does not derive the fallback from the quiz', () => {
     const quiz = [{ question: 'Pregunta', answer: 'Respuesta' }]
-    expect(normalizeModuleSeed({ title: 'M', quiz }, 0).evaluation).toBe('Evaluación mediante quiz y revisión de entregables.')
+    expect(normalizeModuleSeed({ title: 'M', quiz }, 0).evaluation).toBe('Evaluación mediante quiz del módulo, revisión de entregables y defensa técnica.')
   })
 })

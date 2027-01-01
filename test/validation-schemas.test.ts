@@ -20,6 +20,11 @@ import { quizAttemptBodySchema, updateModuleQuizBankBodySchema } from '../lib/va
 import { evidenceListQuerySchema, reviewEvidenceBodySchema, saveEvidenceBodySchema } from '../lib/validation/evidences'
 import { roadmapCatalogQuerySchema } from '../lib/validation/catalog'
 import { roadmapImportBodySchema } from '../lib/validation/import'
+import {
+  courseUserAccessEntriesField,
+  groupCourseAssignmentsField,
+  roadmapAccessEntriesField
+} from '../lib/validation/accessWindows'
 
 function issuesOf(schema: z.ZodType, input: unknown) {
   const result = schema.safeParse(input)
@@ -551,6 +556,44 @@ describe('import schema', () => {
     expect(messagesOf(roadmapImportBodySchema, { action: 'publish', strategy: 'replace' })).toEqual(['La estrategia debe ser create o update.'])
     expect(messagesOf(roadmapImportBodySchema, { action: 'wrong' })).toEqual(['Acción de importación no válida.'])
     expect(messagesOf(roadmapImportBodySchema, undefined)).toEqual(['El cuerpo de la petición debe ser un objeto JSON.'])
+  })
+})
+
+describe('access windows schemas', () => {
+  it('validates, normalizes and deduplicates roadmap, course user and group course entries', () => {
+    const roadmaps = roadmapAccessEntriesField('roadmap_assignments', 5)
+    const users = courseUserAccessEntriesField('assigned_user_access', 5)
+    const groupCourses = groupCourseAssignmentsField('course_assignments', 5)
+
+    expect(roadmaps.parse([
+      { roadmap_id: 1, starts_at: '2026-01-10', expires_at: '2026-02-10' },
+      { roadmap_id: 1, starts_at: null, expires_at: '' },
+      { roadmap_id: 2 }
+    ])).toEqual([
+      { roadmap_id: 1, starts_at: null, expires_at: null },
+      { roadmap_id: 2, starts_at: null, expires_at: null }
+    ])
+
+    expect(users.parse([
+      { user_id: 4, starts_at: '2026-03-01', expires_at: null },
+      { user_id: 4, starts_at: '2026-03-05', expires_at: '2026-04-05' }
+    ])).toEqual([
+      { user_id: 4, starts_at: '2026-03-05T00:00:00.000Z', expires_at: '2026-04-05T23:59:59.999Z' }
+    ])
+
+    expect(groupCourses.parse([
+      { course_id: 9, starts_at: null, expires_at: '2026-06-30' }
+    ])).toEqual([
+      { course_id: 9, starts_at: null, expires_at: '2026-06-30T23:59:59.999Z' }
+    ])
+  })
+
+  it('rejects inverted dates, invalid calendar dates and non-list values', () => {
+    const roadmaps = roadmapAccessEntriesField('roadmap_assignments', 2)
+    expect(roadmaps.safeParse([{ roadmap_id: 1, starts_at: '2026-05-10', expires_at: '2026-05-01' }]).success).toBe(false)
+    expect(roadmaps.safeParse([{ roadmap_id: 1, starts_at: '2026-02-31', expires_at: null }]).success).toBe(false)
+    expect(messagesOf(roadmaps, 'nope')).toContain('El campo «roadmap_assignments» debe ser una lista de asignaciones.')
+    expect(roadmaps.safeParse([{ roadmap_id: 1 }, { roadmap_id: 2 }, { roadmap_id: 3 }]).success).toBe(false)
   })
 })
 

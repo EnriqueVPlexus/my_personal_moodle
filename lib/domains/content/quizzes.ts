@@ -78,7 +78,7 @@ export type AttemptEligibility = {
   pass_percentage: number
 }
 
-const PASSING_PERCENTAGE = 70
+export const PASSING_PERCENTAGE = 70
 
 /** How many questions one attempt shows, drawn from the module's bank. */
 export const QUIZ_QUESTIONS_PER_ATTEMPT = 5
@@ -88,10 +88,10 @@ export type RandomSource = () => number
 
 const DISTRACTORS = [
   'Configurar un proceso administrativo ajeno al roadmap',
-  'Publicar una campana de marketing',
-  'Editar un documento sin relacion tecnica',
-  'Revisar metricas no conectadas con el modulo',
-  'Crear una presentacion comercial generica'
+  'Publicar una campaña de marketing',
+  'Editar un documento sin relación técnica',
+  'Revisar métricas no conectadas con el módulo',
+  'Crear una presentación comercial genérica'
 ]
 
 function cleanText(value: unknown) {

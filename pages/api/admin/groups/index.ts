@@ -46,9 +46,13 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       memberIds: body.member_ids,
       mentorIds: body.mentor_ids,
       roadmapIds: body.roadmap_ids,
-      courseIds: body.course_ids
+      roadmapAssignments: body.roadmap_assignments,
+      courseIds: body.course_ids,
+      courseAssignments: body.course_assignments
     })
 
+    const hasTimedRoadmaps = created.roadmaps.some((r) => r.starts_at || r.expires_at)
+    const hasTimedCourses = created.courses.some((c) => c.starts_at || c.expires_at)
     await writeAuditLog({
       db,
       req,
@@ -62,7 +66,21 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         member_ids: created.member_ids,
         mentor_ids: created.mentor_ids,
         roadmap_ids: created.roadmap_ids,
-        course_ids: created.course_ids
+        ...(hasTimedRoadmaps
+          ? {
+            roadmap_assignments: created.roadmaps
+              .filter((r) => r.starts_at || r.expires_at)
+              .map((r) => ({ roadmap_id: r.id, starts_at: r.starts_at ?? null, expires_at: r.expires_at ?? null }))
+          }
+          : {}),
+        course_ids: created.course_ids,
+        ...(hasTimedCourses
+          ? {
+            course_assignments: created.courses
+              .filter((c) => c.starts_at || c.expires_at)
+              .map((c) => ({ course_id: c.id, starts_at: c.starts_at ?? null, expires_at: c.expires_at ?? null }))
+          }
+          : {})
       }
     })
 

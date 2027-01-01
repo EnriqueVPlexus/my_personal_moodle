@@ -324,10 +324,10 @@ describe('groupRepository & inherited access (sqlite backend)', () => {
       // Admin courses list & detail expose assigned_groups + member_count
       const adminCourses = await courseRepo.listAllForAdmin()
       expect(adminCourses.find((c) => c.id === courseId)?.assigned_groups).toEqual([
-        { id: awsGroup.id, name: 'Grupo AWS', member_count: 1 }
+        { id: awsGroup.id, name: 'Grupo AWS', member_count: 1, starts_at: null, expires_at: null }
       ])
       expect((await courseRepo.findAdminById(courseId))?.assigned_groups).toEqual([
-        { id: awsGroup.id, name: 'Grupo AWS', member_count: 1 }
+        { id: awsGroup.id, name: 'Grupo AWS', member_count: 1, starts_at: null, expires_at: null }
       ])
 
       // Admin users list exposes group memberships + inherited roadmaps + inherited students
@@ -340,9 +340,13 @@ describe('groupRepository & inherited access (sqlite backend)', () => {
           roadmap_id: awsRoadmapId,
           group_names: ['ConjuntoPracticas', 'Grupo AWS'],
           groups: [
-            { id: conjunto.id, name: 'ConjuntoPracticas' },
-            { id: awsGroup.id, name: 'Grupo AWS' }
-          ]
+            { id: conjunto.id, name: 'ConjuntoPracticas', starts_at: null, expires_at: null },
+            { id: awsGroup.id, name: 'Grupo AWS', starts_at: null, expires_at: null }
+          ],
+          effective_status: 'active',
+          active_expires_at: null,
+          next_starts_at: null,
+          latest_expired_at: null
         }
       ])
       expect(mentorUser?.inherited_managed_students).toEqual([

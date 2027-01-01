@@ -35,6 +35,9 @@ const handlers: Record<string, () => Promise<{ default: (req: any, res: any) => 
   '/api/admin/dashboard': () => import('../pages/api/admin/dashboard'),
   '/api/admin/groups': () => import('../pages/api/admin/groups'),
   '/api/admin/groups/{id}': () => import('../pages/api/admin/groups/[id]'),
+  '/api/admin/reports/options': () => import('../pages/api/admin/reports/options'),
+  '/api/admin/reports/preview': () => import('../pages/api/admin/reports/preview'),
+  '/api/admin/reports/export': () => import('../pages/api/admin/reports/export'),
   '/api/admin/users/{id}/activity': () => import('../pages/api/admin/users/[id]/activity'),
   '/api/audit-logs': () => import('../pages/api/audit-logs/index'),
   '/api/auth/login': () => import('../pages/api/auth/login'),
@@ -243,6 +246,41 @@ function arrangeServices() {
       getGroup: vi.fn(async () => fx.userGroupDetail),
       updateGroup: vi.fn(async () => ({ ...fx.userGroupDetail, released_memberships: [] })),
       deleteGroup: vi.fn(async () => ({ ...fx.userGroupDetail, released_memberships: [] }))
+    },
+    reports: {
+      getFilterOptions: vi.fn(async () => ({
+        scope: 'admin',
+        report_types: [{ type: 'roadmap_progress', label: 'Progreso por roadmap', description: 'Detalle', availableColumnGroups: ['identity', 'progress'] }],
+        column_groups: [{ key: 'identity', label: 'Identificación' }, { key: 'progress', label: 'Progreso' }],
+        roadmaps: [{ id: 1, title: 'AWS Cantera' }],
+        courses: [{ id: 1, title: 'Igualdad', category: 'igualdad', is_mandatory: true, is_published: true }],
+        groups: [{ id: 1, name: 'Grupo AWS', scope: 'admin', member_count: 1 }],
+        users: [{ id: 2, name: 'Ana', email: 'ana@example.com', role: 'user', is_active: true }],
+        mentors: [{ id: 3, name: 'Mentor', email: 'mentor@example.com' }]
+      })),
+      generateReport: vi.fn(async () => ({
+        type: 'roadmap_progress',
+        title: 'Progreso por roadmap',
+        generated_at: '2026-12-23T10:00:00.000Z',
+        scope: 'admin',
+        filters: {},
+        active_column_groups: ['identity', 'progress'],
+        columns: [
+          { key: 'user_name', label: 'Usuario', group: 'identity', type: 'string' },
+          { key: 'progress_percent', label: 'Progreso (%)', group: 'progress', type: 'percent' }
+        ],
+        summary: [{ key: 'total', label: 'Total', value: 1 }],
+        total_rows: 1,
+        rows: [{ user_name: 'Ana', progress_percent: 50 }]
+      })),
+      exportReport: vi.fn(async () => ({
+        filename: 'reporte-progreso-roadmaps-2026-12-23.xlsx',
+        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        body: Buffer.from('PK\x03\x04report'),
+        totalRows: 1,
+        summary: [{ key: 'total', label: 'Total', value: 1 }],
+        reportType: 'roadmap_progress'
+      }))
     }
   }
 }
@@ -561,6 +599,19 @@ const calls: Array<[string, Call]> = [
   ['update group not found', { operationId: 'updateGroup', status: 404, arrange: () => { state.services.groups.updateGroup = vi.fn(async () => null) }, req: { body: { name: 'No existe' } } }],
   ['delete group', { operationId: 'deleteGroup', status: 204 }],
   ['delete group not found', { operationId: 'deleteGroup', status: 404, arrange: () => { state.services.groups.deleteGroup = vi.fn(async () => null) } }],
+
+  // Reportes
+  ['get report options as admin', { operationId: 'getReportOptions', status: 200 }],
+  ['get report options as mentor', { operationId: 'getReportOptions', status: 200, role: 'mentor' }],
+  ['get report options as learner', { operationId: 'getReportOptions', status: 403, role: 'user' }],
+  ['preview report as admin', { operationId: 'previewAdminReport', status: 200, req: { query: { type: 'roadmap_progress', page: '1', pageSize: '25' } } }],
+  ['preview report as mentor', { operationId: 'previewAdminReport', status: 200, role: 'mentor', req: { query: { type: 'roadmap_progress' } } }],
+  ['preview report invalid range', { operationId: 'previewAdminReport', status: 400, req: { query: { dateFrom: '2026-12-20', dateTo: '2026-12-10' } } }],
+  ['preview report as learner', { operationId: 'previewAdminReport', status: 403, role: 'user' }],
+  ['export report as admin', { operationId: 'exportAdminReport', status: 200, req: { query: { type: 'roadmap_progress', format: 'xlsx' } } }],
+  ['export report as mentor', { operationId: 'exportAdminReport', status: 200, role: 'mentor', req: { query: { type: 'roadmap_progress', format: 'csv' } } }],
+  ['export report invalid format', { operationId: 'exportAdminReport', status: 400, req: { query: { format: 'xml' } } }],
+  ['export report as learner', { operationId: 'exportAdminReport', status: 403, role: 'user' }],
 
   // Unexpected failures: a throwing service must still answer the JSON 500 contract.
   ['dashboard throws', { operationId: 'getAdminDashboard', status: 500, arrange: () => throwFrom(state.services.admin, 'getDashboard') }],

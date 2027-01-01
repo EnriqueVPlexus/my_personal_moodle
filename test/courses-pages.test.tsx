@@ -308,4 +308,101 @@ describe('/courses & /courses/[id] pages', () => {
     expect(screen.getByText('Formación anual obligatoria en igualdad.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ocultar detalles' })).toHaveAttribute('aria-expanded', 'true')
   })
+
+  it('keeps history visible in /courses with disabled launch for expired/scheduled courses and shows 403 panel in /courses/[id]', async () => {
+    mockAuth({ id: 2, email: 'ana@example.com', name: 'Ana García', role: 'user' })
+    vi.spyOn(global, 'fetch').mockResolvedValue(jsonResponse([
+      {
+        ...sampleCourses[1],
+        access_status: 'expired',
+        access_expires_at: '2026-05-15T23:59:59.999Z'
+      },
+      {
+        ...sampleCourses[0],
+        access_status: 'scheduled',
+        access_starts_at: '2099-01-01T00:00:00.000Z'
+      }
+    ]))
+
+    const CoursesCatalogPage = (await import('../pages/courses')).default
+    render(<CoursesCatalogPage />)
+
+    expect(await screen.findByText('Caducado · 15/05/2026')).toBeInTheDocument()
+    expect(screen.getByText('Programado · desde 01/01/2099')).toBeInTheDocument()
+    expect(screen.getByText('Puntuación: 90 / 100')).toBeInTheDocument()
+    expect(screen.getByText('Acceso caducado')).toBeInTheDocument()
+    expect(screen.getByText('No disponible aún')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Repasar curso' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Empezar curso' })).not.toBeInTheDocument()
+
+    cleanup()
+    vi.resetModules()
+    nextRouterMock.pathname = '/courses/[id]'
+    nextRouterMock.asPath = '/courses/2'
+    nextRouterMock.isReady = true
+    nextRouterMock.query = { id: '2' }
+    mockAuth({ id: 2, email: 'ana@example.com', name: 'Ana García', role: 'user' })
+    vi.spyOn(global, 'fetch').mockResolvedValue(jsonResponse({
+      error: 'Tu acceso a este curso caducó el 15/05/2026. Tu progreso y puntuación se conservan en tu historial.'
+    }, 403))
+
+    const CoursePlayerPage = (await import('../pages/courses/[id]')).default
+    render(<CoursePlayerPage />)
+
+    expect(await screen.findByText('Acceso no disponible')).toBeInTheDocument()
+    expect(screen.getByText(/Tu acceso a este curso caducó el 15\/05\/2026/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir al catálogo de cursos' })).toHaveAttribute('href', '/courses')
+  })
+
+  it('handles 404, 500 with retry, 401 redirect, and admin/draft/window badges in /courses/[id]', async () => {
+    nextRouterMock.pathname = '/courses/[id]'
+    nextRouterMock.asPath = '/courses/99'
+    nextRouterMock.isReady = true
+    nextRouterMock.query = { id: '99' }
+    mockAuth({ id: 1, email: 'admin@example.com', name: 'Admin', role: 'admin' })
+
+    const fetchSpy = vi.spyOn(global, 'fetch')
+      .mockResolvedValueOnce(jsonResponse({ error: 'No encontrado' }, 404))
+
+    const CoursePlayerPage = (await import('../pages/courses/[id]')).default
+    render(<CoursePlayerPage />)
+    expect(await screen.findByText('Curso no encontrado')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Administrar cursos' })).toHaveAttribute('href', '/admin/courses')
+
+    cleanup()
+    vi.resetModules()
+    nextRouterMock.asPath = '/courses/1'
+    nextRouterMock.query = { id: '1' }
+    mockAuth({ id: 1, email: 'admin@example.com', name: 'Admin', role: 'admin' })
+    fetchSpy.mockReset()
+      .mockResolvedValueOnce(jsonResponse({ error: 'Fallo temporal' }, 500))
+      .mockResolvedValueOnce(jsonResponse({
+        ...sampleCourses[0],
+        is_published: false,
+        access_status: 'active',
+        access_expires_at: '2099-12-31T23:59:59.999Z'
+      }))
+
+    const CoursePlayerPageRetry = (await import('../pages/courses/[id]')).default
+    render(<CoursePlayerPageRetry />)
+    expect(await screen.findByText('Fallo temporal')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Borrador')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Administrar' })).toHaveAttribute('href', '/admin/courses')
+
+    cleanup()
+    vi.resetModules()
+    nextRouterMock.push.mockClear()
+    nextRouterMock.asPath = '/courses/1'
+    nextRouterMock.query = { id: '1' }
+    mockAuth({ id: 2, email: 'ana@example.com', name: 'Ana', role: 'user' })
+    fetchSpy.mockReset().mockResolvedValueOnce(jsonResponse({}, 401))
+
+    const CoursePlayerPageUnauth = (await import('../pages/courses/[id]')).default
+    render(<CoursePlayerPageUnauth />)
+    await waitFor(() => {
+      expect(nextRouterMock.push).toHaveBeenCalledWith('/login?next=%2Fcourses%2F1')
+    })
+  })
 })

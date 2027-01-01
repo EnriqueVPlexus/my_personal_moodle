@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../../components/AuthProvider'
+import { AccessWindowBadge } from '../../components/AccessWindowEditor'
 import Layout from '../../components/Layout'
 import ScormPlayer from '../../components/ScormPlayer'
 import type {
@@ -25,6 +26,7 @@ export default function CoursePlayerPage() {
   const [course, setCourse] = useState<TrainingCourseWithProgressContract | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const [blockedMessage, setBlockedMessage] = useState('')
   const [error, setError] = useState('')
   const [showDescription, setShowDescription] = useState(false)
 
@@ -32,11 +34,18 @@ export default function CoursePlayerPage() {
     setLoading(true)
     setError('')
     setNotFound(false)
+    setBlockedMessage('')
     setShowDescription(false)
     try {
       const res = await fetch(`/api/courses/${encodeURIComponent(id)}`)
       if (res.status === 401) {
         router.push(`/login?next=${encodeURIComponent(`/courses/${id}`)}`)
+        return
+      }
+      if (res.status === 403) {
+        const body = await res.json().catch(() => ({}))
+        setBlockedMessage(body.error || 'No tienes acceso a este curso en este momento.')
+        setCourse(null)
         return
       }
       if (res.status === 404) {
@@ -116,6 +125,14 @@ export default function CoursePlayerPage() {
                 <span className="inline-flex shrink-0 items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600">
                   {SCORM_VERSION_LABELS[course.scorm_version]}
                 </span>
+                {(course.access_expires_at || course.expires_at || course.starts_at) && (
+                  <AccessWindowBadge
+                    startsAt={course.starts_at}
+                    expiresAt={course.access_expires_at ?? course.expires_at}
+                    status={course.access_status ?? 'active'}
+                    className="shrink-0"
+                  />
+                )}
                 {formatCourseDuration(course.estimated_minutes) && (
                   <span className="shrink-0 text-xs text-slate-500">
                     {formatCourseDuration(course.estimated_minutes)}
@@ -187,6 +204,17 @@ export default function CoursePlayerPage() {
 
             {loading ? (
               <div className="panel p-8 text-center text-sm text-slate-500">Cargando curso SCORM…</div>
+            ) : blockedMessage ? (
+              <div role="alert" className="panel border-amber-200 bg-amber-50 p-8 text-center">
+                <h1 className="text-xl font-bold text-slate-950">Acceso no disponible</h1>
+                <p className="mt-2 text-sm text-slate-700">{blockedMessage}</p>
+                <Link
+                  href="/courses"
+                  className="mt-4 inline-flex items-center rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
+                >
+                  Ir al catálogo de cursos
+                </Link>
+              </div>
             ) : notFound ? (
               <div className="panel p-8 text-center">
                 <h1 className="text-xl font-bold text-slate-950">Curso no encontrado</h1>

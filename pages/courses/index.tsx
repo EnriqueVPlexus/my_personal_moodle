@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../components/AuthProvider'
+import { AccessWindowBadge } from '../../components/AccessWindowEditor'
 import Layout from '../../components/Layout'
 import ProgressBar from '../../components/ProgressBar'
 import type { TrainingCourseWithProgressContract } from '../../lib/contracts/courses'
@@ -76,10 +77,12 @@ export default function CoursesCatalogPage() {
     let completed = 0
     for (const course of courses) {
       const st = course.progress?.status ?? 'not_started'
+      const accessStatus = course.access_status ?? 'active'
+      const isBlocked = !isAdmin && (accessStatus === 'scheduled' || accessStatus === 'expired')
       if (isCompletedStatus(st)) {
         completed += 1
       } else {
-        if (course.is_mandatory) mandatoryPending += 1
+        if (course.is_mandatory && !isBlocked) mandatoryPending += 1
         if (st === 'incomplete' || st === 'failed') inProgress += 1
       }
     }
@@ -89,7 +92,7 @@ export default function CoursesCatalogPage() {
       inProgress,
       completed
     }
-  }, [courses])
+  }, [courses, isAdmin])
 
   const categoryFilterOptions = useMemo(() => buildCourseCategoryFilterOptions(courses), [courses])
 
@@ -251,6 +254,17 @@ export default function CoursesCatalogPage() {
                 const percent = course.progress?.completion_percent ?? 0
                 const durationLabel = formatCourseDuration(course.estimated_minutes)
                 const isPerfect = isCourseProgressPerfectlyCompleted(course.progress)
+                const accessStatus = course.access_status ?? 'active'
+                const isBlocked = !isAdmin && (accessStatus === 'scheduled' || accessStatus === 'expired')
+                const windowStartsAt = accessStatus === 'scheduled'
+                  ? (course.access_starts_at ?? course.starts_at ?? null)
+                  : (course.starts_at ?? null)
+                const windowExpiresAt = accessStatus === 'active'
+                  ? (course.access_expires_at ?? course.expires_at ?? null)
+                  : (course.access_expires_at ?? course.expires_at ?? null)
+                const showWindowBadge = Boolean(
+                  windowStartsAt || windowExpiresAt || accessStatus === 'scheduled' || accessStatus === 'expired'
+                )
                 const ctaLabel = isPerfect
                   ? 'Ver resultado'
                   : isCompletedStatus(status)
@@ -283,6 +297,13 @@ export default function CoursesCatalogPage() {
                         <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600">
                           {SCORM_VERSION_LABELS[course.scorm_version]}
                         </span>
+                        {showWindowBadge && (
+                          <AccessWindowBadge
+                            startsAt={windowStartsAt}
+                            expiresAt={windowExpiresAt}
+                            status={accessStatus}
+                          />
+                        )}
                       </div>
 
                       <h2 className="mt-3 text-lg font-bold text-slate-950">{course.title}</h2>
@@ -327,12 +348,21 @@ export default function CoursesCatalogPage() {
                             {course.visibility === 'assigned' ? 'Curso asignado' : 'Disponible para toda la empresa'}
                           </span>
                         )}
-                        <Link
-                          href={`/courses/${course.id}`}
-                          className="inline-flex items-center rounded-md bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-700"
-                        >
-                          {ctaLabel}
-                        </Link>
+                        {isBlocked ? (
+                          <span
+                            aria-disabled="true"
+                            className="inline-flex cursor-not-allowed items-center rounded-md border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500"
+                          >
+                            {accessStatus === 'scheduled' ? 'No disponible aún' : 'Acceso caducado'}
+                          </span>
+                        ) : (
+                          <Link
+                            href={`/courses/${course.id}`}
+                            className="inline-flex items-center rounded-md bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-700"
+                          >
+                            {ctaLabel}
+                          </Link>
+                        )}
                       </div>
                     </div>
                   </article>

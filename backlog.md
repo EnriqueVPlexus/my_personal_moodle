@@ -75,7 +75,7 @@ recogerán antes de iniciar su implementación.
 
 ### [ ] Auditoría de contenido de los roadmaps (2026-12-31)
 
-Estado: auditoría hecha; resueltos A1 y B1-B4, resto pendiente.
+Estado: auditoría hecha; resueltos A1, A7 y B1-B4, resto pendiente.
 
 Alcance: los 11 roadmaps incluidos (134 módulos, 894 lecciones) en el repo y
 en la PostgreSQL local de desarrollo. La comparación BBDD/repo, la estructura
@@ -88,9 +88,9 @@ Resultado: todas las lecciones tienen material y el texto de la BBDD coincide
 con el del repo. Hay metadatos incompletos en la BBDD, errores puntuales de
 contenido y huecos de temario.
 
-Aviso: la auditoría se hizo sobre 042ddd9. `origin/develop` (5fbd497) ya incluía
-otras correcciones de contenido (2a03de6 y ddfb527), así que algunos puntos
-pueden estar resueltos. Hay que contrastar la lista tras integrar esa rama.
+La auditoría se hizo sobre 042ddd9. El 2027-01-01 se integró `origin/develop`
+(5fbd497), con las correcciones de contenido 2a03de6 y ddfb527, y se contrastó
+la lista con el resultado: los puntos siguientes reflejan lo que queda.
 
 #### Bloque A. Base de datos y propagación de correcciones
 
@@ -112,7 +112,21 @@ pueden estar resueltos. Hay que contrastar la lista tras integrar esa rama.
   tiene progreso en él. Opciones: trasladar ese progreso a la versión 2.0 y
   borrarlo, u ocultarlo del catálogo.
 - [ ] **A5. Diferencias menores en AWS, módulo `Fundamentos cloud`:** URL de una
-  lista de YouTube y mayúsculas en la actividad práctica.
+  lista de YouTube y redacción de la actividad práctica.
+- [ ] **A6. Correcciones de seeds que no llegan a las BBDD existentes.** Las de
+  2a03de6 solo se aplican en instalaciones nuevas: enlaces caídos de
+  OpenTelemetry y Open Policy Agent, vídeos de Azure que no lo eran, cursos de
+  Udemy de IA, duraciones y semanas mínimas y máximas, erratas y el quiz del
+  proyecto final de IA, que en la BBDD es el de AWS. Incluye dos lecciones
+  renombradas: `Redacción de secretos y datos sensibles` (SRE) y
+  `Aprobaciones y separación de duties` (Terraform). Mientras no se renombren en
+  la BBDD conservan su material, pero no recibirán correcciones. Conviene
+  resolverlo junto con A2, A3 y A5.
+- [x] **A7. Dos lecciones sin material en instalaciones nuevas.** 2a03de6 cambió
+  esos dos títulos en los seeds, pero no en el material, que se enlaza por
+  título.
+  Resuelto: material movido al título nuevo y test que exige material para
+  todas las lecciones de los seeds.
 
 #### Bloque B. Errores graves de contenido
 
@@ -151,7 +165,10 @@ pueden estar resueltos. Hay que contrastar la lista tras integrar esa rama.
   lecciones usan Docker Compose, que tampoco se enseña antes (módulo 9).
 - [ ] **C4. DevSecOps:** una prueba negativa del proyecto da un falso OK
   (`m11-l04`, `m11-l05`); serializaciones de SPDX incorrectas (`m05-l01`);
-  laboratorios con Alpine 3.20 y 3.21, ya sin soporte.
+  laboratorios con imágenes sin soporte. Alpine 3.20 ya pasó a 3.22 (con soporte
+  hasta mayo de 2027), pero queda 3.21 en el módulo 9 y el proyecto final, además
+  del módulo 4 de DevOps y el 9 de AWS. También `golang:1.24`: las versiones con
+  soporte son 1.26 y 1.27.
 - [ ] **C5. IA:** OWASP LLM Top 10 2025 en vez de la edición 2026 (módulos 3, 4,
   9 y 10); modelos personalizados de Bedrock (`m05-l01`, `m05-l05`);
   laboratorio de autoescalado no reproducible (`m07-l04`); el proyecto final
@@ -168,24 +185,27 @@ pueden estar resueltos. Hay que contrastar la lista tras integrar esa rama.
   1 o 2 y ocho roadmaps, 2; AWS tiene 5. Objetivo: 5 por módulo, con
   distractores plausibles. En la mayoría, la opción más larga suele ser la
   correcta (por ejemplo, 47 de 56 en AWS y 29 de 30 en Terraform).
-- [ ] **D2. Cuadrar duraciones.** IA suma 43 semanas y declara 6 meses; DevSecOps
-  suma 13 y declara 14; SRE suma 17 y declara 16. AWS, DevOps e IA no tienen
-  texto de duración, y solo IA indica dedicación semanal.
+- [ ] **D2. Cuadrar duraciones.** IA suma 43 semanas y declara 6 meses. AWS y
+  DevOps no tienen texto de duración, y solo IA indica dedicación semanal.
+  DevSecOps y SRE ya cuadran en el seed (en la BBDD, ver A6).
 - [ ] **D3. Enlaces.** Los canales `@DockerIo` y `@OpenPolicyAgent` de YouTube dan
-  404 (DevSecOps, módulos 9 y 10; Terraform, módulo 12). Comprobar en un
+  404 en DevSecOps (módulos 9 y 10); el de Terraform ya está corregido, con
+  `@openpolicyagent8458`. Comprobar en un
   navegador 16 enlaces de Red Hat que redirigen a la portada (15 en Kubernetes
   y 1 en IA) y no pueden validarse de forma automática.
 - [ ] **D4. Unificar versiones en los ejemplos:** `actions/checkout` (v4, v6 y v7),
   Node.js 20, `required_version` con `use_lockfile`, exporter `otlp_http` y
   documentación de OKD 4.14 frente a OpenShift 4.22.
-- [ ] **D5. Quitar notas internas del material** («HTTP 403», «no he podido
-  verificarlos aquí») en Kubernetes y la referencia `m03-l1` en GitOps.
+- [ ] **D5. Quitar notas internas del material.** ddfb527 retiró parte. Queda
+  «devuelve 403 a clientes automáticos» en cuatro lecciones de Kubernetes
+  (`m06-l00`, `m07-l00`, `m08-l00`, `m08-l02`) y la referencia `m03-l1` en GitOps
+  (`m02-l07`).
 - [ ] **D6. Criterio común de niveles y referencias cruzadas.** El CI/CD básico es
   avanzado en DevOps, intermedio en AWS y principiante en GitOps. Los roadmaps
   que se solapan no se enlazan entre sí.
 - [ ] **D7. Correcciones menores:** fechas vencidas en `.trivyignore`, historia de
   ECMA-424, comando de Infracost, suscripción de azurerm, NAT Gateway regional,
-  numeración de bloques de Terraform, nombres antiguos (Azure AI Foundry,
+  nombres antiguos (Azure AI Foundry,
   Google Cloud Architecture Framework), título truncado del roadmap de Azure,
   definición de escalabilidad en Azure y herramientas anunciadas en IA que no
   se enseñan.

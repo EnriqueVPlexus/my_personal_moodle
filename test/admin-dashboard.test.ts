@@ -28,12 +28,25 @@ describe('admin dashboard metrics', () => {
       CREATE TABLE user_module_evidences (
         id INTEGER PRIMARY KEY, user_id INTEGER, module_id INTEGER
       );
+      CREATE TABLE user_roadmap_access (
+        user_id INTEGER, roadmap_id INTEGER, starts_at TEXT, expires_at TEXT
+      );
+      CREATE TABLE user_group_members (
+        group_id INTEGER, user_id INTEGER
+      );
+      CREATE TABLE user_group_roadmaps (
+        group_id INTEGER, roadmap_id INTEGER, starts_at TEXT, expires_at TEXT
+      );
 
       INSERT INTO users VALUES
         (1, 'admin@example.com', 'Admin', 'admin', 1),
         (2, 'ada@example.com', 'Ada', 'user', 1),
         (3, 'linus@example.com', 'Linus', 'user', 1);
       INSERT INTO roadmaps VALUES (10, 'DevOps'), (20, 'AWS');
+      INSERT INTO user_roadmap_access VALUES
+        (2, 10, NULL, NULL),
+        (2, 20, NULL, NULL),
+        (3, 10, NULL, NULL);
       INSERT INTO modules VALUES
         (100, 10, 'CI/CD', 1),
         (200, 20, 'EC2', 1);
@@ -110,12 +123,16 @@ describe('admin dashboard metrics', () => {
       );
       CREATE TABLE user_lesson_progress (user_id INTEGER, lesson_id INTEGER, completed_at TEXT);
       CREATE TABLE user_module_evidences (id INTEGER PRIMARY KEY, user_id INTEGER, module_id INTEGER);
+      CREATE TABLE user_roadmap_access (user_id INTEGER, roadmap_id INTEGER, starts_at TEXT, expires_at TEXT);
+      CREATE TABLE user_group_members (group_id INTEGER, user_id INTEGER);
+      CREATE TABLE user_group_roadmaps (group_id INTEGER, roadmap_id INTEGER, starts_at TEXT, expires_at TEXT);
 
       INSERT INTO users VALUES
         (2, 'ada@example.com', 'Ada', 'user', 1),
         (3, 'linus@example.com', 'Linus', 'user', 1),
         (4, 'grace@example.com', 'Grace', 'mentor', 1);
       INSERT INTO roadmaps VALUES (10, 'DevOps'), (20, 'AWS');
+      INSERT INTO user_roadmap_access VALUES (2, 10, NULL, NULL), (3, 10, NULL, NULL);
       INSERT INTO modules VALUES (100, 10, 'CI/CD', 1), (200, 20, 'EC2', 1);
       INSERT INTO lessons VALUES (1000, 100, 'Pipeline'), (2000, 200, 'Instancia');
       INSERT INTO user_roadmap_progress VALUES
@@ -177,6 +194,38 @@ describe('admin dashboard metrics', () => {
       stalled_users: 0
     })
 
+    await db.close()
+  })
+
+  it('excludes learners whose roadmap access has expired from stalled metrics', async () => {
+    const db = await open({ filename: ':memory:', driver: sqlite3.Database })
+    await db.exec(`
+      CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT, name TEXT, role TEXT, is_active INTEGER);
+      CREATE TABLE roadmaps (id INTEGER PRIMARY KEY, title TEXT);
+      CREATE TABLE modules (id INTEGER PRIMARY KEY, roadmap_id INTEGER, title TEXT, position INTEGER);
+      CREATE TABLE lessons (id INTEGER PRIMARY KEY, module_id INTEGER, title TEXT);
+      CREATE TABLE user_roadmap_progress (user_id INTEGER, roadmap_id INTEGER, current_module_id INTEGER, last_activity_at TEXT);
+      CREATE TABLE user_lesson_progress (user_id INTEGER, lesson_id INTEGER, completed_at TEXT);
+      CREATE TABLE user_module_evidences (id INTEGER PRIMARY KEY, user_id INTEGER, module_id INTEGER);
+      CREATE TABLE user_roadmap_access (user_id INTEGER, roadmap_id INTEGER, starts_at TEXT, expires_at TEXT);
+      CREATE TABLE user_group_members (group_id INTEGER, user_id INTEGER);
+      CREATE TABLE user_group_roadmaps (group_id INTEGER, roadmap_id INTEGER, starts_at TEXT, expires_at TEXT);
+
+      INSERT INTO users VALUES (2, 'expired@example.com', 'Expired', 'user', 1);
+      INSERT INTO roadmaps VALUES (10, 'DevOps');
+      INSERT INTO modules VALUES (100, 10, 'CI/CD', 1);
+      INSERT INTO lessons VALUES (1000, 100, 'Pipeline'), (1001, 100, 'Deploy');
+      INSERT INTO user_roadmap_progress VALUES (2, 10, 100, '2026-06-01T10:00:00.000Z');
+      INSERT INTO user_lesson_progress VALUES (2, 1000, '2026-06-01T10:00:00.000Z');
+      INSERT INTO user_roadmap_access VALUES (2, 10, '2026-01-01T00:00:00.000Z', '2026-07-01T23:59:59.999Z');
+    `)
+
+    const result = await getAdminDashboard(db as any, {
+      now: new Date('2026-07-23T12:00:00.000Z')
+    })
+
+    expect(result.overview.stalled_users).toBe(0)
+    expect(result.stalled_learners).toEqual([])
     await db.close()
   })
 })

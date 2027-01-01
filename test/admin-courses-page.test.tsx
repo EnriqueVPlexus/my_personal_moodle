@@ -443,4 +443,46 @@ describe('/admin/courses management page', () => {
     expect(overlapAnaCheckbox.disabled).toBe(true)
     expect(screen.queryByText('También directo (puedes desmarcar)')).not.toBeInTheDocument()
   })
+
+  it('edits global and per-user SCORM access windows and renders badges', async () => {
+    mockAuth({ id: 1, email: 'admin@example.com', name: 'Admin', role: 'admin' })
+    const timedCourse = {
+      ...sampleAdminCourses[1],
+      is_published: true,
+      starts_at: '2099-01-01T00:00:00.000Z',
+      expires_at: '2099-03-31T23:59:59.999Z',
+      assigned_user_ids: [2],
+      assigned_user_access: [
+        { user_id: 2, starts_at: '2099-01-10T00:00:00.000Z', expires_at: '2099-04-30T23:59:59.999Z', status: 'scheduled' }
+      ]
+    }
+    const fetchMock = vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+      if (url === '/api/admin/courses') return jsonResponse([timedCourse])
+      if (url === '/api/users') return jsonResponse(sampleUsers)
+      if (url === '/api/courses/2' && init?.method === 'PATCH') return jsonResponse(timedCourse)
+      return jsonResponse({}, 404)
+    })
+
+    const AdminCoursesPage = (await import('../pages/admin/courses')).default
+    render(<AdminCoursesPage />)
+
+    expect(await screen.findByText('Programado · 01/01/2099 – 31/03/2099')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Vigencia usuario #2' }))
+    fireEvent.change(screen.getByLabelText('Hasta', { selector: '#edit-assign-2-win-2-expires-at' }), {
+      target: { value: '2099-05-15' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+
+    await waitFor(() => {
+      const patchCall = fetchMock.mock.calls.find(([url, init]) => url === '/api/courses/2' && init?.method === 'PATCH')
+      expect(patchCall).toBeTruthy()
+      const body = JSON.parse(String(patchCall?.[1]?.body))
+      expect(body.starts_at).toBe('2099-01-01')
+      expect(body.expires_at).toBe('2099-03-31')
+      expect(body.assigned_user_access).toEqual([
+        { user_id: 2, starts_at: '2099-01-10', expires_at: '2099-05-15' }
+      ])
+    })
+  })
 })

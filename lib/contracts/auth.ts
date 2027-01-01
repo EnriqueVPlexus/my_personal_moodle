@@ -1,5 +1,13 @@
 import { z } from 'zod'
 
+export const authRoadmapAccessWindowSchema = z.object({
+  roadmap_id: z.number().int(),
+  status: z.enum(['active', 'scheduled', 'expired']),
+  active_expires_at: z.string().nullable(),
+  next_starts_at: z.string().nullable(),
+  latest_expired_at: z.string().nullable()
+})
+
 /** Authenticated user as returned by `GET /api/auth/me`. */
 export const authUserSchema = z.object({
   id: z.number().int(),
@@ -13,7 +21,11 @@ export const authUserSchema = z.object({
   enrolled_roadmap_ids: z
     .array(z.number().int())
     .optional()
-    .meta({ description: 'Roadmaps en los que el usuario o mentor puede participar como alumno.' })
+    .meta({ description: 'Roadmaps en los que el usuario o mentor puede participar como alumno.' }),
+  roadmap_access_windows: z
+    .array(authRoadmapAccessWindowSchema)
+    .optional()
+    .meta({ description: 'Estado efectivo de vigencia por roadmap asignado (sin exponer nombres de grupos).' })
 })
 
 export const meResponseSchema = z.object({

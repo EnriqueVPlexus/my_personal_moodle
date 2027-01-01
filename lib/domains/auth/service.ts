@@ -1,4 +1,5 @@
 import { randomBytes } from 'crypto'
+import { resolveEffectiveAccessStatus, type AccessWindow } from '../access/windows'
 import { hashPassword, normalizeEmail, verifyPassword } from './password'
 import { groupMentorPairs } from './mentorPairScope'
 import { hashToken, isValidRole } from './policy'
@@ -6,10 +7,12 @@ import type {
   AccountRepository,
   ConnectionSessionRepository,
   RateLimitRepository,
+  RoadmapAccessWindowRow,
   SessionRepository
 } from './ports'
 import type {
   AuthResult,
+  AuthRoadmapAccessWindow,
   AuthRole,
   AuthUser,
   FirstAdminResult,
@@ -46,6 +49,33 @@ export type AuthServiceConfig = {
 }
 
 export type AuthService = ReturnType<typeof makeAuthService>
+
+function buildEffectiveRoadmapWindows(
+  rows: RoadmapAccessWindowRow[],
+  nowIso: string,
+  excludeIds?: Set<number>
+): AuthRoadmapAccessWindow[] {
+  const byRoadmap = new Map<number, AccessWindow[]>()
+  for (const row of rows) {
+    if (excludeIds?.has(row.roadmap_id)) continue
+    const list = byRoadmap.get(row.roadmap_id) ?? []
+    list.push({ starts_at: row.starts_at, expires_at: row.expires_at })
+    byRoadmap.set(row.roadmap_id, list)
+  }
+  const result: AuthRoadmapAccessWindow[] = []
+  for (const [roadmap_id, windows] of Array.from(byRoadmap.entries()).sort((a, b) => a[0] - b[0])) {
+    const summary = resolveEffectiveAccessStatus(windows, nowIso)
+    if (summary.status === 'none') continue
+    result.push({
+      roadmap_id,
+      status: summary.status,
+      active_expires_at: summary.active_expires_at,
+      next_starts_at: summary.next_starts_at,
+      latest_expired_at: summary.latest_expired_at
+    })
+  }
+  return result
+}
 
 export function makeAuthService(ports: AuthServicePorts, config: AuthServiceConfig) {
   const { sessions, connectionSessions, accounts, rateLimits } = ports
@@ -128,22 +158,32 @@ export function makeAuthService(ports: AuthServicePorts, config: AuthServiceConf
 
     await sessions.touch(tokenHash, nowIso)
     if (user.role === 'mentor') {
-      const [managedRoadmapIds, accessibleRoadmapIds] = await Promise.all([
+      const [managedRoadmapIds, accessibleRoadmapIds, rawWindows] = await Promise.all([
         accounts.listManagedRoadmapIds(user.id),
-        accounts.listAccessibleRoadmapIds(user.id)
+        accounts.listAccessibleRoadmapIds(user.id, nowIso),
+        accounts.listRoadmapAccessWindows?.(user.id) ?? Promise.resolve(null)
       ])
       const managedSet = new Set(managedRoadmapIds)
       return {
         ...(user as AuthUser),
         managed_roadmap_ids: managedRoadmapIds,
-        enrolled_roadmap_ids: accessibleRoadmapIds.filter(id => !managedSet.has(id))
+        enrolled_roadmap_ids: accessibleRoadmapIds.filter(id => !managedSet.has(id)),
+        ...(rawWindows
+          ? { roadmap_access_windows: buildEffectiveRoadmapWindows(rawWindows, nowIso, managedSet) }
+          : {})
       }
     }
     if (user.role === 'user') {
-      const enrolledRoadmapIds = await accounts.listAccessibleRoadmapIds(user.id)
+      const [enrolledRoadmapIds, rawWindows] = await Promise.all([
+        accounts.listAccessibleRoadmapIds(user.id, nowIso),
+        accounts.listRoadmapAccessWindows?.(user.id) ?? Promise.resolve(null)
+      ])
       return {
         ...(user as AuthUser),
-        enrolled_roadmap_ids: enrolledRoadmapIds
+        enrolled_roadmap_ids: enrolledRoadmapIds,
+        ...(rawWindows
+          ? { roadmap_access_windows: buildEffectiveRoadmapWindows(rawWindows, nowIso) }
+          : {})
       }
     }
     return user as AuthUser
@@ -216,7 +256,7 @@ export function makeAuthService(ports: AuthServicePorts, config: AuthServiceConf
       const settings = await accounts.findReadSettings(user.id)
       if (!settings) return { ok: false, reason: 'unauthenticated' }
 
-      const ids = user.enrolled_roadmap_ids ?? await accounts.listAccessibleRoadmapIds(user.id)
+      const ids = user.enrolled_roadmap_ids ?? await accounts.listAccessibleRoadmapIds(user.id, now().toISOString())
       return { ok: true, value: { user, allRoadmaps: false, roadmapIds: ids } }
     },
 

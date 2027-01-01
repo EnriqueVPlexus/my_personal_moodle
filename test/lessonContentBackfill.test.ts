@@ -6,6 +6,7 @@ import { LESSON_CONTENT_MAX_LENGTH } from '../lib/domains/content/lessonContent'
 import { openSqliteDb } from '../lib/persistence'
 import { backfillLessonContent, type LessonContentSet } from '../lib/persistence/bootstrap/lessonContentBackfill'
 import { lessonContentSets } from '../lib/persistence/bootstrap/lessonContent'
+import { bundledRoadmaps, buildSeedColumns, deriveModuleLessonTitles } from '../lib/persistence/bootstrap/roadmapSeed'
 import {
   hashLessonContent,
   recordLessonContentHistory,
@@ -77,6 +78,17 @@ describe('backfillLessonContent', () => {
       )
     )
     expect(tooLong).toEqual([])
+  })
+
+  it('has bundled text for every lesson the seeds create', () => {
+    const missing = bundledRoadmaps.flatMap(({ seed }) => {
+      const modules = lessonContentSets.find(set => set.roadmapTitle === seed.title)?.modules ?? {}
+      return buildSeedColumns(seed).modules.flatMap(mod =>
+        deriveModuleLessonTitles(JSON.parse(mod.contents ?? '[]'), JSON.parse(mod.practical_activity ?? '[]'), mod.title)
+          .filter(lesson => !modules[mod.title]?.[lesson]?.trim())
+          .map(lesson => `${seed.title} > ${mod.title} > ${lesson}`))
+    })
+    expect(missing).toEqual([])
   })
 
   it('fills only NULL or blank content, matching roadmap, module and lesson by title', async () => {

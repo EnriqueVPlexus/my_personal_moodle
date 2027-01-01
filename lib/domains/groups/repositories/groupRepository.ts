@@ -1,9 +1,14 @@
 import type { DatabaseClient } from '../../../persistence/database'
-import type { GroupRecord, GroupRepository } from '../ports'
-import { releaseStaleMentorSubgroupMembers } from '../subgroupMaintenance'
+import { toIsoOrNull } from '../../access/windows'
+import type { GroupRecord, GroupRepository, MentorBaseRoadmapWindowRow } from '../ports'
+import {
+  clampMentorSubgroupWindows,
+  releaseStaleMentorSubgroupMembers
+} from '../subgroupMaintenance'
 import {
   GROUP_SCOPES,
   type GroupCourseRef,
+  type GroupRoadmapAssignmentInput,
   type GroupRoadmapRef,
   type GroupScope,
   type GroupUserRef
@@ -95,7 +100,7 @@ export function createGroupRepository(db: DatabaseClient): GroupRepository {
         groupIds
       ),
       db.all<Record<string, unknown>>(
-        `SELECT ugr.group_id, r.id, r.title
+        `SELECT ugr.group_id, r.id, r.title, ugr.starts_at, ugr.expires_at
          FROM user_group_roadmaps ugr
          INNER JOIN roadmaps r ON r.id = ugr.roadmap_id
          WHERE ugr.group_id IN (${inClause})
@@ -103,7 +108,7 @@ export function createGroupRepository(db: DatabaseClient): GroupRepository {
         groupIds
       ),
       db.all<Record<string, unknown>>(
-        `SELECT ugc.group_id, tc.id, tc.title, tc.visibility
+        `SELECT ugc.group_id, tc.id, tc.title, tc.visibility, ugc.starts_at, ugc.expires_at
          FROM user_group_courses ugc
          INNER JOIN training_courses tc ON tc.id = ugc.course_id
          WHERE ugc.group_id IN (${inClause})
@@ -146,7 +151,9 @@ export function createGroupRepository(db: DatabaseClient): GroupRepository {
       const list = roadmapsByGroup.get(groupId) ?? []
       list.push({
         id: Number(row.id),
-        title: String(row.title ?? '')
+        title: String(row.title ?? ''),
+        starts_at: toIsoOrNull(row.starts_at),
+        expires_at: toIsoOrNull(row.expires_at)
       })
       roadmapsByGroup.set(groupId, list)
     }
@@ -158,7 +165,9 @@ export function createGroupRepository(db: DatabaseClient): GroupRepository {
       list.push({
         id: Number(row.id),
         title: String(row.title ?? ''),
-        visibility: String(row.visibility ?? 'all')
+        visibility: String(row.visibility ?? 'all'),
+        starts_at: toIsoOrNull(row.starts_at),
+        expires_at: toIsoOrNull(row.expires_at)
       })
       coursesByGroup.set(groupId, list)
     }
@@ -279,12 +288,50 @@ export function createGroupRepository(db: DatabaseClient): GroupRepository {
       return replaceGroupLinks(db, 'user_group_mentors', 'mentor_user_id', groupId, mentorUserIds, nowIso)
     },
 
-    replaceRoadmaps(groupId, roadmapIds, nowIso) {
-      return replaceGroupLinks(db, 'user_group_roadmaps', 'roadmap_id', groupId, roadmapIds, nowIso)
+    async replaceRoadmaps(groupId, roadmapIds, nowIso, assignments?: GroupRoadmapAssignmentInput[]) {
+      await db.run('DELETE FROM user_group_roadmaps WHERE group_id = ?', [groupId])
+      const uniqueIds = uniquePositiveIds(roadmapIds)
+      const windowByRoadmap = new Map<number, { starts_at: string | null; expires_at: string | null }>()
+      if (assignments) {
+        for (const item of assignments) {
+          windowByRoadmap.set(item.roadmap_id, {
+            starts_at: item.starts_at ?? null,
+            expires_at: item.expires_at ?? null
+          })
+        }
+      }
+      for (const roadmapId of uniqueIds) {
+        const win = windowByRoadmap.get(roadmapId) ?? { starts_at: null, expires_at: null }
+        await db.run(
+          `INSERT INTO user_group_roadmaps (group_id, roadmap_id, starts_at, expires_at, created_at)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT (group_id, roadmap_id) DO NOTHING`,
+          [groupId, roadmapId, win.starts_at, win.expires_at, nowIso]
+        )
+      }
     },
 
-    replaceCourses(groupId, courseIds, nowIso) {
-      return replaceGroupLinks(db, 'user_group_courses', 'course_id', groupId, courseIds, nowIso)
+    async replaceCourses(groupId, courseIds, nowIso, assignments) {
+      await db.run('DELETE FROM user_group_courses WHERE group_id = ?', [groupId])
+      const uniqueIds = uniquePositiveIds(courseIds)
+      const windowByCourse = new Map<number, { starts_at: string | null; expires_at: string | null }>()
+      if (assignments) {
+        for (const item of assignments) {
+          windowByCourse.set(item.course_id, {
+            starts_at: item.starts_at ?? null,
+            expires_at: item.expires_at ?? null
+          })
+        }
+      }
+      for (const courseId of uniqueIds) {
+        const win = windowByCourse.get(courseId) ?? { starts_at: null, expires_at: null }
+        await db.run(
+          `INSERT INTO user_group_courses (group_id, course_id, starts_at, expires_at, created_at)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT (group_id, course_id) DO NOTHING`,
+          [groupId, courseId, win.starts_at, win.expires_at, nowIso]
+        )
+      }
     },
 
     async findUsersByIds(ids) {
@@ -344,8 +391,83 @@ export function createGroupRepository(db: DatabaseClient): GroupRepository {
       return rows.map((row) => Number(row.roadmap_id)).filter((id) => Number.isInteger(id))
     },
 
+    async listMentorBaseGroupRoadmapWindows(mentorUserId, memberIds, roadmapIds): Promise<MentorBaseRoadmapWindowRow[]> {
+      const uniqueRoadmaps = uniquePositiveIds(roadmapIds)
+      if (uniqueRoadmaps.length === 0) return []
+      const uniqueMembers = uniquePositiveIds(memberIds)
+
+      if (uniqueMembers.length === 0) {
+        const rows = await db.all<Record<string, unknown>>(
+          `SELECT ugr.roadmap_id, ugr.starts_at, ugr.expires_at
+           FROM user_group_mentors ugment
+           INNER JOIN user_groups ug ON ug.id = ugment.group_id
+           INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugment.group_id
+           WHERE ugment.mentor_user_id = ?
+             AND ug.scope = 'admin'
+             AND ugr.roadmap_id IN (${placeholders(uniqueRoadmaps)})`,
+          [mentorUserId, ...uniqueRoadmaps]
+        )
+        return rows.map(row => ({
+          member_id: null,
+          roadmap_id: Number(row.roadmap_id),
+          starts_at: toIsoOrNull(row.starts_at),
+          expires_at: toIsoOrNull(row.expires_at),
+          is_direct_pair: false
+        }))
+      }
+
+      const [directRows, baseGroupRows] = await Promise.all([
+        db.all<Record<string, unknown>>(
+          `SELECT ms.student_user_id AS member_id, mr.roadmap_id AS roadmap_id
+           FROM mentor_students ms
+           INNER JOIN mentor_roadmaps mr ON mr.mentor_user_id = ms.mentor_user_id
+           WHERE ms.mentor_user_id = ?
+             AND ms.student_user_id IN (${placeholders(uniqueMembers)})
+             AND mr.roadmap_id IN (${placeholders(uniqueRoadmaps)})`,
+          [mentorUserId, ...uniqueMembers, ...uniqueRoadmaps]
+        ),
+        db.all<Record<string, unknown>>(
+          `SELECT ugm.user_id AS member_id, ugr.roadmap_id AS roadmap_id, ugr.starts_at, ugr.expires_at
+           FROM user_group_mentors ugment
+           INNER JOIN user_groups ug ON ug.id = ugment.group_id
+           INNER JOIN user_group_members ugm ON ugm.group_id = ugment.group_id
+           INNER JOIN user_group_roadmaps ugr ON ugr.group_id = ugment.group_id
+           WHERE ugment.mentor_user_id = ?
+             AND ug.scope = 'admin'
+             AND ugm.user_id IN (${placeholders(uniqueMembers)})
+             AND ugr.roadmap_id IN (${placeholders(uniqueRoadmaps)})`,
+          [mentorUserId, ...uniqueMembers, ...uniqueRoadmaps]
+        )
+      ])
+
+      const out: MentorBaseRoadmapWindowRow[] = []
+      for (const row of directRows) {
+        out.push({
+          member_id: Number(row.member_id),
+          roadmap_id: Number(row.roadmap_id),
+          starts_at: null,
+          expires_at: null,
+          is_direct_pair: true
+        })
+      }
+      for (const row of baseGroupRows) {
+        out.push({
+          member_id: Number(row.member_id),
+          roadmap_id: Number(row.roadmap_id),
+          starts_at: toIsoOrNull(row.starts_at),
+          expires_at: toIsoOrNull(row.expires_at),
+          is_direct_pair: false
+        })
+      }
+      return out
+    },
+
     releaseStaleMentorSubgroupMembers(nowIso) {
       return releaseStaleMentorSubgroupMembers(db, { nowIso, preserveAccess: false })
+    },
+
+    clampMentorSubgroupWindows() {
+      return clampMentorSubgroupWindows(db)
     }
   }
 }

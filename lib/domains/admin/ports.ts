@@ -34,6 +34,7 @@ export interface UserAdminRepository {
   findById(id: number): Promise<AdminUserRecord | undefined>
   findAllRoadmapAccess(): Promise<UserRoadmapAccess[]>
   findRoadmapAccessIds(userId: number): Promise<number[]>
+  findRoadmapAccess?(userId: number): Promise<Array<{ roadmap_id: number; starts_at: string | null; expires_at: string | null }>>
   insert(data: UserCoreInsert): Promise<number>
   updateActive(id: number, isActive: boolean, updatedAt: string): Promise<number>
   updatePassword(id: number, passwordHash: string, updatedAt: string): Promise<number>
@@ -44,7 +45,12 @@ export interface UserAdminRepository {
   countActiveAdmins(excludeUserId: number): Promise<number>
   deleteSessions(userId: number): Promise<void>
   deleteRoadmapAccess(userId: number): Promise<void>
-  insertRoadmapAccessMany(userId: number, roadmapIds: number[], createdAt: string): Promise<void>
+  insertRoadmapAccessMany(
+    userId: number,
+    roadmapIds: number[],
+    createdAt: string,
+    windowsByRoadmapId?: Record<number, { starts_at: string | null; expires_at: string | null }>
+  ): Promise<void>
   findAllMentorRoadmaps(): Promise<MentorRoadmapAssignment[]>
   findMentorRoadmapIds(mentorUserId: number): Promise<number[]>
   deleteMentorRoadmaps(mentorUserId: number): Promise<void>
@@ -56,8 +62,13 @@ export interface UserAdminRepository {
   insertMentorStudentsMany(mentorUserId: number, studentIds: number[], createdAt: string): Promise<void>
   findAllGroupMemberships?(): Promise<Array<{ user_id: number; id: number; name: string; scope: 'admin' | 'mentor'; membership: 'member' | 'mentor' }>>
   findGroupMembershipsForUser?(userId: number): Promise<UserGroupMembershipSummary[]>
-  findAllInheritedRoadmapAccess?(): Promise<Array<{ user_id: number; roadmap_id: number; group_id: number; group_name: string }>>
-  findInheritedRoadmapAccessForUser?(userId: number): Promise<Array<{ roadmap_id: number; group_id: number; group_name: string }>>
+  findAllInheritedRoadmapAccess?(): Promise<Array<{ user_id: number; roadmap_id: number; group_id: number; group_name: string; starts_at?: string | null; expires_at?: string | null }>>
+  findInheritedRoadmapAccessForUser?(userId: number): Promise<Array<{ roadmap_id: number; group_id: number; group_name: string; starts_at?: string | null; expires_at?: string | null }>>
+  listMentorBaseGroupWindowsForStudent?(
+    mentorUserId: number,
+    studentUserId: number,
+    roadmapIds: number[]
+  ): Promise<Array<{ roadmap_id: number; starts_at: string | null; expires_at: string | null; is_direct_pair: boolean }>>
   findAllInheritedMentorStudents?(): Promise<Array<{ mentor_user_id: number; student_user_id: number; group_id: number; group_name: string }>>
   findInheritedMentorStudentsForMentor?(mentorUserId: number): Promise<Array<{ student_user_id: number; group_id: number; group_name: string }>>
   findAllCourseAccess?(): Promise<CourseAccessRow[]>

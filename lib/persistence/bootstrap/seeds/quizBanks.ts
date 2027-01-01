@@ -77,6 +77,14 @@ export function getSeedQuizForModule(title: string): SeedQuizQuestion[] {
   const awsQuiz = awsQuizzesByModuleTitle.get(title)
   if (awsQuiz) return awsQuiz
 
-  const match = banks.find(([prefix]) => title.includes(prefix))
-  return match ? [match[1]] : []
+  // Prefer the longest matching key so specific module titles (e.g.
+  // "Terraform e Infraestructura", "Proyecto final y posicionamiento") are not
+  // shadowed by shorter AWS entries ("Terraform", "Proyecto final").
+  let bestMatch: [string, SeedQuizQuestion] | undefined
+  for (const entry of banks) {
+    if (title.includes(entry[0]) && (!bestMatch || entry[0].length > bestMatch[0].length)) {
+      bestMatch = entry
+    }
+  }
+  return bestMatch ? [bestMatch[1]] : []
 }
