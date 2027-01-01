@@ -51,8 +51,8 @@
       "official_resources": [
         { "label": "Kubernetes: Cluster Architecture", "url": "https://kubernetes.io/docs/concepts/architecture/" },
         { "label": "Kubernetes: Cluster Administration", "url": "https://kubernetes.io/docs/concepts/cluster-administration/" },
-        { "label": "Red Hat OpenShift 4.22: Control plane", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/architecture/control-plane" },
-        { "label": "Red Hat OpenShift: Understanding development", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/architecture/understanding-development" }
+        { "label": "Red Hat OpenShift 4.22: Control plane", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/discover-about_control_planes" },
+        { "label": "Red Hat OpenShift 4.22: Understanding development", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/develop-developing_containerized_applications" }
       ],
       "support_videos": [
         { "label": "Kubernetes Community: videos oficiales", "url": "https://www.youtube.com/@KubernetesCommunity" },
@@ -72,17 +72,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué componente de Kubernetes decide en qué nodo ejecutar un Pod pendiente?",
-          "options": ["kube-scheduler", "kubelet", "kube-proxy"],
-          "answer": "kube-scheduler",
-          "explanation": "El scheduler evalúa los requisitos del Pod y selecciona un nodo que pueda alojarlo."
+          "question": "Los Deployments nuevos se guardan en la API y generan Pods, pero estos siguen en Pending sin ningún evento de scheduling. ¿Qué revisas primero?",
+          "options": ["El kube-proxy, que no está publicando las reglas de esos Pods", "El kubelet de cada nodo, que no está arrancando los contenedores", "El kube-scheduler, que no está asignando nodo a esos Pods", "El controlador de Deployment, que no está creando el ReplicaSet"],
+          "answer": "El kube-scheduler, que no está asignando nodo a esos Pods",
+          "explanation": "Los Pods ya existen, así que los controladores han actuado. Un Pod sin nodo y sin eventos de scheduling apunta al scheduler. El kubelet solo interviene cuando el Pod ya está asignado a su nodo."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué significa que Kubernetes opere de forma declarativa?",
-          "options": ["Los controladores reconcilian el estado observado con el estado deseado", "Cada cambio requiere editar directamente etcd", "Los Pods mantienen su estado sin controladores"],
-          "answer": "Los controladores reconcilian el estado observado con el estado deseado",
-          "explanation": "Los controladores observan recursos y realizan acciones para acercar el estado actual al estado descrito por el usuario."
+          "question": "El API server deja de responder durante diez minutos. ¿Qué esperas observar en una aplicación que ya estaba desplegada y sana?",
+          "options": ["Sus Pods siguen ejecutándose, pero no se pueden leer ni modificar objetos", "Sus Pods se detienen, porque el kubelet necesita autorización continua", "Sus Pods se recrean en otros nodos hasta que la API vuelva a estar disponible", "Sus Pods siguen activos y los cambios se escriben directamente en etcd"],
+          "answer": "Sus Pods siguen ejecutándose, pero no se pueden leer ni modificar objetos",
+          "explanation": "Un fallo del control plane degrada la capacidad de cambio, no el servicio en marcha. Nadie escribe en etcd salvo el API server, así que tampoco hay una vía alternativa para aplicar cambios."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Tras aplicar un cambio a un Deployment, metadata.generation vale 7 y status.observedGeneration vale 6. ¿Qué indica?",
+          "options": ["El rollout ha fallado y el controlador ha vuelto a la revisión anterior", "El controlador todavía no ha procesado el último cambio del spec", "El manifiesto de Git va una versión por detrás del objeto del clúster", "El kubelet aún no ha descargado la imagen nueva en uno de los nodos"],
+          "answer": "El controlador todavía no ha procesado el último cambio del spec",
+          "explanation": "generation aumenta al cambiar el estado deseado y observedGeneration refleja lo que el controlador ya ha visto. La diferencia no significa por sí sola un fallo ni una reversión."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un compañero quiere borrar un CRD que ya no usa su equipo para limpiar el clúster. ¿Qué debes advertirle?",
+          "options": ["Al borrarlo los objetos quedan en etcd y pasan a ser ConfigMaps", "Al borrarlo solo se detiene su controlador y los objetos se conservan", "Al borrarlo se eliminan los namespaces que contienen objetos de ese tipo", "Al borrarlo se eliminan también todos los objetos de ese tipo"],
+          "answer": "Al borrarlo se eliminan también todos los objetos de ese tipo",
+          "explanation": "El CRD define el tipo en la API, y borrarlo elimina sus objetos en todos los namespaces, también los de otros equipos. El CRD y el controlador son piezas distintas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu equipo adopta un servicio de Kubernetes administrado sin acceso a etcd. ¿Cómo afecta a los runbooks de recuperación?",
+          "options": ["No hacen falta, porque el proveedor recupera también aplicaciones y volúmenes", "Basta con programar etcdctl snapshot desde un Pod del propio clúster", "Hay que confirmar qué cubre el proveedor y salvar manifiestos, estado y volúmenes", "Se mantienen iguales que con kubeadm, cambiando solo la ruta de los certificados"],
+          "answer": "Hay que confirmar qué cubre el proveedor y salvar manifiestos, estado y volúmenes",
+          "explanation": "El alcance de las copias depende del contrato, y ni el servicio más administrado asume tus aplicaciones. Sin acceso a etcd, un runbook basado en snapshots propios deja de ser ejecutable."
         }
       ]
     },
@@ -125,17 +146,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué utiliza principalmente el scheduler para comprobar si un Pod cabe en un nodo?",
-          "options": ["Los requests declarados y los recursos allocatable", "Los límites máximos de todos los namespaces", "El consumo promedio de CPU del último mes"],
-          "answer": "Los requests declarados y los recursos allocatable",
-          "explanation": "El scheduler compara los requests de los Pods con la capacidad allocatable disponible del nodo."
+          "question": "Una API responde con latencia creciente bajo carga, pero sus contenedores no se reinician. Su uso de CPU toca siempre el limit. ¿Qué ocurre?",
+          "options": ["El kubelet está desalojando el Pod por superar el request de CPU", "El kernel está frenando el contenedor por throttling al llegar al limit", "El kernel está matando procesos por OOM al superar el limit de CPU", "El scheduler está repartiendo la CPU entre nodos para compensar el exceso"],
+          "answer": "El kernel está frenando el contenedor por throttling al llegar al limit",
+          "explanation": "El limit de CPU se aplica por throttling: el proceso no muere, solo se ralentiza. El OOM kill corresponde a la memoria, y el scheduler no actúa sobre Pods ya en ejecución."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Para qué se usa topology spread constraint?",
-          "options": ["Distribuir Pods entre dominios topológicos definidos", "Permitir que un Pod use cualquier Secret", "Reemplazar las solicitudes de recursos"],
-          "answer": "Distribuir Pods entre dominios topológicos definidos",
-          "explanation": "Estas reglas ayudan a distribuir réplicas entre zonas, nodos u otros dominios etiquetados."
+          "question": "Un nodo tiene 4 CPU allocatable y sus Pods usan en total 0,5 CPU, pero sus requests suman 4. Llega un Pod que pide 500m. ¿Qué pasa en ese nodo?",
+          "options": ["Se admite, porque el consumo real deja margen de sobra para el Pod", "Se admite como BestEffort, ignorando temporalmente su request", "No se admite hasta que los Pods actuales bajen también sus limits", "No se admite, porque el scheduler cuenta requests y no consumo real"],
+          "answer": "No se admite, porque el scheduler cuenta requests y no consumo real",
+          "explanation": "El scheduler suma requests frente a Allocatable y nunca los sobreasigna. El consumo real no interviene, y reducir limits no liberaría requests."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres un pool dedicado a una carga: nadie más debe entrar y esa carga no debe acabar fuera. ¿Qué configuración lo consigue?",
+          "options": ["Taint en los nodos, y toleration más node affinity en la carga", "Taint en los nodos y toleration en la carga, sin reglas de afinidad", "Node affinity en la carga, sin taints en los nodos del pool", "Toleration en la carga y anti-affinity frente a los Pods ajenos"],
+          "answer": "Taint en los nodos, y toleration más node affinity en la carga",
+          "explanation": "El taint mantiene fuera a los demás y la afinidad dirige la carga al pool. La toleration solo permite ir a esos nodos, no obliga, así que sin afinidad el Pod podría caer en cualquier otro."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Tres zonas tienen 3, 2 y 2 réplicas, con maxSkew: 1 y DoNotSchedule. ¿Dónde puede programarse la siguiente réplica?",
+          "options": ["En cualquiera de las tres zonas, ya que el skew actual es 1", "Solo en la zona que tiene 3, para compactar las réplicas", "En cualquiera de las dos zonas que tienen 2 réplicas", "En ninguna zona, porque ya se ha alcanzado el maxSkew"],
+          "answer": "En cualquiera de las dos zonas que tienen 2 réplicas",
+          "explanation": "El mínimo global es 2. Colocar en una zona con 2 da skew 1, permitido. Colocar en la que tiene 3 daría 4 - 2 = 2, que supera maxSkew."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un drenado de nodo se queda reintentando evicciones hasta agotar el timeout. La aplicación tiene 2 réplicas sanas y un PDB. ¿Cuál es la causa probable?",
+          "options": ["El PDB usa maxUnavailable: 1 y permite una sola interrupción", "El PDB exige minAvailable: 2 y no deja ninguna interrupción", "La PriorityClass de la aplicación impide que drain la desaloje", "El PDB solo cubre fallos involuntarios y drain queda sin regla"],
+          "answer": "El PDB exige minAvailable: 2 y no deja ninguna interrupción",
+          "explanation": "Si minAvailable iguala las réplicas, ALLOWED DISRUPTIONS es 0 y la Eviction API rechaza cada intento. Con maxUnavailable: 1 el drenado avanzaría de uno en uno. El PDB actúa sobre interrupciones voluntarias."
         }
       ]
     },
@@ -178,17 +220,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué ocurre normalmente cuando falla la readiness probe de un contenedor?",
-          "options": ["El Pod deja de recibir tráfico del Service mientras no esté listo", "El nodo se reinicia automáticamente", "Se elimina el Deployment"],
-          "answer": "El Pod deja de recibir tráfico del Service mientras no esté listo",
-          "explanation": "La readiness probe determina si el contenedor está listo para recibir tráfico; no equivale a una liveness probe."
+          "question": "La base de datos cae dos minutos y todas las réplicas de tu API entran en bucle de reinicios. ¿Qué cambio en las probes lo evita?",
+          "options": ["Que liveness consulte la base de datos con un timeoutSeconds mayor", "Que readiness reinicie el contenedor cuando la base de datos no responda", "Que liveness compruebe solo el proceso local, sin consultar la base de datos", "Que una startup probe consulte la base de datos durante toda la vida del Pod"],
+          "answer": "Que liveness compruebe solo el proceso local, sin consultar la base de datos",
+          "explanation": "Reiniciar no arregla una dependencia externa caída. Liveness debe ser barata y local. Readiness solo retira tráfico, nunca reinicia, y la startup probe deja de ejecutarse tras su primer éxito."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Cambias un ConfigMap que tu Deployment consume como variables de entorno, pero los Pods siguen con el valor anterior. ¿Qué haces?",
+          "options": ["Ejecutar kubectl rollout restart, porque la plantilla del Pod no ha cambiado", "Esperar a que el Deployment lance un rollout automático al detectar el ConfigMap nuevo", "Escalar el Deployment, ya que eso crea una revisión nueva de sus Pods", "Ejecutar kubectl rollout undo para forzar la relectura del ConfigMap"],
+          "answer": "Ejecutar kubectl rollout restart, porque la plantilla del Pod no ha cambiado",
+          "explanation": "Un rollout solo se dispara cuando cambia .spec.template. Modificar el ConfigMap no lo cambia, y escalar no crea revisión: solo los Pods nuevos leerían el valor actualizado."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Cuál es el propósito de un PodDisruptionBudget?",
-          "options": ["Limitar interrupciones voluntarias simultáneas de Pods seleccionados", "Garantizar que no haya ningún fallo involuntario", "Asignar CPU a cada nodo"],
-          "answer": "Limitar interrupciones voluntarias simultáneas de Pods seleccionados",
-          "explanation": "Un PDB protege disponibilidad durante operaciones voluntarias como el drenado de nodos, pero no evita toda clase de fallo."
+          "question": "Un HPA de CPU muestra TARGETS como <unknown> aunque metrics-server funciona y kubectl top muestra datos. ¿Qué revisas?",
+          "options": ["Si los contenedores del Deployment declaran un limit de CPU", "Si el Deployment fija el campo replicas en su manifiesto", "Si existe un adaptador de métricas externas en el clúster", "Si los contenedores del Deployment declaran un request de CPU"],
+          "answer": "Si los contenedores del Deployment declaran un request de CPU",
+          "explanation": "La utilización se calcula respecto al request; sin él no está definida. Las métricas externas no hacen falta para CPU, y un replicas fijo causa conflictos al aplicar, no un objetivo desconocido."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Reduces un StatefulSet de 5 a 3 réplicas y el almacenamiento facturado no baja. ¿Cuál es la explicación?",
+          "options": ["Los Pods retirados siguen en ejecución hasta que borres el Service headless", "Los PVC de los Pods retirados se conservan hasta que los borres tú", "Los PVC se reparten entre las tres réplicas que permanecen activas", "Los volúmenes se liberan solo al cambiar podManagementPolicy a Parallel"],
+          "answer": "Los PVC de los Pods retirados se conservan hasta que los borres tú",
+          "explanation": "Los PVC de un StatefulSet no se eliminan al reducirlo ni al borrarlo, lo que protege los datos pero sigue consumiendo almacenamiento. Conviene verificar las copias antes de limpiarlos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un drenado se atasca porque un PDB rechaza las evicciones y una de las réplicas no está sana. Hay prisa. ¿Qué haces primero?",
+          "options": ["Recuperar o escalar las réplicas hasta que el presupuesto tenga margen", "Borrar el PDB, terminar el drenado y volver a crearlo al final", "Borrar los Pods a mano para que la Eviction API no los evalúe", "Drenar a la vez otro nodo para que los Pods se recreen antes"],
+          "answer": "Recuperar o escalar las réplicas hasta que el presupuesto tenga margen",
+          "explanation": "El PDB cuenta Pods sanos y está haciendo su trabajo. Saltárselo, borrando el presupuesto o los Pods, provoca justo el incidente que debía evitar."
         }
       ]
     },
@@ -232,17 +295,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué requisito debe cumplirse para que NetworkPolicy filtre realmente tráfico?",
-          "options": ["El plugin de red del clúster debe implementar NetworkPolicy", "El Pod debe usar hostNetwork", "Cada Service debe ser tipo LoadBalancer"],
-          "answer": "El plugin de red del clúster debe implementar NetworkPolicy",
-          "explanation": "Crear el objeto NetworkPolicy por sí solo no tiene efecto si el plugin de red no aplica esas políticas."
+          "question": "Vas a conectar un clúster nuevo con la red corporativa. ¿Qué debes garantizar al elegir los rangos de direcciones?",
+          "options": ["Que Pods y Services compartan rango para que kube-proxy no tenga que traducir", "Que Pods, Services y nodos usen rangos sin solaparse, ni entre sí ni con la red", "Que los Pods usen el rango corporativo para salir de la red mediante su propia IP", "Que cada namespace reciba su rango propio para aislar el tráfico entre equipos"],
+          "answer": "Que Pods, Services y nodos usen rangos sin solaparse, ni entre sí ni con la red",
+          "explanation": "Las IP de Pods, Services y nodos las asignan componentes distintos y los rangos no deben solaparse. Los namespaces no reciben rangos ni aíslan la red por sí solos."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué comprobarías primero si un Service no enruta a Pods?",
-          "options": ["Selector del Service y sus EndpointSlices", "El nombre del nodo de control", "La imagen usada por el CLI oc"],
-          "answer": "Selector del Service y sus EndpointSlices",
-          "explanation": "El selector y los endpoints permiten confirmar si el Service descubre Pods listos que coincidan."
+          "question": "Un Pod del namespace test llama a http://data y falla al resolver. El Service data existe y está sano en prod. ¿Qué cambias?",
+          "options": ["Usar data.svc, para que el DNS busque el Service en todos los namespaces", "Convertir data en headless, para publicarlo fuera de su namespace", "Usar data.prod, porque el nombre corto solo busca en el namespace propio", "Añadir una NetworkPolicy que permita a test consultar el nombre data"],
+          "answer": "Usar data.prod, porque el nombre corto solo busca en el namespace propio",
+          "explanation": "Una consulta sin namespace se limita al del propio Pod, así que hay que indicar data.prod o el nombre completo. No es un problema de política de red ni de tipo de Service."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El equipo de plataforma quiere controlar puertos y certificados, y que cada equipo gestione sus reglas HTTP. ¿Qué diseño encaja?",
+          "options": ["Plataforma administra el Gateway y cada equipo sus HTTPRoute", "Plataforma administra las HTTPRoute y cada equipo su GatewayClass", "Un único Ingress compartido que todos los equipos puedan editar", "Un Service LoadBalancer por equipo, con sus propias anotaciones TLS"],
+          "answer": "Plataforma administra el Gateway y cada equipo sus HTTPRoute",
+          "explanation": "Gateway API está orientada a roles: el Gateway define listeners y qué rutas admite, y las HTTPRoute pertenecen a las aplicaciones. Un Ingress mezcla ambas responsabilidades en un solo objeto."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Aplicas una política default-deny de Egress y la API deja de conectar con db, aunque permites ese tráfico por IP y puerto. ¿Qué falta probablemente?",
+          "options": ["Permitir el egress hacia el API server para descubrir el Service", "Una regla deny explícita que tenga prioridad sobre la default-deny", "Reordenar las políticas para que la de permiso se evalúe antes", "Permitir el egress hacia el DNS del clúster para resolver el nombre"],
+          "answer": "Permitir el egress hacia el DNS del clúster para resolver el nombre",
+          "explanation": "Al aislar el egress también se bloquea la resolución DNS, y hay que permitirla expresamente. Las políticas son aditivas, sin orden ni reglas de denegación explícitas."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un Service resuelve por DNS, pero las peticiones fallan. Los Pods están Running y Ready, y el EndpointSlice aparece vacío. ¿Qué revisas?",
+          "options": ["Que el DNS del clúster tenga registrado el nombre completo del Service", "Que el selector del Service coincida con las etiquetas de los Pods", "Que el Ingress apunte al controlador indicado en ingressClassName", "Que los Pods del proxy de Services estén sanos en todos los nodos"],
+          "answer": "Que el selector del Service coincida con las etiquetas de los Pods",
+          "explanation": "Un EndpointSlice vacío con Pods listos apunta a un selector que no los encuentra. El DNS ya resolvió, y el proxy solo puede reenviar a backends que figuren en la lista."
         }
       ]
     },
@@ -266,7 +350,7 @@
         { "label": "Kubernetes: Storage", "url": "https://kubernetes.io/docs/concepts/storage/" },
         { "label": "Kubernetes: Persistent Volumes", "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/" },
         { "label": "Kubernetes: StatefulSets", "url": "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/" },
-        { "label": "OpenShift 4.22: persistent storage overview", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/storage/understanding-persistent-storage" }
+        { "label": "OpenShift 4.22: persistent storage overview", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/storage-storage_persistent_storage_overview_2" }
       ],
       "support_videos": [
         { "label": "Kubernetes Community: storage talks", "url": "https://www.youtube.com/@KubernetesCommunity" },
@@ -286,17 +370,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué recurso solicita almacenamiento para un workload?",
-          "options": ["PersistentVolumeClaim", "NetworkPolicy", "Ingress"],
-          "answer": "PersistentVolumeClaim",
-          "explanation": "Una PVC expresa una solicitud de almacenamiento que puede vincularse a un PV o aprovisionarse dinámicamente."
+          "question": "Un equipo borra por error la PVC de una base de datos y el disco desaparece. El volumen era dinámico. ¿Qué configuración habría conservado los datos?",
+          "options": ["Una StorageClass con volumeBindingMode: WaitForFirstConsumer", "Una PVC con el modo de acceso ReadWriteOncePod para esos datos", "Una StorageClass con reclaimPolicy: Retain para esos volúmenes", "Una StorageClass con allowVolumeExpansion: true para esos discos"],
+          "answer": "Una StorageClass con reclaimPolicy: Retain para esos volúmenes",
+          "explanation": "Los volúmenes dinámicos heredan la política de su clase, que por defecto es Delete. Con Retain el PV queda Released y los datos se recuperan manualmente. Los modos de acceso no protegen del borrado."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Por qué un snapshot de volumen no siempre sustituye al backup de la aplicación?",
-          "options": ["Puede no capturar consistencia lógica o dependencias de la aplicación", "Los snapshots solo funcionan con Deployments", "Una PVC siempre almacena una copia remota"],
-          "answer": "Puede no capturar consistencia lógica o dependencias de la aplicación",
-          "explanation": "La estrategia de protección debe considerar consistencia, dependencias, retención y pruebas de restauración de la aplicación."
+          "question": "En un clúster con discos zonales, algunos Pods quedan sin poder programarse porque su volumen se creó en otra zona. ¿Qué cambias?",
+          "options": ["La clase a reclaimPolicy: Retain para fijar la zona", "La clase a volumeBindingMode: WaitForFirstConsumer", "La PVC a ReadWriteMany para acceder desde otras zonas", "El Pod para fijar nodeName en la zona del volumen"],
+          "answer": "La clase a volumeBindingMode: WaitForFirstConsumer",
+          "explanation": "Con Immediate el volumen se crea sin saber dónde irá el Pod. WaitForFirstConsumer lo aprovisiona respetando la planificación. nodeName se salta el scheduler y dejaría la PVC en Pending."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un StatefulSet de base de datos tiene 3 réplicas, cada una con su PVC. Un compañero afirma que así hay tres copias de los datos. ¿Qué respondes?",
+          "options": ["Sí, porque volumeClaimTemplates clona el volumen del ordinal 0", "Sí, porque el Service headless sincroniza los volúmenes por DNS", "Solo si la StorageClass usa el modo de acceso ReadWriteOncePod", "Solo si la aplicación o un operador replica los datos entre ellas"],
+          "answer": "Solo si la aplicación o un operador replica los datos entre ellas",
+          "explanation": "El StatefulSet da identidad y almacenamiento propio a cada réplica, pero no replica datos. Tres PVC son tres volúmenes independientes."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Programas un snapshot diario del volumen de una base de datos activa. ¿Qué te falta para considerarlo un backup fiable?",
+          "options": ["Dejar los datos consistentes y ensayar la restauración", "Marcar la VolumeSnapshotClass como clase por defecto del clúster", "Usar la deletionPolicy Delete para renovar cada copia diaria", "Restaurar el snapshot sobre la PVC original cada semana"],
+          "answer": "Dejar los datos consistentes y ensayar la restauración",
+          "explanation": "Un snapshot puede capturar escrituras a medias y que figure completado no demuestra que se pueda restaurar. Además, la restauración crea un volumen nuevo: no se escribe sobre la PVC original."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una PVC está Bound y el Pod ya tiene nodo, pero lleva minutos en ContainerCreating. El nodo anterior de ese Pod se cayó. ¿Qué revisas?",
+          "options": ["La StorageClass por defecto, por si la PVC se creó sin indicar ninguna", "Los eventos del Pod, por si el volumen RWO sigue asociado al nodo caído", "El aprovisionador, por si todavía está creando el PV para la PVC", "Los requests del Pod, por si el scheduler no halla un nodo con hueco"],
+          "answer": "Los eventos del Pod, por si el volumen RWO sigue asociado al nodo caído",
+          "explanation": "Con la PVC enlazada y el Pod programado, el fallo está en el attach o el mount. Los eventos como FailedAttachVolume lo confirman. El aprovisionamiento y el scheduling ya terminaron."
         }
       ]
     },
@@ -320,7 +425,7 @@
         { "label": "Kubernetes: RBAC good practices", "url": "https://kubernetes.io/docs/concepts/security/rbac-good-practices/" },
         { "label": "Kubernetes: Pod Security Standards", "url": "https://kubernetes.io/docs/concepts/security/pod-security-standards/" },
         { "label": "Kubernetes: Good practices for Secrets", "url": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/" },
-        { "label": "OpenShift 4.22: managing Security Context Constraints", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/authentication_and_authorization/managing-pod-security-policies" }
+        { "label": "OpenShift 4.22: managing Security Context Constraints", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/secure-security_context_constraints_about" }
       ],
       "support_videos": [
         { "label": "Kubernetes Community: security and RBAC talks", "url": "https://www.youtube.com/@KubernetesCommunity" },
@@ -340,17 +445,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué práctica reduce mejor el alcance de permisos para un equipo de aplicación?",
-          "options": ["Usar RoleBinding en su namespace cuando sea suficiente", "Asignar cluster-admin a todos los desarrolladores", "Usar wildcards para anticipar cualquier recurso futuro"],
-          "answer": "Usar RoleBinding en su namespace cuando sea suficiente",
-          "explanation": "Los permisos namespaced acotan el alcance y son preferibles cuando el trabajo no requiere acciones a nivel de clúster."
+          "question": "Un pipeline recibe HTTP 403 al crear un Deployment; el mensaje indica que su ServiceAccount no puede crear ese recurso. ¿Qué etapa ha fallado?",
+          "options": ["Autorización: hay que conceder el permiso con un rol y un binding", "Autenticación: el token ha caducado y debe generarse otro nuevo", "Admisión: el securityContext de la plantilla incumple la política", "Auditoría: la petición se ha bloqueado al registrarse en el log"],
+          "answer": "Autorización: hay que conceder el permiso con un rol y un binding",
+          "explanation": "Un 403 por falta de permiso es autorización: la identidad ya está reconocida. Un token inválido daría 401, la admisión rechaza por el contenido del objeto y la auditoría nunca bloquea."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Doce namespaces necesitan los mismos permisos, cada equipo solo en el suyo. ¿Qué diseño es el más adecuado?",
+          "options": ["Un ClusterRole común y un ClusterRoleBinding por cada equipo", "Un Role en default y un RoleBinding hacia él en cada namespace", "Un ClusterRole común y un RoleBinding en cada namespace", "Doce ClusterRoles distintos unidos con un solo ClusterRoleBinding"],
+          "answer": "Un ClusterRole común y un RoleBinding en cada namespace",
+          "explanation": "Un RoleBinding que referencia un ClusterRole limita sus permisos al namespace del binding. Un ClusterRoleBinding los daría en todo el clúster, y un RoleBinding no puede referenciar un Role de otro namespace."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Cuál es la recomendación de Red Hat sobre SCC por defecto?",
-          "options": ["No modificarlas; crear y asignar una SCC propia si hace falta", "Añadir permisos directamente a la SCC restricted", "Eliminar todas las SCC antes de desplegar workloads"],
-          "answer": "No modificarlas; crear y asignar una SCC propia si hace falta",
-          "explanation": "Modificar SCC predeterminadas puede causar problemas con componentes de plataforma o durante upgrades; se recomiendan SCC propias cuando sea necesario."
+          "question": "Un desarrollador no tiene get ni list sobre Secrets, pero puede crear Pods en su namespace. ¿Qué riesgo existe?",
+          "options": ["Ninguno, porque RBAC también revisa los volúmenes de cada Pod", "Puede montar un Secret en un Pod y leer su valor desde dentro", "Puede leer Secrets de cualquier namespace desde su propio Pod", "Solo puede leer el Secret si además tiene el verbo escalate"],
+          "answer": "Puede montar un Secret en un Pod y leer su valor desde dentro",
+          "explanation": "Crear Pods da acceso implícito a Secrets, ConfigMaps y ServiceAccounts del namespace. RBAC no inspecciona el contenido del objeto, y el alcance no se extiende a otros namespaces."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un namespace tiene enforce: restricted. Aplicas un Deployment no conforme: se crea, pero no aparece ningún Pod. ¿Dónde está la explicación?",
+          "options": ["En los eventos del scheduler, que no encuentra un nodo compatible", "En los logs del contenedor, que no logra arrancar como usuario root", "En el estado del Service, que no registra endpoints para esos Pods", "En los eventos del ReplicaSet, donde consta el rechazo de cada Pod"],
+          "answer": "En los eventos del ReplicaSet, donde consta el rechazo de cada Pod",
+          "explanation": "enforce actúa sobre objetos Pod, no sobre Deployments. El ReplicaSet intenta crearlos, la admisión los rechaza y el error queda en sus eventos. No hay contenedor ni logs."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En OpenShift, una aplicación solo arranca si se le concede una capability que la SCC por defecto no permite. ¿Cuál es el enfoque correcto?",
+          "options": ["Editar la SCC por defecto para añadirle la capability que falta", "Dar a la ServiceAccount default del proyecto la SCC privileged", "Crear una SCC propia mínima y permitir su uso a una ServiceAccount", "Ampliar el Role del equipo con el verbo create sobre los Pods"],
+          "answer": "Crear una SCC propia mínima y permitir su uso a una ServiceAccount",
+          "explanation": "Las SCC por defecto afectan a componentes de la plataforma y no deben editarse. Una SCC dedicada acota la excepción. El permiso de crear Pods no cambia lo que un Pod puede solicitar."
         }
       ]
     },
@@ -373,8 +499,8 @@
       "official_resources": [
         { "label": "Kubernetes: Multi-tenancy", "url": "https://kubernetes.io/docs/concepts/security/multi-tenancy/" },
         { "label": "Kubernetes: Resource Quotas", "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/" },
-        { "label": "OpenShift 4.22: compute resource quotas", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/scalability_and_performance/compute-resource-quotas" },
-        { "label": "OpenShift 4.22: authorization and projects", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/authentication_and_authorization/understanding-authorization" }
+        { "label": "OpenShift 4.22: compute resource quotas", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/optimize-admin_quota_overview" },
+        { "label": "OpenShift 4.22: authorization and projects", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/secure-manage_cluster_authorization_and_rbac_permissions_con" }
       ],
       "support_videos": [
         { "label": "Red Hat: OpenShift platform engineering and cluster administration videos", "url": "https://www.youtube.com/@RedHat" }
@@ -392,18 +518,39 @@
       "evaluation": "Quiz de scopes, quotas, NetworkPolicy y límites de multi-tenancy.",
       "quiz": [
         {
-          "type": "multiple_choice",
-          "question": "¿Qué limita ResourceQuota en un namespace o Project?",
-          "options": ["Consumo agregado de recursos u objetos según la cuota", "El número de regiones de un clúster", "Los permisos de todos los usuarios del sistema operativo"],
-          "answer": "Consumo agregado de recursos u objetos según la cuota",
-          "explanation": "ResourceQuota limita el consumo agregado o la cantidad de ciertos objetos dentro del scope definido."
+          "type": "code_snippet",
+          "question": "Un script de un usuario sin permisos de clúster debe crear el espacio de trabajo de su equipo en OpenShift. ¿Qué opción encaja?",
+          "options": ["kubectl create namespace, que solo exige permisos dentro del espacio", "oc adm new-project, que está pensado para los usuarios sin permisos", "oc new-project, que usa el flujo y la plantilla de la plataforma", "kubectl apply de un Namespace con el prefijo openshift- del equipo"],
+          "answer": "oc new-project, que usa el flujo y la plantilla de la plataforma",
+          "explanation": "Los usuarios normales crean Projects mediante la solicitud de proyecto, con su plantilla. Crear Namespaces exige permisos de clúster, oc adm es para administradores y el prefijo openshift- está reservado."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué afirmación sobre multi-tenancy es más segura?",
-          "options": ["Namespaces ayudan a organizar y limitar, pero no son una frontera fuerte para cualquier nivel de confianza", "Namespaces aíslan completamente cualquier workload hostil", "Una quota reemplaza RBAC y NetworkPolicy"],
-          "answer": "Namespaces ayudan a organizar y limitar, pero no son una frontera fuerte para cualquier nivel de confianza",
-          "explanation": "La separación por namespaces es útil, pero hay que combinar controles y evaluar cuándo conviene aislamiento de clúster."
+          "question": "Creas una ResourceQuota de CPU y memoria, y desde entonces se rechazan los Pods que no declaran recursos. ¿Cómo lo resuelves sin tocar cada manifiesto?",
+          "options": ["Añadir una LimitRange que inyecte requests y limits por defecto", "Ampliar la cuota hasta que los Pods sin requests vuelvan a caber", "Añadir un scope BestEffort a la cuota para eximir a esos Pods", "Reiniciar los Pods para que hereden los valores de la cuota"],
+          "answer": "Añadir una LimitRange que inyecte requests y limits por defecto",
+          "explanation": "Con cuota sobre CPU o memoria, cada Pod debe declarar esos valores. La LimitRange los rellena en la admisión, antes de contabilizar. Ampliar la cuota no elimina la exigencia."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Aplicas default-deny de ingress en un Project de OpenShift. La aplicación responde entre Pods permitidos, pero su Route ya no funciona. ¿Qué falta?",
+          "options": ["Permitir el egress de la aplicación hacia el puerto 53 del DNS", "Permitir el tráfico que llega desde los Pods del Ingress Controller", "Permitir el ingress desde la IP del cliente con un ipBlock externo", "Recrear la Route para que quede exenta de la política de red"],
+          "answer": "Permitir el tráfico que llega desde los Pods del Ingress Controller",
+          "explanation": "El tráfico externo entra a través de los Pods del router, en openshift-ingress, y la denegación también los bloquea. La aplicación no ve conectar directamente al cliente y una Route no queda exenta."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Desactivas el self-provisioning quitando el rol a los usuarios autenticados, pero más tarde vuelven a poder crear Projects. ¿Qué omitiste?",
+          "options": ["Cargar una plantilla de Project vacía en openshift-config", "Quitar el rol admin a los usuarios en sus Projects existentes", "Aplicar una ResourceQuota que limite los Pods por namespace", "Poner a \"false\" la anotación de autoupdate del ClusterRoleBinding"],
+          "answer": "Poner a \"false\" la anotación de autoupdate del ClusterRoleBinding",
+          "explanation": "Sin la anotación rbac.authorization.kubernetes.io/autoupdate a \"false\", el sistema restaura el binding por defecto. La plantilla cambia qué contiene un Project nuevo, no quién puede crearlo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un tenant va a ejecutar código no confiable de terceros en el clúster que comparten los equipos internos. Ya hay RBAC, cuotas y NetworkPolicy. ¿Qué propones?",
+          "options": ["Moverlo a otro namespace con una cuota más estricta", "Añadir una segunda política default-deny en su namespace", "Aislarlo con sandboxing o en un clúster dedicado", "Darle un Project propio con el rol view para su equipo"],
+          "answer": "Aislarlo con sandboxing o en un clúster dedicado",
+          "explanation": "Los namespaces comparten kernel, y ningún guardrail de API, red o cuota evita un escape de contenedor. Con código no confiable hace falta aislamiento de ejecución más fuerte."
         }
       ]
     },
@@ -424,9 +571,9 @@
       ],
       "importance": "OpenShift administra gran parte de la plataforma mediante Operators. Entender su reconciliación y estado evita aplicar cambios manuales que el controlador revierta o que bloqueen el soporte.",
       "official_resources": [
-        { "label": "Red Hat OpenShift 4.22: architecture and control plane", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/architecture/control-plane" },
-        { "label": "Red Hat OpenShift 4.22: understanding Operators", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/operators/understanding-operators" },
-        { "label": "Red Hat OpenShift 4.22: Operator Lifecycle Manager", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/operators/understanding-olm/olm-understanding-olm" }
+        { "label": "Red Hat OpenShift 4.22: architecture and control plane", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/discover-about_control_planes" },
+        { "label": "Red Hat OpenShift 4.22: understanding Operators", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/discover-operators_overview__default" },
+        { "label": "Red Hat OpenShift 4.22: Operator Lifecycle Manager", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/discover-olm_overview__default" }
       ],
       "support_videos": [
         { "label": "Red Hat: Operators and OpenShift platform videos", "url": "https://www.youtube.com/@RedHat" },
@@ -446,17 +593,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué hace principalmente un Operator?",
-          "options": ["Usa controladores para automatizar el ciclo de vida de una aplicación o servicio", "Reemplaza el API server de Kubernetes", "Deshabilita todos los recursos declarativos"],
-          "answer": "Usa controladores para automatizar el ciclo de vida de una aplicación o servicio",
-          "explanation": "Un Operator codifica conocimiento operativo en controladores y recursos declarativos que reconcilian el estado deseado."
+          "question": "Editas a mano un Deployment del ingress gestionado por su Operator y a los pocos minutos el cambio desaparece. ¿Cómo debes proceder?",
+          "options": ["Cambiar el recurso de configuración que expone el Operator", "Repetir la edición cuando el clúster esté en una ventana de mantenimiento", "Detener el Cluster Version Operator para que el cambio permanezca", "Crear una Subscription de OLM que administre ese Deployment"],
+          "answer": "Cambiar el recurso de configuración que expone el Operator",
+          "explanation": "El Operator reconcilia sus operands y revierte cambios directos. La configuración se cambia en el recurso que expone. OLM no gestiona los Cluster Operators de la plataforma."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Creas un custom resource Backup, se guarda sin errores, pero no se ejecuta ninguna copia ni aparece status. ¿Qué falta más probablemente?",
+          "options": ["Un esquema OpenAPI en el CRD que describa el campo schedule", "Un controlador en marcha que reconcilie ese tipo de recurso", "Un ClusterOperator que registre el tipo nuevo en el API server", "Una versión marcada como storage para que el objeto persista"],
+          "answer": "Un controlador en marcha que reconcilie ese tipo de recurso",
+          "explanation": "Que el objeto se guarde demuestra que el CRD funciona. Sin un controlador que lo observe, un custom resource solo almacena datos."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué conviene hacer antes de actualizar un Operator en OpenShift?",
-          "options": ["Verificar compatibilidad, canal, dependencias y estado soportado", "Editar directamente los Pods operand gestionados", "Eliminar la suscripción para que el clúster se actualice solo"],
-          "answer": "Verificar compatibilidad, canal, dependencias y estado soportado",
-          "explanation": "Los Operators y sus operands tienen ciclos de vida y compatibilidades que deben revisarse antes de una actualización."
+          "question": "En una Subscription, currentCSV es más reciente que installedCSV y la aprobación es manual. ¿Qué significa?",
+          "options": ["La actualización falló y OLM ha restaurado la versión anterior", "El catálogo ya no ofrece la versión que tienes instalada", "Hay una actualización pendiente de que apruebes su InstallPlan", "El channel cambió y la CSV instalada se elimina automáticamente"],
+          "answer": "Hay una actualización pendiente de que apruebes su InstallPlan",
+          "explanation": "currentCSV es la versión más reciente conocida e installedCSV la instalada. Con Manual, OLM espera la aprobación del InstallPlan antes de actualizar. La diferencia no indica un fallo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un Operator de OLM no crea los Pods de una instancia. Su CSV está en Succeeded y el Pod del controlador corre. ¿Qué revisas a continuación?",
+          "options": ["La salud del Operator en oc get clusteroperators y su condición Degraded", "El InstallPlan, para volver a aprobarlo y reinstalar el mismo Operator", "El StatefulSet del operand, creando a mano lo que todavía no exista", "El status y los eventos del custom resource, y los logs del controlador"],
+          "answer": "El status y los eventos del custom resource, y los logs del controlador",
+          "explanation": "Si la instalación está sana, la causa suele estar en la reconciliación: permisos, cuotas o spec. Los Operators de OLM no aparecen como ClusterOperator, y no se editan los operands a mano."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una imagen que se ejecuta como root funciona en kind y falla en un Project de OpenShift. ¿Cuál es la solución recomendada?",
+          "options": ["Conceder la SCC privileged a la ServiceAccount default del Project", "Adaptar la imagen para que funcione sin privilegios con el UID asignado", "Editar restricted-v2 para que permita ejecutar contenedores como root", "Convertir el Deployment en una Route para evitar los controles de SCC"],
+          "answer": "Adaptar la imagen para que funcione sin privilegios con el UID asignado",
+          "explanation": "restricted-v2 asigna un UID del rango del Project, por eso falla una imagen que exige root. Ampliar o editar la SCC introduce riesgo, y una Route solo publica tráfico."
         }
       ]
     },
@@ -477,9 +645,9 @@
       ],
       "importance": "La experiencia de autoservicio de OpenShift depende de que equipos publiquen aplicaciones sin necesitar permisos de administrador de clúster.",
       "official_resources": [
-        { "label": "Red Hat OpenShift 4.22: ingress and load balancing", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html-single/ingress_and_load_balancing/index" },
-        { "label": "Red Hat OpenShift: Routes and ingress controllers", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/networking_operators/configuring-ingress" },
-        { "label": "Red Hat OpenShift: projects and namespaces", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/authentication_and_authorization/understanding-authorization" }
+        { "label": "Red Hat OpenShift 4.22: ingress and load balancing", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/networking-nw_understanding_networking_managing_traffic_entering_leaving" },
+        { "label": "Red Hat OpenShift 4.22: Routes and ingress controllers", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/networking-nw_ne_openshift_ingress" },
+        { "label": "Red Hat OpenShift 4.22: projects and namespaces", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/secure-manage_cluster_authorization_and_rbac_permissions_con" }
       ],
       "support_videos": [
         { "label": "Red Hat: OpenShift Routes and application exposure videos", "url": "https://www.youtube.com/@RedHat" }
@@ -498,17 +666,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué recurso OpenShift proporciona una ruta HTTP/HTTPS hacia un Service?",
-          "options": ["Route", "PersistentVolume", "SecurityContextConstraints"],
-          "answer": "Route",
-          "explanation": "Una Route expone un Service mediante un hostname gestionado por el Ingress Controller de OpenShift."
+          "question": "En el onboarding de un equipo, este recibe permisos para desplegar en su Project. ¿Qué objetos deberían quedar bajo control exclusivo de la plataforma?",
+          "options": ["Deployments, Jobs y los Pods que crean las aplicaciones", "ConfigMaps y Secrets con la configuración de las apps", "ResourceQuota, LimitRange y las NetworkPolicy de base", "Services y PersistentVolumeClaims dentro de la cuota"],
+          "answer": "ResourceQuota, LimitRange y las NetworkPolicy de base",
+          "explanation": "Los guardrails limitan al equipo; si el equipo puede editarlos dejan de cumplir su función. El resto son recursos propios de sus cargas."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué debe revisarse primero cuando una Route resuelve pero la aplicación no responde?",
-          "options": ["Estado de Route, Service y endpoints de Pods listos", "Versión del kernel del equipo cliente únicamente", "La cuota total de todos los namespaces"],
-          "answer": "Estado de Route, Service y endpoints de Pods listos",
-          "explanation": "La Route depende de un Service con endpoints disponibles y de un Ingress Controller operativo."
+          "question": "Vas a ejecutar un script que borra recursos y tienes contextos de varios clústeres en tu kubeconfig. ¿Qué práctica reduce más el riesgo?",
+          "options": ["Verificar servidor e identidad y usar -n explícito en cada comando", "Ejecutar antes oc status y confiar en el Project que quede activo", "Usar oc en lugar de kubectl, que fija el clúster a cada script", "Copiar el token de login dentro del script para fijar el usuario"],
+          "answer": "Verificar servidor e identidad y usar -n explícito en cada comando",
+          "explanation": "El contexto activo determina clúster, usuario y Project. Comprobar oc whoami --show-server y declarar el namespace evita actuar en el sitio equivocado. Incrustar tokens expone credenciales."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una API exige que el cliente presente su certificado y que lo valide el propio Pod, sin que nada descifre el tráfico por el camino. ¿Qué terminación usas?",
+          "options": ["Reencrypt, porque el router cifra de nuevo el tráfico hacia el Pod", "Edge, porque el router entrega al Pod el certificado del cliente", "Edge con Redirect, porque obliga a usar HTTPS hasta el contenedor", "Passthrough, porque el router reenvía el tráfico sin descifrarlo"],
+          "answer": "Passthrough, porque el router reenvía el tráfico sin descifrarlo",
+          "explanation": "Solo passthrough mantiene el TLS de extremo a extremo hasta el Pod. Reencrypt también cifra el tramo interno, pero el router descifra antes, así que el Pod no negocia con el cliente original."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una Route aparece admitida y los Pods del router están sanos, pero responde con error. El Deployment está Ready. ¿Qué compruebas primero?",
+          "options": ["Que el Cluster Operator ingress no figure como degradado", "Que el Service tenga endpoints y use el puerto correcto", "Que el IngressController tenga un namespaceSelector vacío", "Que la Route y los Pods del router compartan un namespace"],
+          "answer": "Que el Service tenga endpoints y use el puerto correcto",
+          "explanation": "La Route envía el tráfico a los endpoints de su Service; un selector o targetPort erróneo los deja sin destino. El router corre en openshift-ingress, distinto del Project de la aplicación."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Tu chart declara un Ingress con un bloque tls vacío y se instala en OpenShift. ¿Qué ocurre?",
+          "options": ["Se genera una Route edge con el certificado por defecto", "Se ignora el Ingress, porque OpenShift solo atiende Routes", "Se genera una Route HTTP, sin TLS por faltar el Secret", "Se genera una Route passthrough que delega TLS al Pod"],
+          "answer": "Se genera una Route edge con el certificado por defecto",
+          "explanation": "OpenShift convierte los Ingress en Routes; con un bloque TLS vacío crea una edge segura con el certificado por defecto. Sin bloque TLS sería HTTP, y passthrough se pide con una anotación."
         }
       ]
     },
@@ -529,8 +718,8 @@
       ],
       "importance": "Los cambios de clúster afectan workloads de varios equipos. Las operaciones deben ser observables, secuenciadas y reversibles cuando el producto lo permite.",
       "official_resources": [
-        { "label": "Red Hat OpenShift 4.22: updating clusters", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/updating_clusters/index" },
-        { "label": "Red Hat OpenShift 4.22: validating an installation and cluster state", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/validation_and_troubleshooting/validating-an-installation" },
+        { "label": "Red Hat OpenShift 4.22: updating clusters", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/upgrade-intro_to_updates_intro" },
+        { "label": "Red Hat OpenShift 4.22: validating an installation and cluster state", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/validate-validate_cluster_health_after_installation_intro" },
         { "label": "Kubernetes: Safely Drain a Node", "url": "https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/" },
         { "label": "Kubernetes: Upgrade a Cluster", "url": "https://kubernetes.io/docs/tasks/administer-cluster/cluster-upgrade/" }
       ],
@@ -551,17 +740,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué recursos ayudan a inspeccionar la versión y salud de actualización de OpenShift?",
-          "options": ["ClusterVersion y ClusterOperators", "Solo los Services de la aplicación", "ConfigMaps de cada namespace por orden alfabético"],
-          "answer": "ClusterVersion y ClusterOperators",
-          "explanation": "ClusterVersion presenta información de versión y actualización; ClusterOperators muestran estado de operadores de la plataforma."
+          "question": "Antes de un upgrade, un ClusterOperator muestra Available=True, Progressing=False y Degraded=True. Las aplicaciones funcionan. ¿Qué haces?",
+          "options": ["Iniciar el cambio, porque Available=True confirma que está sano", "Iniciar el cambio, porque el upgrade reinstala cada operador", "No iniciar el cambio hasta entender y resolver el Degraded", "Esperar a que Progressing sea True para empezar el cambio"],
+          "answer": "No iniciar el cambio hasta entender y resolver el Degraded",
+          "explanation": "Degraded es un aviso temprano de un fallo, aunque el servicio siga disponible, y es motivo para no empezar. Actualizar sobre un operador degradado suele acabar en un upgrade atascado."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué debe comprobarse antes de drenar un nodo?",
-          "options": ["Capacidad restante, réplicas y PodDisruptionBudgets", "Que todos los Pods usen la misma imagen", "Que el clúster no tenga namespaces"],
-          "answer": "Capacidad restante, réplicas y PodDisruptionBudgets",
-          "explanation": "El drenado puede desalojar Pods; capacidad y políticas de interrupción determinan si los workloads pueden recuperarse sin impacto excesivo."
+          "question": "Tras una actualización, la mayoría de nodos tiene la versión nueva, pero un grupo de workers sigue con la anterior y sin errores. ¿Qué sospechas?",
+          "options": ["Sus nodos tienen un PDB que les impide cambiar de versión", "Su MachineConfigPool está pausado y esos nodos se omitieron", "Sus MachineHealthChecks siguen pausados desde antes del cambio", "Su pool ya figura como UPDATED y requiere un cordon manual"],
+          "answer": "Su MachineConfigPool está pausado y esos nodos se omitieron",
+          "explanation": "Los nodos de un MCP pausado se omiten durante la actualización. Pausar los MachineHealthChecks solo detiene la remediación automática, y un PDB protege Pods, no versiones de nodos."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un drenado se bloquea por un Pod en CrashLoopBackOff cubierto por un PDB. ¿Qué ajuste del PDB está pensado para este caso?",
+          "options": ["unhealthyPodEvictionPolicy: AlwaysAllow", "maxUnavailable: 0 para fijar las réplicas", "minAvailable igual al total de réplicas", "Un segundo PDB que cubra ese mismo Pod"],
+          "answer": "unhealthyPodEvictionPolicy: AlwaysAllow",
+          "explanation": "AlwaysAllow permite desalojar Pods que no están Ready. Los presupuestos sin margen agravan el bloqueo, y un Pod cubierto por varios PDB no se puede desalojar."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un operador de plataforma lleva una hora Degraded y vas a abrir un caso. ¿Qué haces antes de recurrir a must-gather?",
+          "options": ["Editar sus Pods para comprobar si el fallo se puede reproducir", "Revisar sus condiciones, describe y eventos, que caducan pronto", "Reiniciar todos los nodos para descartar un problema de kubelet", "Activar los registros de auditoría para incluirlos por defecto"],
+          "answer": "Revisar sus condiciones, describe y eventos, que caducan pronto",
+          "explanation": "Se empieza por la evidencia barata y específica, capturando los eventos antes de que caduquen. must-gather viene después, y los registros de auditoría no se incluyen salvo que se pidan expresamente."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En mitad de un upgrade se cumple un criterio de abortar: un pool pasa a Degraded. ¿Qué significa normalmente abortar?",
+          "options": ["Revertir el clúster a la versión anterior con un downgrade", "Repetir la actualización con --force para saltar el bloqueo", "Borrar el pool degradado para que sus nodos se recreen solos", "Dejar de avanzar, estabilizar, recoger evidencia y escalar"],
+          "answer": "Dejar de avanzar, estabilizar, recoger evidencia y escalar",
+          "explanation": "Una actualización de OpenShift generalmente no se revierte, así que abortar es no continuar y recuperar con un plan previsto. --force salta protecciones y está muy desaconsejado."
         }
       ]
     },
@@ -584,7 +794,7 @@
       "official_resources": [
         { "label": "CNCF Platforms White Paper", "url": "https://tag-app-delivery.cncf.io/whitepapers/platforms/" },
         { "label": "DORA: Platform Engineering capability", "url": "https://dora.dev/capabilities/platform-engineering/" },
-        { "label": "OpenShift: understanding development", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/architecture/understanding-development" }
+        { "label": "OpenShift 4.22: understanding development", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/develop-developing_containerized_applications" }
       ],
       "support_videos": [
         { "label": "CNCF: Platform Engineering Day talks", "url": "https://www.youtube.com/@cncf" },
@@ -604,17 +814,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué caracteriza a un golden path bien diseñado?",
-          "options": ["Una ruta soportada y repetible que conserva opciones de escape justificadas", "Una política que obliga a todos los equipos a usar la misma aplicación", "Una consola que oculta quién opera los servicios"],
-          "answer": "Una ruta soportada y repetible que conserva opciones de escape justificadas",
-          "explanation": "Un golden path reduce fricción mediante defaults mantenidos sin pretender resolver todos los casos ni ocultar trade-offs."
+          "question": "Cada capacidad de tu plataforma se pide por ticket y alguien del equipo la aplica a mano, aunque casi todas son iguales. ¿Qué harías primero?",
+          "options": ["Contratar más operadores para reducir la cola de peticiones", "Exigir un formulario más detallado antes de aceptar cada ticket", "Automatizar los casos comunes como peticiones declarativas por PR", "Dar a cada equipo cluster-admin para que se atienda a sí mismo"],
+          "answer": "Automatizar los casos comunes como peticiones declarativas por PR",
+          "explanation": "Es el anti-patrón ticket-ops: lo común debe ser autoservicio y lo excepcional pasar por revisión. Dar permisos de clúster elimina la cola a costa de las garantías de la plataforma."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué indicador ayuda a evaluar onboarding de una plataforma interna?",
-          "options": ["Tiempo y errores desde la solicitud hasta el primer despliegue útil", "Cantidad de CRDs instaladas sin contexto", "Número de comandos ocultos al usuario"],
-          "answer": "Tiempo y errores desde la solicitud hasta el primer despliegue útil",
-          "explanation": "Medir el resultado de la jornada del desarrollador permite detectar fricción y comprobar si la plataforma aporta valor."
+          "question": "El equipo de plataforma quiere priorizar mejoras. ¿Qué enfoque es más coherente con tratarla como producto?",
+          "options": ["Observar recorridos reales y ordenar la fricción por frecuencia e impacto", "Construir lo que piden con más insistencia los usuarios más activos", "Completar todas las capacidades antes de pedir opiniones a los equipos", "Definir las personas desde la experiencia propia del equipo de plataforma"],
+          "answer": "Observar recorridos reales y ordenar la fricción por frecuencia e impacto",
+          "explanation": "La prioridad sale de evidencia: entrevistas, tickets, observación y datos, también de quienes abandonaron. Lo más ruidoso no siempre es lo más frecuente."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un equipo necesita algo que la plantilla oficial no cubre. ¿Cómo debe responder un golden path bien diseñado?",
+          "options": ["Negando el despliegue hasta que la plantilla incluya su caso", "Con una salida justificada en la que el equipo asume más operación", "Permitiendo salirse sin cambios en el soporte ni en las responsabilidades", "Copiando la plantilla para cada equipo, sin responsable ni versión"],
+          "answer": "Con una salida justificada en la que el equipo asume más operación",
+          "explanation": "Un golden path es el camino soportado, no una obligación. Bloquear crea una jaula dorada y shadow IT; salirse es válido si queda claro quién responde de qué."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Con Argo CD y selfHeal activo, durante un incidente alguien sube las réplicas con kubectl y vuelven a bajar. ¿Qué debería prever el runbook?",
+          "options": ["Cómo activar prune para que conserve los cambios manuales hechos", "Cómo usar el rollback de Argo CD con la sincronización automática activa", "Cómo reducir el intervalo de sondeo para que respete el cambio manual", "Cuándo pausar la sincronización y quién autoriza saltarse Git"],
+          "answer": "Cuándo pausar la sincronización y quién autoriza saltarse Git",
+          "explanation": "selfHeal revierte los cambios hechos directamente en el clúster. El runbook debe definir la pausa autorizada o el cambio vía Git. prune trata de borrar lo retirado de Git."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué indicador muestra mejor si la plataforma está aportando valor en la incorporación de equipos?",
+          "options": ["Número de plantillas y CRDs publicadas por la plataforma", "Tiempo desde la solicitud hasta el primer despliegue útil", "Número de usuarios registrados en el portal interno", "Cantidad de tickets que el equipo de plataforma cierra"],
+          "answer": "Tiempo desde la solicitud hasta el primer despliegue útil",
+          "explanation": "Es una métrica de resultado que refleja lo que le importa al equipo de producto. Las demás miden actividad o vanidad y pueden crecer sin que nadie despliegue mejor."
         }
       ]
     },
@@ -637,7 +868,7 @@
       "official_resources": [
         { "label": "Kubernetes: Multi-tenancy", "url": "https://kubernetes.io/docs/concepts/security/multi-tenancy/" },
         { "label": "Kubernetes: Cluster Administration", "url": "https://kubernetes.io/docs/concepts/cluster-administration/" },
-        { "label": "Red Hat OpenShift: architecture and platform operations", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/architecture/index" },
+        { "label": "Red Hat OpenShift: architecture and platform operations", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/discover-understand_platform_architecture_con" },
         { "label": "CNCF Platforms White Paper", "url": "https://tag-app-delivery.cncf.io/whitepapers/platforms/" }
       ],
       "support_videos": [
@@ -661,17 +892,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué evidencia demuestra mejor que el diseño considera operación y no solo despliegue?",
-          "options": ["Runbooks, responsables, señales y criterios de mantenimiento", "Una captura del Dashboard sin decisiones documentadas", "Una lista de imágenes de contenedor"],
-          "answer": "Runbooks, responsables, señales y criterios de mantenimiento",
-          "explanation": "Una plataforma operable define quién responde, qué se observa y cómo se realizan cambios de forma controlada."
+          "question": "Escribes requisitos para un tenant con datos sensibles. ¿Cuál es el mejor redactado para poder verificarlo?",
+          "options": ["Pagos debe tener una red segura y aislada según buenas prácticas", "Pagos usará NetworkPolicy para proteger sus datos frente a terceros", "El equipo de plataforma velará por la seguridad del tráfico de Pagos", "La entrada a Pagos solo procede de su namespace y del ingress"],
+          "answer": "La entrada a Pagos solo procede de su namespace y del ingress",
+          "explanation": "Un requisito útil es medible: describe qué tráfico se permite y admite una prueba. Nombrar una herramienta o prometer seguridad no permite saber si se cumple."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué conviene hacer al presentar un diseño válido para upstream Kubernetes y OpenShift?",
-          "options": ["Documentar las diferencias de recursos y operación en vez de asumir equivalencia total", "Usar exclusivamente campos de OpenShift en todos los clústeres", "Ocultar qué componentes administra cada distribución"],
-          "answer": "Documentar las diferencias de recursos y operación en vez de asumir equivalencia total",
-          "explanation": "OpenShift añade APIs y servicios de plataforma; explicitar diferencias evita manifests no portables y supuestos operativos incorrectos."
+          "question": "Quieres demostrar que el ingress de catalogo está aislado. Pruebas desde un Pod de otro namespace con egress bloqueado y falla. ¿Qué pasa?",
+          "options": ["No prueba el ingress: puede haber bloqueado el egress del origen", "Prueba el aislamiento, porque cualquier fallo confirma la política", "Prueba que el CNI no aplica políticas, porque la conexión ha fallado", "No prueba nada, porque el ingress solo se verifica desde internet"],
+          "answer": "No prueba el ingress: puede haber bloqueado el egress del origen",
+          "explanation": "El caso negativo debe salir de un origen sin restricciones de salida, de modo que solo el ingress del destino pueda bloquearlo. Conviene comprobar además los casos permitidos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "La suma de requests que permiten las quotas cabe en el clúster completo, pero no si cae el worker más grande. ¿Cómo lo tratas?",
+          "options": ["Darlo por válido, porque las quotas garantizan los recursos", "Añadir capacidad o documentar que se acepta la sobresuscripción", "Eliminar los PDB para que el mantenimiento no dependa de capacidad", "Bajar los limits, que son lo que el scheduler usa para colocar Pods"],
+          "answer": "Añadir capacidad o documentar que se acepta la sobresuscripción",
+          "explanation": "Las quotas no reservan capacidad. Si prometen más de lo que queda tras perder un nodo, es una decisión de negocio explícita. El scheduler usa requests, no limits."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Vas a entregar la publicación de un servicio para Kubernetes y OpenShift. ¿Qué estructura de manifiestos eliges?",
+          "options": ["Una base única que incluya Ingress y Route para ambos clústeres", "Dos repositorios copiados por completo, uno por cada plataforma", "Base estándar y un overlay por plataforma para Ingress o Route", "Una base con Route y un overlay que la elimine en Kubernetes"],
+          "answer": "Base estándar y un overlay por plataforma para Ingress o Route",
+          "explanation": "La base con API estándar se mantiene portable y lo específico queda aislado en overlays. Una Route en un clúster upstream falla como recurso desconocido."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En la revisión final, ¿qué evidencia demuestra mejor que el plan de protección de la base de datos de Pagos es real?",
+          "options": ["Un CronJob que crea un snapshot diario y termina sin errores", "Una restauración ensayada y registrada, con sus datos comprobados", "Una StorageClass con reclaimPolicy Retain y expansión activada", "Un runbook de recuperación revisado y aprobado por el equipo"],
+          "answer": "Una restauración ensayada y registrada, con sus datos comprobados",
+          "explanation": "Solo una restauración probada demuestra que se puede recuperar. Los snapshots, la retención y el runbook son necesarios, pero no prueban el resultado."
         }
       ]
     }

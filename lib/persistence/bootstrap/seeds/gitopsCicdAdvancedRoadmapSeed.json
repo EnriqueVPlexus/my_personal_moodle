@@ -45,7 +45,7 @@
     {
       "position": 0,
       "title": "Principios de CI/CD y GitOps",
-      "level": "beginner",
+      "level": "intermediate",
       "duration": "1 semana",
       "duration_weeks": 1,
       "objective": "Explicar los principios de integración y entrega continuas y los cuatro principios de OpenGitOps, y distinguir entre despliegue por empuje (push) y por reconciliación (pull).",
@@ -100,32 +100,70 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué establece el principio de estado deseado declarativo de OpenGitOps?",
+          "question": "Un equipo mantiene main siempre desplegable, pero cada paso a producción lo aprueba una persona de negocio. ¿Qué practica?",
           "options": [
-            "El sistema se describe de forma declarativa, indicando el estado deseado y no los pasos para alcanzarlo",
-            "El sistema se describe mediante scripts imperativos ejecutados a mano",
-            "El estado deseado solo existe en la memoria del controlador"
+            "Despliegue continuo, porque el pipeline genera cada artefacto",
+            "Entrega continua, porque puede publicar cuando lo decida",
+            "Solo integración continua, porque existe una aprobación manual",
+            "Despliegue continuo, porque main nunca llega a estar roto"
           ],
-          "answer": "El sistema se describe de forma declarativa, indicando el estado deseado y no los pasos para alcanzarlo",
-          "explanation": "Un estado declarativo permite versionarlo, revisarlo y reconciliarlo de forma repetible."
+          "answer": "Entrega continua, porque puede publicar cuando lo decida",
+          "explanation": "La entrega continua exige poder publicar en cualquier momento, aunque la decisión sea humana. El despliegue continuo publica cada cambio válido sin esa aprobación."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué ventaja de seguridad suele aportar el modelo pull frente al push?",
+          "question": "CI ejecuta kubectl apply tras cada merge con los YAML del repositorio y no vuelve a mirar el clúster. ¿Qué principios de OpenGitOps faltan?",
           "options": [
-            "Elimina la necesidad de revisar los cambios",
-            "Permite desplegar sin ningún registro de auditoría",
-            "El clúster no necesita exponer credenciales administrativas al sistema de CI"
+            "Estado declarativo y almacenamiento versionado del estado",
+            "Almacenamiento inmutable y revisión obligatoria por pares",
+            "Estado declarativo y uso obligatorio de una herramienta como Argo CD",
+            "Extracción automática por un agente y reconciliación continua"
           ],
-          "answer": "El clúster no necesita exponer credenciales administrativas al sistema de CI",
-          "explanation": "Con un agente dentro del clúster que extrae el estado, el CI no necesita credenciales con permisos de despliegue."
+          "answer": "Extracción automática por un agente y reconciliación continua",
+          "explanation": "Los manifiestos son declarativos y están en Git, pero alguien los empuja y nadie compara después. OpenGitOps no exige una herramienta concreta."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu equipo pasa de desplegar en push a usar un controlador pull. ¿Qué debe proteger ahora como si fuera acceso a producción?",
+          "options": [
+            "La escritura en la rama de configuración que observa el controlador",
+            "Los logs del pipeline, donde se registra el resultado de cada sincronización",
+            "El kubeconfig de administrador que CI sigue usando para desplegar",
+            "Las ramas de funcionalidades del repositorio de código de la app"
+          ],
+          "answer": "La escritura en la rama de configuración que observa el controlador",
+          "explanation": "En pull, quien puede escribir en la rama observada despliega, y el token con el que CI la actualiza es casi tan sensible como un kubeconfig. CI ya no necesita credenciales del clúster."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "CI construye la imagen y debe promover la nueva versión a un repositorio de configuración separado. ¿Qué es correcto?",
+          "options": [
+            "Usar el GITHUB_TOKEN del workflow con permiso contents: write",
+            "Usar el token personal de un administrador con acceso a todo",
+            "Usar una credencial específica con permisos solo sobre ese repositorio",
+            "Aplicar el manifiesto desde CI y actualizar Git más adelante"
+          ],
+          "answer": "Usar una credencial específica con permisos solo sobre ese repositorio",
+          "explanation": "El GITHUB_TOKEN está limitado a su propio repositorio. Hace falta, por ejemplo, un token de instalación de una GitHub App acotado; un token personal amplio es innecesario y peligroso."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En un incidente ves que el Pod usa repo:latest y nadie sabe qué código contiene. ¿Qué práctica habría evitado el problema?",
+          "options": [
+            "Reconstruir la imagen en cada entorno desde la rama main",
+            "Fijar la imagen por digest y promover ese mismo artefacto",
+            "Etiquetar la imagen con el nombre de la rama de origen",
+            "Guardar la relación entre commit e imagen en los logs de CI"
+          ],
+          "answer": "Fijar la imagen por digest y promover ese mismo artefacto",
+          "explanation": "El digest identifica un contenido concreto y se puede rastrear hasta el commit. Los tags y ramas se mueven, reconstruir produce otro artefacto y los logs caducan."
         }
       ]
     },
     {
       "position": 1,
       "title": "Fundamentos de GitHub Actions",
-      "level": "beginner",
+      "level": "intermediate",
       "duration": "1 semana",
       "duration_weeks": 1,
       "objective": "Construir workflows básicos de GitHub Actions, comprendiendo eventos, jobs, steps, runners y contextos.",
@@ -190,25 +228,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Dónde se definen los workflows de GitHub Actions en un repositorio?",
+          "question": "El job build genera dist/ y el job deploy, con needs: build, no encuentra la carpeta. ¿Cuál es la causa?",
           "options": [
-            "En la configuración del sistema operativo del runner",
-            "En ficheros YAML dentro de .github/workflows",
-            "En el fichero package.json de la raíz"
+            "needs ejecuta los jobs en paralelo: hay que añadir una condición if",
+            "Los steps no comparten disco: hay que unir los comandos en un solo run",
+            "Cada job usa su propia máquina: hay que pasar los ficheros como artefacto",
+            "El runner borra dist/ al acabar cada step: hay que usar GITHUB_ENV"
           ],
-          "answer": "En ficheros YAML dentro de .github/workflows",
-          "explanation": "GitHub busca definiciones YAML en el directorio .github/workflows del repositorio."
+          "answer": "Cada job usa su propia máquina: hay que pasar los ficheros como artefacto",
+          "explanation": "needs ordena los jobs, pero no comparte su sistema de ficheros. Los steps de un mismo job sí lo comparten. GITHUB_ENV transporta variables dentro del job, no ficheros."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué hace por defecto la palabra clave needs en un job?",
+          "question": "Un PR llega desde un fork y el step que usa un secreto falla porque está vacío. ¿Qué haces?",
           "options": [
-            "Hace que el job espere a que terminen correctamente los jobs indicados",
-            "Instala dependencias del sistema en el runner",
-            "Cambia el sistema operativo del runner"
+            "Asumir que no hay secretos y separar lo privilegiado del código del PR",
+            "Cambiar a pull_request_target y compilar el código del PR con secretos",
+            "Ampliar permissions a contents: write para que el fork lea secretos",
+            "Mover el secreto a un runner autoalojado del mismo repositorio público"
           ],
-          "answer": "Hace que el job espere a que terminen correctamente los jobs indicados",
-          "explanation": "needs define dependencias entre jobs y también permite consumir sus salidas."
+          "answer": "Asumir que no hay secretos y separar lo privilegiado del código del PR",
+          "explanation": "A los forks no se les entregan secretos por seguridad. pull_request_target tiene privilegios del repositorio base y no debe ejecutar código externo; un runner propio en repositorio público es otro riesgo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un repositorio público quiere usar un runner autoalojado persistente para acelerar los builds. ¿Qué objeción es la principal?",
+          "options": [
+            "GitHub no permite registrar runners propios en repositorios públicos",
+            "Los jobs en runners propios no pueden usar actions de terceros",
+            "El runner no podrá acceder a la red privada donde está instalado",
+            "Un PR de cualquiera podría ejecutar código y comprometer la máquina"
+          ],
+          "answer": "Un PR de cualquiera podría ejecutar código y comprometer la máquina",
+          "explanation": "Un job ejecuta código arbitrario del repositorio y la máquina conserva estado. Ni aprobaciones ni etiquetas aíslan el runner. Registrarlo es técnicamente posible."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un step hace run: echo \"${{ github.event.pull_request.title }}\". ¿Cómo evitas la inyección de scripts?",
+          "options": [
+            "Guardar el título como secreto antes de imprimirlo en el log",
+            "Pasar el título por env y usar la variable entrecomillada",
+            "Poner la expresión entre comillas simples dentro del run",
+            "Añadir shell: bash para que falle ante caracteres extraños"
+          ],
+          "answer": "Pasar el título por env y usar la variable entrecomillada",
+          "explanation": "La expresión se sustituye antes de que exista el shell, así que las comillas en el script no bastan: el título puede cerrarlas. Con env el valor llega como dato."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un workflow con push a main pasó en act, incluido el job que usa OIDC y un environment. ¿Qué puedes concluir?",
+          "options": [
+            "Que la lógica básica funciona; OIDC y environment se prueban en GitHub",
+            "Que el despliegue está validado, porque act aplica las mismas reglas",
+            "Que los permisos son correctos, porque act aplica el bloque permissions",
+            "Que fallará en GitHub, porque act no puede ejecutar jobs sobre Linux"
+          ],
+          "answer": "Que la lógica básica funciona; OIDC y environment se prueban en GitHub",
+          "explanation": "act no emite tokens OIDC e ignora environment y permissions. Sirve para acortar el ciclo de edición de scripts, orden y condiciones, no para certificar el despliegue."
         }
       ]
     },
@@ -290,25 +366,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué evento permite que un workflow sea invocado por otro workflow?",
+          "question": "Seis repositorios repiten el mismo conjunto de jobs de build y test, cada uno en su propio runner. ¿Qué conviene extraer?",
           "options": [
-            "repository_dispatch exclusivamente",
-            "pull_request_target",
-            "workflow_call"
+            "Un workflow reutilizable con workflow_call, invocado como job",
+            "Una acción compuesta con action.yml, invocada como un step",
+            "Una matriz con un eje por repositorio en un workflow central",
+            "Una plantilla de organización que copie los jobs a cada uno"
           ],
-          "answer": "workflow_call",
-          "explanation": "workflow_call declara un workflow reutilizable con sus entradas, secretos y salidas."
+          "answer": "Un workflow reutilizable con workflow_call, invocado como job",
+          "explanation": "El workflow reutilizable contiene jobs completos con sus runners y se mantiene en un solo sitio. La acción compuesta agrupa steps dentro de un job, y la plantilla copia el código sin actualizarlo."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Para qué sirve un grupo de concurrencia con cancel-in-progress?",
+          "question": "Tras un acierto parcial por restore-keys, un pipeline omite npm ci cuando quiere y a veces falla. ¿Cuál es el enfoque correcto?",
           "options": [
-            "Para ocultar los logs de las ejecuciones",
-            "Para cancelar ejecuciones antiguas del mismo grupo cuando llega una nueva",
-            "Para duplicar el número de runners disponibles"
+            "Usar github.sha en la clave para acertar siempre de forma exacta",
+            "Guardar node_modules como secreto para que no cambie entre ramas",
+            "Tratar la caché como parcial y ejecutar siempre la instalación",
+            "Usar una clave fija para que el contenido se reutilice completo"
           ],
-          "answer": "Para cancelar ejecuciones antiguas del mismo grupo cuando llega una nueva",
-          "explanation": "Evita gastar minutos en ejecuciones obsoletas y reduce colisiones de despliegue."
+          "answer": "Tratar la caché como parcial y ejecutar siempre la instalación",
+          "explanation": "La caché es una optimización que puede faltar o estar incompleta; la instalación completa lo que falte. Con github.sha nunca habría acierto exacto y una clave fija no se actualiza."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un job declara environment: produción (con una errata) y despliega sin pedir aprobación. ¿Por qué?",
+          "options": [
+            "GitHub aplica al job las reglas del entorno existente con el nombre más parecido",
+            "Los revisores solo se aplican cuando el evento es pull_request",
+            "El job hereda los secretos y reglas definidos en el repositorio",
+            "GitHub crea ese entorno inexistente sin ninguna regla de protección"
+          ],
+          "answer": "GitHub crea ese entorno inexistente sin ninguna regla de protección",
+          "explanation": "Referenciar un entorno que no existe lo crea sin reglas, así que la puerta desaparece. Las reglas pertenecen al nombre exacto y no se aproximan."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tres pushes seguidos a main lanzan un despliegue con un grupo de concurrency y cancel-in-progress: false. ¿Qué ocurre?",
+          "options": [
+            "Los tres se encolan y se ejecutan uno tras otro, respetando su orden de llegada",
+            "Termina el primero y la ejecución pendiente se sustituye por la última",
+            "El segundo cancela al primero y el tercero cancela al segundo",
+            "Los tres corren en paralelo porque no se permite cancelar ninguno"
+          ],
+          "answer": "Termina el primero y la ejecución pendiente se sustituye por la última",
+          "explanation": "Por defecto hay como máximo una ejecución en curso y una pendiente; una nueva reemplaza a la pendiente. Para una cola real haría falta queue: max."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Paralelizas un workflow en cinco jobs y termina antes, pero el consumo de minutos sube. ¿Cómo se explica?",
+          "options": [
+            "Los jobs en paralelo se facturan con el multiplicador de un larger runner",
+            "GitHub cobra el tiempo del workflow completo una vez por cada job",
+            "Se suma la duración de todos los jobs y cada uno repite la preparación",
+            "La caché se desactiva automáticamente cuando hay jobs simultáneos"
+          ],
+          "answer": "Se suma la duración de todos los jobs y cada uno repite la preparación",
+          "explanation": "El consumo es aproximadamente la suma de los jobs. Paralelizar acorta la espera, pero multiplica el checkout y la instalación."
         }
       ]
     },
@@ -390,25 +504,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué ventaja principal ofrece OIDC frente a guardar claves de acceso cloud como secretos?",
+          "question": "El workflow declara contents: read y un job declara solo permissions con packages: write. Su checkout falla en un repositorio privado. ¿Por qué?",
           "options": [
-            "Emite credenciales temporales y evita secretos de larga duración",
-            "Permite que cualquier repositorio acceda a la nube",
-            "Elimina la necesidad de definir roles o permisos"
+            "El permiso packages: write es incompatible con hacer checkout",
+            "El bloque del job sustituye al del workflow y contents queda en none",
+            "Los permisos de ambos niveles se suman, pero el checkout exige contents: write",
+            "El GITHUB_TOKEN caduca al declarar dos niveles de permissions"
           ],
-          "answer": "Emite credenciales temporales y evita secretos de larga duración",
-          "explanation": "El proveedor cloud valida el token del workflow y entrega credenciales de corta vida con permisos acotados."
+          "answer": "El bloque del job sustituye al del workflow y contents queda en none",
+          "explanation": "permissions en un job no se suma: reemplaza al del workflow, y lo no declarado queda en none. Basta con repetir contents: read en el job."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Por qué se recomienda fijar una acción de terceros por SHA completo de commit?",
+          "question": "Un job con environment: production usa OIDC y el rol exige sub repo:org/app:ref:refs/heads/main. El proveedor lo rechaza. ¿Qué pasa?",
           "options": [
-            "Porque el SHA hace que la acción se ejecute más rápido",
-            "Porque así no hace falta revisar su código",
-            "Porque una etiqueta puede moverse y el SHA es inmutable"
+            "Con entorno, el sub identifica el environment y no incluye la rama",
+            "El sub solo se emite en los eventos pull_request, no en los push",
+            "Falta contents: write para que GitHub firme el token del job",
+            "El claim aud pasa a sustituir al sub siempre que el job declara un entorno"
           ],
-          "answer": "Porque una etiqueta puede moverse y el SHA es inmutable",
-          "explanation": "Referenciar un commit concreto evita que un cambio posterior en una etiqueta altere el pipeline sin revisión."
+          "answer": "Con entorno, el sub identifica el environment y no incluye la rama",
+          "explanation": "Con environment el sujeto es repo:ORG/REPO:environment:NOMBRE. La rama se restringe en las reglas del entorno. id-token: write es lo que permite pedir el token."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Fijas todas las acciones de terceros por SHA completo. ¿Qué debes añadir para no quedarte en versiones vulnerables?",
+          "options": [
+            "Alertas de vulnerabilidad de Dependabot sobre esos SHA",
+            "Un tag mayor junto al SHA para recibir correcciones",
+            "La insignia Verified creator como criterio de actualización",
+            "Dependabot version updates, revisando el diff de cada PR"
+          ],
+          "answer": "Dependabot version updates, revisando el diff de cada PR",
+          "explanation": "Dependabot no genera alertas para acciones fijadas por SHA, así que las actualizaciones de versión son necesarias. El SHA manda: un comentario o un tag al lado no actualiza nada."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un workflow pull_request_target hace checkout del head de un fork y ejecuta npm install. ¿Cuál es el riesgo?",
+          "options": [
+            "El job fallará sin más porque los forks no reciben ningún secreto",
+            "El fork podrá modificar la definición del workflow en la rama base",
+            "Código del atacante se ejecuta con secretos y token del repositorio base",
+            "Solo hay riesgo si el título del PR contiene caracteres de shell"
+          ],
+          "answer": "Código del atacante se ejecuta con secretos y token del repositorio base",
+          "explanation": "pull_request_target corre con privilegios del repositorio base; instalar dependencias del fork ejecuta sus scripts. La ausencia de secretos es propia de pull_request."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "CODEOWNERS pone /deploy/overlays/prod/ para sre y, más abajo, /deploy/ para plataforma. ¿Quién debe revisar un cambio en prod?",
+          "options": [
+            "SRE, porque gana el patrón más específico de la ruta",
+            "Plataforma, porque gana la última línea que coincide",
+            "Ambos equipos, porque se acumulan los dos propietarios",
+            "Nadie, porque dos patrones solapados invalidan el fichero"
+          ],
+          "answer": "Plataforma, porque gana la última línea que coincide",
+          "explanation": "En CODEOWNERS gana la última coincidencia, no la más específica. Las reglas generales deben ir primero y las particulares después."
         }
       ]
     },
@@ -485,25 +637,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Por qué conviene desplegar imágenes por digest en lugar de por etiqueta mutable?",
+          "question": "Quieres saber meses después qué contenido exacto corre en producción. ¿Cómo debe referenciar la imagen el manifiesto?",
           "options": [
-            "Las etiquetas están prohibidas por los registros",
-            "El digest identifica un contenido inmutable concreto",
-            "El digest es más corto y fácil de recordar"
+            "Por un tag de versión semántica que puede republicarse",
+            "Por el tag main junto a imagePullPolicy en Always",
+            "Por el digest sha256 devuelto al publicar la imagen",
+            "Por el label revision escrito en los metadatos OCI"
           ],
-          "answer": "El digest identifica un contenido inmutable concreto",
-          "explanation": "Una etiqueta puede apuntar a distinto contenido con el tiempo; el digest garantiza qué se ejecuta."
+          "answer": "Por el digest sha256 devuelto al publicar la imagen",
+          "explanation": "El digest es el hash del manifiesto: otro contenido tiene otro digest. Un tag puede moverse y los labels son declaraciones del autor, no un identificador para desplegar."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué aporta una atestación de procedencia?",
+          "question": "El paso de análisis con Trivy muestra vulnerabilidades críticas en el log, pero el job termina en verde. ¿Qué falta?",
           "options": [
-            "Evidencia verificable de cómo, dónde y a partir de qué se construyó un artefacto",
-            "Una lista de usuarios con acceso al registro",
-            "La eliminación automática de vulnerabilidades"
+            "Activar ignore-unfixed para que los hallazgos bloqueen",
+            "Subir el informe SARIF para que el job pase a fallar",
+            "Añadir severity para que la acción devuelva un error",
+            "Fijar exit-code a 1, porque por defecto devuelve cero"
           ],
-          "answer": "Evidencia verificable de cómo, dónde y a partir de qué se construyó un artefacto",
-          "explanation": "La procedencia vincula el artefacto con su repositorio, commit y proceso de construcción."
+          "answer": "Fijar exit-code a 1, porque por defecto devuelve cero",
+          "explanation": "Con el exit-code por defecto (0) el análisis informa pero no bloquea. ignore-unfixed oculta lo que no tiene parche y subir SARIF solo publica resultados."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Aparece una vulnerabilidad en una librería y quieres saber qué imágenes desplegadas la contienen sin reconstruirlas. ¿Qué te lo permite?",
+          "options": [
+            "La firma de cada imagen, registrada en el log de transparencia",
+            "Un SBOM de cada imagen publicada, conservado junto a ella",
+            "El SBOM del repositorio actual, generado desde la rama main",
+            "Los labels OCI de cada imagen con la versión y el commit"
+          ],
+          "answer": "Un SBOM de cada imagen publicada, conservado junto a ella",
+          "explanation": "El SBOM inventaría los componentes de ese artefacto. La firma prueba quién avaló el digest, no qué contiene, y el código actual de main no describe lo que se distribuyó."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un pipeline verifica con cosign que la imagen tiene firma, usando una expresión regular .* como identidad. ¿Por qué no protege?",
+          "options": [
+            "Cualquiera puede firmar con su propia identidad y pasaría el control",
+            "Las firmas keyless caducan antes de que se ejecute la verificación",
+            "La verificación keyless requiere distribuir una clave pública fija",
+            "El log Rekor rechaza las verificaciones hechas con expresiones regulares"
+          ],
+          "answer": "Cualquiera puede firmar con su propia identidad y pasaría el control",
+          "explanation": "La verificación debe exigir el emisor OIDC y la identidad concreta del workflow. El certificado es de vida corta, pero Rekor permite verificar la firma después."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu pipeline construye en un runner alojado y usa actions/attest en el mismo workflow. ¿Qué nivel SLSA Build puedes declarar con honestidad?",
+          "options": [
+            "L3, porque GitHub firma la atestación con la identidad OIDC del job",
+            "L1, porque la procedencia de GitHub no va firmada por la plataforma",
+            "L2; para L3 falta aislar el build en un workflow reutilizable controlado",
+            "L0, porque la procedencia no cuenta hasta que alguien la verifique"
+          ],
+          "answer": "L2; para L3 falta aislar el build en un workflow reutilizable controlado",
+          "explanation": "Las atestaciones por sí solas cumplen Build L2: plataforma alojada que genera y firma. L3 exige builds aislados, con las claves inaccesibles a los pasos del usuario."
         }
       ]
     },
@@ -581,25 +771,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué modelo de Kustomize permite variar la configuración por entorno sin duplicar la base?",
+          "question": "Un HorizontalPodAutoscaler gestiona un Deployment sincronizado desde Git y las réplicas oscilan tras cada sync. ¿Qué haces?",
           "options": [
-            "Copiar todos los manifiestos en cada entorno",
-            "Un único fichero con valores codificados a mano",
-            "Una base común con overlays por entorno"
+            "Poner maxSurge a cero en la estrategia del rollout",
+            "Omitir replicas en el manifiesto guardado en Git",
+            "Fijar en replicas el máximo definido en el autoscaler",
+            "Bajar revisionHistoryLimit para limpiar ReplicaSets"
           ],
-          "answer": "Una base común con overlays por entorno",
-          "explanation": "Los overlays aplican parches sobre una base compartida."
+          "answer": "Omitir replicas en el manifiesto guardado en Git",
+          "explanation": "Si Git declara replicas, cada sincronización pisa lo que decidió el HPA. Omitir el campo deja un único responsable del número de réplicas."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Cómo se promueve habitualmente una versión entre entornos en GitOps?",
+          "question": "Usas configMapGenerator y cambias LOG_LEVEL. ¿Por qué los Pods se renuevan sin tocar el Deployment a mano?",
           "options": [
-            "Editando recursos desde la consola sin dejar registro",
-            "Mediante un cambio versionado en Git, revisado por pull request",
-            "Ejecutando comandos manuales en el clúster de producción"
+            "Kubernetes reinicia por sí mismo los Pods al detectar cambios en cualquier ConfigMap",
+            "Kustomize ejecuta un rollout restart después de renderizar el overlay",
+            "El kubelet recrea el Pod cuando cambia una variable de entorno cargada",
+            "Cambia el hash del nombre y con él la referencia en la plantilla del Pod"
           ],
-          "answer": "Mediante un cambio versionado en Git, revisado por pull request",
-          "explanation": "La promoción es un cambio de estado deseado en Git que queda auditado y puede revertirse."
+          "answer": "Cambia el hash del nombre y con él la referencia en la plantilla del Pod",
+          "explanation": "El nombre generado incluye un hash del contenido; al actualizar la referencia cambia spec.template. Editar un ConfigMap de nombre fijo no dispara un rollout."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Fusionar la rama staging en main para promover una versión ha llevado a producción ajustes que solo eran de pruebas. ¿Qué diseño lo evita?",
+          "options": [
+            "Una sola rama con un overlay por entorno y promoción por PR",
+            "Una rama por entorno protegida y promoción mediante cherry-pick",
+            "Un repositorio por entorno con copias completas de la base",
+            "Una sola carpeta común con valores que CI sustituye con sed"
+          ],
+          "answer": "Una sola rama con un overlay por entorno y promoción por PR",
+          "explanation": "Con carpetas por entorno las diferencias son visibles y aisladas, y la promoción cambia solo lo necesario. Con ramas divergen y un merge arrastra todo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Vas a promocionar de staging a prod la versión ya probada. ¿Qué debe contener el pull request?",
+          "options": [
+            "Un build nuevo desde el mismo commit, con el digest que resulte",
+            "El tag que usa staging escrito en el overlay de producción",
+            "El mismo digest de staging escrito en el overlay de producción",
+            "El digest de la última imagen publicada desde la rama main"
+          ],
+          "answer": "El mismo digest de staging escrito en el overlay de producción",
+          "explanation": "Se construye una vez y se promociona ese digest. Reconstruir produce otro artefacto sin probar, y el último de main puede no haber pasado por staging."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "kubeconform con -ignore-missing-schemas termina sin errores, pero un recurso personalizado inválido llega al clúster. ¿Qué pasó?",
+          "options": [
+            "El recurso se validó en modo laxo porque no se indicó la opción -strict",
+            "El recurso se omitió por no tener esquema; hay que mirar los omitidos",
+            "kubeconform solo valida la base y nunca la salida de un overlay",
+            "El esquema se comprobó contra otra versión y se dio por válido"
+          ],
+          "answer": "El recurso se omitió por no tener esquema; hay que mirar los omitidos",
+          "explanation": "Con esa opción, lo que no tiene esquema no se comprueba. Hay que revisar la cifra de omitidos y añadir esquemas de CRD con -schema-location."
         }
       ]
     },
@@ -677,25 +905,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué significa que una Application esté OutOfSync?",
+          "question": "Una aplicación queda en Unknown con un error al generar los manifiestos de un chart de Helm. ¿Qué componente revisas primero?",
           "options": [
-            "El estado real del clúster difiere del estado deseado en Git",
-            "El clúster no tiene conectividad a internet",
-            "La aplicación ha sido eliminada del repositorio"
+            "El application controller, que compara y aplica",
+            "El API server, que atiende la interfaz y la CLI",
+            "El repo server, que clona el repositorio y renderiza",
+            "La caché Redis, que guarda el estado de las apps"
           ],
-          "answer": "El estado real del clúster difiere del estado deseado en Git",
-          "explanation": "OutOfSync indica diferencias entre los manifiestos de Git y los recursos desplegados."
+          "answer": "El repo server, que clona el repositorio y renderiza",
+          "explanation": "El renderizado con Helm o Kustomize ocurre en el repo server. El controller trabaja con los manifiestos ya generados y Redis es una caché desechable."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué hace self-heal en la política de sincronización automática?",
+          "question": "Quitas un ConfigMap de Git. La sincronización automática tiene selfHeal pero no prune. ¿Qué ocurre?",
           "options": [
-            "Genera copias de seguridad cifradas",
-            "Reinicia todos los nodos del clúster",
-            "Revierte cambios manuales en el clúster para volver al estado de Git"
+            "El recurso sigue en el clúster y la aplicación queda OutOfSync",
+            "El recurso se borra, porque selfHeal iguala todo el clúster con lo que hay en Git",
+            "El recurso se borra y la aplicación vuelve a quedar Synced",
+            "El recurso sigue y Argo CD lo restaura en el repositorio Git"
           ],
-          "answer": "Revierte cambios manuales en el clúster para volver al estado de Git",
-          "explanation": "Con self-heal, Argo CD reconcilia de nuevo cuando el clúster se desvía del estado deseado."
+          "answer": "El recurso sigue en el clúster y la aplicación queda OutOfSync",
+          "explanation": "selfHeal revierte cambios hechos en el clúster; borrar lo que ya no está en Git requiere prune. Argo CD no escribe en Git por sí solo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tras sincronizar, la aplicación está Synced pero Degraded. ¿Cómo lo interpretas?",
+          "options": [
+            "Alguien cambió el clúster a mano después de la sincronización",
+            "Se aplicó lo que dice Git, pero la carga desplegada no funciona",
+            "El sync falló a medias y quedan manifiestos sin aplicar en el clúster",
+            "Argo CD no pudo generar los manifiestos y no hubo comparación"
+          ],
+          "answer": "Se aplicó lo que dice Git, pero la carga desplegada no funciona",
+          "explanation": "Sincronización y salud son independientes: coincidir con Git no garantiza que arranque. Un cambio manual daría OutOfSync y un fallo de renderizado, Unknown."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una migración de base de datos es un Job PreSync que usa un Secret declarado en la misma aplicación y el primer despliegue falla. ¿Por qué?",
+          "options": [
+            "El Secret tiene una wave mayor que cero y por eso se aplica después del PostSync",
+            "Los hooks no pueden leer Secrets creados dentro de Kubernetes",
+            "El Job se borra antes de leer el Secret por su política de limpieza",
+            "El PreSync corre antes de que se apliquen los recursos de la fase Sync"
+          ],
+          "answer": "El PreSync corre antes de que se apliquen los recursos de la fase Sync",
+          "explanation": "La fase manda sobre la wave: todo PreSync se ejecuta antes que los Secrets de la fase Sync. Hay que crearlo fuera o convertirlo en hook con una wave anterior."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un HPA cambia las réplicas. Aún no puedes quitar replicas de Git y usas ignoreDifferences, pero cada sync las reduce. ¿Qué falta?",
+          "options": [
+            "La opción automated.selfHeal con valor en false",
+            "La anotación Prune=false sobre el Deployment",
+            "La opción de sync RespectIgnoreDifferences=true",
+            "Un hard refresh para invalidar la caché antes"
+          ],
+          "answer": "La opción de sync RespectIgnoreDifferences=true",
+          "explanation": "Por defecto ignoreDifferences solo afecta al cálculo del diff; al sincronizar se aplica el valor de Git. RespectIgnoreDifferences hace que se respete también entonces."
         }
       ]
     },
@@ -773,25 +1039,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué problema resuelve un ApplicationSet?",
+          "question": "En un patrón App of Apps, ¿por qué debe restringirse quién puede escribir en el repositorio de la aplicación raíz?",
           "options": [
-            "Sustituir al servidor de API de Kubernetes",
-            "Generar y mantener muchas Applications a partir de una plantilla y generadores",
-            "Cifrar los secretos del repositorio"
+            "Quien escriba obtiene las contraseñas guardadas en Redis",
+            "Quien escriba puede crear Applications en cualquier proyecto",
+            "La raíz no admite revisiones mediante pull request antes de sincronizar",
+            "La raíz ignora los finalizers y borra todas las cargas"
           ],
-          "answer": "Generar y mantener muchas Applications a partir de una plantilla y generadores",
-          "explanation": "Los generadores producen Applications para clústeres, carpetas o listas sin crearlas una a una."
+          "answer": "Quien escriba puede crear Applications en cualquier proyecto",
+          "explanation": "La raíz crea los objetos Application, incluido su campo project, así que escribir ahí equivale a administrar Argo CD. Por eso la documentación lo reserva a administradores."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué controla un AppProject?",
+          "question": "Quieres que cada clúster etiquetado env: prod reciba automáticamente el mismo conjunto de add-ons. ¿Qué usas?",
           "options": [
-            "Qué repositorios, destinos y tipos de recurso puede usar un grupo de aplicaciones",
-            "El tamaño de las imágenes del registro",
-            "La versión del cliente kubectl local"
+            "Un ApplicationSet con matriz de carpetas Git y generador clusters",
+            "Un ApplicationSet con generador list que enumere cada clúster",
+            "Una Application con varios destinos definidos en destination",
+            "Un AppProject con todos los clústeres añadidos en destinations"
           ],
-          "answer": "Qué repositorios, destinos y tipos de recurso puede usar un grupo de aplicaciones",
-          "explanation": "Los proyectos delimitan el alcance de cada equipo y reducen el riesgo entre inquilinos."
+          "answer": "Un ApplicationSet con matriz de carpetas Git y generador clusters",
+          "explanation": "La matriz combina cada carpeta de add-on con cada clúster que cumpla el selector, así que los nuevos se incorporan solos. Un AppProject solo limita, no despliega."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un proyecto de equipo permite destinos con server '*' y namespace '*'. ¿Cuál es el riesgo más grave?",
+          "options": [
+            "Puede leer los logs de las aplicaciones de otros proyectos sin tener rol",
+            "Sus aplicaciones dejan de respetar las sync windows definidas",
+            "Puede borrar el proyecto default y dejar sin destino al resto",
+            "Puede desplegar en el namespace argocd y obtener acceso de admin"
+          ],
+          "answer": "Puede desplegar en el namespace argocd y obtener acceso de admin",
+          "explanation": "Desplegar en el namespace de Argo CD permite crear Applications o cambiar su configuración. Los comodines lo incluyen, por lo que hay que listar destinos explícitos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "policy.csv permite sync en equipo-web/* y deniega sync en equipo-web/web-prod al mismo rol. ¿Puede sincronizar web-prod?",
+          "options": [
+            "Sí, porque el allow aparece antes en el fichero de políticas",
+            "Sí, porque el comodín del allow cubre todo el proyecto",
+            "No, porque un deny que coincide gana a cualquier allow",
+            "No, porque policy.default se evalúa antes que el resto"
+          ],
+          "answer": "No, porque un deny que coincide gana a cualquier allow",
+          "explanation": "En el RBAC de Argo CD el deny prevalece sin importar el orden. La excepción a recordar es que un deny no recorta lo concedido por policy.default."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un proyecto tiene una ventana allow de lunes a jueves en horario laboral. El viernes alguien intenta sincronizar. ¿Qué pasa?",
+          "options": [
+            "Se permite, porque no hay ninguna ventana deny activa",
+            "Se bloquea, porque hay ventanas allow y ninguna está activa",
+            "Se permite si es manual, ya que allow solo frena los automáticos",
+            "Queda en cola y Argo CD la ejecuta sola el lunes siguiente"
+          ],
+          "answer": "Se bloquea, porque hay ventanas allow y ninguna está activa",
+          "explanation": "Cuando existen ventanas allow, solo se sincroniza mientras alguna esté activa, y afectan a syncs manuales y automáticos, salvo que se habilite manualSync."
         }
       ]
     },
@@ -864,25 +1168,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué hace Sealed Secrets?",
+          "question": "Un usuario no puede leer Secrets en un namespace, pero sí crear Deployments en él. ¿Qué riesgo existe?",
           "options": [
-            "Convierte los secretos en variables públicas",
-            "Elimina la necesidad de clave de cifrado",
-            "Permite versionar secretos cifrados que solo el controlador del clúster puede descifrar"
+            "Puede montar cualquier Secret del namespace en sus Pods y leerlo",
+            "Ninguno, porque RBAC también bloquea el montaje en sus Pods",
+            "Solo puede ver los nombres, ya que el valor viaja cifrado al Pod",
+            "Podrá leerlo si el cifrado en reposo no está activado en etcd"
           ],
-          "answer": "Permite versionar secretos cifrados que solo el controlador del clúster puede descifrar",
-          "explanation": "El valor cifrado se almacena en Git y se descifra únicamente en el clúster destino."
+          "answer": "Puede montar cualquier Secret del namespace en sus Pods y leerlo",
+          "explanation": "Quien crea cargas puede montar los Secrets del namespace y exponerlos. El cifrado en reposo protege etcd y sus copias, no el acceso a través de la API o de los Pods."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué guarda un recurso ExternalSecret en Git?",
+          "question": "Copias un SealedSecret con alcance strict a otro namespace y el controlador no genera el Secret. ¿Por qué?",
           "options": [
-            "El historial completo de accesos",
-            "Una referencia al secreto en un gestor externo, no su valor",
-            "La contraseña en base64 sin cifrar"
+            "El controlador genera una clave privada distinta para cada namespace del clúster",
+            "El certificado público caduca al copiar el recurso a otro sitio",
+            "El nombre y el namespace forman parte del cifrado en ese alcance",
+            "El controlador solo descifra recursos creados con kubectl apply"
           ],
-          "answer": "Una referencia al secreto en un gestor externo, no su valor",
-          "explanation": "Base64 no es cifrado; External Secrets mantiene el valor en el almacén externo y lo sincroniza al clúster."
+          "answer": "El nombre y el namespace forman parte del cifrado en ese alcance",
+          "explanation": "Con strict, el valor solo se descifra con el mismo nombre y namespace. Así, quien copie el recurso a su namespace no obtiene el secreto."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Con External Secrets Operator, ¿qué debe quedar en el repositorio de configuración?",
+          "options": [
+            "El Secret con los valores codificados en base64",
+            "Referencias al almacén y a las claves que se deben traer",
+            "Los valores cifrados con la clave pública del operador",
+            "El token de acceso al gestor junto al ExternalSecret"
+          ],
+          "answer": "Referencias al almacén y a las claves que se deben traer",
+          "explanation": "En Git van el SecretStore y el ExternalSecret, que describen qué traer. El valor vive en el gestor externo y el operador crea el Secret en el clúster."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un token se ha subido a un repositorio remoto. ¿Cuál es el primer paso?",
+          "options": [
+            "Reescribir todo el historial usando git-filter-repo",
+            "Borrarlo en un commit nuevo y hacer push",
+            "Volver a cifrarlo con una clave distinta",
+            "Revocarlo o rotarlo para que deje de ser válido"
+          ],
+          "answer": "Revocarlo o rotarlo para que deje de ser válido",
+          "explanation": "Solo invalidar la credencial elimina el riesgo. El valor sigue en el historial, clones y PR; reescribir tiene costes y, tras revocar, normalmente no es necesario."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un chart usa randAlphaNum para una contraseña y la Application queda siempre OutOfSync. ¿Cuál es la mejor solución?",
+          "options": [
+            "Añadir ignoreDifferences sobre todos los Secrets de la app",
+            "Hacer que el chart referencie un Secret gestionado fuera",
+            "Desactivar selfHeal para que la contraseña no vuelva a variar",
+            "Pasar la contraseña como parámetro Helm en la Application"
+          ],
+          "answer": "Hacer que el chart referencie un Secret gestionado fuera",
+          "explanation": "Argo CD renderiza en cada comparación y obtiene un valor nuevo. Usar un Secret existente lo estabiliza; un parámetro quedaría en claro y silenciar el diff no evita que un sync lo cambie."
         }
       ]
     },
@@ -956,25 +1298,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué ocurre si un AnalysisRun falla durante un canary?",
+          "question": "Una versión nueva pasa la readiness, pero devuelve errores 500 en el pago. ¿Qué hará un Deployment con RollingUpdate?",
           "options": [
-            "El rollout se aborta y el tráfico vuelve a la versión estable",
-            "La nueva versión se promociona igualmente",
-            "Se eliminan los datos de la aplicación"
+            "Detenerse al superar progressDeadlineSeconds y revertir",
+            "Pausarse en el 25 % que marca maxSurge hasta que una persona lo promueva",
+            "Volver a la versión anterior al detectar respuestas 500",
+            "Completar el despliegue, porque solo evalúa la salud de los Pods"
           ],
-          "answer": "El rollout se aborta y el tráfico vuelve a la versión estable",
-          "explanation": "El análisis negativo es una señal para detener la promoción y revertir."
+          "answer": "Completar el despliegue, porque solo evalúa la salud de los Pods",
+          "explanation": "El Deployment no consulta métricas ni respuestas de usuarios: si los Pods quedan disponibles, avanza. Además, superar el plazo solo anota una condición, no revierte."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué caracteriza a una estrategia blue-green?",
+          "question": "Con 10 réplicas, sin traffic routing y setWeight: 10, ¿cómo se consigue el reparto?",
           "options": [
-            "Actualiza todos los pods sin conservar la versión anterior",
-            "Despliega solo en el entorno de desarrollo",
-            "Mantiene dos versiones completas y cambia el tráfico entre ellas"
+            "Con un Pod nuevo y nueve estables tras el mismo Service",
+            "Con reglas del Service que envían una de cada diez peticiones",
+            "Con diez Pods nuevos que reciben una décima parte del tráfico",
+            "Con un Service canary distinto que atiende el diez por ciento"
           ],
-          "answer": "Mantiene dos versiones completas y cambia el tráfico entre ellas",
-          "explanation": "La versión nueva se prepara en paralelo y se conmuta tras su validación."
+          "answer": "Con un Pod nuevo y nueve estables tras el mismo Service",
+          "explanation": "Sin gestor de tráfico el peso se aproxima con el número de réplicas, así que el porcentaje real de peticiones es aproximado. El Service no sabe ponderar."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En blue-green quieres probar la versión nueva antes de que reciba usuarios. ¿Qué configuras?",
+          "options": [
+            "previewService y autoPromotionEnabled en true",
+            "Un setWeight de 10 seguido de una pausa manual",
+            "previewService y autoPromotionEnabled en false",
+            "postPromotionAnalysis sobre el activeService"
+          ],
+          "answer": "previewService y autoPromotionEnabled en false",
+          "explanation": "previewService da acceso a la versión nueva y desactivar la autopromoción evita que pase sola a producción. El análisis posterior actúa cuando los usuarios ya la usan."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un AnalysisRun falla y el Rollout aborta. Git sigue con la imagen nueva, que tiene un bug. ¿Cómo cierras el incidente?",
+          "options": [
+            "Ejecutando retry hasta que el análisis termine bien",
+            "Revirtiendo en Git el commit que promovió la versión",
+            "Dejándolo así, porque el aborto ya restauró Git",
+            "Usando promote --full para dejar el estado Healthy"
+          ],
+          "answer": "Revirtiendo en Git el commit que promovió la versión",
+          "explanation": "El aborto devuelve el tráfico a la versión estable, pero no escribe en Git. Si el fallo es de la versión, Git debe volver a declarar la correcta; retry sirve para fallos del entorno."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un servicio con 1 petición por segundo hace un canary al 5 % y los análisis abortan de forma errática. ¿Qué ocurre?",
+          "options": [
+            "El peso del 5 % no puede expresarse en un paso setWeight",
+            "Prometheus no calcula tasas con menos de cien peticiones",
+            "La muestra es tan pequeña que un solo error supera el umbral",
+            "El failureLimit se cuenta por petición en vez de por medición"
+          ],
+          "answer": "La muestra es tan pequeña que un solo error supera el umbral",
+          "explanation": "En cinco minutos llegan unas quince peticiones y un fallo ya es casi un 7 %. Conviene subir el peso, alargar el paso, generar tráfico sintético o usar blue-green."
         }
       ]
     },
@@ -1047,25 +1427,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Cuál de estas es una métrica DORA?",
+          "question": "Un equipo reporta 2 h de plazo de entrega midiendo desde el commit hasta el despliegue en staging. ¿Qué está mal?",
           "options": [
-            "Cantidad de reuniones semanales",
-            "Tiempo de recuperación ante fallos del servicio",
-            "Número de líneas de código por persona"
+            "El plazo debe empezar a contar cuando termina el workflow de CI",
+            "El plazo debe calcularse como la media de los despliegues",
+            "El plazo debe terminar cuando el cambio llega a producción",
+            "El plazo debe terminar cuando se aprueba el pull request"
           ],
-          "answer": "Tiempo de recuperación ante fallos del servicio",
-          "explanation": "DORA incluye frecuencia de despliegue, plazo de cambios, tasa de fallos de cambio y tiempo de recuperación."
+          "answer": "El plazo debe terminar cuando el cambio llega a producción",
+          "explanation": "El plazo de entrega de cambios va del commit a su despliegue en producción. Parar en staging oculta esperas; además se recomienda mediana, no media."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Cuál es una vía de rollback coherente con GitOps?",
+          "question": "Quieres registrar cada despliegue real de producción para las métricas. ¿Qué fuente es la más fiable?",
           "options": [
-            "Revertir el cambio en Git y dejar que el controlador reconcilie",
-            "Editar recursos directamente en producción sin registro",
-            "Desactivar la auditoría para ganar velocidad"
+            "La duración y el resultado del workflow de CI en la rama main",
+            "Un evento de Argo CD al quedar sincronizada y sana la revisión",
+            "El merge del pull request en el repositorio de configuración",
+            "El contador argocd_app_sync_total de Prometheus sin filtrar"
           ],
-          "answer": "Revertir el cambio en Git y dejar que el controlador reconcilie",
-          "explanation": "Revertir en Git mantiene el repositorio como fuente de verdad y deja trazabilidad."
+          "answer": "Un evento de Argo CD al quedar sincronizada y sana la revisión",
+          "explanation": "Un evento con oncePer por revisión indica que el cambio quedó aplicado y sano. El merge expresa intención, CI verde no es despliegue y el contador cuenta syncs, no cambios."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El workflow de CI falla en main y nadie se entera, aunque Argo CD tiene notificaciones. ¿Qué falta?",
+          "options": [
+            "Una alerta sobre el pipeline, por ejemplo con workflow_run",
+            "Un trigger on-sync-failed suscrito en la Application de producción",
+            "Una regla sobre argocd_app_info con estado Degraded",
+            "Un webhook de Git que apunte al API server de Argo CD"
+          ],
+          "answer": "Una alerta sobre el pipeline, por ejemplo con workflow_run",
+          "explanation": "Argo CD no ve los fallos de CI: si no se publica nada, no hay cambio que sincronizar. Hace falta un aviso desde GitHub Actions."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Con sync automático activo, la versión ya promovida falla. ¿Cuál es el rollback por defecto?",
+          "options": [
+            "argocd app rollback a la revisión anterior del historial",
+            "kubectl argo rollouts undo a la revisión estable anterior",
+            "git reset y push forzado sobre la rama que observa Argo CD",
+            "git revert del commit de promoción mediante un PR urgente"
+          ],
+          "answer": "git revert del commit de promoción mediante un PR urgente",
+          "explanation": "El revert cambia el estado deseado con trazabilidad. app rollback no se admite con sync automático, undo genera drift y forzar la rama reescribe la historia."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En un postmortem alguien escribe: «Ana fusionó sin revisar el render». ¿Cuál es la mejor reformulación?",
+          "options": [
+            "La persona de guardia debe tener más cuidado antes de fusionar",
+            "El proceso permitió fusionar sin un check que renderizara",
+            "Hubo falta de atención durante la revisión del cambio",
+            "El equipo debe recordar revisar el render en cada PR"
+          ],
+          "answer": "El proceso permitió fusionar sin un check que renderizara",
+          "explanation": "La revisión sin culpa busca qué permitió que el error llegara a producción y lleva a acciones verificables, como un check obligatorio; pedir cuidado no cambia el sistema."
         }
       ]
     },
@@ -1156,25 +1574,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué evidencia demuestra mejor la trazabilidad de extremo a extremo?",
+          "question": "En la CI del proyecto, el paso de Trivy falla por una vulnerabilidad crítica que ya tiene corrección. ¿Qué queda como resultado?",
           "options": [
-            "Una captura aislada de la pantalla de inicio de la aplicación",
-            "Una lista de herramientas sin configuración",
-            "El vínculo verificable entre commit, imagen firmada, pull request de promoción y estado desplegado"
+            "La imagen está en el registro, pero sin firma y no es desplegable",
+            "La imagen se borra del registro al fallar el paso de análisis",
+            "La imagen queda firmada y la atestación registra el hallazgo",
+            "La imagen no llegó al registro porque se analizó antes del push"
           ],
-          "answer": "El vínculo verificable entre commit, imagen firmada, pull request de promoción y estado desplegado",
-          "explanation": "La cadena commit, artefacto, promoción y despliegue permite auditar qué se ejecuta y por qué."
+          "answer": "La imagen está en el registro, pero sin firma y no es desplegable",
+          "explanation": "El pipeline publica, analiza y solo después firma. Al fallar el análisis no se firma, y la política de admisión rechazará esa imagen."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué aporta una política de admisión que verifica firmas?",
+          "question": "Dos promociones a dev quedan abiertas a la vez y la antigua se fusiona después de la nueva. ¿Qué regla lo evita?",
           "options": [
-            "Sustituye las pruebas automatizadas",
-            "Impide ejecutar imágenes que no procedan del pipeline confiable",
-            "Acelera la descarga de las imágenes"
+            "Reconstruir la imagen al fusionar cada pull request",
+            "Dar a la GitHub App permiso para saltarse las reglas",
+            "Mantener un solo PR de promoción abierto por entorno",
+            "Promover staging desde el último digest construido"
           ],
-          "answer": "Impide ejecutar imágenes que no procedan del pipeline confiable",
-          "explanation": "La verificación en el clúster aplica en el último paso la confianza que estableció el pipeline."
+          "answer": "Mantener un solo PR de promoción abierto por entorno",
+          "explanation": "Con un único PR que la CI actualiza, o cerrando los anteriores, no puede fusionarse una versión obsoleta y hacer retroceder el entorno."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El ApplicationSet toma project de un fichero JSON por entorno. ¿Qué control es imprescindible?",
+          "options": [
+            "Activar prune y selfHeal en las Applications generadas",
+            "Declarar missingkey=error en las opciones de la plantilla",
+            "Permitir sourceRepos '*' en el proyecto de producción",
+            "Proteger esos ficheros con CODEOWNERS de plataforma"
+          ],
+          "answer": "Proteger esos ficheros con CODEOWNERS de plataforma",
+          "explanation": "Quien edite el fichero puede mover la aplicación a un proyecto más permisivo. missingkey=error detecta parámetros ausentes, pero no valores maliciosos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "La política de firma de Kyverno solo cubre ghcr.io/mi-org/tienda*. Un Pod usa una imagen de otro registro. ¿Qué ocurre?",
+          "options": [
+            "Se rechaza porque la imagen no está firmada por el workflow de CI del proyecto",
+            "Esa política no la evalúa: hace falta otra que limite registros",
+            "Se admite en modo Audit y queda marcada en los informes",
+            "Se rechaza porque failurePolicy está configurada como Fail"
+          ],
+          "answer": "Esa política no la evalúa: hace falta otra que limite registros",
+          "explanation": "matchImageReferences limita qué imágenes se evalúan. failurePolicy regula qué pasa si el webhook no responde, no las imágenes fuera del patrón."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Para reducir costes vas a borrar del registro lo que tenga más de 30 días. ¿Cuál es el riesgo?",
+          "options": [
+            "Perder el historial de promociones guardado en Git",
+            "Dejar a Argo CD sin los manifiestos de cada entorno",
+            "Romper reinicios, rollbacks o la admisión de lo desplegado",
+            "Provocar que Actions reconstruya las imágenes antiguas"
+          ],
+          "answer": "Romper reinicios, rollbacks o la admisión de lo desplegado",
+          "explanation": "Una imagen antigua puede seguir desplegada o ser candidata a rollback, y sin sus firmas o atestaciones la admisión la rechazará. La limpieza debe basarse en lo referenciado, no en la edad."
         }
       ]
     }

@@ -616,7 +616,7 @@ describe('module quiz bank management', () => {
       max_attempts: null,
       cooldown_minutes: null
     })
-    expect(storedBank).toBeNull()
+    expect(storedBank).toBe('[]')
     expect(cleared?.questions).toEqual([])
     expect(cleared?.pass_percentage).toBeNull()
   })

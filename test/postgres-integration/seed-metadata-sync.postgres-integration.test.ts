@@ -9,13 +9,18 @@ import { bundledRoadmaps, buildSeedColumns, deriveModuleLessonTitles } from '../
 import { CRITICAL_MODULE_CONTENT_FIXES } from '../../lib/persistence/bootstrap/criticalModuleContentFix'
 import { COLUMN_FIXES, LESSON_RENAMES, ROADMAP_TAXONOMY, up } from '../../migrations/0023_seed_metadata_sync'
 import { FOLLOW_UP_FIXES, up as followUp } from '../../migrations/0024_seed_metadata_follow_up'
+import { SEED_FIXES, up as seedFixes } from '../../migrations/0025_seed_levels_durations_links'
+import { QUIZ_FIXES, RENAMED_LESSONS, up as quizzesAndTitles } from '../../migrations/0026_module_quizzes_lesson_titles'
 import { previousValue } from '../seedFollowUpPrevious'
+import before0026 from '../fixtures/seed-values-before-0026.json'
+import before0025 from '../fixtures/seed-values-before-0025.json'
 
 /**
  * Migration 0023 against a real Postgres, in a throwaway schema: migrate to
  * 0022, plant every bundled roadmap in an older state (NULLs, old published
  * values, no category or topics, old lesson titles) plus one admin edit, then
- * run 0023 twice. Then 0024 must take the columns it owns to the current seed.
+ * run 0023 twice. Then 0024, 0025 and 0026 must take the columns they own to the
+ * current seed.
  */
 const DATABASE_URL = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL
 const describeIfPostgres = DATABASE_URL ? describe : describe.skip
@@ -45,6 +50,7 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
   const roadmapIds = new Map<string, number>()
   const moduleIds = new Map<string, number>()
   const lessonIds: number[] = []
+  const renamedIds: number[] = []
 
   const insert = async (table: string, values: Record<string, unknown>) =>
     (await db.insertInto(table).values(values).returning('id').executeTakeFirstOrThrow()).id as number
@@ -52,9 +58,23 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
   const followUpFix = (roadmap: string, module: string | undefined, column: string) =>
     FOLLOW_UP_FIXES.find(item => item.roadmap === roadmap && item.module === module && item.column === column)
 
-  /** What 0023 leaves: the seed, except the columns 0024 changed afterwards. */
-  const after0023 = (roadmap: string, module: string, columns: Record<string, unknown>) =>
+  type OldValue = { roadmap: string; module?: string; column: string; value: unknown }
+
+  const withOld = (olds: OldValue[], roadmap: string, module: string | undefined, columns: object) =>
     Object.fromEntries(Object.entries(columns).map(([column, value]) => {
+      const old = olds.find(item => item.roadmap === roadmap && item.module === module && item.column === column)
+      return [column, old ? old.value : value]
+    })) as Record<string, unknown>
+
+  /** The seed as it was before 0026, and before 0025. */
+  const asBefore0026 = (roadmap: string, module: string | undefined, columns: object) =>
+    withOld(before0026, roadmap, module, columns)
+  const asBefore0025 = (roadmap: string, module: string | undefined, columns: object) =>
+    withOld(before0025, roadmap, module, asBefore0026(roadmap, module, columns))
+
+  /** What 0023 leaves: that, except the columns 0024 changed afterwards. */
+  const after0023 = (roadmap: string, module: string, columns: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(asBefore0025(roadmap, module, columns)).map(([column, value]) => {
       const later = followUpFix(roadmap, module, column)
       return [column, later ? previousValue(later) : value]
     }))
@@ -69,7 +89,8 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
   }
 
   const older = (roadmap: string, module: string | undefined, columns: Record<string, unknown>) =>
-    Object.fromEntries(Object.entries(columns).map(([column, value]) => [column, oldValue(roadmap, module, column, value)]))
+    Object.fromEntries(Object.entries(asBefore0025(roadmap, module, columns))
+      .map(([column, value]) => [column, oldValue(roadmap, module, column, value)]))
 
   beforeAll(async () => {
     adminPool = new Pool({ connectionString: DATABASE_URL, max: 2, ssl })
@@ -93,13 +114,15 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
         const columns: Record<string, unknown> = older(seed.title, seedModule.title, seedModule)
         const renames = LESSON_RENAMES.filter(item => item.roadmap === seed.title && item.module === seedModule.title)
         for (const rename of renames) columns.contents = seedModule.contents.replace(rename.to, rename.from)
+        const titled = RENAMED_LESSONS.filter(item => item.roadmap === seed.title && item.module === seedModule.title)
         if (seed.title === edited.roadmap && seedModule.title === edited.module) columns.objective = ADMIN_TEXT
         const moduleId = await insert('modules', { roadmap_id: roadmapId, ...columns })
         moduleIds.set(`${seed.title}/${seedModule.title}`, moduleId)
-        if (renames.length === 0) continue
+        if (renames.length === 0 && titled.length === 0) continue
         for (const title of deriveModuleLessonTitles(columns.contents)) {
           const id = await insert('lessons', { module_id: moduleId, title, completed: 0 })
           if (renames.some(rename => rename.from === title)) lessonIds.push(id)
+          if (titled.some(rename => rename.from === title)) renamedIds.push(id)
         }
       }
     }
@@ -136,7 +159,7 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
     for (const { seed } of bundledRoadmaps) {
       const built = buildSeedColumns(seed)
       const roadmap = after.roadmaps.find(row => row.id === roadmapIds.get(seed.title))!
-      expect(roadmap, seed.title).toMatchObject(built.roadmap)
+      expect(roadmap, seed.title).toMatchObject(asBefore0025(seed.title, undefined, built.roadmap))
       for (const seedModule of built.modules) {
         const row = after.modules.find(item => item.id === moduleIds.get(`${seed.title}/${seedModule.title}`))!
         const isEdited = seed.title === edited.roadmap && seedModule.title === edited.module
@@ -162,7 +185,7 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
     warn.mockRestore()
   })
 
-  it('then 0024 brings its columns to the current seed, and is idempotent', async () => {
+  it('then 0024 brings its columns to the seed of its time, and is idempotent', async () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => { })
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => { })
 
@@ -177,12 +200,94 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
       for (const seedModule of buildSeedColumns(seed).modules) {
         const row = after.modules.find(item => item.id === moduleIds.get(`${seed.title}/${seedModule.title}`))!
         const isEdited = seed.title === edited.roadmap && seedModule.title === edited.module
-        expect(row, seedModule.title).toMatchObject(isEdited ? { ...seedModule, objective: ADMIN_TEXT } : seedModule)
+        const expected = asBefore0025(seed.title, seedModule.title, seedModule)
+        expect(row, seedModule.title).toMatchObject(isEdited ? { ...expected, objective: ADMIN_TEXT } : expected)
       }
     }
 
     info.mockClear()
     await followUp(db)
+    expect(await snapshot()).toEqual(after)
+    expect(info).not.toHaveBeenCalled()
+
+    info.mockRestore()
+    warn.mockRestore()
+  })
+
+  it('then 0025 takes the catalog to the current seed, and is idempotent', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => { })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => { })
+
+    const { error, results } = await migrator().migrateTo('0025_seed_levels_durations_links')
+    expect(error).toBeUndefined()
+    expect(results?.map(r => r.migrationName)).toEqual(['0025_seed_levels_durations_links'])
+    // `duration` of AWS and DevOps was NULL, so every fix with a new value writes one row.
+    expect(info.mock.calls.length).toBeGreaterThan(0)
+    expect(info.mock.calls.length).toBeLessThanOrEqual(SEED_FIXES.length)
+    expect(warn).not.toHaveBeenCalled()
+
+    const after = await snapshot()
+    for (const { seed } of bundledRoadmaps) {
+      const built = buildSeedColumns(seed)
+      expect(after.roadmaps.find(row => row.id === roadmapIds.get(seed.title)), seed.title).toMatchObject(built.roadmap)
+      for (const seedModule of built.modules) {
+        const row = after.modules.find(item => item.id === moduleIds.get(`${seed.title}/${seedModule.title}`))!
+        const isEdited = seed.title === edited.roadmap && seedModule.title === edited.module
+        const expected = asBefore0026(seed.title, seedModule.title, seedModule)
+        expect(row, seedModule.title).toMatchObject(isEdited ? { ...expected, objective: ADMIN_TEXT } : expected)
+      }
+    }
+
+    info.mockClear()
+    await seedFixes(db)
+    expect(await snapshot()).toEqual(after)
+    expect(info).not.toHaveBeenCalled()
+
+    info.mockRestore()
+    warn.mockRestore()
+  })
+
+  it('then 0026 sets the quizzes and renames the lessons, keeping ids, progress and admin edits', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => { })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => { })
+    const moduleId = (fix: { roadmap: string; module?: string }) => moduleIds.get(`${fix.roadmap}/${fix.module}`)!
+    const ADMIN_QUIZ = '[{"question":"Own"}]'
+    const [ownQuiz, blankQuiz] = QUIZ_FIXES
+    await db.updateTable('modules').set({ quiz_bank: ADMIN_QUIZ }).where('id', '=', moduleId(ownQuiz)).execute()
+    await db.updateTable('modules').set({ quiz_bank: null }).where('id', '=', moduleId(blankQuiz)).execute()
+    const userId = await insert('users', { email: 's@example.com', password_hash: 'x' })
+    for (const lessonId of renamedIds) {
+      await db.insertInto('user_lesson_progress')
+        .values({ user_id: userId, lesson_id: lessonId, time_spent_seconds: 60 })
+        .execute()
+    }
+
+    const { error, results } = await migrator().migrateTo('0026_module_quizzes_lesson_titles')
+    expect(error).toBeUndefined()
+    expect(results?.map(r => r.migrationName)).toEqual(['0026_module_quizzes_lesson_titles'])
+    expect(warn.mock.calls).toEqual([[expect.stringContaining('quiz_bank was edited')]])
+
+    const after = await snapshot()
+    for (const { seed } of bundledRoadmaps) {
+      for (const seedModule of buildSeedColumns(seed).modules) {
+        const row = after.modules.find(item => item.id === moduleIds.get(`${seed.title}/${seedModule.title}`))!
+        const isEdited = seed.title === edited.roadmap && seedModule.title === edited.module
+        const expected = {
+          ...seedModule,
+          ...(isEdited ? { objective: ADMIN_TEXT } : {}),
+          ...(row.id === moduleId(ownQuiz) ? { quiz_bank: ADMIN_QUIZ } : {})
+        }
+        expect(row, seedModule.title).toMatchObject(expected)
+      }
+    }
+    expect(renamedIds).toHaveLength(RENAMED_LESSONS.length)
+    expect(RENAMED_LESSONS.map(rename => after.lessons.find(lesson => lesson.title === rename.to)?.id).sort())
+      .toEqual([...renamedIds].sort())
+    const progress = await db.selectFrom('user_lesson_progress').select('lesson_id').execute()
+    expect(progress.map(row => row.lesson_id).sort()).toEqual([...renamedIds].sort())
+
+    info.mockClear()
+    await quizzesAndTitles(db)
     expect(await snapshot()).toEqual(after)
     expect(info).not.toHaveBeenCalled()
 

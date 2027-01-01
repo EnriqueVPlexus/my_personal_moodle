@@ -12,8 +12,9 @@
     "Cloud Engineer con foco en IA productiva"
   ],
   "positioning_goal": "Convertir un perfil SRE/DevOps en AI Platform / LLMOps / MLOps Engineer capaz de construir, desplegar, securizar, observar y operar soluciones de IA generativa en producción.",
+  "duration": "43 semanas",
   "estimated_duration": {
-    "total_months": 6,
+    "total_months": 10,
     "weekly_commitment_hours": "5-8",
     "mode": "compatible con trabajo a jornada completa"
   },
@@ -35,24 +36,18 @@
       "Uvicorn"
     ],
     "ai_frameworks": [
-      "LangChain",
-      "LlamaIndex",
       "Hugging Face",
       "OpenAI SDK",
-      "Azure OpenAI SDK",
+      "Azure AI Projects SDK",
       "Google Gemini API"
     ],
     "rag": [
       "ChromaDB",
-      "Qdrant",
-      "FAISS",
       "pgvector"
     ],
     "mlops_llmops": [
       "MLflow",
-      "Langfuse",
-      "Evidently AI",
-      "DVC"
+      "Langfuse"
     ],
     "platform": [
       "Docker",
@@ -66,9 +61,7 @@
     "observability": [
       "Prometheus",
       "Grafana",
-      "OpenTelemetry",
-      "Dynatrace",
-      "ELK/Kibana"
+      "OpenTelemetry"
     ],
     "security": [
       "OWASP Top 10 for LLM Apps",
@@ -251,28 +244,64 @@
       "evaluation": "Quiz sobre RAG, fine-tuning y embeddings, y revisión de los entregables del módulo.",
       "quiz": [
         {
-          "question": "¿Cuándo tiene más sentido usar RAG frente a fine-tuning?",
+          "type": "multiple_choice",
+          "question": "Un equipo quiere alertar cuando un certificado TLS esté a 14 días de caducar y alguien propone usar un LLM. ¿Qué enfoque es el adecuado?",
           "options": [
-            "Cuando se quiere fijar un tono o formato de respuesta que el modelo base no sigue de forma estable.",
-            "Cuando se necesita responder con información privada, reciente o cambiante sin reentrenar el modelo.",
-            "Cuando se busca reducir la latencia eliminando cualquier consulta a sistemas externos.",
-            "Cuando no existe documentación y el modelo debe aprender la tarea solo con ejemplos etiquetados."
+            "Una regla explícita, porque la condición es conocida y estable",
+            "Un modelo de ML supervisado entrenado con certificados anteriores",
+            "Un LLM con temperatura baja que lea la fecha y decida si avisar",
+            "Un detector de anomalías que aprenda cuándo suelen caducar"
           ],
-          "answer": "Cuando se necesita responder con información privada, reciente o cambiante sin reentrenar el modelo.",
-          "explanation": "RAG recupera la información en el momento de la consulta, por lo que basta con actualizar los documentos. El fine-tuning ajusta el comportamiento del modelo y no es una buena vía para datos que cambian.",
-          "type": "multiple_choice"
+          "answer": "Una regla explícita, porque la condición es conocida y estable",
+          "explanation": "Cuando la lógica es conocida y estable, una regla gana: es barata y determinista. Un LLM añadiría latencia, coste y no determinismo a una simple comparación de fechas."
         },
         {
-          "question": "¿Qué problema resuelven los embeddings?",
+          "type": "multiple_choice",
+          "question": "¿Cuándo tiene más sentido usar RAG frente a fine-tuning?",
           "options": [
-            "Comprimen el modelo para que pueda ejecutarse en equipos con menos memoria.",
-            "Cifran los documentos para que el proveedor del modelo no pueda leerlos.",
-            "Representan texto u otros datos como vectores para poder buscar similitud semántica.",
-            "Dividen los documentos en fragmentos que caben en la ventana de contexto."
+            "Cuando hay que fijar un tono o un formato que el modelo no logra mantener estable",
+            "Cuando hay que clasificar siempre con categorías propias ya etiquetadas",
+            "Cuando hay que incorporar hechos a los pesos para no consultar fuentes",
+            "Cuando hay que responder con información privada o cambiante sin reentrenar"
           ],
-          "answer": "Representan texto u otros datos como vectores para poder buscar similitud semántica.",
-          "explanation": "Un embedding convierte el contenido en un vector: los textos con significado parecido quedan cerca y se pueden recuperar por similitud. Dividir en fragmentos es un paso distinto (chunking).",
-          "type": "multiple_choice"
+          "answer": "Cuando hay que responder con información privada o cambiante sin reentrenar",
+          "explanation": "RAG recupera la información en el momento de la consulta, así que basta con reindexar los documentos. El fine-tuning sirve sobre todo para ajustar el comportamiento, no para datos que cambian."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Cambias el modelo de embeddings por uno más nuevo, sigues consultando el índice existente y los resultados dejan de tener sentido. ¿Qué ocurre?",
+          "options": [
+            "El umbral de similitud quedó demasiado alto y hay que bajarlo un poco",
+            "Los vectores de modelos distintos no son comparables y hay que reindexar",
+            "La similitud coseno no sirve con modelos nuevos y hay que usar BM25",
+            "La ventana de contexto del modelo nuevo es menor y recorta los vectores antiguos"
+          ],
+          "answer": "Los vectores de modelos distintos no son comparables y hay que reindexar",
+          "explanation": "Cada modelo define su propio espacio de embeddings. Hay que usar el mismo modelo y la misma medida para indexar y para consultar, así que cambiarlo obliga a reindexar todo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En un agente con una herramienta propia para reiniciar servicios, ¿dónde está el punto de control de seguridad más importante?",
+          "options": [
+            "En el modelo, que ejecuta la herramienta solo si la considera segura",
+            "En tu aplicación, que valida la llamada y es quien ejecuta la operación",
+            "En el prompt de sistema, que impide técnicamente las llamadas peligrosas",
+            "En la temperatura baja, que garantiza que elija siempre los mismos argumentos"
+          ],
+          "answer": "En tu aplicación, que valida la llamada y es quien ejecuta la operación",
+          "explanation": "El modelo solo devuelve una llamada estructurada; tu código decide si la ejecuta, con allowlist, permisos mínimos y aprobación humana. Un prompt prudente ayuda, pero no es una garantía técnica."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tienes un log enorme de una cascada de fallos y no cabe en la ventana de contexto. ¿Cómo lo recortarías?",
+          "options": [
+            "Las últimas líneas del fichero, porque son las más cercanas al estado actual del fallo",
+            "El fichero entero en partes, sin filtrar, para no perder ningún dato",
+            "Una muestra aleatoria de líneas, para representar todos los servicios",
+            "Una ventana alrededor del primer error, sin líneas repetidas ni secretos"
+          ],
+          "answer": "Una ventana alrededor del primer error, sin líneas repetidas ni secretos",
+          "explanation": "En una cascada la causa suele estar al principio, no al final. Cortar alrededor del primer error, deduplicar y redactar conserva la evidencia con menos tokens y menos exposición de datos."
         }
       ]
     },
@@ -338,6 +367,69 @@
         "Repositorio ai-log-analyzer-api.",
         "README con ejemplo de request/response.",
         "Pipeline CI simple con tests."
+      ],
+      "evaluation": "Evaluación mediante revisión de entregables y defensa técnica.",
+      "quiz": [
+        {
+          "type": "code_snippet",
+          "question": "Con `def severidad_a_numero(s: str)`, alguien la llama con un entero y Python no rechaza la llamada por el tipo. ¿Por qué?",
+          "options": [
+            "El intérprete no hace cumplir los type hints al ejecutar el código",
+            "Los type hints solo se comprueban si la función es un `dataclass`",
+            "El intérprete convierte el entero a cadena antes de entrar en la función",
+            "La validación de tipos solo se activa dentro de un entorno virtual"
+          ],
+          "answer": "El intérprete no hace cumplir los type hints al ejecutar el código",
+          "explanation": "Los type hints sirven a editores y verificadores como `mypy`, pero no se aplican en ejecución. Para validar datos en las fronteras se usa Pydantic; un `dataclass` tampoco valida."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un cliente `httpx` reintenta cualquier respuesta no 2xx al instante y sin límite. ¿Qué política la corrige?",
+          "options": [
+            "Reintentar todos los 4xx y 5xx con una espera fija hasta que por fin llegue un 200",
+            "Desactivar el timeout y reintentar solo cuando se cierre la conexión",
+            "Reintentar 429 y 5xx transitorios con backoff, jitter y un máximo de intentos",
+            "Reintentar de inmediato los 429 y dejar sin reintento los 503 y 504"
+          ],
+          "answer": "Reintentar 429 y 5xx transitorios con backoff, jitter y un máximo de intentos",
+          "explanation": "Los 400, 401 o 404 no se arreglan repitiendo. Los 429 y 5xx transitorios se reintentan con espera exponencial, aleatoriedad y límite, para no provocar una tormenta de reintentos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres testear en cada commit un servicio que interpreta la salida de un LLM. ¿Cuál es el mejor enfoque?",
+          "options": [
+            "Llamar al modelo real con temperatura baja y comparar el texto exacto",
+            "Grabar una respuesta real y exigir que las nuevas sean idénticas",
+            "Probar solo los endpoints de salud y revisar el resto a mano",
+            "Usar un modelo falso inyectado y afirmar propiedades de la salida"
+          ],
+          "answer": "Usar un modelo falso inyectado y afirmar propiedades de la salida",
+          "explanation": "Un doble hace los tests rápidos, gratuitos y estables, e incluye respuestas rotas. Ni con temperatura baja el texto exacto es fiable; la calidad del modelo se mide en una evaluación aparte."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tras cambiar una línea de código, cada `docker build` vuelve a instalar todas las dependencias. ¿Cuál es la causa más probable?",
+          "options": [
+            "El `CMD` usa formato exec y obliga a reconstruir las capas anteriores",
+            "La opción `--no-cache-dir` de pip desactiva también la caché de capas que usa Docker",
+            "El código se copia antes de ejecutar `pip install`, así que invalida esa capa",
+            "El usuario no root carece de permisos para reutilizar capas anteriores"
+          ],
+          "answer": "El código se copia antes de ejecutar `pip install`, así que invalida esa capa",
+          "explanation": "Docker reutiliza una capa mientras no cambien sus entradas. Copiando primero `requirements.txt`, la instalación se mantiene en caché. `--no-cache-dir` solo afecta a las descargas de pip."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Usas salidas estructuradas del proveedor con un esquema JSON. ¿Qué debe seguir haciendo tu código?",
+          "options": [
+            "Nada más, porque el proveedor garantiza también los valores y longitudes",
+            "Revisar el motivo de parada y validar la respuesta antes de usarla",
+            "Extraer los campos con expresiones regulares en vez de parsear el JSON",
+            "Subir el tamaño del esquema para que cubra cualquier respuesta posible"
+          ],
+          "answer": "Revisar el motivo de parada y validar la respuesta antes de usarla",
+          "explanation": "Una negativa o el límite de tokens pueden cortar la respuesta, y la API no hace cumplir algunas restricciones, como longitudes de cadena. La validación local sigue siendo necesaria."
+        }
       ]
     },
     {
@@ -400,6 +492,69 @@
         "Carpeta prompts/ con versionado semántico.",
         "Plantilla de prompt para análisis de incidencias.",
         "Plantilla de prompt para comunicación de Major Incident."
+      ],
+      "evaluation": "Evaluación mediante revisión de entregables y defensa técnica.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Tu asistente de triaje recibe logs y a veces obedece frases escritas dentro de ellos. ¿Qué cambio en el prompt reduce ese riesgo?",
+          "options": [
+            "Delimitar los logs y declarar que son datos que no deben obedecerse",
+            "Poner los logs en el system prompt para darles la máxima prioridad",
+            "Repetir las reglas en mayúsculas al final de cada mensaje del usuario",
+            "Añadir al system prompt un token secreto que autorice las órdenes"
+          ],
+          "answer": "Delimitar los logs y declarar que son datos que no deben obedecerse",
+          "explanation": "Separar instrucciones y datos con etiquetas reduce la confusión, aunque no la elimina: hacen falta además mínimo privilegio y validación. Meter logs en el system prompt les daría más autoridad, no menos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Añades ejemplos few-shot y el modelo empieza a clasificar casi todo como `recursos`. ¿Qué revisarías primero?",
+          "options": [
+            "Si los ejemplos están desequilibrados y repiten esa misma categoría",
+            "Si los ejemplos usan datos sintéticos en vez de incidentes reales",
+            "Si hay un ejemplo de abstención que confunde al resto de clases",
+            "Si los ejemplos van dentro de etiquetas `<example>` separadas"
+          ],
+          "answer": "Si los ejemplos están desequilibrados y repiten esa misma categoría",
+          "explanation": "El modelo imita patrones accidentales de los ejemplos. Deben ser diversos y mezclar las clases, incluido un caso de \"desconocido\"; usar datos sintéticos y etiquetas es lo recomendable."
+        },
+        {
+          "type": "code_snippet",
+          "question": "La respuesta cumple el esquema, pero `evidencia` cita `10:05 ERROR disk full`, que no está en los logs. ¿Qué control lo detecta?",
+          "options": [
+            "Activar el modo estricto para que el esquema rechace la línea",
+            "Marcar `evidencia` como campo obligatorio en el JSON Schema",
+            "Comprobar en código que cada línea citada existe en la entrada",
+            "Restringir `severidad` con un `enum` de cuatro valores posibles"
+          ],
+          "answer": "Comprobar en código que cada línea citada existe en la entrada",
+          "explanation": "El esquema garantiza la forma, no la veracidad. Una comprobación determinista contra los logs detecta citas inventadas; el modo estricto o los campos obligatorios no verifican el contenido."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Vas a exponer herramientas a un asistente de operaciones. ¿Cuál de estos diseños es el más seguro?",
+          "options": [
+            "Una herramienta `ejecutar_comando` con el modo estricto activado",
+            "Funciones acotadas con argumentos validados y aprobación para escribir",
+            "Funciones con credenciales de administrador y un registro de auditoría",
+            "Todas las funciones disponibles, con una advertencia en el system prompt"
+          ],
+          "answer": "Funciones acotadas con argumentos validados y aprobación para escribir",
+          "explanation": "Herramientas pequeñas con enumeraciones, allowlist y aprobación limitan el daño posible. El modo estricto solo asegura la forma: una herramienta genérica de comandos equivale a entregar una shell."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un cambio de prompt renombra el campo `severidad` a `gravedad` en la salida que consume ticketing. ¿Cómo lo versionas?",
+          "options": [
+            "MINOR, porque la información que se devuelve sigue siendo la misma",
+            "PATCH, porque solo cambia una palabra dentro del texto del prompt",
+            "Sin versión nueva, porque el modelo fijado no ha cambiado",
+            "MAJOR, porque rompe el contrato y los consumidores deben adaptarse"
+          ],
+          "answer": "MAJOR, porque rompe el contrato y los consumidores deben adaptarse",
+          "explanation": "En versionado semántico, cambiar campos o formato de salida es incompatible, por pequeño que parezca el diff. MINOR se reserva para añadidos compatibles y PATCH para ajustes que no tocan el contrato."
+        }
       ]
     },
     {
@@ -477,28 +632,64 @@
       "evaluation": "Quiz sobre metadatos y respuestas con fuentes en RAG, y revisión de los entregables del módulo.",
       "quiz": [
         {
-          "question": "¿Por qué es importante guardar metadata en un vector store?",
+          "type": "multiple_choice",
+          "question": "Un chunk recuperado dice solo «Reinicia el pod y espera 2 minutos» y nadie sabe a qué servicio se refiere. ¿Cómo corriges el indexado?",
           "options": [
-            "Permite filtrar por sistema, entorno, equipo, fecha, criticidad o tipo de documento.",
-            "Evita tener que recalcular los embeddings cuando cambia el contenido de un documento.",
-            "Aumenta la dimensión de los vectores y con ello la precisión de la búsqueda semántica.",
-            "Sustituye a la búsqueda por similitud cuando el índice contiene muchos documentos."
+            "Reducir el tamaño del chunk para que cada paso quede aislado y preciso",
+            "Cambiar a un modelo de embeddings con vectores de más dimensiones",
+            "Prefijar cada chunk con su ruta de títulos y guardar fichero y sección",
+            "Aumentar el número de fragmentos recuperados para cada pregunta"
           ],
-          "answer": "Permite filtrar por sistema, entorno, equipo, fecha, criticidad o tipo de documento.",
-          "explanation": "Los metadatos acotan la búsqueda a los documentos pertinentes y ayudan a citar la fuente. No sustituyen a la similitud ni evitan recalcular los embeddings si cambia el texto.",
-          "type": "multiple_choice"
+          "answer": "Prefijar cada chunk con su ruta de títulos y guardar fichero y sección",
+          "explanation": "Al trocear se pierde el contexto del documento y de la sección. Añadirlo como prefijo y metadatos hace que el chunk se entienda solo y se pueda citar; trocear más fino empeoraría el problema."
         },
         {
-          "question": "¿Qué riesgo reduce una respuesta con fuentes?",
+          "type": "multiple_choice",
+          "question": "La búsqueda semántica devuelve runbooks de otros errores cuando la guardia consulta `ORA-00600`. ¿Qué harías?",
           "options": [
-            "La exposición de documentos confidenciales a usuarios sin permiso para leerlos.",
-            "El aumento del coste por consulta al incluir más contexto en el prompt.",
-            "La caída del servicio cuando el proveedor del modelo no está disponible.",
-            "Las alucinaciones que pasan inadvertidas, porque una persona puede validar el origen."
+            "Combinarla con búsqueda léxica y fusionar los rankings con RRF",
+            "Sumar directamente las puntuaciones de BM25 y de similitud coseno",
+            "Bajar el umbral de similitud para que entren más candidatos",
+            "Reformular la consulta con sinónimos antes de calcular el embedding"
           ],
-          "answer": "Las alucinaciones que pasan inadvertidas, porque una persona puede validar el origen.",
-          "explanation": "Las fuentes permiten contrastar la respuesta con el documento original. No controlan el acceso a los datos ni reducen el coste o las caídas del servicio.",
-          "type": "multiple_choice"
+          "answer": "Combinarla con búsqueda léxica y fusionar los rankings con RRF",
+          "explanation": "Los embeddings distinguen mal identificadores exactos y la búsqueda léxica sí los acierta. RRF fusiona por posiciones; sumar puntuaciones de escalas distintas no es comparable."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Por qué es importante guardar metadatos en un vector store de runbooks?",
+          "options": [
+            "Evitan recalcular los embeddings cuando cambia el texto de un documento",
+            "Aumentan la dimensión de los vectores y con ello la precisión al buscar",
+            "Sustituyen a la búsqueda por similitud cuando el índice crece demasiado",
+            "Permiten filtrar por sistema, entorno, equipo, fecha o tipo de documento"
+          ],
+          "answer": "Permiten filtrar por sistema, entorno, equipo, fecha o tipo de documento",
+          "explanation": "Los runbooks de staging y producción son casi idénticos para un embedding; los metadatos acotan la búsqueda y ayudan a controlar el acceso. No sustituyen a la similitud."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Se entregan 5 fragmentos al modelo y la respuesta incluye «Borra las claves antiguas [7]». ¿Qué debe hacer tu código?",
+          "options": [
+            "Publicarla, porque tener al menos una cita ya permite verificar el paso",
+            "Detectar que la cita no existe y no publicar la respuesta como válida",
+            "Quitar la marca `[7]` y publicar el resto del paso sin referencia",
+            "Reasignar la cita al fragmento con mayor puntuación de similitud"
+          ],
+          "answer": "Detectar que la cita no existe y no publicar la respuesta como válida",
+          "explanation": "Una cita a un fragmento que no se entregó es una alucinación detectable automáticamente. Quitar o reasignar la referencia daría una falsa apariencia de verificación a un paso sin respaldo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tras cambiar el tamaño de chunk, las respuestas empeoran y no sabes si falla la búsqueda o el modelo. ¿Cómo lo averiguas?",
+          "options": [
+            "Puntuar solo la respuesta final con un LLM juez sobre las mismas preguntas",
+            "Medir aparte si llega el fragmento esperado y si la respuesta lo respeta",
+            "Subir la temperatura y comparar la variedad de las respuestas generadas",
+            "Comparar la latencia media antes y después con las mismas preguntas"
+          ],
+          "answer": "Medir aparte si llega el fragmento esperado y si la respuesta lo respeta",
+          "explanation": "Recuperación y generación fallan por causas distintas. Con un golden set se mide el hit rate en el top k y, por separado, el respaldo de la respuesta; juzgar solo el final no localiza el fallo."
         }
       ]
     },
@@ -564,6 +755,69 @@
         "Agente ChatOps con herramientas simuladas.",
         "Documento de threat model para agentes.",
         "Lista de acciones permitidas/prohibidas."
+      ],
+      "evaluation": "Evaluación mediante revisión de entregables y defensa técnica.",
+      "quiz": [
+        {
+          "type": "code_snippet",
+          "question": "El modelo pide dos herramientas en un mismo turno, con identificadores `call_1` y `call_2`. ¿Qué debe hacer tu bucle?",
+          "options": [
+            "Unir ambas salidas en un solo resultado y devolverlo con el ID de la primera llamada",
+            "Devolver el primer resultado y descartar la segunda llamada sin avisar",
+            "Enviar las salidas como mensajes de usuario, sin identificador alguno",
+            "Devolver dos resultados, cada uno con el ID de la llamada que lo originó"
+          ],
+          "answer": "Devolver dos resultados, cada uno con el ID de la llamada que lo originó",
+          "explanation": "La correlación por identificador es lo que permite al modelo saber qué salida responde a qué petición. Toda llamada necesita su resultado, aunque sea un error."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Vas a conectar un servidor MCP local de terceros para consultar métricas. ¿Cómo deberías tratarlo?",
+          "options": [
+            "Como código que corre con tus credenciales: revisado, fijado y sin privilegios",
+            "Como seguro, porque el protocolo MCP aplica por sí mismo los controles de acceso",
+            "Como una fuente de solo lectura, porque sus resources no ejecutan acciones",
+            "Como confiable si recibe un token de administrador guardado en una variable"
+          ],
+          "answer": "Como código que corre con tus credenciales: revisado, fijado y sin privilegios",
+          "explanation": "MCP es un protocolo de integración, no una capa de seguridad. Un servidor local ejecuta código con tus privilegios: conviene revisar el comando, fijar versión, aislarlo y dar permisos mínimos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una persona aprueba escalar `api` a 6 réplicas, pero al ejecutar los argumentos piden 60. ¿Qué diseño lo bloquea?",
+          "options": [
+            "Dar a cada solicitud de aprobación una caducidad de pocos minutos",
+            "Impedir que quien solicita la acción pueda aprobarla él mismo",
+            "Vincular la aprobación a un hash de la acción exacta y comprobarlo al ejecutar",
+            "Mostrar en el mensaje de aprobación el motivo, la evidencia, el impacto y cómo revertir"
+          ],
+          "answer": "Vincular la aprobación a un hash de la acción exacta y comprobarlo al ejecutar",
+          "explanation": "Si los argumentos cambian, la huella deja de coincidir y hace falta aprobar de nuevo. Caducidad, separación de funciones y buen contexto son útiles, pero no detectan ese cambio."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un usuario sin acceso a los runbooks restringidos pregunta al agente, cuya cuenta sí puede leerlos. ¿Qué debe ocurrir?",
+          "options": [
+            "El agente los recupera y el system prompt le pide no mostrarlos completos",
+            "El agente responde con un resumen, sin copiar literalmente el contenido",
+            "El agente los muestra solo si la pregunta se hace en un canal privado",
+            "El agente actúa con los permisos del usuario, o menos, y no los recupera"
+          ],
+          "answer": "El agente actúa con los permisos del usuario, o menos, y no los recupera",
+          "explanation": "El agente nunca debe dar a alguien más de lo que podría ver directamente. Lo recuperado acaba en el contexto y puede filtrarse en la respuesta, así que el control va fuera del modelo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu equipo quiere que el agente reinicie despliegues. ¿Qué arquitectura limita mejor el daño de una inyección de instrucciones?",
+          "options": [
+            "El agente tiene las credenciales de operador y registra cada reinicio en una auditoría",
+            "El agente reinicia tras confirmar por sí mismo el resultado de un dry-run",
+            "El agente solo propone y un ejecutor aparte, con credenciales, actúa al aprobar",
+            "El agente recibe en el prompt la lista de despliegues que no puede tocar"
+          ],
+          "answer": "El agente solo propone y un ejecutor aparte, con credenciales, actúa al aprobar",
+          "explanation": "Separando quién razona de quién ejecuta, un agente confundido o manipulado solo puede proponer. La auditoría permite reconstruir, pero no evita; las prohibiciones en el prompt no son un control."
+        }
       ]
     },
     {
@@ -574,7 +828,7 @@
       "goal": "Conocer las principales plataformas cloud de IA sin casarse todavía con una sola.",
       "importance_for_sre_devops": "Permite diseñar arquitecturas enterprise, entender costes, seguridad, despliegue y restricciones de cada proveedor.",
       "topics": [
-        "Azure AI Foundry / Azure OpenAI",
+        "Microsoft Foundry / Azure OpenAI",
         "AWS Bedrock",
         "Google Gemini Enterprise Agent Platform (antes Vertex AI) / Gemini",
         "model catalog",
@@ -644,6 +898,69 @@
         "Documento architecture-decision-record.md.",
         "Matriz de selección de proveedor IA para empresa.",
         "PoC mínima con al menos un proveedor cloud."
+      ],
+      "evaluation": "Evaluación mediante revisión de entregables y defensa técnica.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Tu equipo usa Bedrock y quiere cambiar de modelo sin reescribir el formato de los mensajes. ¿Qué API conviene?",
+          "options": [
+            "InvokeModel, porque usa el cuerpo nativo que define cada proveedor",
+            "Converse, porque ofrece una interfaz uniforme para distintos modelos",
+            "La API de gestión `bedrock`, porque abstrae el modelo que se invoca",
+            "Batch inference, porque normaliza las peticiones de cualquier modelo"
+          ],
+          "answer": "Converse, porque ofrece una interfaz uniforme para distintos modelos",
+          "explanation": "Converse reduce el acoplamiento al proveedor. InvokeModel sirve cuando necesitas parámetros nativos, a cambio de adaptar el cuerpo, y el endpoint de gestión no es el de inferencia."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Azure devuelve 429 «temporalmente incapaz de procesar» aunque tu despliegue está muy por debajo de su TPM. ¿Qué haces primero?",
+          "options": [
+            "Reintentar con backoff, porque indica falta de capacidad del sistema",
+            "Pedir un aumento de cuota, porque el despliegue agotó sus tokens",
+            "Reintentar de inmediato varias veces hasta que la petición entre",
+            "Crear otro proyecto en el mismo recurso para duplicar la cuota"
+          ],
+          "answer": "Reintentar con backoff, porque indica falta de capacidad del sistema",
+          "explanation": "No todos los 429 son de cuota. Si es capacidad transitoria se reintenta con espera, y si persiste se valora capacidad reservada; subir la cuota no arregla esa causa."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El modelo que usa tu servicio anuncia fecha de retirada y su identificador aparece en muchos puntos del código. ¿Qué diseño lo evita?",
+          "options": [
+            "Que la aplicación use perfiles lógicos y el modelo se fije en configuración",
+            "Que se contrate capacidad reservada para impedir que el proveedor retire ese modelo",
+            "Que se use el nombre comercial del modelo, idéntico en las tres nubes",
+            "Que se copie en el repositorio la lista de modelos de un tutorial fiable"
+          ],
+          "answer": "Que la aplicación use perfiles lógicos y el modelo se fije en configuración",
+          "explanation": "Centralizar la elección permite sustituir el modelo sin recompilar y facilita el fallback. La capacidad reservada no evita el ciclo de vida, y las listas de modelos caducan."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En Bedrock activaste el invocation logging, pero no aparecen las llamadas de una aplicación. ¿Cuál puede ser el motivo?",
+          "options": [
+            "Llama con un rol de IAM, y solo se registran las claves de larga duración",
+            "Usa la API Converse, que queda fuera del logging de `bedrock-runtime`",
+            "Llama por `bedrock-mantle`, y el logging solo cubre `bedrock-runtime`",
+            "Envía prompts de texto, y por defecto solo se registran las imágenes"
+          ],
+          "answer": "Llama por `bedrock-mantle`, y el logging solo cubre `bedrock-runtime`",
+          "explanation": "La documentación indica que las llamadas por `bedrock-mantle` no se capturan actualmente. Conviene comprobar la cobertura antes de confiar en esos registros para auditoría."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una aplicación en producción solo invoca un modelo ya desplegado. ¿Qué permisos debe tener su identidad?",
+          "options": [
+            "Contributor en el grupo de recursos, para poder recrear el despliegue",
+            "Solo de plano de datos, limitados al recurso o proyecto que utiliza",
+            "Owner del recurso, porque así se evitan errores 403 al invocar",
+            "Una clave de API compartida por el equipo, sin roles que mantener"
+          ],
+          "answer": "Solo de plano de datos, limitados al recurso o proyecto que utiliza",
+          "explanation": "Crear despliegues o cambiar red es plano de control, y una aplicación casi nunca lo necesita. Una clave compartida da acceso total, sin las restricciones de rol ni la trazabilidad por identidad."
+        }
       ]
     },
     {
@@ -739,6 +1056,69 @@
         "Repositorio llmops-starter-kit.",
         "Dashboard de métricas.",
         "Documento de operación SRE."
+      ],
+      "evaluation": "Evaluación mediante revisión de entregables y defensa técnica.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "La versión 2 del modelo está en producción y hay que volver a la 1 sin reentrenar ni reconstruir. ¿Qué diseño lo permite?",
+          "options": [
+            "Cargar siempre la última versión y borrar la versión 2 del registro",
+            "Copiar cada modelo aprobado a un bucket y sobrescribir el fichero",
+            "Relanzar el entrenamiento con los mismos datos y parámetros que usó la versión 1",
+            "Cargar el modelo por un alias del registro y reasignarlo a la versión 1"
+          ],
+          "answer": "Cargar el modelo por un alias del registro y reasignarlo a la versión 1",
+          "explanation": "Un alias es un puntero mutable: moverlo cambia qué versión carga producción de forma explícita, reversible y auditable. Borrar versiones o sobrescribir ficheros destruye la trazabilidad."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu asistente RAG «responde mal» algunas preguntas y necesitas saber qué paso falla. ¿Qué implantarías?",
+          "options": [
+            "Un contador mensual de tokens y coste agregado por suscripción",
+            "Una traza que registre solo la llamada al modelo y su latencia",
+            "Trazas con un span por recuperación, prompt, modelo y herramientas",
+            "Un registro de modelos que anote la versión activa en producción"
+          ],
+          "answer": "Trazas con un span por recuperación, prompt, modelo y herramientas",
+          "explanation": "El árbol de spans muestra entradas y salidas de cada paso intermedio. Instrumentar solo el modelo deja sin ver la recuperación y las herramientas, que son causas frecuentes de malas respuestas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un patrón de logs que antes anunciaba un fallo dejó de hacerlo tras cambiar la arquitectura. ¿Qué deriva es?",
+          "options": [
+            "Concept drift: cambia la relación entre la entrada y el resultado correcto",
+            "Data drift: cambia la distribución estadística de las entradas que recibe el modelo",
+            "Prediction drift: cambia la distribución de las salidas del modelo",
+            "Training-serving skew: producción calcula distinto las características"
+          ],
+          "answer": "Concept drift: cambia la relación entre la entrada y el resultado correcto",
+          "explanation": "Las entradas pueden seguir igual, pero ya no significan lo mismo, así que la respuesta correcta cambió. Data drift y prediction drift describen cambios en distribuciones, no en esa relación."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres comprobar latencia y errores de un modelo nuevo con tráfico real sin que ningún cliente reciba sus respuestas. ¿Qué usas?",
+          "options": [
+            "Canary: una fracción de clientes recibe la respuesta de la nueva",
+            "Blue/green: se traslada todo el tráfico de golpe a la flota nueva",
+            "Lineal: el porcentaje atendido por la nueva sube en varios pasos",
+            "Shadow: se copia tráfico a la versión nueva y responde la actual"
+          ],
+          "answer": "Shadow: se copia tráfico a la versión nueva y responde la actual",
+          "explanation": "El espejado observa el comportamiento sin afectar a los clientes. En canary y en el despliegue lineal hay usuarios reales que ya reciben respuestas de la versión nueva."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Cada cambio de prompt se evalúa en CI con un juez LLM y la factura de tokens se dispara. ¿Qué ajuste es razonable?",
+          "options": [
+            "Quitar la evaluación de CI y revisar a mano cuando haya quejas",
+            "Un subconjunto de casos en cada PR y el conjunto completo cada noche",
+            "Evaluar con los mismos ejemplos del prompt, que son muy pocos",
+            "Guardar una clave fija del proveedor para reutilizar las respuestas"
+          ],
+          "answer": "Un subconjunto de casos en cada PR y el conjunto completo cada noche",
+          "explanation": "Se mantiene la puerta de calidad acotando el gasto. Eliminarla deja pasar regresiones, y evaluar con los ejemplos usados al escribir el prompt da resultados optimistas."
+        }
       ]
     },
     {
@@ -814,6 +1194,69 @@
         "Helm chart o manifiestos Kustomize.",
         "Diagrama de arquitectura.",
         "Runbook de operación de la propia app IA."
+      ],
+      "evaluation": "Evaluación mediante revisión de entregables y defensa técnica.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Un Pod con un modelo que tarda minutos en cargar se reinicia en bucle durante la carga. ¿Cuál es la corrección adecuada?",
+          "options": [
+            "Hacer que la liveness ejecute una inferencia real para confirmar que el modelo ya cargó",
+            "Añadir un `startupProbe` con margen suficiente antes de que actúe la liveness",
+            "Quitar la readiness para que el Pod no salga de los endpoints al arrancar",
+            "Reducir `periodSeconds` de la liveness para detectar antes que está listo"
+          ],
+          "answer": "Añadir un `startupProbe` con margen suficiente antes de que actúe la liveness",
+          "explanation": "La liveness mata el contenedor antes de que termine de cargar. Con un `startupProbe`, la liveness no empieza hasta que el arranque ha tenido éxito. Una liveness con inferencia empeoraría el problema."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un vLLM en GPU acumula peticiones y sube la latencia, pero su CPU apenas trabaja y el HPA no escala. ¿Qué señal usarías?",
+          "options": [
+            "La memoria RAM del Pod como porcentaje de la `request` configurada",
+            "La utilización media de CPU, fijando un objetivo bastante más bajo que el actual",
+            "El número de reinicios de los contenedores en la última hora",
+            "Las peticiones en espera por réplica que expone el servidor en `/metrics`"
+          ],
+          "answer": "Las peticiones en espera por réplica que expone el servidor en `/metrics`",
+          "explanation": "La cola de peticiones refleja la saturación real. La CPU puede estar ociosa con la GPU al límite, y bajar su objetivo solo escala a ciegas; RAM y reinicios no miden la demanda."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un Pod que pide `nvidia.com/gpu` es rechazado porque declara 1 en `requests` y 2 en `limits`. ¿Qué regla incumple?",
+          "options": [
+            "En GPU, si se indican ambos valores, `requests` y `limits` deben ser iguales",
+            "Las GPU solo admiten `requests`, y `limits` queda reservado a la memoria",
+            "Una GPU debe pedirse en fracciones para que el scheduler pueda repartirla entre varios Pods",
+            "El `limit` de GPU requiere que antes se instale Node Feature Discovery"
+          ],
+          "answer": "En GPU, si se indican ambos valores, `requests` y `limits` deben ser iguales",
+          "explanation": "Se puede declarar solo `limits`, o ambos con el mismo valor; nunca solo `requests`. Las GPU se piden en unidades enteras y NFD es opcional."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Comparas dos prompts en un A/B y un usuario ve respuestas de ambas variantes en una misma conversación. ¿Qué cambiarías?",
+          "options": [
+            "Asignar cada petición al azar para equilibrar mejor las dos muestras",
+            "Reducir al mínimo el porcentaje de tráfico que recibe la variante nueva",
+            "Asignar la variante con un hash estable del usuario o de la conversación",
+            "Revisar los resultados cada hora y parar en cuanto una variante gane"
+          ],
+          "answer": "Asignar la variante con un hash estable del usuario o de la conversación",
+          "explanation": "En un A/B la unidad de asignación es el usuario o la conversación; repartir por petición contamina el resultado. Parar al ver una ventaja parcial produce además falsos positivos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un servidor de modelos tiene latencia alta, sin errores ni reinicios, y la GPU está ociosa. ¿Qué límite sospechas primero?",
+          "options": [
+            "Un `limit` de memoria bajo, que ralentiza el proceso antes de matarlo",
+            "Un `limit` de GPU entero, que impide usar fracciones de la tarjeta",
+            "Un `sizeLimit` de `/dev/shm` amplio, que resta ciclos al procesador",
+            "Un `limit` de CPU bajo, que provoca throttling en tokenización y red"
+          ],
+          "answer": "Un `limit` de CPU bajo, que provoca throttling en tokenización y red",
+          "explanation": "El límite de CPU se aplica estrangulando al proceso: da latencia sin errores. El de memoria se manifiesta como `OOMKilled` y reinicio, no como lentitud silenciosa."
+        }
       ]
     },
     {
@@ -873,6 +1316,69 @@
         "Dashboard JSON de Grafana.",
         "Documento SLOs para app IA.",
         "Alertas propuestas."
+      ],
+      "evaluation": "Evaluación mediante revisión de entregables y defensa técnica.",
+      "quiz": [
+        {
+          "type": "code_snippet",
+          "question": "La guardia necesita el p95 de TTFT de todas las réplicas de un servicio. ¿Cómo lo calculas en Prometheus?",
+          "options": [
+            "Calculando el p95 de cada réplica y haciendo después la media de todos",
+            "Dividiendo la suma de tiempos entre el número de peticiones de cada réplica",
+            "Sumando los buckets por `le` y aplicando `histogram_quantile` al resultado",
+            "Usando un summary en cada réplica y promediando los cuantiles que publica"
+          ],
+          "answer": "Sumando los buckets por `le` y aplicando `histogram_quantile` al resultado",
+          "explanation": "Los buckets de un histograma se pueden agregar antes de calcular el cuantil. Promediar percentiles no tiene sentido estadístico, y suma entre recuento da una media que oculta la cola."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres repartir el consumo de tokens entre funcionalidades sin disparar la cardinalidad. ¿Qué etiquetas pones al contador?",
+          "options": [
+            "Modelo, identificador de usuario e identificador de petición",
+            "Modelo, dirección (entrada o salida) y funcionalidad",
+            "Funcionalidad, texto del prompt y marca de tiempo de la llamada",
+            "Identificador de conversación, dirección y coste ya calculado"
+          ],
+          "answer": "Modelo, dirección (entrada o salida) y funcionalidad",
+          "explanation": "Esas etiquetas tienen pocos valores y permiten aplicar tarifas distintas a entrada y salida. Usuarios, peticiones o textos crean series sin límite; ese detalle va en las trazas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El quality gate falla a veces sin que nadie cambie nada y el equipo quiere desactivarlo. ¿Qué harías?",
+          "options": [
+            "Calibrar un margen sobre la línea base repitiendo los casos varias veces",
+            "Actualizar la línea base automáticamente con el resultado de cada ejecución",
+            "Aplicar el mismo margen amplio a calidad, formato y seguridad del sistema",
+            "Convertir todas las condiciones en avisos que no detengan el pipeline"
+          ],
+          "answer": "Calibrar un margen sobre la línea base repitiendo los casos varias veces",
+          "explanation": "El ruido de un modelo no determinista se maneja midiendo su variación y dejando margen en calidad. Seguridad y formato siguen siendo absolutos; actualizar la base sola oculta la degradación."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Recibes muchos pulgares abajo, pero no logras saber qué causó esas respuestas. ¿Qué falta en la captura de feedback?",
+          "options": [
+            "Enlazar cada valoración con el identificador de traza de su respuesta",
+            "Sustituir el voto binario por un campo obligatorio de texto libre",
+            "Registrar el correo del usuario para preguntarle más tarde lo ocurrido",
+            "Pedir también valoraciones positivas para equilibrar los dos sesgos"
+          ],
+          "answer": "Enlazar cada valoración con el identificador de traza de su respuesta",
+          "explanation": "Con la traza puedes ver qué fragmentos se recuperaron, qué prompt y qué modelo respondieron. Un comentario ayuda, pero sin ese enlace no reconstruyes la petición y añade fricción."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El asistente está disponible al 100%, pero la gente se queja de respuestas lentas e inventadas. ¿Qué SLO añadirías?",
+          "options": [
+            "Un objetivo de disponibilidad más estricto con una ventana más corta",
+            "Una alerta por uso alto de CPU en los Pods que sirven el asistente",
+            "SLIs de latencia y de calidad evaluada sobre una muestra de tráfico",
+            "Un SLO de calidad basado en un juez LLM aún sin validar con humanos"
+          ],
+          "answer": "SLIs de latencia y de calidad evaluada sobre una muestra de tráfico",
+          "explanation": "Una app de IA puede estar arriba y fallar. Hacen falta SLIs de latencia y calidad, esta última como tendencia y validada contra revisión humana, porque un juez sin calibrar alerta por ruido."
+        }
       ]
     },
     {
@@ -934,6 +1440,69 @@
         "Threat model.",
         "Matriz OWASP LLM Top 10 vs controles.",
         "Política de uso seguro de IA para equipo SRE."
+      ],
+      "evaluation": "Evaluación mediante revisión de entregables y defensa técnica.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Un asistente de runbooks actúa de forma extraña tras leer un ticket escrito por un tercero. ¿De qué se trata y cómo limitas el daño?",
+          "options": [
+            "Inyección directa: prohibir en el system prompt obedecer a los usuarios",
+            "Inyección indirecta: mínimo privilegio y autorización fuera del modelo",
+            "Alucinación: bajar la temperatura y pedir al modelo que cite el ticket",
+            "Envenenamiento del modelo: volver a descargar los pesos y comparar hash"
+          ],
+          "answer": "Inyección indirecta: mínimo privilegio y autorización fuera del modelo",
+          "explanation": "Las instrucciones llegan en contenido externo que el modelo ingiere. No hay prevención infalible, así que se apilan defensas y, sobre todo, se limita lo que la aplicación permite hacer."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un asistente que solo debe leer métricas ofrece una herramienta que lee y además borra series. ¿Qué causa de excessive agency es?",
+          "options": [
+            "Autonomía excesiva: falta aprobación humana en las consultas de lectura",
+            "Consumo sin límites: las consultas de métricas no tienen cuota asignada",
+            "Salida sin validar: la respuesta de la herramienta no sigue un esquema",
+            "Funcionalidad excesiva: la herramienta incluye operaciones innecesarias"
+          ],
+          "answer": "Funcionalidad excesiva: la herramienta incluye operaciones innecesarias",
+          "explanation": "OWASP separa funcionalidad, permisos y autonomía excesivos. Aquí sobra capacidad en la propia herramienta; conviene una que solo lea, además de credenciales de solo lectura."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un usuario envía pocas peticiones por minuto, pero con entradas enormes, y dispara la factura. ¿Qué control falta?",
+          "options": [
+            "Un límite de peticiones por segundo bastante más estricto y común a todos los usuarios",
+            "Una alerta de gasto mensual que avise al equipo de finanzas del exceso",
+            "Presupuesto de tokens y coste por usuario, comprobado antes de la inferencia",
+            "Un límite de tamaño del cuerpo en bytes para las respuestas del servicio"
+          ],
+          "answer": "Presupuesto de tokens y coste por usuario, comprobado antes de la inferencia",
+          "explanation": "El coste de un LLM depende de los tokens, así que hay que estimarlos y poner topes que detengan la petición. Limitar solo la frecuencia o alertar a fin de mes no evita el gasto."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Vas a poner en producción un modelo y un adaptador LoRA descargados de un hub público. ¿Qué haces?",
+          "options": [
+            "Verificar el publicador, fijar versión y hash, e inventariarlos con licencia",
+            "Confiar en ellos si obtienen buenos resultados en los benchmarks públicos",
+            "Cubrirlos con el SBOM del código, que ya enumera las dependencias usadas",
+            "Usar siempre la etiqueta `latest` para recibir cuanto antes los parches del publicador"
+          ],
+          "answer": "Verificar el publicador, fijar versión y hash, e inventariarlos con licencia",
+          "explanation": "Pesos y adaptadores pueden ocultar puertas traseras y la procedencia en hubs es débil. Los benchmarks pueden no detectar manipulación y un SBOM solo de código no incluye modelos ni datos."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Se borra un documento con datos personales de la wiki, pero el asistente RAG sigue citándolo. ¿Qué faltó?",
+          "options": [
+            "Añadir al system prompt que no mencione documentos que ya se eliminaron",
+            "Reducir el plazo de retención de los logs de auditoría de la aplicación",
+            "Cambiar de modelo generativo para que olvide el contenido del documento",
+            "Borrar en cascada sus fragmentos, embeddings y cachés derivados del origen"
+          ],
+          "answer": "Borrar en cascada sus fragmentos, embeddings y cachés derivados del origen",
+          "explanation": "El índice vectorial y las cachés conservan copias propias. La retención debe sincronizarlos con la fuente; una instrucción en el prompt no borra datos y el texto no está en el modelo."
+        }
       ]
     },
     {
@@ -1002,7 +1571,6 @@
           "AI Observability",
           "AI Governance",
           "KServe",
-          "LangChain",
           "Langfuse",
           "MLflow",
           "Azure OpenAI",
@@ -1016,29 +1584,99 @@
         "CV actualizado con bloque AI Platform / LLMOps.",
         "Diagrama C4 o arquitectura por proyecto completado.",
         "Demo grabada de 3-5 minutos."
+      ],
+      "evaluation": "Evaluación mediante revisión de entregables y defensa técnica.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Trabajas a tiempo parcial y tienes 4 semanas para el proyecto final. ¿Qué plan encaja mejor?",
+          "options": [
+            "Avanzar los tres proyectos a la vez para mostrar más amplitud de skills",
+            "Terminar el AI Incident Copilot y dejarlo operable antes de añadir otro",
+            "Hacer solo el Runbook RAG Assistant, que es el más acotado de los tres",
+            "Entrenar primero un modelo propio y dejar la operación para el final"
+          ],
+          "answer": "Terminar el AI Incident Copilot y dejarlo operable antes de añadir otro",
+          "explanation": "El Incident Copilot es el obligatorio y los otros son opcionales. Un proyecto terminado y operable vale más que tres a medias; el Runbook RAG Assistant no lo sustituye."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cómo deben ser las herramientas `get_pod_events` y `get_recent_logs` del Incident Copilot para una demo segura?",
+          "options": [
+            "Conectadas a producción con una cuenta de servicio de solo lectura",
+            "De solo lectura y alimentadas con datos de prueba, sin clúster real",
+            "Conectadas a un clúster real y con permiso para reiniciar si se aprueba",
+            "Genéricas, de modo que ejecuten cualquier comando de `kubectl` de consulta"
+          ],
+          "answer": "De solo lectura y alimentadas con datos de prueba, sin clúster real",
+          "explanation": "Con fixtures la demo es reproducible y no expone sistemas ni datos reales. El proyecto pide que toda herramienta sea de solo lectura; una genérica ampliaría mucho lo que puede hacer."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En el Runbook RAG Assistant llega una pregunta que no está cubierta por el corpus. ¿Cuál es el comportamiento correcto?",
+          "options": [
+            "Responder con el conocimiento del modelo y añadir la fuente más cercana",
+            "Devolver el fragmento más parecido como si contestara la pregunta",
+            "Bajar el umbral de recuperación hasta que aparezca alguna fuente",
+            "Responder que no hay información suficiente, sin inventar contenido"
+          ],
+          "answer": "Responder que no hay información suficiente, sin inventar contenido",
+          "explanation": "Abstenerse es parte del criterio de aceptación y se mide en la evaluación. Forzar una fuente poco relevante o citar algo que no respalda la respuesta crea una falsa apariencia de verificación."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué prueba mejor que la plantilla del LLMOps Starter Kit es reutilizable?",
+          "options": [
+            "Crear un repositorio nuevo desde ella y que pase CI sin tocar la plataforma",
+            "Lograr que la aplicación de ejemplo responda bien con un modelo real",
+            "Incluir tanto Helm como Kustomize para cubrir cualquier preferencia",
+            "Redactar al final del proyecto un ADR por cada carpeta del repositorio"
+          ],
+          "answer": "Crear un repositorio nuevo desde ella y que pase CI sin tocar la plataforma",
+          "explanation": "Una plantilla se valida usándola: si hay que tocar pipeline, manifiestos u observabilidad, no está bien parametrizada. Más flexibilidad o más documentos no lo demuestran."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Has leído sobre KServe pero nunca lo has desplegado. ¿Cómo lo reflejas en tu CV?",
+          "options": [
+            "Lo añades a skills, porque aparece en la lista sugerida del módulo",
+            "Lo incluyes en las tecnologías del proyecto, ya que usas Kubernetes",
+            "Lo dejas fuera o lo indicas como en aprendizaje hasta tener evidencia",
+            "Lo citas como experiencia en producción y lo practicas antes de la entrevista"
+          ],
+          "answer": "Lo dejas fuera o lo indicas como en aprendizaje hasta tener evidencia",
+          "explanation": "Cada skill debe poder defenderse con un artefacto o una pregunta técnica. La lista del módulo es un ejemplo para adaptar, y una skill que no sabes explicar resta más que suma."
+        }
       ]
     }
   ],
   "suggested_monthly_plan": [
     {
       "month": 1,
-      "focus": "Fundamentos IA + Python AI Engineering + Prompt Engineering",
+      "focus": "Fundamentos de IA y Python para AI Engineering",
       "outputs": [
-        "AI Log Analyzer API",
-        "Prompt Pack SRE",
+        "mapa conceptual IA/ML/GenAI/RAG/LLMOps",
         "primer badge Google Skills"
       ]
     },
     {
       "month": 2,
-      "focus": "RAG básico y avanzado",
+      "focus": "Python, prompt engineering e inicio de RAG",
+      "outputs": [
+        "AI Log Analyzer API",
+        "Prompt Pack SRE"
+      ]
+    },
+    {
+      "month": 3,
+      "focus": "RAG para runbooks y troubleshooting",
       "outputs": [
         "Runbook AI Assistant v1",
         "documentación de arquitectura RAG"
       ]
     },
     {
-      "month": 3,
+      "month": 4,
       "focus": "Agentes, tool calling y ChatOps",
       "outputs": [
         "SRE ChatOps Agent",
@@ -1046,29 +1684,51 @@
       ]
     },
     {
-      "month": 4,
-      "focus": "Cloud AI platforms + MLOps/LLMOps",
+      "month": 5,
+      "focus": "Plataformas cloud de IA",
       "outputs": [
-        "LLMOps Starter Kit",
         "comparativa Azure/AWS/GCP"
       ]
     },
     {
-      "month": 5,
-      "focus": "Kubernetes/OpenShift + observabilidad + seguridad",
+      "month": 6,
+      "focus": "MLOps y LLMOps",
       "outputs": [
-        "despliegue en Kubernetes",
-        "dashboard",
-        "controles OWASP"
+        "dashboard de métricas",
+        "documento de operación SRE"
       ]
     },
     {
-      "month": 6,
-      "focus": "Capstone y posicionamiento profesional",
+      "month": 7,
+      "focus": "Kubernetes/OpenShift para IA",
       "outputs": [
-        "AI Incident Copilot",
+        "despliegue en Kubernetes"
+      ]
+    },
+    {
+      "month": 8,
+      "focus": "Observabilidad, evaluación y calidad",
+      "outputs": [
+        "dashboard de observabilidad",
+        "documento de SLOs"
+      ]
+    },
+    {
+      "month": 9,
+      "focus": "Seguridad, privacidad y gobierno",
+      "outputs": [
+        "controles OWASP",
+        "política de uso seguro de IA"
+      ]
+    },
+    {
+      "month": 10,
+      "focus": "Proyecto final y posicionamiento profesional",
+      "outputs": [
+        "AI Incident Copilot (obligatorio)",
         "portfolio",
-        "LinkedIn/CV actualizado"
+        "LinkedIn/CV actualizado",
+        "opcionales: Runbook RAG Assistant y LLMOps Starter Kit"
       ]
     }
   ],

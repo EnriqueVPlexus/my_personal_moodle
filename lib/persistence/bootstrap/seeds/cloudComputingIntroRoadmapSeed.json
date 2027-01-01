@@ -106,26 +106,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "Según el NIST, ¿cuál de estas es una característica esencial de la nube?",
+          "question": "Una empresa virtualiza sus servidores, pero cada máquina se pide por correo y tarda tres días. ¿Por qué no es todavía cloud?",
           "options": [
-            "Contrato anual obligatorio",
-            "Servicio medido",
-            "Hardware propiedad del cliente"
+            "Falta que los servidores estén en un proveedor público",
+            "Falta sustituir las máquinas virtuales por contenedores",
+            "Falta poder aprovisionarlas sin intervención humana",
+            "Falta que las máquinas sean accesibles para cualquiera"
           ],
-          "answer": "Servicio medido",
-          "explanation": "El NIST cita cinco: autoservicio bajo demanda, amplio acceso por red, agrupación de recursos, elasticidad rápida y servicio medido."
+          "answer": "Falta poder aprovisionarlas sin intervención humana",
+          "explanation": "Virtualizar es una tecnología; la nube es un modelo de servicio. Según el NIST el consumidor aprovisiona sin intervención humana, y una nube privada también puede ser cloud."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué describe mejor un gasto operativo (OpEx) en la nube?",
+          "question": "Una web está accesible por HTTPS desde cualquier dispositivo. Según el NIST, ¿basta eso para llamarla servicio cloud?",
           "options": [
-            "Comprar servidores y amortizarlos durante años",
-            "Construir un centro de datos propio",
-            "Pagar de forma recurrente según el consumo",
-            "Adquirir una licencia perpetua por adelantado"
+            "No: las cinco características esenciales se exigen a la vez",
+            "Sí: el acceso por red es la característica que define la nube",
+            "Sí, siempre que el servidor pertenezca a un gran proveedor",
+            "No: además debe ser pública y estar abierta a todo el mundo"
           ],
-          "answer": "Pagar de forma recurrente según el consumo",
-          "explanation": "El pago por uso se trata como gasto recurrente, frente a la inversión inicial del CapEx."
+          "answer": "No: las cinco características esenciales se exigen a la vez",
+          "explanation": "El acceso amplio por red es solo una de las cinco; faltarían autoservicio, agrupación de recursos, elasticidad y servicio medido. Además, «amplio» no significa abierto a todos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una tienda pasa de 2 a 10 servidores en rebajas y se queda con 10 el resto del año. ¿Qué le falta?",
+          "options": [
+            "Escalabilidad: no ha conseguido atender la carga de las rebajas",
+            "Agrupación de recursos: sus servidores no salen de una reserva",
+            "Servicio medido: el proveedor no contabiliza las máquinas ociosas",
+            "Elasticidad: sabe crecer, pero no encoge cuando baja la demanda"
+          ],
+          "answer": "Elasticidad: sabe crecer, pero no encoge cuando baja la demanda",
+          "explanation": "La escalabilidad es poder crecer; la elasticidad es crecer y encoger con agilidad. Las máquinas encendidas sin uso se siguen midiendo y cobrando."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Configuras una alerta de presupuesto sin ninguna otra medida y un error dispara el consumo. ¿Qué debes esperar de la alerta?",
+          "options": [
+            "Que apague los recursos al alcanzar el importe fijado",
+            "Que avise, sin que necesariamente detenga el gasto",
+            "Que el SLA del proveedor devuelva el exceso como crédito",
+            "Que bloquee las credenciales usadas para crear recursos"
+          ],
+          "answer": "Que avise, sin que necesariamente detenga el gasto",
+          "explanation": "Una alerta informa; no necesariamente corta el consumo. Algunos productos tienen topes de gasto para ciertos servicios, pero hay que comprobar qué hace cada herramienta."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una academia paga una factura cloud mayor que el mes anterior. ¿Qué dato ayuda más a saber si es un problema?",
+          "options": [
+            "El coste por unidad de negocio, como el coste por alumno",
+            "El precio del servidor que habría comprado como CapEx",
+            "El total de servicios activos en la consola del proveedor",
+            "La estimación inicial de la calculadora tomada como precio fijo"
+          ],
+          "answer": "El coste por unidad de negocio, como el coste por alumno",
+          "explanation": "Si la factura sube porque hay más alumnos y el coste por alumno se mantiene o baja, no es necesariamente malo. Si sube sin crecer el negocio, hay que investigar."
         }
       ]
     },
@@ -195,26 +232,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "Si usas una máquina virtual en IaaS, ¿quién suele encargarse de actualizar el sistema operativo invitado?",
+          "question": "Detienes una máquina virtual para ahorrar, pero siguen apareciendo cargos. ¿Cuál es la explicación más probable?",
           "options": [
-            "El cliente",
-            "El proveedor, siempre",
-            "Nadie, se actualiza solo en cualquier caso"
+            "El proveedor factura el cómputo hasta que la máquina se elimina",
+            "Sus discos y otros recursos asociados siguen generando coste",
+            "El sistema operativo sin actualizar impide detener el contador",
+            "Las máquinas detenidas pasan a cobrarse como un servicio SaaS"
           ],
-          "answer": "El cliente",
-          "explanation": "En IaaS el proveedor protege la infraestructura; el sistema operativo invitado y lo que hay encima son responsabilidad del cliente."
+          "answer": "Sus discos y otros recursos asociados siguen generando coste",
+          "explanation": "Detener no es eliminar: suele dejar de contarse el cómputo, pero discos y otros recursos siguen. En Azure además hay que comprobar que la máquina quede desasignada."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué es una nube híbrida?",
+          "question": "Una función serverless puede recibir dos veces el mismo evento por un reintento. ¿Cómo debe diseñarse?",
           "options": [
-            "Usar dos cuentas en el mismo proveedor",
-            "Un servicio SaaS con versión gratuita y de pago",
-            "Una nube pública sin conexión a internet",
-            "La combinación de dos o más infraestructuras distintas, como privada y pública, que permiten portar datos o aplicaciones"
+            "Idempotente, para que repetirla deje el mismo resultado",
+            "Con un contador en memoria que recuerde los eventos ya vistos",
+            "Con una duración máxima mayor para que no haya reintentos",
+            "Escribiendo el resultado en el mismo bucket que la dispara"
           ],
-          "answer": "La combinación de dos o más infraestructuras distintas, como privada y pública, que permiten portar datos o aplicaciones",
-          "explanation": "El NIST define la nube híbrida como una composición de infraestructuras distintas unidas por tecnología que permite la portabilidad."
+          "answer": "Idempotente, para que repetirla deje el mismo resultado",
+          "explanation": "Los reintentos son posibles y la función no debe duplicar efectos. La memoria no se conserva de forma fiable entre ejecuciones, y escribir donde se lee puede crear un bucle."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una oficina tiene un servidor local y usa un correo SaaS, sin ninguna conexión entre ambos. ¿Es nube híbrida según el NIST?",
+          "options": [
+            "Sí: basta con combinar recursos propios con cualquier servicio externo",
+            "No: falta una tecnología que una y permita portar datos o aplicaciones",
+            "Sí, porque usa dos modelos de servicio distintos a la vez",
+            "No, porque híbrida exige contratar dos proveedores públicos"
+          ],
+          "answer": "No: falta una tecnología que una y permita portar datos o aplicaciones",
+          "explanation": "La nube híbrida une infraestructuras que siguen siendo distintas, con portabilidad entre ellas. Combinar varios proveedores se llama multicloud."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una startup quiere desplegar en dos nubes «por si una cae», sin ensayos ni replicación de datos. ¿Qué le aconsejas?",
+          "options": [
+            "Seguir adelante, porque tener dos cuentas garantiza el relevo",
+            "Usar Terraform, que convierte los recursos de una nube en los de otra",
+            "Contratar nube comunitaria, que replica las cargas entre proveedores",
+            "Repartir primero entre zonas o regiones de un mismo proveedor"
+          ],
+          "answer": "Repartir primero entre zonas o regiones de un mismo proveedor",
+          "explanation": "El cambio entre nubes exige replicar datos, automatizar y ensayar. Suele ser más sencillo ganar disponibilidad dentro de un proveedor, y Terraform no vuelve equivalentes sus recursos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una empresa usa una base de datos gestionada (PaaS). ¿Qué tarea sigue siendo claramente suya?",
+          "options": [
+            "Decidir quién puede leer los datos y con qué permisos",
+            "Parchear el sistema operativo de los servidores del servicio",
+            "Sustituir los discos físicos que fallen en el centro de datos",
+            "Proteger la red física que conecta los hosts del proveedor"
+          ],
+          "answer": "Decidir quién puede leer los datos y con qué permisos",
+          "explanation": "Datos, identidades y configuración no se delegan. El sistema operativo y la infraestructura física pasan al proveedor en un servicio gestionado."
         }
       ]
     },
@@ -292,26 +366,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Para qué sirve repartir una aplicación entre varias zonas de disponibilidad de una región?",
+          "question": "Despliegas dos copias de tu web en una misma zona de una región. La zona sufre un corte. ¿Qué ocurre?",
           "options": [
-            "Para eliminar la necesidad de copias de seguridad",
-            "Para que el coste sea siempre menor",
-            "Para seguir funcionando ante el fallo de una zona"
+            "La segunda copia pasa sola a otra zona y sigue respondiendo",
+            "Nada, porque desplegar en una región ya reparte las copias entre sus zonas",
+            "Solo cae una, porque cada copia usa su propia alimentación",
+            "Pueden caer las dos, porque no están repartidas entre zonas"
           ],
-          "answer": "Para seguir funcionando ante el fallo de una zona",
-          "explanation": "Las zonas están aisladas entre sí; repartir la carga protege frente a fallos de una, pero no sustituye a las copias."
+          "answer": "Pueden caer las dos, porque no están repartidas entre zonas",
+          "explanation": "Una zona es la unidad aislada frente a fallos; dos copias en la misma comparten el riesgo. Hay que colocarlas en al menos dos zonas, con un balanceador delante."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué aporta principalmente una CDN?",
+          "question": "Tu web está cerca de los usuarios, pero la base de datos está en otro continente y cada página hace veinte consultas seguidas. ¿Qué harías?",
           "options": [
-            "Servir contenido desde ubicaciones cercanas al usuario",
-            "Sustituir a la base de datos",
-            "Cifrar el disco de las máquinas virtuales",
-            "Crear cuentas de usuario automáticamente"
+            "Acercar la base de datos a la aplicación y encadenar menos consultas",
+            "Contratar más ancho de banda para los usuarios finales",
+            "Añadir una CDN para que guarde las respuestas personalizadas",
+            "Mover la web aún más cerca de cada usuario y dejar la base"
           ],
-          "answer": "Servir contenido desde ubicaciones cercanas al usuario",
-          "explanation": "La CDN distribuye y almacena en caché contenido en ubicaciones edge para reducir la latencia."
+          "answer": "Acercar la base de datos a la aplicación y encadenar menos consultas",
+          "explanation": "Cada consulta en cadena paga el viaje de ida y vuelta, así que la latencia se acumula. El ancho de banda no reduce esa distancia, y cachear respuestas personalizadas es peligroso."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Publicas un estilos.css nuevo y algunas personas siguen viendo el antiguo a través de la CDN. ¿Qué medida lo resuelve?",
+          "options": [
+            "Alargar el TTL para que los puntos de presencia se actualicen",
+            "Quitar la cabecera Cache-Control del navegador de cada usuario",
+            "Purgar la copia o publicar el fichero con un nombre versionado",
+            "Repartir el origen entre dos zonas de disponibilidad distintas"
+          ],
+          "answer": "Purgar la copia o publicar el fichero con un nombre versionado",
+          "explanation": "El punto de presencia sirve su copia hasta que caduca el TTL. Invalidarla o versionar el nombre fuerza a pedir la nueva; alargar el TTL empeora el problema."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Guardas los datos personales de tus alumnos en una región de España. ¿Qué puedes afirmar sobre el RGPD?",
+          "options": [
+            "Queda cumplido, porque los datos se almacenan dentro de la Unión Europea",
+            "Queda cumplido si el proveedor tiene certificaciones de auditoría",
+            "No sirve, porque el RGPD prohíbe usar nubes de fuera de la UE",
+            "Ayuda con la residencia, pero no garantiza por sí solo el cumplimiento"
+          ],
+          "answer": "Ayuda con la residencia, pero no garantiza por sí solo el cumplimiento",
+          "explanation": "El RGPD exige además licitud, minimización, seguridad y control de accesos; un acceso remoto desde fuera también puede ser transferencia. No prohíbe la nube, condiciona las transferencias."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una base de datos replicada entre zonas sufre un borrado accidental de registros. ¿Qué permite recuperarlos?",
+          "options": [
+            "La réplica de la otra zona, que aún conserva los registros",
+            "Una segunda región en modo activo, sin copias adicionales",
+            "Una copia separada y con historial, restaurada desde antes del error",
+            "Un balanceador que desvíe el tráfico a instancias sanas"
+          ],
+          "answer": "Una copia separada y con historial, restaurada desde antes del error",
+          "explanation": "La replicación no es copia de seguridad: el borrado se propaga enseguida. Solo una copia con historial permite volver al estado anterior."
         }
       ]
     },
@@ -398,26 +509,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué hace normalmente un presupuesto con alertas?",
+          "question": "Quieres aislar tus experimentos en Google Cloud para poder eliminarlos sin tocar lo demás. ¿Qué recinto usas?",
           "options": [
-            "Bloquea siempre cualquier cargo por encima del importe",
-            "Avisa cuando el gasto alcanza o se prevé que alcance un umbral",
-            "Devuelve el dinero gastado de más"
+            "Un resource group dentro de una suscripción de pruebas",
+            "Una cuenta de facturación distinta sin ningún proyecto",
+            "Una organizational unit con una etiqueta de entorno",
+            "Un proyecto dedicado, vinculado a una cuenta de facturación"
           ],
-          "answer": "Avisa cuando el gasto alcanza o se prevé que alcance un umbral",
-          "explanation": "Las alertas informan; detener el gasto requiere acciones o límites específicos que no se deben dar por supuestos."
+          "answer": "Un proyecto dedicado, vinculado a una cuenta de facturación",
+          "explanation": "En Google Cloud todo recurso pertenece a un proyecto. Resource group es un concepto de Azure y organizational unit, de AWS Organizations."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué conviene hacer antes de probar un servicio en una cuenta con oferta gratuita?",
+          "question": "Borras una máquina virtual de pruebas y la factura sigue incluyendo cargos. ¿Qué conviene buscar?",
           "options": [
-            "Asumir que todo es gratis durante el primer año",
-            "Desplegar y revisar la factura al año siguiente",
-            "Compartir las credenciales para repartir el gasto",
-            "Revisar las condiciones vigentes, crear alertas y planificar la limpieza"
+            "Peticiones de entrada, que son el tráfico más caro",
+            "La máquina borrada, que sigue cobrando cómputo por hora",
+            "Discos, snapshots e IP públicas que quedaron sueltos",
+            "Las etiquetas antiguas, que se facturan mientras existan"
           ],
-          "answer": "Revisar las condiciones vigentes, crear alertas y planificar la limpieza",
-          "explanation": "Las ofertas tienen límites y condiciones que cambian; hay que comprobarlas en la página oficial."
+          "answer": "Discos, snapshots e IP públicas que quedaron sueltos",
+          "explanation": "Al borrar la máquina pueden quedar recursos huérfanos que cobran por existir. La entrada de tráfico suele ser gratuita y las etiquetas son solo metadatos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tienes un presupuesto de AWS con avisos por email y sin budget actions. El gasto supera el umbral. ¿Qué ocurre?",
+          "options": [
+            "Llega un aviso, con retraso, y los recursos siguen cobrando",
+            "Se detienen las instancias EC2 hasta el mes siguiente",
+            "Se impide crear recursos nuevos en toda la cuenta",
+            "Llega el aviso al instante y se bloquea el gasto nuevo"
+          ],
+          "answer": "Llega un aviso, con retraso, y los recursos siguen cobrando",
+          "explanation": "Un presupuesto es una alarma, no un interruptor. Las budget actions pueden restringir o actuar sobre recursos, pero hay que configurarlas y no frenan todo el gasto."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Estimas en las calculadoras una aplicación en dos proveedores. En una usas bajo demanda y en la otra un compromiso anual. ¿Qué falla?",
+          "options": [
+            "Nada: las calculadoras convierten ambas modalidades a un precio común",
+            "Solo faltaría sumar los impuestos para que las cifras sean exactas",
+            "Conviene elegir la más barata, porque el compromiso no obliga a pagar",
+            "La comparación no es justa: hay que igualar la modalidad de compra"
+          ],
+          "answer": "La comparación no es justa: hay que igualar la modalidad de compra",
+          "explanation": "Mezclar precios con compromiso y bajo demanda distorsiona el resultado. Además, un compromiso se paga aunque no se use, así que al empezar conviene estimar bajo demanda."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Etiquetas un resource group de Azure con owner y, al agrupar costes, sus recursos aparecen sin esa clave. ¿Por qué?",
+          "options": [
+            "Azure distingue mayúsculas en el nombre de la etiqueta",
+            "Las etiquetas del grupo no se heredan a sus recursos",
+            "La clave owner está reservada y Azure la descarta siempre",
+            "Las etiquetas solo se ven al borrar el resource group"
+          ],
+          "answer": "Las etiquetas del grupo no se heredan a sus recursos",
+          "explanation": "En Azure los recursos no heredan automáticamente las etiquetas del grupo. Los nombres de etiqueta, además, no distinguen mayúsculas; los valores sí."
         }
       ]
     },
@@ -495,26 +643,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué significa el principio de mínimo privilegio?",
+          "question": "Una persona inicia sesión correctamente y, al borrar un fichero, recibe 403. ¿Cómo debes abordarlo?",
           "options": [
-            "Dar permisos de administrador a todo el equipo para evitar bloqueos",
-            "Usar una única cuenta compartida",
-            "Conceder solo los permisos necesarios para la tarea"
+            "Restablecer su contraseña, porque falló la autenticación",
+            "Asignarle un rol de administrador para descartar permisos",
+            "Pedirle que repita la acción desde la línea de comandos",
+            "Averiguar qué acción falta sobre ese recurso y concederla"
           ],
-          "answer": "Conceder solo los permisos necesarios para la tarea",
-          "explanation": "Limitar permisos reduce el daño posible ante errores o credenciales filtradas."
+          "answer": "Averiguar qué acción falta sobre ese recurso y concederla",
+          "explanation": "Un 403 apunta a autorización: la identidad es válida pero no puede hacer esa acción. La autorización se evalúa igual en consola y CLI, y dar administrador viola el mínimo privilegio."
+        },
+        {
+          "type": "code_snippet",
+          "question": "¿Qué permite esta política de AWS?\n\"Action\": \"s3:GetObject\",\n\"Resource\": \"arn:aws:s3:::apuntes/*\",\n\"Effect\": \"Allow\"",
+          "options": [
+            "Listar el bucket apuntes y leer además todos sus objetos",
+            "Leer los objetos del bucket apuntes, sin subir ni borrar",
+            "Leer, subir y borrar objetos dentro del bucket apuntes",
+            "Leer la configuración del bucket, pero no sus objetos"
+          ],
+          "answer": "Leer los objetos del bucket apuntes, sin subir ni borrar",
+          "explanation": "GetObject sobre apuntes/* autoriza la lectura de objetos. Listar requiere s3:ListBucket sobre el propio bucket, y escribir o borrar necesitan otras acciones."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué práctica es adecuada con la cuenta raíz de AWS?",
+          "question": "Una aplicación que corre en una máquina virtual necesita leer un bucket. ¿Cómo le das acceso?",
           "options": [
-            "Usarla en todos los scripts",
-            "Protegerla con MFA y no usarla para el trabajo diario",
-            "Compartir su contraseña con el equipo",
-            "Desactivar MFA para acceder más rápido"
+            "Con una identidad asignada al recurso, que obtiene tokens temporales",
+            "Con la access key de una persona del equipo guardada en el código",
+            "Con un usuario nuevo tipo persona y su contraseña en un fichero",
+            "Con una clave permanente subida a un repositorio privado"
           ],
-          "answer": "Protegerla con MFA y no usarla para el trabajo diario",
-          "explanation": "La cuenta raíz tiene control total y debe reservarse para las tareas que la requieren."
+          "answer": "Con una identidad asignada al recurso, que obtiene tokens temporales",
+          "explanation": "Un rol, identidad administrada o cuenta de servicio asociada evita guardar secretos y las credenciales caducan solas. Una aplicación nunca debe usar la identidad de una persona."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un equipo usa el usuario raíz de AWS a diario «para que nada falle». ¿Qué cambio propones?",
+          "options": [
+            "Crear access keys del usuario raíz y repartirlas entre los miembros del equipo",
+            "Protegerlo con MFA, reservarlo y trabajar con identidades de menos privilegios",
+            "Compartir su contraseña en un gestor y desactivar el MFA para agilizar",
+            "Seguir usándolo, revisando CloudTrail para saber quién hizo cada acción"
+          ],
+          "answer": "Protegerlo con MFA, reservarlo y trabajar con identidades de menos privilegios",
+          "explanation": "El raíz tiene control total y un error o robo lo afecta todo. Si varias personas lo comparten, el registro no dice quién actuó."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Recibes varias notificaciones de MFA seguidas sin haber intentado entrar. ¿Qué haces?",
+          "options": [
+            "Aprobar una para que dejen de llegar y revisar más tarde",
+            "Desactivar MFA hasta que cesen los intentos de acceso",
+            "Ignorarlas, porque sin tu contraseña no pueden generarse",
+            "Rechazarlas, cambiar la contraseña y revisar las sesiones"
+          ],
+          "answer": "Rechazarlas, cambiar la contraseña y revisar las sesiones",
+          "explanation": "Es la llamada fatiga de MFA: alguien probablemente ya tiene la contraseña y espera que aceptes por cansancio."
         }
       ]
     },
@@ -596,26 +781,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué opción deja al cliente más control sobre el sistema operativo?",
+          "question": "Apagas una VM de Azure desde su sistema operativo y el cómputo se sigue cobrando. ¿Por qué?",
           "options": [
-            "Máquinas virtuales",
-            "Funciones serverless",
-            "Software como servicio"
+            "El disco persistente se factura como si fuera cómputo",
+            "Está detenida pero aún asignada; falta desasignarla",
+            "Azure cobra el cómputo hasta que eliminas la máquina",
+            "El disco temporal mantiene la máquina en ejecución"
           ],
-          "answer": "Máquinas virtuales",
-          "explanation": "En una máquina virtual se administra el sistema operativo invitado."
+          "answer": "Está detenida pero aún asignada; falta desasignarla",
+          "explanation": "En Azure, Stopped sigue asignada y facturada; Stopped (deallocated) no cobra cómputo. El disco se factura aparte en ambos casos."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué caso encaja mejor con una función serverless?",
+          "question": "¿Qué ocurre con los ficheros que una aplicación escribe dentro de un contenedor, sin volúmenes, cuando este se elimina?",
           "options": [
-            "Instalar un controlador de kernel propio",
-            "Mantener un proceso con acceso total al hardware",
-            "Procesar un fichero cada vez que se sube",
-            "Administrar un sistema operativo concreto a medida"
+            "Se guardan en la imagen y reaparecen al arrancar",
+            "Se envían al registro junto con la etiqueta usada",
+            "Quedan en el Dockerfile para la próxima versión",
+            "Se pierden, porque el contenedor es efímero"
           ],
-          "answer": "Procesar un fichero cada vez que se sube",
-          "explanation": "Las funciones son adecuadas para tareas breves disparadas por eventos."
+          "answer": "Se pierden, porque el contenedor es efímero",
+          "explanation": "La imagen es inmutable; lo escrito en el contenedor desaparece al eliminarlo. Los datos que deban sobrevivir van en volúmenes o servicios externos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un Deployment de Kubernetes declara tres réplicas y un Pod falla. ¿Qué sucede?",
+          "options": [
+            "Kubernetes crea otro para volver al estado declarado",
+            "El Deployment baja a dos réplicas y actualiza su declaración",
+            "Un operador debe arrancar el Pod que falta con un comando",
+            "Se añade un nodo nuevo, porque cada Pod ocupa el suyo"
+          ],
+          "answer": "Kubernetes crea otro para volver al estado declarado",
+          "explanation": "Kubernetes compara continuamente el estado real con el deseado y repone lo que falta. Añadir Pods y añadir nodos son capas de escalado distintas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una función cobra un pedido al recibir un evento que puede reenviarse tras un fallo. ¿Qué precaución es clave?",
+          "options": [
+            "Guardar en una variable de memoria los pedidos ya procesados",
+            "Mantener una instancia mínima para que no haya reintentos",
+            "Registrar el identificador del pedido para no cobrarlo dos veces",
+            "Subir el límite de duración para que el evento llegue una vez"
+          ],
+          "answer": "Registrar el identificador del pedido para no cobrarlo dos veces",
+          "explanation": "Los sistemas de eventos pueden reintentar, así que la función debe ser idempotente. La memoria no persiste entre instancias y una instancia mínima solo reduce el arranque en frío."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En un script de inventario, una VM de Compute Engine aparece como TERMINATED. ¿Qué significa?",
+          "options": [
+            "Que se borró junto con sus discos",
+            "Que la interrumpió el proveedor y no vuelve",
+            "Que sigue ejecutándose sin acceso de red",
+            "Que está parada y todavía existe"
+          ],
+          "answer": "Que está parada y todavía existe",
+          "explanation": "En Google Cloud TERMINATED describe una instancia parada. En AWS, en cambio, terminate significa borrar: traducir palabras literalmente lleva a errores."
         }
       ]
     },
@@ -705,26 +927,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué tipo de almacenamiento encaja mejor para imágenes subidas por usuarios de una web?",
+          "question": "Tres servidores web Linux antiguos necesitan leer y escribir en la misma carpeta con rutas normales. ¿Qué tipo de almacenamiento eliges?",
           "options": [
-            "Disco temporal de una máquina virtual",
-            "Almacenamiento de objetos",
-            "Memoria RAM del servidor",
-            "Disco de arranque de cada máquina"
+            "Un bucket de objetos usado como si fuera un disco",
+            "Un disco de bloques básico conectado a las tres VM",
+            "Un sistema de ficheros compartido montado por NFS",
+            "Un disco temporal en cada servidor, sin sincronizar"
           ],
-          "answer": "Almacenamiento de objetos",
-          "explanation": "El almacenamiento de objetos escala y se accede mediante API, con independencia de los servidores."
+          "answer": "Un sistema de ficheros compartido montado por NFS",
+          "explanation": "El file storage permite que varias máquinas monten la misma carpeta. Un disco de bloques básico se conecta a una sola VM y los objetos se usan por API, sustituyendo el objeto completo."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué diferencia la durabilidad de la disponibilidad?",
+          "question": "Renombrar una «carpeta» con miles de objetos en un bucket tarda mucho. ¿Cuál es la razón en el modelo básico?",
           "options": [
-            "La durabilidad se refiere a no perder los datos; la disponibilidad, a poder acceder a ellos",
-            "Son sinónimos",
-            "La durabilidad mide la velocidad y la disponibilidad el precio"
+            "Las carpetas son discos que deben desmontarse antes del cambio",
+            "El bucket se vuelve público mientras se actualizan los metadatos",
+            "Los objetos pasan a una clase de archivo antes de renombrarse",
+            "Las barras forman parte del nombre y hay que copiar cada objeto"
           ],
-          "answer": "La durabilidad se refiere a no perder los datos; la disponibilidad, a poder acceder a ellos",
-          "explanation": "Un dato puede conservarse intacto y no estar accesible en un momento concreto."
+          "answer": "Las barras forman parte del nombre y hay que copiar cada objeto",
+          "explanation": "No hay directorios reales: el prefijo es parte de la clave. Renombrar implica copiar y borrar los objetos uno a uno, salvo que se use un espacio de nombres jerárquico."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Vas a guardar informes temporales que borrarás a los diez días. ¿Por qué una clase fría puede salir cara?",
+          "options": [
+            "Impide borrar los objetos hasta que alguien los rehidrate",
+            "Factura cada objeto como un disco aprovisionado completo",
+            "Suele exigir una duración mínima que pagas aunque borres antes",
+            "Multiplica las copias en varias regiones de forma automática"
+          ],
+          "answer": "Suele exigir una duración mínima que pagas aunque borres antes",
+          "explanation": "Las clases frías suelen tener duración mínima y cargos de recuperación. Para datos de vida corta suele convenir una clase de acceso frecuente."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una aplicación sobrescribe por un error miles de ficheros en un bucket con redundancia geográfica. ¿Qué permite recuperarlos?",
+          "options": [
+            "El versionado u otra copia anterior protegida",
+            "La réplica en la segunda región, que va retrasada",
+            "La durabilidad de diseño que ofrece el servicio",
+            "El SLA de disponibilidad del almacenamiento"
+          ],
+          "answer": "El versionado u otra copia anterior protegida",
+          "explanation": "La redundancia replica fielmente los cambios erróneos. Durabilidad y disponibilidad no deshacen una sobrescritura; para eso se necesitan versiones o copias separadas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un cliente sin cuenta en tu proveedor debe descargar una factura concreta. ¿Qué haces?",
+          "options": [
+            "Desactivar el bloqueo de acceso público del bucket",
+            "Darle la clave de acceso de la aplicación que sube",
+            "Hacer público el bucket y usar nombres difíciles",
+            "Generarle un enlace firmado con caducidad corta"
+          ],
+          "answer": "Generarle un enlace firmado con caducidad corta",
+          "explanation": "El enlace firmado da acceso a ese objeto durante un tiempo, sin abrir el bucket. Un nombre difícil no protege y quien tenga el enlace puede usarlo, así que el plazo debe ser corto."
         }
       ]
     },
@@ -815,26 +1074,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Dónde conviene colocar una base de datos que solo usa la aplicación?",
+          "question": "¿Cuántas direcciones tiene en total un bloque 10.0.1.0/28, antes de descontar las reservadas por el proveedor?",
           "options": [
-            "En una subred pública con el puerto abierto a cualquiera",
-            "En una subred privada, sin acceso directo desde internet",
-            "En el portátil de una persona del equipo"
+            "16, porque quedan 4 bits libres",
+            "28, porque es el número del prefijo",
+            "256, como en cualquier subred privada",
+            "32, porque quedan 5 bits sin fijar"
           ],
-          "answer": "En una subred privada, sin acceso directo desde internet",
-          "explanation": "La base de datos solo debe ser accesible para los componentes que la necesitan."
+          "answer": "16, porque quedan 4 bits libres",
+          "explanation": "Las direcciones son 2 elevado a (32 menos el prefijo): 2 elevado a 4, es decir, 16. Cuanto mayor es el número tras la barra, más pequeño es el bloque."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Cuál es la función de un balanceador de carga?",
+          "question": "En AWS quieres que tu aplicación use dos zonas de disponibilidad. ¿Qué necesitas en la VPC?",
           "options": [
-            "Guardar copias de seguridad",
-            "Traducir nombres de dominio a direcciones IP",
-            "Gestionar las contraseñas de los usuarios",
-            "Repartir las peticiones entre varias instancias disponibles"
+            "Una única subred que abarque ambas zonas",
+            "Dos VPC unidas mediante peering entre zonas",
+            "Una subred global con rutas a cada zona",
+            "Al menos dos subredes, una en cada zona"
           ],
-          "answer": "Repartir las peticiones entre varias instancias disponibles",
-          "explanation": "El balanceador distribuye tráfico y, con comprobaciones de estado, evita las instancias que fallan."
+          "answer": "Al menos dos subredes, una en cada zona",
+          "explanation": "En AWS cada subred pertenece a una sola zona. En Azure una subred abarca las zonas de la región, y en Google Cloud las subredes son regionales."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una subred tiene rutas a 10.0.0.0/16 (local) y a 0.0.0.0/0 (NAT). ¿Por dónde va un paquete para 10.0.2.7?",
+          "options": [
+            "Por el NAT, porque 0.0.0.0/0 incluye todas las direcciones",
+            "Por la ruta local, que tiene el prefijo más específico",
+            "Por ambas rutas a la vez, para garantizar la entrega",
+            "Se descarta, porque dos rutas coinciden y entran en conflicto"
+          ],
+          "answer": "Por la ruta local, que tiene el prefijo más específico",
+          "explanation": "Cuando coinciden varias rutas gana la de prefijo más largo. 10.0.0.0/16 es más concreta que la ruta por defecto."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El balanceador marca todos los servidores como no sanos, aunque la aplicación responde al probarla en local. ¿Qué revisas primero?",
+          "options": [
+            "Que el firewall permita los sondeos del health check",
+            "Que cada servidor tenga su propia dirección IP pública",
+            "Que el TTL del registro DNS del balanceador sea bajo",
+            "Que esté activada la afinidad de sesión en el reparto"
+          ],
+          "answer": "Que el firewall permita los sondeos del health check",
+          "explanation": "Si las reglas bloquean los sondeos, todos los backends aparecen como no sanos. Los servidores pueden estar en subredes privadas sin IP pública."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Necesitas administrar por SSH una VM sin exponer el puerto 22 a Internet. ¿Qué opción encaja?",
+          "options": [
+            "Una regla desde 0.0.0.0/0 con una contraseña muy larga",
+            "Un acceso gestionado como Session Manager, Bastion o IAP",
+            "Cambiar SSH a un puerto poco habitual y abrirlo a todos",
+            "Asignar una IP pública efímera que cambie al reiniciar"
+          ],
+          "answer": "Un acceso gestionado como Session Manager, Bastion o IAP",
+          "explanation": "Esos servicios se apoyan en la identidad y permiten registrar quién entra. Cambiar de puerto o de IP no es una protección suficiente."
         }
       ]
     },
@@ -920,26 +1216,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "En un servicio de base de datos gestionado, ¿qué sigue siendo responsabilidad del cliente?",
+          "question": "Una aplicación resta existencias y crea el pedido en dos operaciones sueltas; a veces falla entre ambas. ¿Qué corrige el problema?",
           "options": [
-            "Sustituir los discos físicos averiados",
-            "Vigilar la refrigeración del centro de datos",
-            "Controlar quién accede a los datos y cómo se modelan"
+            "Agruparlas en una transacción para que ocurran todas o ninguna",
+            "Crear un índice sobre la tabla de pedidos para ir más rápido",
+            "Añadir una réplica de lectura que guarde la segunda operación",
+            "Declarar una clave foránea entre las existencias y la tabla de clientes"
           ],
-          "answer": "Controlar quién accede a los datos y cómo se modelan",
-          "explanation": "El proveedor opera la infraestructura; el cliente responde de sus datos, accesos y configuración."
+          "answer": "Agruparlas en una transacción para que ocurran todas o ninguna",
+          "explanation": "La atomicidad de una transacción evita estados a medias: si algo falla, se hace rollback. Índices, réplicas y claves foráneas no garantizan el todo o nada."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Cómo se comprueba que una copia de seguridad sirve?",
+          "question": "En un servicio de base de datos gestionado, una consulta tarda cada vez más. ¿A quién le toca resolverlo?",
           "options": [
-            "Restaurándola y verificando los datos",
-            "Mirando que el fichero exista",
-            "Confiando en que el servicio es gestionado",
-            "Esperando al primer incidente"
+            "Al proveedor, porque es quien opera el motor y también el sistema operativo",
+            "A ti: las consultas, los índices y el esquema siguen siendo tuyos",
+            "Al proveedor, si tienes activada la alta disponibilidad",
+            "A nadie: el servicio crea solo los índices que haga falta"
           ],
-          "answer": "Restaurándola y verificando los datos",
-          "explanation": "Una copia que no se ha probado a restaurar no ofrece garantías."
+          "answer": "A ti: las consultas, los índices y el esquema siguen siendo tuyos",
+          "explanation": "El servicio gestionado cubre infraestructura, sistema y parches del motor, pero no el diseño de tus datos ni de tus consultas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres PostgreSQL gestionado en Azure. Un compañero propone Azure SQL Database. ¿Qué le respondes?",
+          "options": [
+            "Que sirve, eligiendo PostgreSQL como motor al crear la base",
+            "Que sirve, porque cualquier SQL es compatible sin cambios",
+            "Que hay que usar Cosmos DB, la única opción con PostgreSQL",
+            "Que es solo motor SQL Server; toca Azure Database for PostgreSQL"
+          ],
+          "answer": "Que es solo motor SQL Server; toca Azure Database for PostgreSQL",
+          "explanation": "A diferencia de RDS y Cloud SQL, Azure SQL Database no ofrece varios motores. Para PostgreSQL o MySQL existen servicios específicos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Guardas pedidos en DynamoDB o Cosmos DB y consultas «los pedidos de un cliente». ¿Qué partition key es más adecuada?",
+          "options": [
+            "cliente_id, que tiene muchos valores y sirve a la consulta",
+            "pais, que agrupa los pedidos en pocas particiones grandes",
+            "fecha, que coloca juntos todos los pedidos de cada día",
+            "estado, que separa pendientes, enviados y cancelados"
+          ],
+          "answer": "cliente_id, que tiene muchos valores y sirve a la consulta",
+          "explanation": "Una buena clave reparte la carga y coincide con las consultas. Claves con pocos valores o por fecha concentran el tráfico en una partición caliente."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "La copia de tu base es diaria a medianoche y el negocio tolera perder 15 minutos de pedidos. ¿Qué conclusión sacas?",
+          "options": [
+            "Cumple el RTO, ya que restaurar suele tardar menos de 15 minutos",
+            "Cumple si además hay un standby en otra zona que replica los borrados",
+            "No cumple el RPO; hace falta, por ejemplo, recuperación a un momento",
+            "No cumple el RTO; basta con conservar las copias diarias más tiempo"
+          ],
+          "answer": "No cumple el RPO; hace falta, por ejemplo, recuperación a un momento",
+          "explanation": "El RPO es cuántos datos se pueden perder: con copia diaria puede llegar a casi un día. La retención no cambia eso y un standby replica también los errores."
         }
       ]
     },
@@ -1030,26 +1363,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué es escalar horizontalmente?",
+          "question": "Dos servidores web redundantes usan una única base de datos. ¿Qué afirmación es correcta?",
           "options": [
-            "Cambiar una máquina por otra más grande",
-            "Añadir o quitar instancias",
-            "Aumentar el tamaño del disco",
-            "Mover la aplicación a otra región"
+            "La base de datos sigue siendo un punto único de fallo",
+            "Ya no hay puntos únicos de fallo, porque hay dos webs",
+            "El sistema es fiable si ambos servidores responden",
+            "La base de datos queda protegida por la redundancia de la capa web"
           ],
-          "answer": "Añadir o quitar instancias",
-          "explanation": "El escalado horizontal cambia el número de instancias; el vertical, su tamaño."
+          "answer": "La base de datos sigue siendo un punto único de fallo",
+          "explanation": "La redundancia de una capa no cubre las demás. Si la base falla, las dos webs dejan de poder dar el servicio."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué es un SLA de un proveedor?",
+          "question": "El endpoint /health consulta la base de datos. La base va lenta y el sistema sustituye todas las instancias. ¿Qué conviene cambiar?",
           "options": [
-            "Un compromiso de nivel de servicio con condiciones y compensaciones definidas",
-            "Una garantía de que nunca habrá interrupciones",
-            "Una copia de seguridad automática de todos los datos"
+            "Que la comprobación responda siempre 200, incluso si el proceso está muerto",
+            "Que todas las instancias se concentren en la misma zona que la base",
+            "Que la comprobación mire solo lo necesario para decidir si reemplazar",
+            "Que se eliminen los umbrales para reemplazar al primer fallo"
           ],
-          "answer": "Un compromiso de nivel de servicio con condiciones y compensaciones definidas",
-          "explanation": "El SLA tiene condiciones y exclusiones; no impide que ocurran fallos."
+          "answer": "Que la comprobación mire solo lo necesario para decidir si reemplazar",
+          "explanation": "Una comprobación demasiado exigente convierte una lentitud en una caída total. Conviene separar vida y disponibilidad para tráfico, sin irse al extremo de responder siempre bien."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Activas autoescalado de servidores web contra una base de datos pequeña, sin máximo definido. ¿Qué riesgo es el principal?",
+          "options": [
+            "Que el grupo no pueda reducir instancias cuando pase el pico",
+            "Que las instancias nuevas aumenten por sí solas el tamaño de las anteriores",
+            "Que las cuotas de la cuenta dejen de aplicarse al grupo",
+            "Saturar la base y disparar el gasto al seguir añadiendo instancias"
+          ],
+          "answer": "Saturar la base y disparar el gasto al seguir añadiendo instancias",
+          "explanation": "Escalar una capa traslada la presión a la siguiente y, sin máximo, un bucle o un ataque puede generar mucho coste. Las cuotas siguen existiendo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un servicio incumple su SLA y tu tienda pierde ventas durante la caída. ¿Qué puedes esperar normalmente?",
+          "options": [
+            "El pago de las ventas perdidas durante el incidente",
+            "Un reembolso automático de toda la factura del año",
+            "Un crédito de servicio, que debes solicitar y justificar",
+            "Nada que reclamar, porque el SLA no prevé compensación"
+          ],
+          "answer": "Un crédito de servicio, que debes solicitar y justificar",
+          "explanation": "La compensación habitual es un crédito limitado, con plazo y pruebas, y sujeto a exclusiones. No cubre las pérdidas del negocio."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Los errores de una aplicación con varios servicios aumentan y no sabes en cuál se va el tiempo. ¿Qué señal lo localiza mejor?",
+          "options": [
+            "Una traza que siga la petición a través de los componentes",
+            "Una métrica de CPU promediada de todas las máquinas",
+            "Un registro de auditoría de quién cambió la cuenta",
+            "Una alerta de presupuesto agrupada por servicio"
+          ],
+          "answer": "Una traza que siga la petición a través de los componentes",
+          "explanation": "La traza muestra el recorrido y el tiempo en cada salto. La métrica avisa de que algo va mal y el registro de auditoría anota acciones sobre la cuenta, no peticiones."
         }
       ]
     },
@@ -1148,26 +1518,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Dónde deben guardarse las credenciales que usa una aplicación?",
+          "question": "Una base de datos cifra en reposo, pero un atacante roba las credenciales de la aplicación. ¿Qué ocurre?",
           "options": [
-            "En el código fuente del repositorio",
-            "En un comentario del fichero de configuración público",
-            "En un gestor de secretos con acceso controlado"
+            "Solo ve datos cifrados, porque la clave no está en la app",
+            "No puede conectar, porque el cifrado exige usar otra clave",
+            "Puede leer los datos, porque se le entregan ya descifrados",
+            "Puede listar las tablas, pero su contenido queda ilegible"
           ],
-          "answer": "En un gestor de secretos con acceso controlado",
-          "explanation": "Un gestor de secretos limita y audita el acceso y facilita la rotación."
+          "answer": "Puede leer los datos, porque se le entregan ya descifrados",
+          "explanation": "El cifrado en reposo protege discos y copias, no el acceso con permisos válidos. Por eso se combina con mínimo privilegio."
         },
         {
           "type": "multiple_choice",
-          "question": "En las estrategias de migración, ¿qué significa «rehost» (lift and shift)?",
+          "question": "Borras del último commit una contraseña que estaba escrita en el código. ¿Qué falta?",
           "options": [
-            "Reescribirla por completo",
-            "Sustituirla por un producto SaaS",
-            "Retirarla porque ya no aporta valor",
-            "Mover la aplicación con cambios mínimos"
+            "Rotarla, porque sigue en el historial y puede haberse copiado",
+            "Nada, porque el commit nuevo sustituye a todos los anteriores",
+            "Moverla a un comentario para que la aplicación no la lea",
+            "Cifrar el repositorio, que invalida las copias ya clonadas"
           ],
-          "answer": "Mover la aplicación con cambios mínimos",
-          "explanation": "Rehost traslada la carga tal como está; otras estrategias la modifican, la sustituyen o la retiran."
+          "answer": "Rotarla, porque sigue en el historial y puede haberse copiado",
+          "explanation": "El secreto permanece en el historial de Git y en los clones. Hay que cambiarlo o revocarlo y guardarlo en un gestor de secretos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu proveedor tiene certificación ISO 27001. ¿Qué implica para tu aplicación?",
+          "options": [
+            "Que queda certificada mientras use servicios de ese proveedor",
+            "Que ya cumple el RGPD si está en una región europea",
+            "Que no necesitas guardar evidencias de tus accesos",
+            "Que hereda ciertos controles, pero la tuya se evalúa aparte"
+          ],
+          "answer": "Que hereda ciertos controles, pero la tuya se evalúa aparte",
+          "explanation": "La certificación cubre servicios y regiones concretos del proveedor. Datos, accesos, configuración y procesos siguen siendo tu responsabilidad."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Alguien cambia a mano en la consola una regla creada con infraestructura como código. ¿Cómo se llama y qué riesgo tiene?",
+          "options": [
+            "Plan: el cambio queda pendiente hasta el apply",
+            "Deriva: el código y la realidad dejan de coincidir",
+            "State: el cambio se guarda solo en el repositorio",
+            "Destroy: la herramienta borrará toda la cuenta"
+          ],
+          "answer": "Deriva: el código y la realidad dejan de coincidir",
+          "explanation": "Es drift. El siguiente plan puede revertir o pisar el cambio, así que conviene llevarlo al código y leer bien el plan."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Mueves una base autogestionada en una VM a una base gestionada, sin rediseñar la aplicación. ¿Qué estrategia es?",
+          "options": [
+            "Replatform, porque se mueve aprovechando una optimización",
+            "Rehost, porque cualquier traslado a la nube es lift and shift",
+            "Repurchase, porque ahora se paga el servicio por consumo",
+            "Retire, porque se da de baja la máquina que la ejecutaba"
+          ],
+          "answer": "Replatform, porque se mueve aprovechando una optimización",
+          "explanation": "Replatform mueve con optimizaciones, como pasar a un servicio gestionado. Rehost mueve sin cambios y repurchase sustituye el producto, a menudo por SaaS."
         }
       ]
     },
@@ -1186,7 +1593,7 @@
         "Modelo de seguridad: identidades, mínimo privilegio, cifrado y secretos",
         "Disponibilidad, copias de seguridad y observabilidad",
         "Plan de despliegue, pruebas, vuelta atrás y limpieza",
-        "Elegir el siguiente roadmap: AWS para cantera junior DevOps o Microsoft Azure: fundamentos"
+        "Elegir el siguiente roadmap: «Roadmap AWS para cantera junior DevOps» o «Microsoft Azure: fundamentos y servicios principales»"
       ],
       "importance": "El proyecto une los conceptos en decisiones justificadas y prepara la elección de un proveedor en el que profundizar.",
       "official_resources": [
@@ -1271,26 +1678,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué hace comparable una estimación de costes entre proveedores?",
+          "question": "El cliente pide que la web de la librería «vaya rápida». ¿Cómo lo conviertes en un requisito útil?",
           "options": [
-            "Elegir en cada calculadora la configuración más barata posible",
-            "Usar los mismos supuestos de uso, región equivalente y fecha de consulta",
-            "Comparar solo el precio de una máquina virtual"
+            "Escribiendo que usará una CDN y las máquinas más grandes",
+            "Fijando una latencia medible, como un p95 bajo un segundo",
+            "Marcándolo como restricción que no necesita comprobación",
+            "Pidiendo la máxima disponibilidad que ofrezca el proveedor"
           ],
-          "answer": "Usar los mismos supuestos de uso, región equivalente y fecha de consulta",
-          "explanation": "Sin supuestos comunes las cifras no se pueden comparar."
+          "answer": "Fijando una latencia medible, como un p95 bajo un segundo",
+          "explanation": "Un requisito no funcional necesita un valor y una forma de comprobarlo. Elegir servicios antes de medir invierte el orden."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Cuál es un buen criterio para elegir el siguiente roadmap de proveedor?",
+          "question": "Dos clientes intentan reservar a la vez el último ejemplar. ¿Qué parte del diseño evita la doble reserva?",
           "options": [
-            "Las necesidades del equipo y del proyecto, y lo aprendido en la comparativa",
-            "El proveedor con el logotipo más conocido",
-            "Cualquiera, porque los nombres y servicios son idénticos",
-            "El que no requiera aprender identidad ni redes"
+            "Guardar la reserva en una transacción de la base de datos",
+            "Repartir las peticiones entre dos zonas con el balanceador",
+            "Servir la disponibilidad desde la caché de la CDN",
+            "Guardar la reserva en la sesión de cada instancia"
           ],
-          "answer": "Las necesidades del equipo y del proyecto, y lo aprendido en la comparativa",
-          "explanation": "Los conceptos se comparten, pero los servicios y su funcionamiento difieren; la elección debe responder al contexto."
+          "answer": "Guardar la reserva en una transacción de la base de datos",
+          "explanation": "La transacción hace que comprobar existencias y reservar sea coherente. El balanceador y la caché no impiden que dos peticiones actúen sobre el mismo dato."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Comparas en una tabla ponderada dos proveedores y salen 4,0 y 3,8 con puntuaciones estimadas. ¿Qué haces?",
+          "options": [
+            "Elegir el de 4,0, porque la diferencia ya es concluyente",
+            "Revisar pesos y, si sigue igualado, hacer una prueba pequeña",
+            "Ajustar los pesos hasta que gane el proveedor que prefieres",
+            "Usar los dos a la vez para no depender de ninguno"
+          ],
+          "answer": "Revisar pesos y, si sigue igualado, hacer una prueba pequeña",
+          "explanation": "Una diferencia tan pequeña no decide por sí sola. Conviene ver cómo cambia al variar pesos y probar una pieza; amañar los pesos justifica el favorito a posteriori."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Estimas un proveedor con alta disponibilidad en la base y otro sin ella. ¿Qué problema tiene la comparación?",
+          "options": [
+            "Ninguno, si las dos calculadoras usan la misma moneda",
+            "Solo afecta al coste de transferencia, no al de la base",
+            "Se corrige descontando los niveles gratuitos de ambos",
+            "Los supuestos no son comunes y las cifras no son comparables"
+          ],
+          "answer": "Los supuestos no son comunes y las cifras no son comparables",
+          "explanation": "Comparar exige los mismos supuestos: región, horas, alta disponibilidad, tráfico, modelo de precio y moneda. La disponibilidad cambia mucho el coste de la base."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Vas a desplegar una versión que cambia el esquema de la base. ¿Qué preparas para poder volver atrás?",
+          "options": [
+            "Copia previa y un cambio de esquema compatible hacia atrás",
+            "Restaurar después, que conserva lo escrito tras el cambio",
+            "Volver al código anterior de la infraestructura y nada más",
+            "Decidir el criterio de vuelta cuando aparezcan los errores"
+          ],
+          "answer": "Copia previa y un cambio de esquema compatible hacia atrás",
+          "explanation": "La base es lo delicado: restaurar pierde lo escrito después de la copia. Un esquema compatible permite volver a la versión anterior, y el criterio se define antes."
         }
       ]
     }

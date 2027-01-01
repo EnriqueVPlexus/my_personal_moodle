@@ -25,6 +25,7 @@
     "Entregables documentados": "20%",
     "Proyecto final": "20%"
   },
+  "duration": "12 o 13 semanas",
   "modules": [
     {
       "position": 0,
@@ -73,7 +74,69 @@
       "deliverable_evidence": [
         "Documento breve de 1 página en PDF o texto."
       ],
-      "evaluation": "Quiz de conceptos básicos."
+      "evaluation": "Quiz de conceptos básicos.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Tu equipo prepara una web para una campaña de dos semanas con un pico de tráfico difícil de estimar. ¿Qué ventaja de la nube responde mejor?",
+          "options": [
+            "Economías de escala: el precio baja cuanto más dure la campaña",
+            "Gasto fijo: se paga por adelantado la capacidad máxima prevista",
+            "No tener que adivinar la capacidad: se ajusta según la demanda real",
+            "Alcance global: la web queda replicada sola en todas las Regiones"
+          ],
+          "answer": "No tener que adivinar la capacidad: se ajusta según la demanda real",
+          "explanation": "En la nube puedes aumentar o reducir la capacidad con minutos de antelación y eliminar los recursos al acabar, sin comprar servidores para un pico estimado. AWS no replica los recursos entre Regiones por sí solo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tras un incidente descubres que una instancia EC2 fue comprometida por un paquete sin parchear del sistema operativo. ¿De quién era esa tarea?",
+          "options": [
+            "Del cliente, porque en EC2 administra el sistema operativo invitado",
+            "De AWS, porque la gestión de parches es un control heredado por el cliente",
+            "De AWS, porque el sistema operativo forma parte de la virtualización",
+            "De ambos, porque AWS parchea el sistema invitado si el cliente no lo hace"
+          ],
+          "answer": "Del cliente, porque en EC2 administra el sistema operativo invitado",
+          "explanation": "En EC2, de tipo IaaS, el cliente gestiona el sistema operativo invitado, sus actualizaciones y parches. La gestión de parches es un control compartido: AWS parchea su infraestructura, no tu sistema invitado."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una aplicación corre en varias instancias dentro de una sola AZ y el negocio exige que sobreviva a un corte eléctrico de esa zona. ¿Qué cambias?",
+          "options": [
+            "Sustituirlas por una sola instancia de mayor tamaño dentro de la misma AZ",
+            "Añadir más instancias del mismo tipo en la AZ actual",
+            "Crear un segundo grupo de seguridad para las instancias",
+            "Repartir las instancias entre varias AZs de la misma Región"
+          ],
+          "answer": "Repartir las instancias entre varias AZs de la misma Región",
+          "explanation": "Cada AZ tiene alimentación, refrigeración y seguridad física independientes. Añadir instancias en la misma zona mejora la capacidad, pero todas caerían juntas ante un fallo de esa AZ."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un grupo de Auto Scaling añade instancias en los picos, pero por la noche nunca las retira. ¿Qué propiedad le falta al sistema?",
+          "options": [
+            "Escalabilidad, porque no admite más carga al añadir recursos",
+            "Elasticidad, porque no reduce recursos cuando baja la demanda",
+            "Disponibilidad, porque no reemplaza las instancias deterioradas",
+            "Escalado vertical, porque no amplía el tamaño de cada instancia"
+          ],
+          "answer": "Elasticidad, porque no reduce recursos cuando baja la demanda",
+          "explanation": "Escalabilidad es poder crecer; elasticidad es ajustar los recursos a la demanda tanto al alza como a la baja. El sistema ya crece, así que lo que falla es encoger y pagar solo lo necesario."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una empresa mantiene su base de datos en su centro de datos y ejecuta en AWS las aplicaciones web conectadas a ella. ¿Qué despliegue es?",
+          "options": [
+            "Nube: la aplicación se considera desplegada por completo en AWS",
+            "Híbrido: recursos en la nube conectados con recursos fuera de ella",
+            "PaaS: el proveedor gestiona la base de datos y las aplicaciones web",
+            "Multi-AZ: los componentes se reparten entre dos zonas aisladas"
+          ],
+          "answer": "Híbrido: recursos en la nube conectados con recursos fuera de ella",
+          "explanation": "AWS describe el modelo híbrido como la conexión entre recursos en la nube y recursos fuera de ella, típicamente on-premises. No significa usar dos proveedores ni varias zonas de disponibilidad."
+        }
+      ]
     },
     {
       "position": 1,
@@ -92,7 +155,7 @@
         "Costes frecuentes que sorprenden: NAT Gateway, direcciones IPv4 públicas (se cobran por hora, estén en uso o no) y Elastic IPs sin asociar",
         "Hábito de limpieza: eliminar o terminar los recursos al acabar cada laboratorio"
       ],
-      "importance": "Abrir una cuenta sin proteger el usuario root ni vigilar el consumo es la causa más habitual de sustos de facturación y de incidentes de seguridad. Este módulo fija los hábitos que se aplican en todos los laboratorios posteriores.",
+      "importance": "Abrir una cuenta sin proteger la identidad que la controla ni vigilar el consumo es la causa más habitual de sustos de facturación y de incidentes de seguridad. Este módulo fija los hábitos que se aplican en todos los laboratorios posteriores.",
       "official_resources": [
         {
           "label": "Elegir un plan de AWS Free Tier (plan inicial y plan de pago)",
@@ -121,17 +184,79 @@
       ],
       "support_videos": [],
       "practical_activity": [
-        "Crear la cuenta AWS (o usar la cuenta de laboratorio asignada) y revisar el plan activo en Billing",
-        "Activar MFA en el usuario root",
+        "Crear la cuenta AWS (o usar la cuenta de laboratorio asignada) y revisar el plan activo (Billing and Cost Management en el registro clásico; AWS Settings en el nuevo)",
+        "Activar MFA en tu identidad de inicio de sesión (root en el registro clásico; AWS Builder ID o proveedor en el nuevo)",
         "Crear una alerta de presupuesto con aviso por correo",
         "Redactar una lista de comprobación de limpieza de recursos para usar al final de cada práctica"
       ],
       "deliverable_evidence": [
         "Captura de la alerta de presupuesto creada (sin datos personales)",
-        "Captura de MFA activo en root (ocultando datos sensibles)",
+        "Captura de MFA activo en tu identidad de inicio de sesión (root, AWS Builder ID o proveedor), ocultando datos sensibles",
         "Lista de comprobación de limpieza de recursos"
       ],
-      "evaluation": "Quiz sobre AWS Free Tier, MFA, presupuestos y control de costes."
+      "evaluation": "Quiz sobre AWS Free Tier, MFA, presupuestos y control de costes.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "En una cuenta del Free plan, los créditos se agotan cuando solo han pasado tres meses. ¿Qué ocurre según el modelo actual?",
+          "options": [
+            "La cuenta sigue activa hasta cumplir los seis meses sin cargos",
+            "La cuenta pasa sola al Paid plan y empieza a facturar el uso",
+            "La cuenta se elimina al instante junto con todos los recursos",
+            "La cuenta se cierra y hay 90 días para pasar al Paid plan"
+          ],
+          "answer": "La cuenta se cierra y hay 90 días para pasar al Paid plan",
+          "explanation": "El Free plan termina a los seis meses o al agotar los créditos, lo que ocurra antes. AWS cierra la cuenta y conserva el contenido 90 días; pasar al Paid plan en ese plazo permite recuperarlo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Creaste un presupuesto de coste mensual en el Free plan. El saldo de créditos baja, pero no llega ninguna alerta. ¿Cuál es la causa probable?",
+          "options": [
+            "El presupuesto compara el coste neto, ya descontados los créditos",
+            "El presupuesto solo avisa cuando se ha agotado todo el saldo",
+            "El presupuesto solo evalúa el gasto previsto, nunca el real",
+            "El presupuesto detiene el uso antes de que se alcance el umbral"
+          ],
+          "answer": "El presupuesto compara el coste neto, ya descontados los créditos",
+          "explanation": "Por defecto un presupuesto de coste incluye los créditos, así que el coste neto puede quedarse en cero. Hay que excluir el tipo de cargo Credit para vigilar el coste bruto. Un presupuesto no detiene recursos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Al terminar un laboratorio eliminaste la instancia EC2, pero sigue apareciendo un cargo por hora de una IPv4 pública. ¿Qué debes revisar?",
+          "options": [
+            "Si la instancia terminada conserva todavía su IP pública normal",
+            "Si el grupo de seguridad sigue reservando esa dirección IP",
+            "Si quedó una Elastic IP asignada a la cuenta sin liberar",
+            "Si el par de claves de la instancia sigue registrado en EC2"
+          ],
+          "answer": "Si quedó una Elastic IP asignada a la cuenta sin liberar",
+          "explanation": "Al terminar una instancia, sus Elastic IP quedan sin asociar pero siguen asignadas a la cuenta y se cobran igual que en uso. Hay que liberarlas. Ni los grupos de seguridad ni los pares de claves reservan direcciones."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Acabas de registrar una cuenta y quieres protegerla antes de empezar los laboratorios. ¿Qué forma de trabajar es la recomendada en este curso?",
+          "options": [
+            "MFA en root y seguir usando root para crear todos los recursos",
+            "Root sin MFA, reservado, y claves de acceso de root en la CLI",
+            "IAM Identity Center en la cuenta gratuita para no usar el root",
+            "MFA en root y un usuario de IAM con MFA para el trabajo diario"
+          ],
+          "answer": "MFA en root y un usuario de IAM con MFA para el trabajo diario",
+          "explanation": "El root tiene acceso completo y se reserva para las pocas tareas que lo exigen. En una cuenta gratuita independiente no conviene activar IAM Identity Center: crea una organización, pasa a Paid plan y los créditos caducan."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu estimación en AWS Pricing Calculator para una subred privada con NAT Gateway quedó muy por debajo del gasto real. ¿Qué explica mejor la diferencia?",
+          "options": [
+            "La calculadora ya descuenta de la estimación los créditos que tenga tu cuenta",
+            "La calculadora no admite recursos que se facturen por hora",
+            "La calculadora solo suma lo que introduces, como datos o IP públicas",
+            "La calculadora solo estima recursos que ya estén desplegados"
+          ],
+          "answer": "La calculadora solo suma lo que introduces, como datos o IP públicas",
+          "explanation": "Una estimación refleja únicamente los supuestos que introduces: si olvidas horas, gigabytes procesados, transferencia o IPv4 públicas, no aparecen. Tampoco incluye impuestos, y no requiere desplegar nada."
+        }
+      ]
     },
     {
       "position": 2,
@@ -181,7 +306,69 @@
         "Captura del acceso por navegador",
         "Breve explicación del Security Group configurado"
       ],
-      "evaluation": "Cuestionario básico sobre AMI, instancia, clave SSH y Security Groups."
+      "evaluation": "Cuestionario básico sobre AMI, instancia, clave SSH y Security Groups.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Al terminar el día detienes (stop) una instancia de laboratorio con volumen EBS en lugar de terminarla. ¿Qué ocurre con la facturación?",
+          "options": [
+            "Se sigue cobrando la instancia completa mientras no se llegue a terminarla",
+            "Deja de cobrarse la instancia, pero el volumen EBS sigue facturando",
+            "Dejan de cobrarse tanto la instancia como sus volúmenes EBS",
+            "Se cobra la instancia detenida a una tarifa reducida por hora"
+          ],
+          "answer": "Deja de cobrarse la instancia, pero el volumen EBS sigue facturando",
+          "explanation": "En estado stopped no se factura el uso de la instancia, pero el almacenamiento EBS asociado sigue existiendo y cobrando. Terminarla la elimina y, por defecto, también su volumen raíz."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Eliges un tipo de instancia Graviton y reutilizas el ID de una AMI x86_64 que te funcionaba en otro servidor. ¿Qué problema tendrás?",
+          "options": [
+            "La arquitectura de la AMI no coincide con la del tipo de instancia",
+            "El tipo Graviton exige una AMI con volumen de almacén de instancia",
+            "La AMI solo puede lanzar una instancia y ya fue usada antes",
+            "El tipo Graviton obliga a crear un par de claves RSA nuevo"
+          ],
+          "answer": "La arquitectura de la AMI no coincide con la del tipo de instancia",
+          "explanation": "Graviton es arm64 y una AMI es específica de una arquitectura de procesador. Hay que usar una AMI arm64 o elegir un tipo x86_64. De una misma AMI se pueden lanzar muchas instancias."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un `ssh` a tu instancia termina en `Connection timed out`, y ayer funcionaba desde casa. Hoy estás en otra red. ¿Qué revisas primero?",
+          "options": [
+            "El nombre del usuario por defecto que corresponde a la AMI lanzada",
+            "Los permisos de lectura del archivo de la clave privada en tu equipo",
+            "La regla del grupo de seguridad para TCP 22 con tu IP pública actual",
+            "La entrada de la clave pública en el archivo `authorized_keys`"
+          ],
+          "answer": "La regla del grupo de seguridad para TCP 22 con tu IP pública actual",
+          "explanation": "Un timeout indica que la conexión no llega al servidor: al cambiar de red cambia tu IP y la regla /32 deja de aplicar. Usuario, permisos o clave erróneos producen Permission denied u otro error de autenticación."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu grupo de seguridad permite entrada TCP 80 y no tiene ninguna regla de salida. Un usuario pide la página. ¿Qué pasa con la respuesta?",
+          "options": [
+            "Sale, porque el grupo es stateful y permite responder al tráfico aceptado",
+            "Se bloquea, porque no existe una regla de salida para el puerto 80",
+            "Se bloquea, salvo que añadas una regla de salida para puertos altos",
+            "Sale solo si el origen de la entrada es otro grupo de seguridad"
+          ],
+          "answer": "Sale, porque el grupo es stateful y permite responder al tráfico aceptado",
+          "explanation": "Los grupos de seguridad son stateful: las respuestas a tráfico entrante permitido salen sin importar las reglas de salida. No hace falta abrir puertos efímeros de vuelta."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Lanzas una instancia con este user data. Cambias el texto en la consola (con la instancia detenida), la arrancas de nuevo y la web no cambia. ¿Por qué?\n\n#!/bin/bash\necho 'v1' > /var/www/html/index.html",
+          "options": [
+            "El script necesita `sudo` para escribir en el directorio de la web",
+            "El user data queda incluido dentro de la AMI y después no admite modificaciones",
+            "El script se ejecuta como `ec2-user` y no puede sobrescribir archivos",
+            "Por defecto el script de user data solo se ejecuta en el primer arranque"
+          ],
+          "answer": "Por defecto el script de user data solo se ejecuta en el primer arranque",
+          "explanation": "En Linux, el script de user data se ejecuta por defecto únicamente en el primer arranque, y se ejecuta como root, así que no necesita sudo. Para depurar se consulta /var/log/cloud-init-output.log."
+        }
+      ]
     },
     {
       "position": 3,
@@ -218,7 +405,69 @@
         "Capturas del bucket y de la web estática",
         "Explicación breve de la diferencia entre bucket público y privado"
       ],
-      "evaluation": "Mini quiz sobre buckets, objetos y versionado."
+      "evaluation": "Mini quiz sobre buckets, objetos y versionado.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "La consola muestra una carpeta `informes/` dentro de tu bucket con el archivo `enero.csv`. ¿Qué existe realmente en S3?",
+          "options": [
+            "Un subbucket `informes` que contiene el objeto con clave `enero.csv`",
+            "Un objeto con clave `informes/enero.csv` en una estructura plana",
+            "Un directorio `informes` montado como un volumen dentro del bucket",
+            "Un objeto `enero.csv` enlazado a una carpeta con metadatos propios"
+          ],
+          "answer": "Un objeto con clave `informes/enero.csv` en una estructura plana",
+          "explanation": "S3 no tiene subcarpetas ni subbuckets: las carpetas de la consola son prefijos de la clave separados por un delimitador. Por eso la clave completa es sensible a mayúsculas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una política de bucket debe permitir a un rol descargar objetos con `s3:GetObject`. ¿Qué ARN pones en `Resource`?",
+          "options": [
+            "`arn:aws:s3:::mi-bucket`",
+            "`arn:aws:s3:::mi-bucket/*`",
+            "`arn:aws:s3:::*/mi-bucket`",
+            "`arn:aws:s3:::mi-bucket:*`"
+          ],
+          "answer": "`arn:aws:s3:::mi-bucket/*`",
+          "explanation": "La ARN sin barra se refiere al bucket y sirve para acciones como s3:ListBucket. Las acciones sobre objetos, como s3:GetObject, necesitan la ARN de los objetos, terminada en /*."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En un bucket con versionado ejecutas `aws s3 rm` sobre un archivo y quieres recuperarlo. ¿Qué ha pasado y cómo lo recuperas?",
+          "options": [
+            "Se borraron todas las versiones; solo queda restaurar desde otra copia",
+            "La versión actual se borró; se restaura al suspender el versionado",
+            "El objeto pasó a Glacier; se recupera solicitando su restauración",
+            "Se creó un delete marker; al eliminarlo vuelve la versión anterior"
+          ],
+          "answer": "Se creó un delete marker; al eliminarlo vuelve la versión anterior",
+          "explanation": "Un borrado sin ID de versión no elimina datos: inserta un delete marker como versión actual y el GET devuelve 404. Borrar ese marcador recupera el objeto. Solo un borrado con versionId es irreversible."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Publicas un sitio estático con el endpoint de sitio web de S3 y ahora exigen HTTPS. ¿Qué solución encaja?",
+          "options": [
+            "Servirlo con CloudFront o Amplify Hosting delante del contenido",
+            "Activar el cifrado SSE-S3 en los objetos que forman el sitio web",
+            "Añadir en la política de bucket la concesión de acceso por TLS",
+            "Activar el ajuste `BlockPublicAcls` en el bucket que aloja el sitio"
+          ],
+          "answer": "Servirlo con CloudFront o Amplify Hosting delante del contenido",
+          "explanation": "El endpoint de sitio web de S3 no admite HTTPS; AWS recomienda CloudFront o Amplify Hosting. SSE-S3 cifra los datos almacenados, no la conexión entre el navegador y el sitio."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Añades una política de bucket con `\"Principal\": \"*\"` para publicar un sitio, pero S3 la rechaza. ¿Cuál es la causa más probable?",
+          "options": [
+            "El versionado del bucket sigue suspendido desde su creación",
+            "Las ACL están desactivadas por el ajuste Bucket owner enforced",
+            "Block Public Access sigue activado en el bucket o en la cuenta",
+            "El cifrado SSE-S3 impide conceder lecturas a usuarios anónimos"
+          ],
+          "answer": "Block Public Access sigue activado en el bucket o en la cuenta",
+          "explanation": "BlockPublicPolicy rechaza políticas que concedan acceso público, y S3 aplica el nivel más restrictivo entre organización, cuenta y bucket. Las ACL desactivadas no impiden usar políticas."
+        }
+      ]
     },
     {
       "position": 4,
@@ -262,7 +511,69 @@
         "política",
         "caso de uso"
       ],
-      "evaluation": "Quiz sobre diferencias entre usuario, grupo, política y rol."
+      "evaluation": "Quiz sobre diferencias entre usuario, grupo, política y rol.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Una aplicación en EC2 necesita leer objetos de S3. Un compañero propone copiar claves de acceso en un archivo de la instancia. ¿Qué haces?",
+          "options": [
+            "Crear un usuario de IAM para la instancia y rotar sus claves cada mes",
+            "Añadir la instancia a un grupo de IAM que tenga permisos de lectura",
+            "Escribir las claves en el user data para no dejarlas en el disco",
+            "Asociar a la instancia un rol con permiso de lectura sobre ese bucket"
+          ],
+          "answer": "Asociar a la instancia un rol con permiso de lectura sobre ese bucket",
+          "explanation": "Un rol entrega credenciales temporales que el SDK o la CLI obtienen solos, mediante un perfil de instancia. Los grupos solo contienen usuarios, y el user data no es lugar para secretos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un rol tiene permisos de sobra sobre S3, pero EC2 no puede asumirlo. ¿Qué parte del rol debes revisar?",
+          "options": [
+            "La política de permisos, que define qué acciones concede el rol",
+            "El límite de permisos, que concede a EC2 el derecho a asumirlo",
+            "La política de confianza, que define quién puede asumir el rol",
+            "La política del bucket, que define qué servicios usan el rol"
+          ],
+          "answer": "La política de confianza, que define quién puede asumir el rol",
+          "explanation": "La trust policy responde a quién puede asumir el rol y la de permisos a qué puede hacer quien lo asuma. Un límite de permisos solo fija un máximo: no concede nada."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres que las personas de un grupo puedan leer un bucket y escribes la política de bucket con el ARN del grupo como `Principal`. ¿Qué ocurre?",
+          "options": [
+            "Funciona: el bucket concede el acceso a todos los miembros del grupo",
+            "No sirve: un grupo no es una identidad y no puede ser `Principal`",
+            "Funciona solo si el grupo está anidado dentro de un grupo `Admins`",
+            "No sirve: las políticas de bucket solo admiten otras cuentas de AWS"
+          ],
+          "answer": "No sirve: un grupo no es una identidad y no puede ser `Principal`",
+          "explanation": "Los grupos solo agrupan permisos; los principales son identidades autenticadas como usuarios o roles. La solución habitual es adjuntar al grupo una política basada en identidad."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un usuario tiene una política con `Allow` sobre `s3:DeleteObject`, pero recibe AccessDenied. ¿Cuál de estas causas es posible?",
+          "options": [
+            "Un `Deny` explícito o una SCP de la organización lo está limitando",
+            "La política de identidad necesita incluir al usuario como `Principal`",
+            "Un `Allow` más antiguo prevalece sobre los añadidos recientemente",
+            "El usuario necesita además pertenecer a un grupo de administradores"
+          ],
+          "answer": "Un `Deny` explícito o una SCP de la organización lo está limitando",
+          "explanation": "Un Deny explícito anula cualquier Allow, y las SCP y los límites de permisos fijan el máximo posible aunque no concedan nada. Las políticas de identidad no llevan Principal."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un rol acumula `s3:*` sobre `*` desde hace meses y quieres recortarlo sin romper la aplicación. ¿Qué enfoque es el más fundado?",
+          "options": [
+            "Quitar todos los permisos y añadirlos según fallen en producción",
+            "Sustituirlo por una política administrada por AWS de acceso total",
+            "Revisar la actividad real con Access Analyzer y el último acceso",
+            "Añadir un grupo con permisos de solo lectura sobre los buckets"
+          ],
+          "answer": "Revisar la actividad real con Access Analyzer y el último acceso",
+          "explanation": "Access Analyzer genera políticas a partir de la actividad registrada en CloudTrail y la información de último acceso muestra lo que no se usa. Las políticas administradas por AWS suelen ser demasiado amplias."
+        }
+      ]
     },
     {
       "position": 5,
@@ -315,7 +626,69 @@
         "Diagrama simple de red",
         "Breve explicación del diseño realizado"
       ],
-      "evaluation": "Preguntas sobre VPC, subred, route table y acceso público/privado."
+      "evaluation": "Preguntas sobre VPC, subred, route table y acceso público/privado.",
+      "quiz": [
+        {
+          "type": "code_snippet",
+          "question": "¿Cuántas direcciones IPv4 puedes asignar a tus recursos en una subred creada con este bloque?\n\n10.0.1.0/28",
+          "options": [
+            "11, porque AWS reserva cinco direcciones en cada subred",
+            "16, porque un bloque /28 entrega todas sus direcciones",
+            "14, porque solo se excluyen la de red y la de broadcast",
+            "12, porque AWS reserva las cuatro primeras direcciones"
+          ],
+          "answer": "11, porque AWS reserva cinco direcciones en cada subred",
+          "explanation": "Un /28 tiene 16 direcciones y AWS reserva las cuatro primeras y la última en cada subred, así que quedan 11. El cálculo de redes tradicional, que resta solo dos, no vale en una VPC."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En una VPC propia lanzas una instancia con IP pública; hay un Internet Gateway adjunto y el security group permite HTTP, pero no responde. ¿Qué falta con mayor probabilidad?",
+          "options": [
+            "Un NAT Gateway en la subred para traducir su IP pública",
+            "Una regla de salida en el security group para responder",
+            "Una Elastic IP, porque la IP pública automática no sirve",
+            "Una ruta `0.0.0.0/0` hacia el IGW en la tabla de la subred"
+          ],
+          "answer": "Una ruta `0.0.0.0/0` hacia el IGW en la tabla de la subred",
+          "explanation": "Lo que hace pública a una subred es su tabla de rutas, y en una VPC propia esa ruta no se crea sola. El security group es stateful, así que no hace falta regla de salida para responder."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "La tabla de una subred tiene `10.0.0.0/16 -> local`, `172.31.0.0/16 -> peering` y `0.0.0.0/0 -> IGW`. ¿Por dónde sale un paquete a `172.31.4.10`?",
+          "options": [
+            "Por el Internet Gateway, porque la ruta `0.0.0.0/0` también cubre ese destino",
+            "Por el peering, porque es la ruta con el prefijo más específico",
+            "Por la ruta local, porque es una dirección privada RFC 1918",
+            "Por la primera ruta de la tabla, según el orden en que se creó"
+          ],
+          "answer": "Por el peering, porque es la ruta con el prefijo más específico",
+          "explanation": "Cuando varias rutas coinciden gana la más específica: /16 frente a /0. La ruta local solo cubre el bloque CIDR de la propia VPC, y las tablas de rutas no usan orden numérico como las NACL."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Añades una NACL personalizada que permite entrada TCP 443 y no tiene reglas de salida. Las conexiones HTTPS dejan de funcionar. ¿Por qué?",
+          "options": [
+            "La NACL es stateful y necesita además una regla de entrada para el puerto 80",
+            "La NACL es stateless y falta permitir la salida a puertos efímeros",
+            "La NACL evalúa primero la regla `*` y bloquea el puerto 443",
+            "La NACL solo admite denegaciones y el permiso queda ignorado"
+          ],
+          "answer": "La NACL es stateless y falta permitir la salida a puertos efímeros",
+          "explanation": "Las NACL no recuerdan conexiones: la respuesta necesita una regla de salida hacia los puertos efímeros del cliente. La regla * se aplica al final, cuando ninguna otra ha coincidido."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una subred privada descarga muchos datos de S3 a través de un NAT Gateway y el coste crece. ¿Qué cambio lo reduce sin exponer las instancias?",
+          "options": [
+            "Mover las instancias a una subred pública con una IPv4 pública propia cada una",
+            "Crear un NAT Gateway adicional en cada zona de disponibilidad",
+            "Sustituir la Elastic IP del NAT Gateway por una IPv4 automática",
+            "Crear un gateway VPC endpoint para S3 y enrutar por él ese tráfico"
+          ],
+          "answer": "Crear un gateway VPC endpoint para S3 y enrutar por él ese tráfico",
+          "explanation": "El tráfico a S3 por un gateway endpoint evita los cargos horarios y de procesamiento del NAT para ese tráfico. Más NAT Gateways aumentan el coste por hora, y pasar a subred pública expone las instancias."
+        }
+      ]
     },
     {
       "position": 6,
@@ -355,7 +728,69 @@
         "Captura de la alarma creada",
         "Mini informe de monitorización básica"
       ],
-      "evaluation": "Quiz sobre métricas, logs y alarmas."
+      "evaluation": "Quiz sobre métricas, logs y alarmas.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Pides la métrica `CPUUtilization` de `AWS/EC2` para una instancia concreta. ¿Qué elemento de la consulta identifica esa instancia?",
+          "options": [
+            "La dimensión `InstanceId` con el identificador de la instancia",
+            "El namespace, que incluye dentro el identificador de cada instancia lanzada",
+            "La estadística `SampleCount` calculada sobre esa instancia",
+            "El periodo, que agrupa los datos de cada instancia aparte"
+          ],
+          "answer": "La dimensión `InstanceId` con el identificador de la instancia",
+          "explanation": "El namespace agrupa las métricas de un servicio, la estadística y el periodo definen cómo se agregan, y las dimensiones (pares nombre/valor) identifican el recurso concreto."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Semanas después de un laboratorio descubres cargos por almacenamiento en CloudWatch Logs. ¿Qué revisas y dónde?",
+          "options": [
+            "La retención de cada log event por separado",
+            "El periodo de agregación de cada log stream",
+            "La política de retención de cada log group",
+            "El filtro de métricas de cada log stream"
+          ],
+          "answer": "La política de retención de cada log group",
+          "explanation": "La retención se asigna al log group y se aplica a todos sus streams; sin política, los eventos no caducan y el almacenamiento se sigue cobrando. Un metric filter solo genera métricas a partir de patrones."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una alarma cambia a `ALARM`, pero nadie recibe el correo. El tema SNS de la acción tiene un ARN mal escrito. ¿Por qué no se detectó al crearla?",
+          "options": [
+            "La alarma solo valida el tema cuando está en estado `OK`",
+            "SNS crea el tema que falta, pero sin suscriptores de correo",
+            "La acción se ejecuta solo tras varias horas en estado `ALARM`",
+            "CloudWatch no valida las acciones que indicas al crear la alarma"
+          ],
+          "answer": "CloudWatch no valida las acciones que indicas al crear la alarma",
+          "explanation": "La documentación advierte de que CloudWatch no valida las acciones: la alarma evalúa y cambia de estado con normalidad, pero la notificación no se entrega. Conviene probar que el aviso llega."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres avisar al equipo en cuanto una instancia EC2 pase a `stopped`, sin consultar su estado en bucle. ¿Qué diseño es el adecuado?",
+          "options": [
+            "Un metric filter que busque la palabra `stopped` entre las métricas de Amazon EC2",
+            "Una tarea de EventBridge Scheduler que liste las instancias",
+            "Una regla de EventBridge con patrón sobre ese cambio y destino SNS",
+            "Un log group con retención de un día para las instancias"
+          ],
+          "answer": "Una regla de EventBridge con patrón sobre ese cambio y destino SNS",
+          "explanation": "EC2 emite un evento de cambio de estado a EventBridge; una regla con patrón lo filtra y lo envía al destino. Programar consultas periódicas es justo lo que los eventos evitan."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una instancia EC2 va lenta y sospechas falta de memoria, pero no encuentras esa métrica en `AWS/EC2`. ¿Qué necesitas?",
+          "options": [
+            "Activar la monitorización detallada, que entrega datos de la instancia cada minuto",
+            "Instalar el agente de CloudWatch para recoger datos del sistema",
+            "Usar una alarma sobre `StatusCheckFailed` de la instancia",
+            "Pedir la métrica con la estadística `Maximum` y más periodos"
+          ],
+          "answer": "Instalar el agente de CloudWatch para recoger datos del sistema",
+          "explanation": "La memoria y el espacio libre del sistema operativo no están entre las métricas por defecto de EC2. La monitorización detallada solo aumenta la frecuencia de las mismas métricas."
+        }
+      ]
     },
     {
       "position": 7,
@@ -408,7 +843,69 @@
         "Captura de terminal",
         "Documento corto explicando qué ventajas aporta la CLI"
       ],
-      "evaluation": "Quiz sobre perfiles, credenciales temporales (aws login e IAM Identity Center) y comandos básicos."
+      "evaluation": "Quiz sobre perfiles, credenciales temporales (aws login e IAM Identity Center) y comandos básicos.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Acabas de instalar AWS CLI v2 y la terminal responde que el comando `aws` no existe. ¿Qué pruebas primero?",
+          "options": [
+            "Abrir una terminal nueva y revisar que su carpeta esté en el `PATH`",
+            "Ejecutar `aws login` para que el comando quede registrado en el sistema operativo",
+            "Crear el archivo `~/.aws/config` con la Región por defecto",
+            "Definir la variable `AWS_PROFILE` antes de volver a probar"
+          ],
+          "answer": "Abrir una terminal nueva y revisar que su carpeta esté en el `PATH`",
+          "explanation": "Tras instalar, la terminal abierta puede no haber actualizado el PATH. Los perfiles y credenciales solo intervienen cuando el comando ya se encuentra y se ejecuta."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tienes una cuenta propia de Free plan para este curso y quieres usar la CLI. ¿Qué vía de autenticación sigues?",
+          "options": [
+            "`aws configure sso` tras activar IAM Identity Center en la cuenta",
+            "`aws configure` con claves de acceso permanentes del usuario root",
+            "`aws login` con un usuario de IAM con MFA y credenciales temporales",
+            "`aws configure` con claves de un usuario administrador de IAM"
+          ],
+          "answer": "`aws login` con un usuario de IAM con MFA y credenciales temporales",
+          "explanation": "aws login entrega credenciales temporales sin crear claves. Activar IAM Identity Center en una cuenta gratuita independiente crea una organización, pasa al plan de pago y hace caducar los créditos."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Tienes exportada `AWS_PROFILE=desarrollo` y ejecutas este comando. ¿Con qué perfil se lista?\n\naws s3 ls --profile produccion",
+          "options": [
+            "Con `produccion`, porque la opción del comando tiene prioridad",
+            "Con `desarrollo`, porque la variable de entorno tiene prioridad",
+            "Con `default`, porque dos ajustes en conflicto se anulan",
+            "Con ambos, porque la CLI combina los permisos de los dos"
+          ],
+          "answer": "Con `produccion`, porque la opción del comando tiene prioridad",
+          "explanation": "En el orden de precedencia, las opciones de línea de comandos ganan a las variables de entorno. Una variable olvidada sí puede ganar a los ficheros de configuración, así que conviene verificar la identidad."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una clave de acceso estática apareció en un commit y ya borraste el archivo. ¿Cuál es el siguiente paso correcto?",
+          "options": [
+            "Nada más, porque el archivo ya no está en la rama principal",
+            "Hacer privado el repositorio y mantener activa la clave mientras se investiga",
+            "Cambiar la Región del perfil para invalidar las credenciales",
+            "Desactivar la clave en IAM, avisar al equipo y revisar su uso"
+          ],
+          "answer": "Desactivar la clave en IAM, avisar al equipo y revisar su uso",
+          "explanation": "La clave sigue en el historial de Git y debe darse por comprometida: hay que desactivarla, revisar si se usó y crear otra solo si hace falta. Borrar el archivo no la invalida."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Vas a publicar una carpeta local en un bucket que también contiene archivos subidos a mano. ¿Qué efecto tiene este comando?\n\naws s3 sync ./web s3://mi-bucket --delete",
+          "options": [
+            "Copia lo nuevo y borra de `./web` lo que no esté en el bucket",
+            "Copia lo nuevo y borra del bucket lo que no esté en `./web`",
+            "Copia lo nuevo y conserva en el bucket los archivos de más",
+            "Vacía el bucket completo y después sube toda la carpeta"
+          ],
+          "answer": "Copia lo nuevo y borra del bucket lo que no esté en `./web`",
+          "explanation": "Con --delete, sync elimina del destino lo que no existe en el origen, incluidos los archivos subidos a mano. El origen no se modifica. Conviene comprobar perfil, Región y destino antes."
+        }
+      ]
     },
     {
       "position": 8,
@@ -461,7 +958,69 @@
         "README",
         "Captura del terraform plan"
       ],
-      "evaluation": "Preguntas básicas sobre IaC y ciclo de vida de Terraform."
+      "evaluation": "Preguntas básicas sobre IaC y ciclo de vida de Terraform.",
+      "quiz": [
+        {
+          "type": "code_snippet",
+          "question": "El plan muestra este resumen para una base de datos que esperabas solo etiquetar. ¿Qué indica el símbolo y qué haces?\n\n-/+ resource \"aws_db_instance\" \"app\"",
+          "options": [
+            "Se actualizará in situ: se puede aplicar, porque los datos existentes se conservan",
+            "Se reemplazará: detenerse y averiguar qué cambio obliga a recrearla",
+            "Se creará una copia: aplicar y borrar después la base antigua",
+            "Se destruirá sin recrearse: aplicar solo con `-target` en ella"
+          ],
+          "answer": "Se reemplazará: detenerse y averiguar qué cambio obliga a recrearla",
+          "explanation": "-/+ significa destruir y volver a crear, lo que en una base de datos puede suponer pérdida de datos. Una actualización sin recreación se marca con ~."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Dos pipelines ejecutan `terraform apply` a la vez sobre el mismo entorno. ¿Qué configuración lo evita según la documentación actual?",
+          "options": [
+            "Subir `terraform.tfstate` a Git para que ambos usen la misma copia",
+            "Versionar `.terraform.lock.hcl` para bloquear las ejecuciones",
+            "Activar solo el versionado en el bucket que guarda el estado",
+            "Un backend S3 con `use_lockfile = true` para bloquear el estado"
+          ],
+          "answer": "Un backend S3 con `use_lockfile = true` para bloquear el estado",
+          "explanation": "El bloqueo de estado impide ejecuciones concurrentes. .terraform.lock.hcl fija versiones de providers, no bloquea nada, y el versionado del bucket sirve para recuperar el estado, no para bloquearlo."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Con este contenido, ejecutas `terraform plan -var env=prod` y además existe `TF_VAR_env=qa` en tu terminal. ¿Qué valor toma `var.env`?\n\n# terraform.tfvars\nenv = \"dev\"",
+          "options": [
+            "`prod`, porque `-var` en la línea de comandos tiene prioridad",
+            "`qa`, porque las variables de entorno ganan a los ficheros",
+            "`dev`, porque `terraform.tfvars` se carga automáticamente",
+            "Ninguno: Terraform falla al encontrar valores en conflicto"
+          ],
+          "answer": "`prod`, porque `-var` en la línea de comandos tiene prioridad",
+          "explanation": "La precedencia pone -var y -var-file por encima de los ficheros *.auto.tfvars y terraform.tfvars, y estos por encima de las variables TF_VAR_. Terraform no falla por tener varios orígenes."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Declaras una contraseña como variable con `sensitive = true`. ¿Qué riesgo sigue existiendo?",
+          "options": [
+            "El valor se muestra en claro en la salida de cada `terraform plan`",
+            "El valor se escribe en `.terraform.lock.hcl` junto al provider",
+            "El valor se guarda igualmente en el estado y hay que protegerlo",
+            "El valor deja de poder usarse como argumento de un recurso"
+          ],
+          "answer": "El valor se guarda igualmente en el estado y hay que protegerlo",
+          "explanation": "sensitive solo oculta el valor en la salida de la CLI; no evita que quede en el estado. Por eso el estado va a un backend cifrado con acceso restringido y nunca a Git."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres que `terraform destroy` elimine un bucket de laboratorio que ya tiene objetos. Añades `force_destroy = true` al código. ¿Qué falta?",
+          "options": [
+            "Ejecutar `terraform init` para que el provider vuelva a leer ese argumento nuevo",
+            "Ejecutar `terraform fmt` para registrar el cambio en el estado",
+            "Nada más: `destroy` lee el argumento directamente del fichero",
+            "Ejecutar `terraform apply` para guardar el valor antes de destruir"
+          ],
+          "answer": "Ejecutar `terraform apply` para guardar el valor antes de destruir",
+          "explanation": "force_destroy solo tiene efecto cuando un apply correcto lo ha guardado en el estado. Además, los objetos borrados así no se pueden recuperar."
+        }
+      ]
     },
     {
       "position": 9,
@@ -501,7 +1060,69 @@
         "Dockerfile",
         "Captura del contenedor funcionando"
       ],
-      "evaluation": "Quiz sobre imagen, contenedor y Dockerfile."
+      "evaluation": "Quiz sobre imagen, contenedor y Dockerfile.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Un compañero despliega `FROM node:latest` y semanas después la misma construcción se comporta distinto. ¿Cómo lo haces reproducible?",
+          "options": [
+            "Añadiendo `latest` también al tag de la imagen que construyes",
+            "Ejecutando siempre el contenedor resultante con `--rm`",
+            "Fijando la imagen base a una versión concreta o a su digest",
+            "Declarando con `ENV` la versión de Node que se espera"
+          ],
+          "answer": "Fijando la imagen base a una versión concreta o a su digest",
+          "explanation": "Un tag puede moverse a otra imagen; latest es solo el tag por defecto. Un digest identifica siempre los mismos bytes, y fijarlo en FROM evita que la base cambie sin avisar."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu contenedor generó informes en su propio sistema de archivos. Ejecutaste `docker rm` y creaste otro de la misma imagen. ¿Qué encontrarás?",
+          "options": [
+            "Los informes siguen, porque la imagen se actualizó al escribirlos",
+            "Los informes se han perdido: estaban en la capa de escritura",
+            "Los informes siguen, porque ambos contenedores comparten capa",
+            "Los informes quedan en el host dentro del contexto de build"
+          ],
+          "answer": "Los informes se han perdido: estaban en la capa de escritura",
+          "explanation": "Cada contenedor añade su propia capa de escritura sobre una imagen inmutable; al eliminarlo desaparece. Los datos que deban sobrevivir no se guardan dentro del contenedor."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Cada cambio en el código hace que este build vuelva a instalar todas las dependencias. ¿Qué modificación aprovecha la caché?\n\nFROM node:22-slim\nWORKDIR /app\nCOPY . .\nRUN npm install\nCMD [\"node\",\"app.js\"]",
+          "options": [
+            "Copiar antes `package*.json`, instalar y después copiar el código",
+            "Cambiar `RUN npm install` por `CMD npm install` al final",
+            "Mover `COPY . .` delante de `WORKDIR` para copiar antes",
+            "Añadir `EXPOSE` antes de instalar para fijar la capa"
+          ],
+          "answer": "Copiar antes `package*.json`, instalar y después copiar el código",
+          "explanation": "Lo que cambia poco debe ir primero: si solo cambia el código, la capa de instalación se reutiliza. Con CMD la instalación ocurriría en cada arranque, no durante la construcción."
+        },
+        {
+          "type": "code_snippet",
+          "question": "La aplicación escucha en el puerto 3000 dentro del contenedor. Quieres probarla en `localhost:8080` sin exponerla a la red. ¿Qué opción usas?",
+          "options": [
+            "`-p 127.0.0.1:3000:8080`",
+            "`-p 0.0.0.0:8080:3000`",
+            "`-p 127.0.0.1:8080:3000`",
+            "`--expose 127.0.0.1:8080`"
+          ],
+          "answer": "`-p 127.0.0.1:8080:3000`",
+          "explanation": "El formato es IP:PUERTO_HOST:PUERTO_CONTENEDOR. Con 127.0.0.1 solo accede el propio host; sin IP o con 0.0.0.0 el puerto queda publicado en todas las interfaces. Exponer no publica."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un contenedor arranca con `docker run -d` y desaparece de `docker ps` al instante. ¿Cuál es el mejor primer paso de diagnóstico?",
+          "options": [
+            "Mirar `docker ps -a` y leer la salida con `docker logs <nombre>`",
+            "Reconstruir la imagen sin caché y volver a ejecutar otro igual",
+            "Publicar un puerto con `-p` para que el proceso siga activo",
+            "Borrar la imagen con `docker image rm -f` y descargarla de nuevo"
+          ],
+          "answer": "Mirar `docker ps -a` y leer la salida con `docker logs <nombre>`",
+          "explanation": "docker ps solo muestra contenedores en ejecución; con -a aparecen los parados, y sus logs recogen la salida del proceso principal, donde suele estar el error. Publicar puertos no mantiene vivo un proceso."
+        }
+      ]
     },
     {
       "position": 10,
@@ -545,7 +1166,69 @@
         "YAML del workflow",
         "Captura de la ejecución correcta"
       ],
-      "evaluation": "Quiz sobre workflow, job y trigger."
+      "evaluation": "Quiz sobre workflow, job y trigger.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Quieres que `desplegar` solo se ejecute si `validar` termina bien, pero ambos jobs arrancan a la vez. ¿Qué falta?",
+          "options": [
+            "Escribir `desplegar` después de `validar` en el archivo",
+            "Añadir `uses: validar` como primer paso de `desplegar`",
+            "Usar en los dos jobs el mismo valor en `runs-on`",
+            "Declarar `needs: validar` dentro del job `desplegar`"
+          ],
+          "answer": "Declarar `needs: validar` dentro del job `desplegar`",
+          "explanation": "Los jobs se ejecutan en paralelo por defecto, sea cual sea su orden en el YAML. needs crea la dependencia y, si validar falla, desplegar no se ejecuta."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Con este fragmento, ¿cuándo se ejecuta el workflow?\n\non:\n  push:\n    branches: [main]\n    paths: ['**.js']",
+          "options": [
+            "Si el push es a `main` o si cambia un `.js` en cualquier rama",
+            "Solo si el push es a `main` y además cambia algún archivo `.js`",
+            "En todo push a `main`, y en otras ramas solo si cambia un `.js`",
+            "Al abrir una pull request hacia `main` que modifique un `.js`"
+          ],
+          "answer": "Solo si el push es a `main` y además cambia algún archivo `.js`",
+          "explanation": "Cuando se definen branches y paths a la vez, deben cumplirse ambos filtros. El bloque solo escucha push; las pull requests requieren el evento pull_request."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un job falla en su primer paso porque no encuentra `package.json`, aunque el archivo está en el repositorio. ¿Cuál es la causa probable?",
+          "options": [
+            "El runner conserva los archivos de un job anterior ya obsoleto",
+            "Falta el paso `actions/checkout` que descarga el código en el runner",
+            "El permiso `id-token: write` no está concedido a ese job",
+            "El workflow no está en la rama por defecto del repositorio"
+          ],
+          "answer": "Falta el paso `actions/checkout` que descarga el código en el runner",
+          "explanation": "El runner no tiene tu código hasta que lo descargas, y cada job se ejecuta en un runner distinto, así que cada uno que lo necesite debe hacer su propio checkout."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu workflow debe desplegar en AWS sin guardar credenciales de larga duración en GitHub. ¿Qué configuras?",
+          "options": [
+            "Claves de un usuario IAM como secrets y una rotación mensual",
+            "El `GITHUB_TOKEN` con permisos de escritura sobre el repositorio",
+            "Un secret con un JSON que reúna las claves y la Región de AWS",
+            "OIDC: un rol de IAM que el job asume con `id-token: write`"
+          ],
+          "answer": "OIDC: un rol de IAM que el job asume con `id-token: write`",
+          "explanation": "Con OIDC el job obtiene credenciales temporales y acotadas asumiendo un rol cuya política de confianza limita repositorio y rama. Las claves de un usuario IAM, aunque sean secrets, son de larga duración."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un workflow hace `git push` usando solo `GITHUB_TOKEN`, y el workflow que escucha `push` no se ejecuta. ¿Por qué?",
+          "options": [
+            "Los eventos generados con ese token no crean nuevas ejecuciones",
+            "El token no permite que existan dos workflows en el repositorio",
+            "Los pushes automáticos solo disparan eventos `pull_request`",
+            "El segundo workflow necesita declarar `needs` sobre el primero"
+          ],
+          "answer": "Los eventos generados con ese token no crean nuevas ejecuciones",
+          "explanation": "GitHub lo evita para no encadenar ejecuciones, con excepciones como workflow_dispatch y repository_dispatch. Para encadenar se usa el token de una GitHub App o un PAT guardado como secret."
+        }
+      ]
     },
     {
       "position": 11,
@@ -579,7 +1262,69 @@
         "Capturas o vídeo corto",
         "Documento de incidencias encontradas y resolución"
       ],
-      "evaluation": "Defensa técnica o revisión del proyecto."
+      "evaluation": "Defensa técnica o revisión del proyecto.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué evidencia demuestra mejor que el proyecto final es reproducible y defendible ante quien lo revisa?",
+          "options": [
+            "Capturas de la consola tomadas después de crear cada recurso",
+            "Una instancia encendida con la aplicación ya configurada a mano",
+            "Código, workflow y README con despliegue y limpieza versionados",
+            "Un vídeo de la aplicación respondiendo desde la IP pública"
+          ],
+          "answer": "Código, workflow y README con despliegue y limpieza versionados",
+          "explanation": "Lo versionado permite a otra persona revisar, repetir y limpiar la solución y entender las decisiones. Las capturas y vídeos muestran que funcionó una vez, no cómo reproducirlo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Construiste la imagen en un Mac con chip Apple, la subiste a ECR y en una instancia x86 no arranca. ¿Qué cambias?",
+          "options": [
+            "Crear otro repositorio de Amazon ECR en la misma Región donde está la instancia",
+            "Renovar el token de ECR, que solo es válido durante unas horas",
+            "Asociar a la instancia un rol con permisos de escritura en ECR",
+            "Construir con `--platform linux/amd64` y volver a publicar la imagen"
+          ],
+          "answer": "Construir con `--platform linux/amd64` y volver a publicar la imagen",
+          "explanation": "La imagen se construyó para ARM y la instancia es x86; hay que indicar la plataforma al construir. Un token caducado o la falta de permisos impedirían descargar la imagen, no arrancarla."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El contenedor responde a `curl` dentro de la instancia, publicado con `-p 3000:3000`, pero tu navegador no llega. ¿Qué revisas?",
+          "options": [
+            "Que el Dockerfile incluya una instrucción `EXPOSE 3000` antes del `CMD`",
+            "Que la instancia tenga un rol con permisos sobre S3",
+            "Que el Security Group permita el puerto 3000 desde tu IP",
+            "Que la alarma de CPU no esté en `INSUFFICIENT_DATA`"
+          ],
+          "answer": "Que el Security Group permita el puerto 3000 desde tu IP",
+          "explanation": "El contenedor está en marcha y el puerto publicado, así que falta permitir la entrada en el cortafuegos de la instancia, idealmente solo desde tu IP. EXPOSE únicamente documenta."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "La aplicación en el contenedor de EC2 debe escribir en un único bucket. ¿Qué diseño sigue el mínimo privilegio sin claves?",
+          "options": [
+            "Un usuario IAM con acceso a S3 y sus claves en un archivo `.env`",
+            "Un rol en el instance profile limitado a ese bucket y sus acciones",
+            "Un rol en el instance profile con `s3:*` sobre todos los buckets",
+            "Claves de tu perfil de administrador copiadas a la instancia"
+          ],
+          "answer": "Un rol en el instance profile limitado a ese bucket y sus acciones",
+          "explanation": "El contenedor obtiene credenciales temporales del rol de la instancia sin configurar nada. Limitar acciones y recursos reduce el daño posible; s3:* sobre todo es mucho más de lo necesario."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Terminaste la instancia y eliminaste el bucket. Antes de cerrar el proyecto, ¿qué comprobación final es la adecuada?",
+          "options": [
+            "Revisar ECR, IAM, alarmas y facturación en cada Región usada",
+            "Borrar el repositorio de GitHub para que no genere cargos en AWS",
+            "Confirmar que `terraform state list` sale vacío y darlo por limpio",
+            "Detener los contenedores de tu portátil y cerrar la sesión de la CLI"
+          ],
+          "answer": "Revisar ECR, IAM, alarmas y facturación en cada Región usada",
+          "explanation": "La limpieza se revisa servicio por servicio, incluidos repositorios de ECR, roles, proveedor OIDC y alarmas, y en todas las Regiones. Un estado vacío no cubre lo creado a mano."
+        }
+      ]
     }
   ]
 }

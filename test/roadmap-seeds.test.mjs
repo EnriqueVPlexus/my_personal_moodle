@@ -37,12 +37,10 @@ function assertRoadmapSeed(seed, expected) {
     assert.ok(Array.isArray(module.support_videos), `${seed.title} module ${index} support videos must be a list`)
     assert.ok(Array.isArray(module.practical_activity), `${seed.title} module ${index} practical activity must be a list`)
     assert.ok(Array.isArray(module.deliverable_evidence), `${seed.title} module ${index} evidence must be a list`)
-    if (expected.quizQuestionCount) {
-      assert.equal(module.quiz.length, expected.quizQuestionCount, `${seed.title} module ${index} quiz question count`)
-      module.quiz.forEach(question => {
-        assert.ok(question.options.includes(question.answer), `${seed.title} module ${index} quiz answer must be an option`)
-      })
-    }
+    assert.equal(module.quiz.length, 5, `${seed.title} module ${index} quiz question count`)
+    module.quiz.forEach(question => {
+      assert.ok(question.options.includes(question.answer), `${seed.title} module ${index} quiz answer must be an option`)
+    })
   })
 }
 
@@ -61,57 +59,49 @@ assertRoadmapSeed(devopsSeed, {
 assertRoadmapSeed(azureSeed, {
   title: 'Microsoft Azure: fundamentos y servicios principales',
   moduleCount: 12,
-  evaluationWeights: ['25%', '40%', '25%', '10%'],
-  quizQuestionCount: 2
+  evaluationWeights: ['25%', '40%', '25%', '10%']
 })
 
 assertRoadmapSeed(kubernetesPlatformSeed, {
   title: 'Kubernetes y OpenShift para Platform Engineers',
   moduleCount: 12,
-  evaluationWeights: ['20%', '40%', '25%', '15%'],
-  quizQuestionCount: 2
+  evaluationWeights: ['20%', '40%', '25%', '15%']
 })
 
 assertRoadmapSeed(devsecopsSupplyChainSeed, {
   title: 'DevSecOps y seguridad de la cadena de suministro',
   moduleCount: 12,
-  evaluationWeights: ['20%', '35%', '25%', '20%'],
-  quizQuestionCount: 2
+  evaluationWeights: ['20%', '35%', '25%', '20%']
 })
 
 assertRoadmapSeed(sreObservabilityCloudSeed, {
   title: 'SRE y observabilidad para entornos cloud',
   moduleCount: 12,
-  evaluationWeights: ['20%', '35%', '25%', '20%'],
-  quizQuestionCount: 2
+  evaluationWeights: ['20%', '35%', '25%', '20%']
 })
 
 assertRoadmapSeed(terraformOpenTofuCloudEngineersSeed, {
   title: 'Terraform y OpenTofu para Cloud Engineers',
   moduleCount: 15,
-  evaluationWeights: ['20%', '35%', '25%', '20%'],
-  quizQuestionCount: 2
+  evaluationWeights: ['20%', '35%', '25%', '20%']
 })
 
 assertRoadmapSeed(gitopsCicdAdvancedSeed, {
   title: 'GitOps y CI/CD avanzado con GitHub Actions y Argo CD',
   moduleCount: 12,
-  evaluationWeights: ['20%', '35%', '25%', '20%'],
-  quizQuestionCount: 2
+  evaluationWeights: ['20%', '35%', '25%', '20%']
 })
 
 assertRoadmapSeed(finopsAwsCloudSeed, {
   title: 'FinOps para entornos AWS y cloud',
   moduleCount: 12,
-  evaluationWeights: ['20%', '35%', '25%', '20%'],
-  quizQuestionCount: 2
+  evaluationWeights: ['20%', '35%', '25%', '20%']
 })
 
 assertRoadmapSeed(cloudComputingIntroSeed, {
   title: 'Introducción a Cloud Computing',
   moduleCount: 12,
-  evaluationWeights: ['20%', '35%', '25%', '20%'],
-  quizQuestionCount: 2
+  evaluationWeights: ['20%', '35%', '25%', '20%']
 })
 
 console.log('Roadmap seeds OK')

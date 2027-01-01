@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Cantera Hub API",
-    "version": "3.27.0",
+    "version": "4.0.0",
     "description": "Contrato de la API HTTP de Cantera Hub. Generado desde `lib/contracts` (`npm run contracts:generate`); no editar a mano. Describe el comportamiento actual: los mensajes de error son texto en español salvo los de autenticación, origen y límite de intentos, que están en inglés. Reglas de versionado y compatibilidad: `API_CONTRACTS.md`."
   },
   "servers": [
@@ -12562,19 +12562,15 @@
             "items": {
               "type": "string"
             }
-          },
-          "explanation": {
-            "type": "string"
           }
         },
         "required": [
           "id",
           "type",
           "prompt",
-          "options",
-          "explanation"
+          "options"
         ],
-        "description": "Pregunta pública: nunca incluye `correct_option_index`."
+        "description": "Pregunta pública: nunca incluye `correct_option_index` ni `explanation`; ambos llegan en el `feedback` tras enviar el intento."
       },
       "QuizResultsExport": {
         "type": "object",

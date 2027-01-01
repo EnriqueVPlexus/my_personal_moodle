@@ -105,25 +105,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Cuál es el propósito principal de FinOps?",
+          "question": "La factura sube un 30 % mientras los pedidos se duplican (cifras ficticias). Dirección pide recortar. ¿Qué lectura FinOps corresponde?",
           "options": [
-            "Maximizar el valor de negocio de la tecnología mediante decisiones compartidas y basadas en datos",
-            "Reducir el gasto cloud aunque se degrade el servicio",
-            "Centralizar en finanzas todas las decisiones de arquitectura"
+            "El gasto se ha desviado; conviene volver cuanto antes al importe del mes anterior",
+            "El gasto es estable; conviene no revisarlo mientras suban los pedidos",
+            "El coste por pedido ha subido; conviene recortar capacidad cuanto antes",
+            "El coste por pedido ha bajado; conviene mirar el valor, no solo el total"
           ],
-          "answer": "Maximizar el valor de negocio de la tecnología mediante decisiones compartidas y basadas en datos",
-          "explanation": "FinOps busca valor y responsabilidad compartida, no solo gastar menos."
+          "answer": "El coste por pedido ha bajado; conviene mirar el valor, no solo el total",
+          "explanation": "FinOps busca maximizar el valor, no minimizar la factura. Si el gasto crece mucho menos que la demanda, cada pedido cuesta menos. Eso no significa dejar de revisar posibles desperdicios."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Cómo se relacionan las fases Inform, Optimize y Operate?",
+          "question": "Ingeniería solo conoce el coste de sus servicios al recibir el cierre trimestral. ¿Qué principio de FinOps se está incumpliendo?",
           "options": [
-            "Se ejecutan una sola vez y en ese orden durante la migración",
-            "Forman un ciclo iterativo que se repite a medida que cambian el uso y las prioridades",
-            "Cada una pertenece en exclusiva a un departamento distinto"
+            "Las prácticas FinOps deben habilitarse de forma centralizada",
+            "Los datos FinOps deben ser accesibles, puntuales y precisos",
+            "La compra de compromisos debe quedar en manos de cada equipo",
+            "El modelo de coste variable debe sustituirse por presupuestos fijos"
           ],
-          "answer": "Forman un ciclo iterativo que se repite a medida que cambian el uso y las prioridades",
-          "explanation": "Las fases se recorren de forma continua y distintos equipos pueden estar en fases diferentes."
+          "answer": "Los datos FinOps deben ser accesibles, puntuales y precisos",
+          "explanation": "Un dato que llega meses tarde no cambia ningún comportamiento. Es preferible un dato frecuente marcado como estimado que uno perfecto y tardío. Habilitar de forma central no resuelve la falta de datos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En una RACI, dos directores figuran como responsables finales (A) del rightsizing de un mismo servicio. ¿Qué problema cabe esperar?",
+          "options": [
+            "El practitioner pasa a ejecutar el cambio, porque nadie más puede hacerlo",
+            "La responsabilidad se diluye, porque debe haber un solo responsable final",
+            "La actividad se convierte en optimización de tarifa y la lidera compras",
+            "Ninguno: dos responsables finales aseguran que siempre haya cobertura"
+          ],
+          "answer": "La responsabilidad se diluye, porque debe haber un solo responsable final",
+          "explanation": "La A de RACI identifica a quien responde del resultado y debe ser una sola persona; con dos, cada una puede suponer que actúa la otra. El practitioner crea condiciones, no sustituye a quien opera el recurso."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un equipo tiene un informe de costes sin dueños asignados y quiere empezar a optimizar ya. ¿Cuál es el riesgo principal?",
+          "options": [
+            "Las tarifas por hora de los recursos subirán mientras la asignación esté incompleta",
+            "Las fases del ciclo no podrán repetirse hasta cerrar el año fiscal",
+            "El ahorro estimado quedará verificado antes de aplicar los cambios",
+            "Saldrán oportunidades de ahorro, pero nadie responderá de ejecutarlas"
+          ],
+          "answer": "Saldrán oportunidades de ahorro, pero nadie responderá de ejecutarlas",
+          "explanation": "La fase Inform incluye la asignación: sin saber de quién es cada gasto no hay a quién preguntar y las mejoras se quedan sin dueño. Las fases son iterativas y pueden convivir, pero Optimize necesita esa base."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "La detección de anomalías de tu organización está en Walk y ya captura los picos que sufren. ¿Qué decisión encaja con el modelo de madurez?",
+          "options": [
+            "Mantenerla y dedicar el esfuerzo a una capacidad que aporte más valor",
+            "Llevarla a Run, porque toda capacidad debe alcanzar el nivel máximo",
+            "Volver a Crawl para simplificar las alertas y reducir el trabajo",
+            "Declarar toda la organización en Walk y fijar una meta común en Run"
+          ],
+          "answer": "Mantenerla y dedicar el esfuerzo a una capacidad que aporte más valor",
+          "explanation": "El framework advierte de que el objetivo no es alcanzar Run en todo: cada salto cuesta tiempo y solo compensa si aporta valor. La madurez se valora por capacidad, no para toda la organización."
         }
       ]
     },
@@ -192,26 +230,64 @@
       "evaluation": "Quiz de tipos de coste, transferencia de datos y amortización.",
       "quiz": [
         {
-          "type": "multiple_choice",
-          "question": "¿Qué hace el coste amortizado con el pago inicial de un compromiso?",
+          "type": "code_snippet",
+          "question": "El consumo pasa de 100 unidades a 2 a 150 unidades a 1,5 (cifras ficticias). ¿Cómo se descompone la variación de coste?\n\nantes:  100 x 2   = 200\nahora:  150 x 1,5 = 225",
           "options": [
-            "Lo imputa íntegro al día de la compra",
-            "Lo excluye de cualquier informe",
-            "Lo reparte a lo largo del periodo que cubre el compromiso"
+            "Volumen +75 y tarifa -50, que suman la variación de +25",
+            "Volumen +25 y tarifa 0, porque el total solo creció en 25",
+            "Volumen +100 y tarifa -75, que suman la variación de +25",
+            "Volumen +100 y tarifa -50, que suman la variación de +50"
           ],
-          "answer": "Lo reparte a lo largo del periodo que cubre el compromiso",
-          "explanation": "La amortización refleja el coste efectivo en el tiempo en que se disfruta el compromiso."
+          "answer": "Volumen +100 y tarifa -75, que suman la variación de +25",
+          "explanation": "Efecto volumen: (150 - 100) por la tarifa antigua, 2, son +100. Efecto tarifa: (1,5 - 2) por la cantidad nueva, 150, son -75. La suma es exactamente +25."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué hay que revisar para estimar el coste de transferencia de datos?",
+          "question": "Un compromiso cuesta 0,6 por hora las 24 horas y la tarifa bajo demanda es 1 solo cuando se usa (ficticio). ¿Cuándo compensa?",
           "options": [
-            "Únicamente el volumen almacenado",
-            "El origen, el destino, el servicio utilizado y el volumen transferido",
-            "Solo el número de usuarios de la cuenta"
+            "Si la carga está en uso más del 40 % del tiempo comprometido",
+            "En cualquier caso, porque la tarifa con compromiso es menor",
+            "Solo si la carga se mantiene en uso el 100 % del tiempo",
+            "Si la carga está en uso más del 60 % del tiempo comprometido"
           ],
-          "answer": "El origen, el destino, el servicio utilizado y el volumen transferido",
-          "explanation": "La tarifa de transferencia depende de la ruta y del servicio, además del volumen."
+          "answer": "Si la carga está en uso más del 60 % del tiempo comprometido",
+          "explanation": "El punto de equilibrio es tarifa comprometida entre tarifa bajo demanda: 0,6. Por debajo de esa utilización se paga más con el compromiso, porque se abona aunque no se use."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Instancias privadas leen grandes volúmenes de Amazon S3 a través de un NAT Gateway y el cargo de red crece. ¿Qué revisas primero?",
+          "options": [
+            "Si un crédito promocional puede cubrir el tráfico entrante",
+            "Si una Capacity Reservation reduce el precio por gigabyte",
+            "Si un gateway endpoint para S3 puede sustituir ese recorrido",
+            "Si la vista de coste combinado reparte el cargo entre cuentas"
+          ],
+          "answer": "Si un gateway endpoint para S3 puede sustituir ese recorrido",
+          "explanation": "El NAT Gateway factura por hora y por gigabyte procesado; un gateway endpoint permite llegar a S3 sin pasar por él. Una reserva de capacidad trata de disponibilidad de cómputo, no de red."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En enero se paga por adelantado un compromiso anual. Producto quiere saber cuánto cuesta cada mes lo que consume. ¿Qué vista usas?",
+          "options": [
+            "Unblended, que carga el pago completo en el mes en que ocurre",
+            "Amortizada, que reparte el pago sobre el periodo que cubre",
+            "Blended, que promedia el pago entre las cuentas miembro",
+            "List cost, que muestra el consumo a precio público"
+          ],
+          "answer": "Amortizada, que reparte el pago sobre el periodo que cubre",
+          "explanation": "La vista amortizada distribuye cuotas iniciales y recurrentes sobre el plazo, incluida la parte no utilizada. Unblended mostraría un enero muy caro y meses posteriores aparentemente eficientes; sirve para caja."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El coste neto de un equipo cae a la mitad este mes, pero su consumo no cambió. ¿Qué explicación debes comprobar antes de felicitarlos?",
+          "options": [
+            "Si un crédito o reembolso puntual está reduciendo los cargos",
+            "Si el equipo ha pasado sus instancias estables a bajo demanda",
+            "Si la factura consolidada ha empezado a cobrarse aparte",
+            "Si los impuestos del mes se han sumado dos veces al informe"
+          ],
+          "answer": "Si un crédito o reembolso puntual está reduciendo los cargos",
+          "explanation": "Créditos y reembolsos reducen el importe sin que baje el consumo, y desaparecen al agotarse. Además, con credit sharing el crédito puede ser de otra cuenta. Para medir eficiencia se mira el coste antes de créditos."
         }
       ]
     },
@@ -286,25 +362,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué hace por sí solo un presupuesto de AWS Budgets sin acciones configuradas?",
+          "question": "Un rol tiene políticas `ce:` y `billing:` correctas, pero no puede abrir la consola de facturación de su cuenta. ¿Qué revisas?",
           "options": [
-            "Avisa cuando se cumplen los umbrales definidos, pero no detiene los recursos",
-            "Apaga todos los recursos de la cuenta",
-            "Impide crear recursos nuevos"
+            "Que el rol use acciones del antiguo prefijo `aws-portal:`",
+            "Que la cuenta tenga creado al menos un presupuesto activo",
+            "Que el root haya activado el ajuste Activate IAM Access",
+            "Que existan cost allocation tags activadas en la cuenta"
           ],
-          "answer": "Avisa cuando se cumplen los umbrales definidos, pero no detiene los recursos",
-          "explanation": "Un presupuesto notifica; limitar o detener requiere acciones o controles adicionales."
+          "answer": "Que el root haya activado el ajuste Activate IAM Access",
+          "explanation": "Por defecto, usuarios y roles IAM no acceden a la consola de facturación aunque tengan políticas: el root debe activar el acceso. El ajuste no concede permisos por sí solo; hacen falta ambas cosas."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué servicio está pensado para detectar patrones de gasto inusuales?",
+          "question": "El coste mensual sube y quieres saber desde qué día y por qué dimensión del servicio afectado. ¿Qué vista de Cost Explorer preparas?",
           "options": [
-            "AWS Artifact",
-            "AWS Cost Anomaly Detection",
-            "Amazon Route 53"
+            "Diaria, filtrada por ese servicio y agrupada por tipo de uso",
+            "Mensual, sin filtros y agrupada por Región de cada recurso",
+            "Mensual, filtrada por créditos y agrupada por cuenta miembro",
+            "Diaria, sin filtros y sumando la cantidad de uso de todo"
           ],
-          "answer": "AWS Cost Anomaly Detection",
-          "explanation": "Cost Anomaly Detection analiza el gasto y notifica desviaciones respecto al comportamiento habitual."
+          "answer": "Diaria, filtrada por ese servicio y agrupada por tipo de uso",
+          "explanation": "La granularidad diaria localiza el inicio y el tipo de uso muestra qué dimensión creció. Sumar cantidades de uso sin filtrar por tipo mezcla horas con gigabytes y no significa nada."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Configuras una budget action que detiene una instancia de EC2 al superar el umbral. ¿Qué limitación debes contar al equipo?",
+          "options": [
+            "Solo puede dispararse con alertas previstas, nunca con gasto real",
+            "Elimina la instancia y sus volúmenes, sin posibilidad de revertir",
+            "Evalúa el gasto en tiempo real y corta cualquier cargo posterior",
+            "No garantiza frenar el gasto: un Auto Scaling group puede reponerla"
+          ],
+          "answer": "No garantiza frenar el gasto: un Auto Scaling group puede reponerla",
+          "explanation": "Las acciones limitan o detienen lo señalado, pero no aseguran que el gasto pare, y los datos se actualizan pocas veces al día. Conviene empezar con aprobación manual y probar la reversión."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un servicio lanzado hace cuatro días dispara su gasto y Cost Anomaly Detection no avisa. ¿Cuál es la explicación más probable?",
+          "options": [
+            "Los monitores solo evalúan los cargos una vez cerrado el mes",
+            "Un servicio nuevo necesita al menos 10 días de histórico",
+            "El servicio de anomalías solo analiza cargos de soporte",
+            "La detección requiere una budget action asociada al servicio"
+          ],
+          "answer": "Un servicio nuevo necesita al menos 10 días de histórico",
+          "explanation": "El modelo necesita histórico para saber qué es normal y además puede tardar hasta 24 horas en detectar. Por eso se complementa con presupuestos y métricas de uso."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El viernes el panel muestra una fuerte caída del gasto en los dos últimos días. ¿Cómo la interpretas antes de comunicarla?",
+          "options": [
+            "Es un ahorro confirmado, porque Cost Explorer trabaja en tiempo real",
+            "Probablemente son datos incompletos; revisar la fecha de extracción",
+            "Es una anomalía negativa que exige abrir una incidencia urgente",
+            "Es el cierre de la factura, que ya fija las cifras de esos días"
+          ],
+          "answer": "Probablemente son datos incompletos; revisar la fecha de extracción",
+          "explanation": "Los datos de facturación llegan con retraso y el último día o dos suelen estar incompletos. La factura no se cierra hasta comenzar el mes siguiente, así que conviene marcar las cifras como provisionales."
         }
       ]
     },
@@ -380,25 +494,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué problema intenta resolver FOCUS?",
+          "question": "Tu proceso lee todas las carpetas de una exportación CUR 2.0 creada en modo «crear nuevos ficheros» y el total sale inflado. ¿Qué pasa?",
           "options": [
-            "Sustituir las facturas legales de los proveedores",
-            "Fijar precios comunes entre nubes",
-            "Normalizar los datos de coste y uso entre proveedores con un esquema y términos comunes"
+            "Suma coste neto y coste bruto en cada fila; hay que quedarse con una sola columna",
+            "Duplica la cuenta pagadora; hay que excluirla de las cuentas miembro",
+            "Incluye el manifiesto como datos; hay que borrarlo tras cada entrega",
+            "Suma varias ejecuciones del mismo periodo; hay que leer solo la última"
           ],
-          "answer": "Normalizar los datos de coste y uso entre proveedores con un esquema y términos comunes",
-          "explanation": "FOCUS es una especificación abierta de datos de facturación; no fija precios."
+          "answer": "Suma varias ejecuciones del mismo periodo; hay que leer solo la última",
+          "explanation": "Ese modo conserva el historial, así que cada refresco repite el periodo. Hay que cargar únicamente la última ejecución, o elegir sobrescribir. El manifiesto sirve como señal de que la entrega está completa."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Se paga por adelantado un compromiso anual de 120 que cubre uso durante doce meses (ficticio). ¿Cómo aparece en FOCUS la fila de uso de un mes posterior?\n\nChargeCategory = 'Usage'",
+          "options": [
+            "`BilledCost` 0 y `EffectiveCost` 10",
+            "`BilledCost` 10 y `EffectiveCost` 0",
+            "`BilledCost` 10 y `EffectiveCost` 10",
+            "`BilledCost` 120 y `EffectiveCost` 10"
+          ],
+          "answer": "`BilledCost` 0 y `EffectiveCost` 10",
+          "explanation": "La compra concentra el BilledCost en el mes del pago; después el uso cubierto no se factura de nuevo, pero EffectiveCost reparte el prepago entre los meses que consumen. Por eso el showback usa EffectiveCost."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué conviene comprobar antes de reutilizar una consulta sobre datos FOCUS de otra fuente?",
+          "question": "Tu consulta usa `ServiceProviderName` y falla sobre una exportación FOCUS 1.2 de AWS. ¿Cuál es la causa?",
           "options": [
-            "La versión de FOCUS y las columnas que implementa esa exportación",
-            "El color de la consola del proveedor",
-            "El navegador con el que se descargó el fichero"
+            "AWS la exporta renombrada con el prefijo `x_` entre sus columnas propias",
+            "La columna solo aparece en las exportaciones en formato CSV",
+            "La columna se introdujo en una versión posterior de la especificación",
+            "La columna queda nula hasta que se emite la factura del periodo"
           ],
-          "answer": "La versión de FOCUS y las columnas que implementa esa exportación",
-          "explanation": "No todos los proveedores exportan la misma versión ni las mismas columnas propias."
+          "answer": "La columna se introdujo en una versión posterior de la especificación",
+          "explanation": "ServiceProviderName llegó en FOCUS 1.3. Que exista una versión más nueva de la especificación no significa que el proveedor la exporte: hay que comprobar la versión y las columnas reales del fichero."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Para abaratar una consulta recurrente en Athena, alguien añade `LIMIT 10`. ¿Qué cambio sí reduce de forma fiable los datos escaneados?",
+          "options": [
+            "Ordenar los resultados por coste antes de aplicar el límite de diez filas",
+            "Poner una alarma de datos por periodo en el workgroup",
+            "Usar `SELECT *` y guardar los resultados en otro bucket",
+            "Filtrar por partición y pedir solo columnas necesarias en Parquet"
+          ],
+          "answer": "Filtrar por partición y pedir solo columnas necesarias en Parquet",
+          "explanation": "LIMIT recorta el resultado pero no garantiza leer menos. Parquet permite leer solo las columnas pedidas y el filtro de partición ignora periodos. La alarma por workgroup avisa, pero no reduce ni detiene consultas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Dos filas de tu fichero FOCUS parecen idénticas y alguien propone aplicar `DISTINCT` a todo. ¿Por qué es arriesgado?",
+          "options": [
+            "Convierte `BilledCost` en `EffectiveCost` al agrupar las filas",
+            "Elimina las columnas `x_` que AWS añade a sus exportaciones",
+            "Puede eliminar cargos legítimos; no hay una clave única universal",
+            "Borra las correcciones porque su `ChargeClass` siempre es nulo"
+          ],
+          "answer": "Puede eliminar cargos legítimos; no hay una clave única universal",
+          "explanation": "La especificación no define una clave única, y puede haber cargos iguales en las columnas miradas. La defensa está en la ingesta: registrar ejecuciones, cargar solo la última y sustituir periodos completos."
         }
       ]
     },
@@ -472,25 +624,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué diferencia showback de chargeback?",
+          "question": "Añades una SCP para impedir recursos sin etiqueta y siguen apareciendo en la cuenta de gestión. ¿Por qué?",
           "options": [
-            "Showback solo se aplica a datos de Azure",
-            "Showback informa del coste a cada equipo; chargeback además lo imputa a su presupuesto",
-            "Chargeback no necesita reglas de asignación"
+            "Las SCP solo conceden permisos y no pueden denegar creaciones",
+            "Las SCP no afectan a las cuentas de gestión de la organización",
+            "Las SCP se aplican una vez cerrado el periodo de facturación",
+            "Las SCP exigen activar antes la clave como cost allocation tag"
           ],
-          "answer": "Showback informa del coste a cada equipo; chargeback además lo imputa a su presupuesto",
-          "explanation": "El chargeback implica un movimiento contable o presupuestario; el showback aporta visibilidad."
+          "answer": "Las SCP no afectan a las cuentas de gestión de la organización",
+          "explanation": "Las políticas de autorización como las SCP limitan a las cuentas miembro, no a la de gestión. Por eso conviene no ejecutar cargas en ella. Una SCP tampoco concede permisos."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué hace falta para usar una etiqueta definida por el usuario como dimensión de asignación en la facturación de AWS?",
+          "question": "Los recursos llevan la etiqueta `team` desde hace meses, pero no aparece como dimensión en Cost Explorer. ¿Qué paso falta?",
           "options": [
-            "Activarla como cost allocation tag",
-            "Borrarla y crearla cada mes",
-            "Nada: cualquier etiqueta aparece siempre de forma retroactiva"
+            "Activarla como cost allocation tag desde la cuenta de gestión",
+            "Crear una tag policy con los valores permitidos de esa clave",
+            "Volver a desplegar los recursos con la clave en mayúsculas",
+            "Pedir un backfill desde cada una de las cuentas miembro"
           ],
-          "answer": "Activarla como cost allocation tag",
-          "explanation": "Etiquetar el recurso no basta: la clave debe activarse para asignación de costes."
+          "answer": "Activarla como cost allocation tag desde la cuenta de gestión",
+          "explanation": "Etiquetar no basta: la clave debe activarse, y puede tardar hasta 24 horas en verse. El backfill solo aplica el estado de activación a meses anteriores; no sustituye a activar la clave."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Configuras una regla de split charge en una Cost Category, pero tus consultas sobre el CUR no muestran el reparto. ¿Qué ocurre?",
+          "options": [
+            "El reparto solo llega al CUR cuando se cierra la factura mensual",
+            "El reparto exige que el origen sea también uno de los destinos",
+            "El reparto solo se ve en la página de detalle de la categoría",
+            "El reparto se aplica al CUR al elegir el método proporcional"
+          ],
+          "answer": "El reparto solo se ve en la página de detalle de la categoría",
+          "explanation": "Los split charges no modifican el CUR, Cost Explorer ni otras herramientas; si necesitas el coste repartido en tus datos, hay que calcularlo en tu propio modelo. Además, un valor origen no puede ser destino."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Publicas una tag policy básica con valores permitidos para `cost-center` y siguen creándose recursos sin ella. ¿Cuál es la razón?",
+          "options": [
+            "Una tag policy no evalúa los recursos que carecen de la etiqueta",
+            "Una tag policy solo normaliza los recursos ya existentes en AWS",
+            "Una tag policy necesita que la clave esté activada en facturación",
+            "Una tag policy distingue valores, pero ignora las claves definidas"
+          ],
+          "answer": "Una tag policy no evalúa los recursos que carecen de la etiqueta",
+          "explanation": "La tag policy estandariza claves y valores y puede bloquear etiquetados no conformes, pero no obliga a que la etiqueta exista. Para eso hacen falta validación en el pipeline o una SCP con condiciones."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un 12 % del gasto carece de etiqueta válida. Un responsable propone repartirlo en proporción entre los equipos. ¿Qué respondes?",
+          "options": [
+            "Repartirlo a partes iguales, porque es lo mismo que un coste común",
+            "Aceptarlo, porque el reparto proporcional corrige el etiquetado",
+            "Excluirlo de los informes hasta que alcance un volumen mayor",
+            "Investigarlo primero; repartirlo quita el incentivo para etiquetar"
+          ],
+          "answer": "Investigarlo primero; repartirlo quita el incentivo para etiquetar",
+          "explanation": "El coste sin etiquetar no es un coste compartido: primero se busca su origen y se corrige en la plantilla, cuenta o regla. Repartirlo en silencio oculta el problema, y excluirlo hace que el total no cuadre."
         }
       ]
     },
@@ -565,25 +755,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué hay que revisar antes de reducir el tamaño de una instancia?",
+          "question": "Detienes una instancia de desarrollo olvidada para dejar su coste en cero, pero siguen apareciendo cargos. ¿Cuál es la causa habitual?",
           "options": [
-            "Solo la media de CPU de una hora",
-            "Únicamente el nombre de la instancia",
-            "El uso de CPU, memoria, red y E/S en un periodo representativo, además de los picos"
+            "La instancia parada sigue cobrando horas de cómputo reducidas",
+            "Sus volúmenes EBS y posibles Elastic IP continúan facturando",
+            "El historial de Compute Optimizer se factura por cada recurso",
+            "Las etiquetas activadas mantienen la instancia en ejecución"
           ],
-          "answer": "El uso de CPU, memoria, red y E/S en un periodo representativo, además de los picos",
-          "explanation": "Una media parcial puede ocultar picos u otros recursos que limitan la carga."
+          "answer": "Sus volúmenes EBS y posibles Elastic IP continúan facturando",
+          "explanation": "Una instancia parada no factura cómputo, pero el almacenamiento aprovisionado sigue existiendo y las IPv4 públicas asignadas se cobran. Parar es un paso reversible; eliminar tras observar completa la retirada."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Para qué patrón de acceso encaja especialmente S3 Intelligent-Tiering?",
+          "question": "Una instancia muestra 12 % de CPU media y te proponen bajarla dos tamaños. No hay datos de memoria. ¿Qué haces antes?",
           "options": [
-            "Datos con patrones de acceso desconocidos o cambiantes",
-            "Sistemas de ficheros que requieren montaje en bloque",
-            "Bases de datos relacionales en ejecución"
+            "Aplicar ya el cambio, porque la CPU media del periodo basta para dimensionar",
+            "Publicar memoria con el agente y revisar picos en un ciclo completo",
+            "Comprar primero un compromiso sobre el tamaño más pequeño",
+            "Activar Intelligent-Tiering para medir la memoria utilizada"
           ],
-          "answer": "Datos con patrones de acceso desconocidos o cambiantes",
-          "explanation": "Intelligent-Tiering mueve objetos entre niveles según su acceso; hay que revisar sus condiciones y cargos."
+          "answer": "Publicar memoria con el agente y revisar picos en un ciclo completo",
+          "explanation": "Sin memoria, una instancia con CPU baja puede estar al límite, y la media oculta picos. Compute Optimizer solo considera la memoria si el agente unificado o una fuente externa la publica."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Paras una base de datos RDS de pruebas antes de tres semanas de vacaciones y al volver está en marcha. ¿Qué ha pasado?",
+          "options": [
+            "El grupo de Auto Scaling la repuso al detectar la parada",
+            "El almacenamiento facturado reactiva la base cada mes",
+            "Cost Optimization Hub la arrancó para medir su uso real",
+            "RDS la arranca sola tras siete días consecutivos parada"
+          ],
+          "answer": "RDS la arranca sola tras siete días consecutivos parada",
+          "explanation": "RDS vuelve a arrancar una instancia parada tras 7 días consecutivos. Para periodos largos hay que automatizar la parada o valorar snapshot y recreación. Mientras está parada se siguen cobrando almacenamiento y copias."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres archivar millones de objetos diminutos que casi no se leen. ¿Qué debes calcular antes de escribir la regla?",
+          "options": [
+            "Transiciones, mínimos y recuperaciones, además del precio por GB",
+            "Solo el precio por GB de la clase, que determina el ahorro total",
+            "Las IOPS aprovisionadas, que fijan el coste de cada transición",
+            "La CPU de las aplicaciones que escribieron originalmente los datos"
+          ],
+          "answer": "Transiciones, mínimos y recuperaciones, además del precio por GB",
+          "explanation": "Cada transición es una petición facturada y las clases de archivo tienen duraciones mínimas y recuperaciones; con objetos pequeños pueden anular el ahorro. Por defecto, los menores de 128 KB ni se transicionan."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Con el mismo ahorro estimado, ¿cuál de estas optimizaciones debería ir primero según riesgo y reversibilidad?",
+          "options": [
+            "Concentrar producción en una sola zona para evitar tráfico entre ellas",
+            "Eliminar sin snapshot los volúmenes sueltos de una base de datos",
+            "Programar el apagado de desarrollo, que se revierte quitando la etiqueta",
+            "Migrar producción a otra arquitectura de procesador sin pruebas"
+          ],
+          "answer": "Programar el apagado de desarrollo, que se revierte quitando la etiqueta",
+          "explanation": "Ahorro alto con riesgo bajo y reversible se ejecuta primero. Las opciones irreversibles o que quitan resiliencia requieren un proyecto planificado con pruebas, o descartarse y documentar el motivo."
         }
       ]
     },
@@ -650,25 +878,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué mide la utilización de un compromiso?",
+          "question": "Un equipo compró un compromiso sobre 10 unidades estables y después reduce su uso a 6 con rightsizing. La factura no baja. ¿Por qué?",
           "options": [
-            "El porcentaje del gasto total que está etiquetado",
-            "La parte del compromiso adquirido que realmente se ha aprovechado",
-            "El porcentaje de servicios que usan Spot"
+            "El rightsizing sube automáticamente la tarifa por hora de las unidades que quedan",
+            "El descuento se traslada a la siguiente hora y se cobra junto",
+            "Las 4 unidades liberadas pasan a facturarse como instancias Spot",
+            "La obligación de pago sigue aunque el uso comprometido ya no exista"
           ],
-          "answer": "La parte del compromiso adquirido que realmente se ha aprovechado",
-          "explanation": "La utilización mide cuánto se usa de lo comprometido; la cobertura, cuánto del consumo elegible queda cubierto."
+          "answer": "La obligación de pago sigue aunque el uso comprometido ya no exista",
+          "explanation": "Un compromiso se paga se consuma o no: lo no usado cada hora se pierde. Por eso primero se elimina y ajusta, y después se compromete la parte estable, idealmente por tramos."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué carga es más adecuada para Spot?",
+          "question": "Prevés migrar parte de una carga de EC2 a Fargate durante el plazo. ¿Qué compromiso conserva el descuento tras el cambio?",
           "options": [
-            "Una base de datos única sin réplicas",
-            "Un sistema que no puede perder estado ni reintentar",
-            "Un procesamiento por lotes reanudable y tolerante a interrupciones"
+            "Un EC2 Instance Savings Plan de la familia usada actualmente",
+            "Una Reserved Instance regional de la misma familia de instancias",
+            "Un Compute Savings Plan, que cubre EC2, Fargate y Lambda",
+            "Una Capacity Reservation en la zona donde corre la carga"
           ],
-          "answer": "Un procesamiento por lotes reanudable y tolerante a interrupciones",
-          "explanation": "La capacidad Spot puede interrumpirse, por lo que la carga debe tolerarlo."
+          "answer": "Un Compute Savings Plan, que cubre EC2, Fargate y Lambda",
+          "explanation": "Compute Savings Plans permite cambiar de familia, tamaño, región y pasar de EC2 a Fargate. EC2 Instance Savings Plans y las RI se ligan a EC2, y una reserva de capacidad no es un descuento."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "La utilización de tus Savings Plans es baja y la cobertura también. ¿Qué lectura es la más probable?",
+          "options": [
+            "El compromiso es demasiado pequeño y conviene comprar otro tramo",
+            "El compromiso no encaja con el uso que hay, por familia o región",
+            "El compromiso está bien ajustado y solo queda esperar al cierre",
+            "El uso está cubierto de más y no queda nada bajo demanda"
+          ],
+          "answer": "El compromiso no encaja con el uso que hay, por familia o región",
+          "explanation": "Sobra compromiso y, a la vez, hay uso bajo demanda que no puede consumirlo: está mal dirigido. Comprar otro tramo sin revisar familia, región o tipo podría repetir el error."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Con un descuento ficticio del 30 %, ¿qué utilización mínima necesita un compromiso para ahorrar frente a bajo demanda?\n\nahorro  <=>  u x C / (1 - d) > C",
+          "options": [
+            "Más del 70 % del importe comprometido",
+            "Más del 30 % del importe comprometido",
+            "Más del 50 % del importe comprometido",
+            "El 100 % del importe comprometido"
+          ],
+          "answer": "Más del 70 % del importe comprometido",
+          "explanation": "De la desigualdad sale u > 1 - d, es decir, 0,70. Un descuento mayor tolera más compromiso sin usar, aunque suele venir con plazos largos o menos flexibilidad."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres mover a Spot un servicio que procesa imágenes desde una cola. ¿Qué diseño aguanta mejor las interrupciones?",
+          "options": [
+            "El tipo más barato en una sola zona, con un precio máximo bajo",
+            "Un tipo grande con el estado local y copia al terminar el lote",
+            "Varios tipos y zonas, tareas idempotentes y estado fuera del nodo",
+            "Todas las réplicas en un pool y paso a bajo demanda si falla"
+          ],
+          "answer": "Varios tipos y zonas, tareas idempotentes y estado fuera del nodo",
+          "explanation": "Diversificar pools reduce la dependencia de uno, y la idempotencia con estado externo permite repetir trabajo sin daño. Fijar un precio máximo bajo aumenta las interrupciones."
         }
       ]
     },
@@ -743,25 +1009,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Para qué usa principalmente el planificador de Kubernetes las requests?",
+          "question": "Un equipo pide 2 CPU para un pod que usa 0,2 de forma sostenida. Según la especificación de OpenCost, ¿qué CPU se le asigna?",
           "options": [
-            "Para decidir en qué nodo cabe un pod según los recursos solicitados",
-            "Para calcular los impuestos de la factura",
-            "Para cifrar el tráfico entre pods"
+            "2 CPU, porque se toma el máximo entre lo solicitado y lo usado",
+            "0,2 CPU, porque solo se asigna lo que se consume de verdad",
+            "1,1 CPU, porque se promedia lo solicitado y lo consumido",
+            "Ninguna, porque lo no usado se cuenta como capacidad ociosa"
           ],
-          "answer": "Para decidir en qué nodo cabe un pod según los recursos solicitados",
-          "explanation": "Las requests reservan capacidad a efectos de planificación, se use o no."
+          "answer": "2 CPU, porque se toma el máximo entre lo solicitado y lo usado",
+          "explanation": "Al solicitar 2 CPU se bloquean para el scheduler, así que se asignan a la carga. El exceso es request no usado, que corrige el equipo; la capacidad ociosa es la que no se asigna a ninguna carga."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué aporta OpenCost?",
+          "question": "Un servicio muestra latencia alta en los picos, sin reinicios, y su CPU está topada en el limit. ¿Qué está ocurriendo?",
           "options": [
-            "Compra automática de compromisos en cualquier nube",
-            "Asignación de costes de Kubernetes por cargas, namespaces y otras dimensiones",
-            "Sustitución del planificador del clúster"
+            "OOM kill: el límite de CPU termina el contenedor y lo reinicia",
+            "Expulsión por QoS: el pod salta entre nodos en cada petición",
+            "Cuota excedida: la API rechaza las peticiones del servicio",
+            "Throttling: el límite de CPU frena el proceso sin matarlo"
           ],
-          "answer": "Asignación de costes de Kubernetes por cargas, namespaces y otras dimensiones",
-          "explanation": "OpenCost es un proyecto de código abierto para medir y asignar costes de Kubernetes."
+          "answer": "Throttling: el límite de CPU frena el proceso sin matarlo",
+          "explanation": "El limit de CPU se aplica frenando el proceso, y el síntoma es latencia. Superar el límite de memoria es lo que provoca OOM kill y reinicios con OOMKilled."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En un namespace con cuota, un Deployment aparece creado pero sin ningún pod. ¿Dónde está más probablemente la explicación?",
+          "options": [
+            "En los logs del contenedor, que falló justo al arrancar",
+            "En los eventos del ReplicaSet, que no pudo crear los pods",
+            "En la especificación de la cuota, que borró los pods viejos",
+            "En el LimitRange, que expulsa los pods que ya se ejecutaban"
+          ],
+          "answer": "En los eventos del ReplicaSet, que no pudo crear los pods",
+          "explanation": "El Deployment se crea aunque exceda la cuota; lo que se rechaza es la creación de sus pods. Ni ResourceQuota ni LimitRange modifican o expulsan lo que ya existe."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El coste por `team` sale casi todo sin asignar, aunque cada Deployment tiene esa etiqueta en `metadata.labels`. ¿Qué corriges?",
+          "options": [
+            "Convertirla en una anotación del Deployment para que permita agrupar los costes",
+            "Ponerla en `spec.template.metadata.labels` para que llegue a los pods",
+            "Activarla como cost allocation tag de AWS en la cuenta de gestión",
+            "Escribirla con mayúscula inicial para distinguirla del sistema"
+          ],
+          "answer": "Ponerla en `spec.template.metadata.labels` para que llegue a los pods",
+          "explanation": "Las etiquetas del Deployment no se heredan a los pods: deben ir en la plantilla. Las anotaciones no sirven para seleccionar, y el histórico sin etiqueta no se corrige."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Cae el tráfico y el HPA reduce réplicas, pero la factura no baja. ¿Qué compruebas?",
+          "options": [
+            "Si el HPA sigue teniendo el mismo `maxReplicas` que ayer",
+            "Si los pods restantes usan la clase QoS Guaranteed",
+            "Si `shareIdle` está activado en la consulta de OpenCost",
+            "Si desaparecen nodos o algo bloquea la consolidación"
+          ],
+          "answer": "Si desaparecen nodos o algo bloquea la consolidación",
+          "explanation": "Solo hay ahorro cuando deja de facturarse capacidad. Anotaciones do-not-disrupt, PodDisruptionBudgets imposibles o requests inflados pueden impedir que Karpenter retire nodos; un compromiso sobredimensionado también anula el efecto."
         }
       ]
     },
@@ -836,25 +1140,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué limitación tiene una estimación de coste sobre IaC?",
+          "question": "¿Cuál de estos requisitos de coste se puede verificar en una revisión de arquitectura?",
           "options": [
-            "No puede ejecutarse antes del despliegue",
-            "El consumo variable depende de supuestos y puede diferir del gasto real",
-            "Solo funciona después de recibir la factura"
+            "El coste por 1.000 pedidos no supera 0,50 EUR al mes",
+            "El sistema debe resultar barato de operar a largo plazo",
+            "El gasto se controlará de cerca durante cada trimestre",
+            "La plataforma debe optimizar sus recursos cuando pueda"
           ],
-          "answer": "El consumo variable depende de supuestos y puede diferir del gasto real",
-          "explanation": "La estimación previa no conoce el uso real de los recursos facturados por consumo."
+          "answer": "El coste por 1.000 pedidos no supera 0,50 EUR al mes",
+          "explanation": "Un requisito útil es comprobable y, mejor aún, ligado a una unidad de negocio. Así se distingue el crecimiento sano del gasto, algo que una aspiración genérica no permite."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué hace una service control policy de AWS Organizations?",
+          "question": "Infracost muestra coste cero en las peticiones de una función Lambda recién añadida. ¿Cómo interpretas el dato?",
           "options": [
-            "Concede permisos a cada usuario de las cuentas",
-            "Calcula la previsión de gasto",
-            "Limita los permisos máximos disponibles en las cuentas afectadas"
+            "La función resulta gratuita mientras no tenga ningún compromiso de gasto asociado",
+            "El plan de Terraform ya descuenta las peticiones de esa función",
+            "Falta declarar el uso, porque el consumo no se deduce del código",
+            "La herramienta solo cobra por uso tras el primer despliegue"
           ],
-          "answer": "Limita los permisos máximos disponibles en las cuentas afectadas",
-          "explanation": "Una SCP no concede permisos: acota lo que las políticas de identidad pueden permitir."
+          "answer": "Falta declarar el uso, porque el consumo no se deduce del código",
+          "explanation": "Los cargos por consumo dependen de supuestos que hay que escribir en un fichero de uso, con origen y escenarios. Un recurso sin datos puede parecer gratis y no serlo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un check de coste comenta en el PR que se supera el umbral de bloqueo, pero el PR se fusiona igualmente. ¿Qué falta?",
+          "options": [
+            "Subir el umbral porcentual para que el aviso sea más estricto",
+            "Guardar el plan JSON como artefacto público del repositorio",
+            "Dar al autor permiso para aprobar sus propias excepciones",
+            "Marcar el check como obligatorio en las reglas del repositorio"
+          ],
+          "answer": "Marcar el check como obligatorio en las reglas del repositorio",
+          "explanation": "El check solo impide fusionar si el repositorio lo exige como requisito. Las excepciones deben tener aprobador distinto del autor, y el plan puede contener datos sensibles."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu política OPA exige la etiqueta `team` y rechaza recursos que la reciben mediante `default_tags`. ¿Qué atributo debes evaluar?",
+          "options": [
+            "`after.tags`, que reúne las etiquetas por defecto y propias",
+            "`change.actions`, que lista las etiquetas de cada cambio",
+            "`after.tags_all`, que incluye las etiquetas por defecto",
+            "`after_unknown`, que contiene las etiquetas del proveedor"
+          ],
+          "answer": "`after.tags_all`, que incluye las etiquetas por defecto",
+          "explanation": "En el proveedor AWS, tags solo recoge las etiquetas declaradas en el recurso y tags_all añade las de default_tags. change.actions indica si se crea, actualiza o elimina."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una SCP de una OU de sandbox niega tipos grandes, pero desde la cuenta de gestión se lanzan sin problema. ¿Por qué?",
+          "options": [
+            "La SCP necesita conceder primero permisos con un `Allow` de IAM",
+            "Las SCP no limitan a los principales de la cuenta de gestión",
+            "La SCP solo se evalúa sobre planes generados con Terraform",
+            "La SCP se aplica cuando el presupuesto supera su umbral"
+          ],
+          "answer": "Las SCP no limitan a los principales de la cuenta de gestión",
+          "explanation": "Las SCP fijan el máximo de permisos en las cuentas miembro, incluido su root, pero nunca afectan a la cuenta de gestión. Actúan sobre las llamadas a la API, no sobre planes ni presupuestos."
         }
       ]
     },
@@ -933,25 +1275,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué debe hacerse al unificar costes expresados en divisas distintas?",
+          "question": "Analizas costes de Azure por management group y no aparecen las reservations compradas. ¿Cuál es la explicación?",
           "options": [
-            "Convertirlos con un tipo de cambio documentado y conservar el valor original",
-            "Sumarlos directamente",
-            "Eliminar los de la divisa minoritaria"
+            "Ese nivel solo acumula cargos de uso, no las compras",
+            "Las reservations solo se facturan en la cuenta de almacenamiento",
+            "El rol de facturación oculta las compras de otros equipos",
+            "Las compras aparecen cuando termina el plazo del compromiso"
           ],
-          "answer": "Convertirlos con un tipo de cambio documentado y conservar el valor original",
-          "explanation": "La conversión debe ser trazable y no perder el dato de origen."
+          "answer": "Ese nivel solo acumula cargos de uso, no las compras",
+          "explanation": "Los management groups agrupan subscriptions, pero no acumulan compras como las reservations. Para verlas hay que mirar un scope de facturación, como el billing profile en MCA."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Garantiza FOCUS que los datos de dos proveedores sean idénticos en cobertura?",
+          "question": "Un presupuesto de Azure y un informe de coste amortizado dan cifras distintas para el mismo mes. ¿Qué lo explica?",
           "options": [
-            "Sí, todos exportan exactamente las mismas columnas y versión",
-            "No, pueden implementar versiones distintas, omitir columnas opcionales o añadir propias",
-            "Sí, siempre que se consulten con SQL"
+            "El presupuesto evalúa coste amortizado y el informe, previsto",
+            "El presupuesto detiene recursos y recorta así el coste real",
+            "El presupuesto evalúa coste real, sin amortizar las compras",
+            "El informe incluye impuestos y créditos que el presupuesto suma"
           ],
-          "answer": "No, pueden implementar versiones distintas, omitir columnas opcionales o añadir propias",
-          "explanation": "El esquema común reduce diferencias, pero hay que validar cada implementación."
+          "answer": "El presupuesto evalúa coste real, sin amortizar las compras",
+          "explanation": "Los budgets de Azure se calculan sobre coste actual. La vista amortizada reparte las compras sobre el uso cubierto, así que ambas pueden diferir sin que ninguna esté mal."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Con la exportación estándar de Google Cloud, la suma de `cost` supera con claridad la factura. ¿Qué revisas primero?",
+          "options": [
+            "Que se apliquen los importes del campo repetido `credits`",
+            "Que se agrupe por la fecha de uso de cada fila en lugar de hacerlo por `invoice.month`",
+            "Que el dataset sea regional y no multirregión en la UE",
+            "Que exista un spend cap en el presupuesto del proyecto"
+          ],
+          "answer": "Que se apliquen los importes del campo repetido `credits`",
+          "explanation": "Los descuentos y créditos llegan en credits, un campo repetido que hay que sumar aparte. Para cuadrar la factura, además, se agrupa por invoice.month y no por fecha de uso."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Al unificar los exports de tres proveedores no tienes tipo de cambio para algunas filas. ¿Qué debe ocurrir?",
+          "options": [
+            "El importe convertido usa 1 como tipo hasta tener el dato",
+            "El importe original se sustituye por el último tipo visto",
+            "Las filas se excluyen del total sin dejar constancia",
+            "El importe convertido queda en `NULL` y el hueco se ve"
+          ],
+          "answer": "El importe convertido queda en `NULL` y el hueco se ve",
+          "explanation": "Poner 1 mezclaría divisas y daría un total falso. Se conserva importe y divisa originales, y el hueco visible obliga a completar la tabla de tipos acordada con Finanzas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El proveedor B cobra menos por hora de una instancia con las mismas vCPU que en A. ¿Qué haces antes de recomendar migrar?",
+          "options": [
+            "Multiplicar la diferencia por hora por las horas de un año",
+            "Medir coste por unidad de negocio con la misma prueba de carga",
+            "Comparar el `ListCost` de A con el precio negociado de B",
+            "Elegir B si su compromiso anuncia mayor descuento máximo"
+          ],
+          "answer": "Medir coste por unidad de negocio con la misma prueba de carga",
+          "explanation": "Una vCPU no rinde igual y el total incluye transferencia, logs, soporte, migración y compromisos vigentes. La tarifa de lista por hora es solo un punto de partida."
         }
       ]
     },
@@ -1031,25 +1411,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "El gasto sube un 10 % (cifra ficticia) y las transacciones se duplican. ¿Qué indica el coste por transacción?",
+          "question": "La cobertura de compromisos sube mucho mientras la utilización cae. ¿Qué indica?",
           "options": [
-            "Que ha empeorado porque el gasto total sube",
-            "Que ha mejorado porque el coste por unidad baja",
-            "Que no puede calcularse con esos datos"
+            "Subcompromiso: queda demasiado uso elegible bajo demanda",
+            "Sobrecompromiso: se ha comprado más de lo que se consume",
+            "Mejor asignación: hay más coste con propietario conocido",
+            "Menor desperdicio: el descuento absorbe los recursos ociosos"
           ],
-          "answer": "Que ha mejorado porque el coste por unidad baja",
-          "explanation": "La métrica unitaria relaciona el gasto con el volumen de valor entregado."
+          "answer": "Sobrecompromiso: se ha comprado más de lo que se consume",
+          "explanation": "La cobertura mira cuánto uso está cubierto y la utilización cuánto de lo comprado se aprovecha. Si lo segundo cae, se paga compromiso que nadie usa, por eso se publican juntos."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué hace más útil una previsión de gasto?",
+          "question": "Quieres el coste por pedido de un mes con volumen diario muy desigual. ¿Cómo lo calculas?",
           "options": [
-            "Presentarla sin supuestos para evitar discusiones",
-            "Mantenerla fija todo el año aunque cambie el producto",
-            "Explicitar impulsores y supuestos, y compararla periódicamente con el gasto real"
+            "Promediando los cocientes diarios de coste entre pedidos",
+            "Dividiendo el coste del día de más actividad entre los pedidos de ese mismo día",
+            "Tomando la mediana diaria del coste y ajustando por días",
+            "Dividiendo el coste total del mes entre los pedidos totales"
           ],
-          "answer": "Explicitar impulsores y supuestos, y compararla periódicamente con el gasto real",
-          "explanation": "Una previsión es útil si puede revisarse y explicar sus desviaciones."
+          "answer": "Dividiendo el coste total del mes entre los pedidos totales",
+          "explanation": "Promediar cocientes da el mismo peso a un día con pocos pedidos que a uno con muchos y distorsiona el unitario. Se dividen los totales del mismo periodo y huso horario."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El mes que viene hay un lanzamiento y una migración. ¿Por qué no basta una previsión por tendencia?",
+          "options": [
+            "Porque extrapola la historia y no conoce esos cambios",
+            "Porque solo funciona con el coste amortizado por días",
+            "Porque necesita un presupuesto aprobado para calcularse",
+            "Porque Cost Explorer solo prevé el mes que está cerrado"
+          ],
+          "answer": "Porque extrapola la historia y no conoce esos cambios",
+          "explanation": "La tendencia falla con lanzamientos, migraciones o compras de compromisos. Un modelo por impulsores usa volumen y coste unitario, y los cambios conocidos se añaden como partidas aparte."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tus alertas de anomalías por porcentaje saltan a diario por importes mínimos y nadie las atiende. ¿Qué cambias?",
+          "options": [
+            "Silenciar las alertas repetidas y revisarlas cada trimestre",
+            "Enviarlas todas a un canal común para que alguien las vea",
+            "Definir la severidad por impacto económico y asignar dueño",
+            "Apagar automáticamente el recurso que dispare cada aviso"
+          ],
+          "answer": "Definir la severidad por impacto económico y asignar dueño",
+          "explanation": "Un umbral solo porcentual se dispara con cifras irrelevantes. Con impacto absoluto, propietario y plazos, y ajustando el detector, la señal vuelve a ser útil."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Vas a exigir que los entornos no productivos se apaguen de noche. ¿Cómo la introduces sin frenar a los equipos?",
+          "options": [
+            "Bloquear desde el primer día los recursos encendidos y no admitir excepciones",
+            "Aprobar cada recurso a mano en un comité central semanal",
+            "Conceder excepciones permanentes a quien la pida dos veces",
+            "Empezar en modo informativo y prever excepciones con caducidad"
+          ],
+          "answer": "Empezar en modo informativo y prever excepciones con caducidad",
+          "explanation": "Los guardarraíles se gradúan: informar, avisar, justificar y bloquear. Medir falsos positivos antes de endurecer y dar una vía de salida con fecha evita que los equipos rodeen el control."
         }
       ]
     },
@@ -1131,25 +1549,63 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué debe acompañar a cada estimación de ahorro del proyecto?",
+          "question": "La ingesta de la muestra encuentra filas con coste negativo. ¿Cuál es el tratamiento adecuado?",
           "options": [
-            "Supuestos, esfuerzo, riesgo, responsable y forma de verificar el resultado",
-            "Solo una cifra lo más alta posible",
-            "Un compromiso de compra inmediato"
+            "Eliminarlas para que el total no salga distorsionado",
+            "Darlas por créditos y restarlas del equipo Plataforma",
+            "Avisar, revisar `ChargeCategory` y documentar la causa",
+            "Bloquear la carga hasta que todos los importes sean positivos"
           ],
-          "answer": "Supuestos, esfuerzo, riesgo, responsable y forma de verificar el resultado",
-          "explanation": "Un ahorro estimado solo es accionable si puede contrastarse y tiene responsable."
+          "answer": "Avisar, revisar `ChargeCategory` y documentar la causa",
+          "explanation": "Un negativo puede ser un crédito o una corrección, pero el signo no lo demuestra. Es un aviso que se explica con ChargeCategory y ChargeDescription, sin borrar ni editar el original."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué indica mejor que la práctica FinOps funciona de forma sostenida?",
+          "question": "En el informe de Aldaba hay gasto de una subcuenta que no figura en `equipos.csv`. ¿Qué haces?",
           "options": [
-            "Un único recorte al final del trimestre",
-            "Un cuadro de mando que nadie revisa",
-            "Revisiones periódicas con datos compartidos, decisiones con responsables y seguimiento de resultados"
+            "Repartirlo entre los equipos según su coste directo",
+            "Mostrarlo como `SIN ASIGNAR` y encargar su limpieza",
+            "Cargarlo a Plataforma como si fuera coste compartido",
+            "Excluirlo con un `JOIN` interno contra la referencia"
           ],
-          "answer": "Revisiones periódicas con datos compartidos, decisiones con responsables y seguimiento de resultados",
-          "explanation": "FinOps es un ciclo continuo con responsabilidad compartida."
+          "answer": "Mostrarlo como `SIN ASIGNAR` y encargar su limpieza",
+          "explanation": "No se inventa propietario: queda visible, con responsable de reducirlo y conciliado con el total. El reparto proporcional se reserva para el coste de Plataforma."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "OPT-1 apaga instancias que OPT-2 quiere redimensionar. ¿Cómo presentas el ahorro del backlog?",
+          "options": [
+            "Descontando el solapamiento y mostrando la dependencia",
+            "Sumando ambas estimaciones para no perder ninguna",
+            "Contando solo la de tarifa porque es la más segura",
+            "Declarándolo como ahorro realizado al aprobarlas"
+          ],
+          "answer": "Descontando el solapamiento y mostrando la dependencia",
+          "explanation": "El ahorro conjunto es menor que la suma. Cada ficha indica supuestos y orden, y el ahorro solo es realizado al compararlo con una línea base corregida por volumen."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Has escrito una política que bloquea planes sin etiqueta `team`. ¿Cómo demuestras que el guardarraíl sirve?",
+          "options": [
+            "Con una revisión de que el fichero de la política existe",
+            "Con un presupuesto que avise si aumenta el gasto mensual",
+            "Con un plan que deba fallar y otro que deba pasar en CI",
+            "Con la estimación de Infracost de un plan ya conforme"
+          ],
+          "answer": "Con un plan que deba fallar y otro que deba pasar en CI",
+          "explanation": "Un control no probado es una suposición. Ejecutar ambos casos en CI detecta también un cambio que deje inútil la regla, por ejemplo mirar tags en vez de tags_all."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "La dirección de Aldaba dispone de pocos minutos. ¿Qué debe incluir tu presentación, además del contexto y las acciones?",
+          "options": [
+            "La confianza en los datos y la decisión que se pide hoy",
+            "Un ranking de los equipos según su gasto del último mes",
+            "El detalle de cada consulta usada en la ingesta y reparto",
+            "Una promesa de ahorro anual extrapolada de la muestra"
+          ],
+          "answer": "La confianza en los datos y la decisión que se pide hoy",
+          "explanation": "A dirección se le explica qué se sabe, con qué confianza, qué acciones y riesgos hay y qué debe decidir. Una muestra de ejemplo no permite prometer ahorros."
         }
       ]
     }

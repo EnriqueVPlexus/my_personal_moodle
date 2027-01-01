@@ -26,7 +26,8 @@ export type ModuleQuizQuestion = {
   explanation: string
 }
 
-export type PublicModuleQuizQuestion = Omit<ModuleQuizQuestion, 'correct_option_index'>
+/** What a learner sees before answering: the explanation usually gives the answer away. */
+export type PublicModuleQuizQuestion = Omit<ModuleQuizQuestion, 'correct_option_index' | 'explanation'>
 
 export type ModuleQuiz = {
   scope: 'module'
@@ -428,7 +429,9 @@ export function buildModuleQuiz(module: ModuleQuizSource): ModuleQuiz {
 export function toPublicModuleQuiz(quiz: ModuleQuiz): PublicModuleQuiz {
   return {
     ...quiz,
-    questions: quiz.questions.map(({ correct_option_index: _correctOptionIndex, ...question }) => question)
+    questions: quiz.questions.map(
+      ({ correct_option_index: _correctOptionIndex, explanation: _explanation, ...question }) => question
+    )
   }
 }
 

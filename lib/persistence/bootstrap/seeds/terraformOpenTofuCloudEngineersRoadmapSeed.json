@@ -71,17 +71,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué describe mejor terraform plan?",
-          "options": ["Una vista previa de los cambios propuestos respecto al estado conocido", "La aplicación inmediata de todos los cambios", "La creación de un provider"],
-          "answer": "Una vista previa de los cambios propuestos respecto al estado conocido",
-          "explanation": "El plan permite revisar las operaciones previstas antes de decidir si se aplican."
+          "question": "Un compañero borra desde fuera un fichero gestionado por un recurso local_file y nadie ejecuta nada durante una semana. ¿Qué ocurre?",
+          "options": ["La CLI detecta el borrado al momento y vuelve a crear el fichero por su cuenta", "El state elimina el recurso al instante y deja de considerarlo como gestionado", "No pasa nada hasta que alguien ejecute la CLI: entonces el plan propondrá crearlo", "El siguiente plan no lo detecta, porque solo compara el código con el state"],
+          "answer": "No pasa nada hasta que alguien ejecute la CLI: entonces el plan propondrá crearlo",
+          "explanation": "Terraform y OpenTofu no reconcilian de forma continua como un controlador de Kubernetes: solo comparan cuando se ejecutan. En ese momento el plan refresca el state contra la realidad, ve que el objeto falta y propone crearlo."
+        },
+        {
+          "type": "code_snippet",
+          "question": "En un pipeline, `terraform plan -input=false -detailed-exitcode` termina con código 2. ¿Cómo debe interpretarlo el pipeline?",
+          "options": ["El plan se ha calculado correctamente y contiene cambios pendientes de aplicar", "El plan ha fallado, normalmente porque falta el valor de una variable obligatoria", "El plan se ha calculado correctamente y no hay ningún cambio que aplicar", "El directorio no está inicializado y hay que ejecutar init antes de planificar"],
+          "answer": "El plan se ha calculado correctamente y contiene cambios pendientes de aplicar",
+          "explanation": "Con -detailed-exitcode, 0 significa sin cambios, 1 error y 2 cambios pendientes. Tratar el 2 como fallo del pipeline es un error habitual; un valor obligatorio ausente con -input=false produciría un error, es decir, código 1."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué debe hacerse al elegir entre Terraform y OpenTofu para un proyecto?",
-          "options": ["Fijar la herramienta y validar versiones, providers y compatibilidad del proyecto", "Asumir que todos los plugins y estados son siempre intercambiables sin comprobar", "Evitar guardar la configuración en control de versiones"],
-          "answer": "Fijar la herramienta y validar versiones, providers y compatibilidad del proyecto",
-          "explanation": "Aunque comparten lenguaje y flujos, cada proyecto debe declarar y validar explícitamente sus herramientas y dependencias."
+          "question": "Vas a probar OpenTofu en un proyecto que ya gestiona infraestructura con Terraform. ¿Qué secuencia es la más prudente?",
+          "options": ["Ejecutar tofu apply directamente, porque el formato del state nunca se modifica", "Alternar terraform apply y tofu apply sobre el mismo state durante unas semanas", "Borrar el state, ejecutar tofu init y dejar que el plan recree el registro", "Copiar state y código, ejecutar tofu init y exigir un plan sin cambios inesperados"],
+          "answer": "Copiar state y código, ejecutar tofu init y exigir un plan sin cambios inesperados",
+          "explanation": "La migración empieza por una copia de seguridad, init y un plan que no muestre cambios inesperados; solo después se aplica algo pequeño. Un tofu apply puede actualizar el formato del state aunque no cambie la infraestructura, y no se deben alternar ambas herramientas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El equipo sube .terraform.lock.hcl a Git, pero un módulo descargado por Git sin `ref` cambia de comportamiento entre dos init. ¿Por qué?",
+          "options": ["El lockfile solo se respeta cuando init se ejecuta con la opción -upgrade", "El lockfile fija versiones de providers, pero no las de los módulos", "El lockfile fija los módulos de Git, pero solo si se versiona también .terraform/", "El lockfile registra el commit del módulo, pero plan no lo comprueba"],
+          "answer": "El lockfile fija versiones de providers, pero no las de los módulos",
+          "explanation": "El lockfile guarda versiones y checksums de providers, no de módulos. Sin ref, Git descarga la rama por defecto, que puede haber avanzado: fija un tag o un commit en source."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un módulo raíz declara `version = \"~> 1.4.2\"` para un provider. ¿Qué versiones admite esa restricción?",
+          "options": ["Desde la 1.4.2 hasta antes de la 2.0.0", "Desde la 1.4.0 hasta antes de la 1.5.0", "Únicamente la versión 1.4.2, sin ningún parche", "Desde la 1.4.2 hasta antes de la 1.5.0"],
+          "answer": "Desde la 1.4.2 hasta antes de la 1.5.0",
+          "explanation": "Con ~> solo puede crecer el último componente escrito: en 1.4.2 crece el parche, así que 1.5.0 queda fuera. Para llegar hasta antes de 2.0 habría que escribir ~> 1.4."
         }
       ]
     },
@@ -123,17 +144,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Para qué se utiliza normalmente un bloque locals?",
-          "options": ["Nombrar y reutilizar expresiones derivadas dentro de la configuración", "Guardar credenciales cifradas automáticamente", "Definir el backend remoto"],
-          "answer": "Nombrar y reutilizar expresiones derivadas dentro de la configuración",
-          "explanation": "Los locals permiten expresar valores calculados reutilizables y legibles en el módulo."
+          "question": "Mueves `network.tf` a una subcarpeta `red/` para ordenar el proyecto y el plan propone destruir la red. ¿Qué ha pasado?",
+          "options": ["La herramienta carga los ficheros por nombre y ahora los evalúa en otro orden", "La subcarpeta se carga como override y sobrescribe los recursos originales", "Los subdirectorios no forman parte del módulo: esos bloques ya no están declarados", "Las direcciones de los recursos pasan a llevar como prefijo el nombre de esa subcarpeta"],
+          "answer": "Los subdirectorios no forman parte del módulo: esos bloques ya no están declarados",
+          "explanation": "Todos los ficheros de un directorio se evalúan como un único documento, pero los subdirectorios son módulos aparte que hay que llamar con module. Al desaparecer los bloques del root module, la herramienta entiende que ya no quieres esos recursos."
+        },
+        {
+          "type": "code_snippet",
+          "question": "¿Qué valor tiene la expresión `\"10\" == 10` en una configuración HCL?",
+          "options": ["false, porque la comparación de igualdad no convierte los tipos", "true, porque la cadena se convierte a número igual que en una suma", "true, porque HCL convierte el número a cadena antes de comparar", "Un error de validate, porque no se pueden comparar tipos distintos"],
+          "answer": "false, porque la comparación de igualdad no convierte los tipos",
+          "explanation": "En operaciones aritméticas una cadena numérica se convierte, de modo que \"10\" + 5 da 15. La igualdad, en cambio, no convierte tipos: comparar una cadena con un número devuelve false."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué comando aplica el formato canónico de Terraform a los ficheros?",
-          "options": ["terraform fmt", "terraform import", "terraform output"],
-          "answer": "terraform fmt",
-          "explanation": "fmt formatea los ficheros de configuración con el estilo estándar."
+          "question": "Creas instancias con `count` a partir de la lista `[\"api\",\"web\",\"job\"]` y eliminas \"web\". ¿Qué diseño habría evitado que se viera afectada la instancia de \"job\"?",
+          "options": ["Mantener count y ordenar la lista alfabéticamente antes de recorrerla", "Usar for_each con un set de esos nombres, que identifica cada instancia por clave", "Mantener count y convertir la lista a tuple para fijar cada posición", "Recorrer la lista con una expresión for, que crea una instancia estable por cada elemento"],
+          "answer": "Usar for_each con un set de esos nombres, que identifica cada instancia por clave",
+          "explanation": "Con count cada instancia se identifica por su posición, y al quitar un elemento intermedio los índices se desplazan. for_each usa la clave como identidad. Una expresión for solo calcula un valor: no crea instancias."
+        },
+        {
+          "type": "code_snippet",
+          "question": "`filename = \"informe.txt\"` funciona en tu máquina con `file(\"plantilla.txt\")`, pero la lectura falla al usar el código como módulo desde otro directorio. ¿Qué cambio lo corrige?",
+          "options": ["Añadir depends_on al recurso para que el fichero se lea más tarde", "Sustituir file por templatefile, que busca siempre junto al módulo", "Construir la ruta con path.module, por ejemplo \"${path.module}/plantilla.txt\"", "Declarar la ruta como default de una variable calculado con una función"],
+          "answer": "Construir la ruta con path.module, por ejemplo \"${path.module}/plantilla.txt\"",
+          "explanation": "Una ruta relativa suelta se resuelve desde el directorio de ejecución, no desde la carpeta del módulo. path.module ancla la ruta al módulo. templatefile cambia cómo se evalúa el contenido, no cómo se resuelve la ruta."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un `for_each` usa como claves los `id` de otros recursos que aún no existen y el plan falla. ¿Cuál es la solución adecuada?",
+          "options": ["Envolver la expresión en toset para que las claves se ordenen al planificar", "Usar claves escritas en la configuración y dejar los id solo como valores", "Añadir depends_on para que los recursos de origen se creen antes del plan", "Rodear la expresión con try para devolver una colección vacía si falla"],
+          "answer": "Usar claves escritas en la configuración y dejar los id solo como valores",
+          "explanation": "Las claves de for_each deben conocerse durante el plan porque identifican cada instancia. Los identificadores que asigna la plataforma se conocen al aplicar. depends_on ordena la ejecución, pero no hace que un valor se conozca antes."
         }
       ]
     },
@@ -174,18 +216,39 @@
       "evaluation": "Quiz de variables, tfvars, outputs y significado de sensitive.",
       "quiz": [
         {
-          "type": "multiple_choice",
-          "question": "¿Qué garantiza marcar una variable como sensitive?",
-          "options": ["Que ciertas interfaces oculten su valor, pero no que desaparezca del estado", "Que el valor nunca se almacene en ningún artefacto", "Que Terraform cifre el repositorio automáticamente"],
-          "answer": "Que ciertas interfaces oculten su valor, pero no que desaparezca del estado",
-          "explanation": "Sensitive reduce exposición en algunas salidas, pero hay que proteger el estado, planes y otros canales."
+          "type": "code_snippet",
+          "question": "Una variable es `object({ nombre = string, replicas = optional(number, 1) })` y quien llama escribe `replica = 3`. ¿Qué ocurre?",
+          "options": ["El atributo sobrante se descarta sin avisar y replicas queda con el valor 1", "El plan falla indicando que replica no es un atributo válido del objeto", "La herramienta corrige la errata y asigna el valor 3 al atributo replicas", "El módulo recibe ambos atributos y replica queda accesible con valor 3"],
+          "answer": "El atributo sobrante se descarta sin avisar y replicas queda con el valor 1",
+          "explanation": "Al convertir a un tipo object, los atributos que sobran se descartan en silencio. Como replicas es opcional, toma su defecto y nada avisa de la errata: conviene revisar el valor en el plan."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué ventaja aporta una validación de variable?",
-          "options": ["Rechazar temprano entradas que no cumplen el contrato esperado", "Reemplazar el backend de estado", "Aplicar cambios sin un plan"],
-          "answer": "Rechazar temprano entradas que no cumplen el contrato esperado",
-          "explanation": "Las validaciones ayudan a detectar configuraciones inválidas antes de que produzcan operaciones."
+          "question": "Quieres exigir al menos 2 réplicas solo cuando el entorno sea producción y bloquear el plan si no se cumple. ¿Qué opción es adecuada?",
+          "options": ["Un bloque check con la condición var.entorno != \"prod\" || var.replicas >= 2", "Una validation con la condición var.entorno == \"prod\" && var.replicas >= 2", "Un default de replicas calculado con un condicional sobre var.entorno", "Una validation con la condición var.entorno != \"prod\" || var.replicas >= 2"],
+          "answer": "Una validation con la condición var.entorno != \"prod\" || var.replicas >= 2",
+          "explanation": "La forma no_aplica || requisito expresa \"si es producción, exige esto\". Con && fallaría en cualquier otro entorno, check solo avisa y un default no admite referencias ni impide que alguien pase un 1."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una contraseña llega por una variable con `sensitive = true` y se asigna a un argumento normal de un recurso. ¿Dónde puede seguir leyéndose?",
+          "options": ["En la salida normal de apply, donde aparece junto al nombre del recurso", "En el state y en el fichero de plan, donde se guarda sin ocultar", "En ningún artefacto, porque la marca cifra el valor antes de guardarlo", "Solo en el fichero .tfvars, porque la herramienta no lo persiste después"],
+          "answer": "En el state y en el fichero de plan, donde se guarda sin ocultar",
+          "explanation": "sensitive oculta el valor en la salida normal de plan y apply, pero no cifra: queda en claro en el state y el plan. Para no persistirlo hacen falta valores ephemeral con argumentos write-only, donde el provider los admita."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Ejecutas `terraform plan -var replicas=5 -var-file=prod.tfvars`, y el fichero define `replicas = 3`. ¿Qué valor se usa?",
+          "options": ["5, porque una opción -var tiene siempre prioridad sobre cualquier fichero", "5, porque prod.tfvars no se carga si la variable ya tiene un valor", "3, porque -var y -var-file se aplican en el orden en que se escriben", "3, porque los ficheros .tfvars ganan siempre a la línea de comandos"],
+          "answer": "3, porque -var y -var-file se aplican en el orden en que se escriben",
+          "explanation": "-var y -var-file tienen la misma prioridad y gana la última que aparece. Aquí el fichero va después; invirtiendo el orden se usaría 5."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En la nueva versión de un módulo compartido renombras `terraform_data.servidor` a `terraform_data.api`. ¿Cómo evitas que los consumidores destruyan y recreen el recurso?",
+          "options": ["Añadir un bloque moved de la dirección antigua a la nueva y mantenerlo publicado", "Publicar el cambio como versión mayor, lo que traslada el state automáticamente", "Marcar el nombre antiguo con deprecated para que apunte al recurso nuevo", "Exponer un output con el nombre antiguo que devuelva el id del recurso nuevo"],
+          "answer": "Añadir un bloque moved de la dirección antigua a la nueva y mantenerlo publicado",
+          "explanation": "moved indica que ambas direcciones son el mismo objeto, y el plan muestra un traslado. En módulos compartidos se conserva porque no sabes desde qué versión actualizará cada consumidor. La versión mayor solo avisa de la ruptura, no mueve nada."
         }
       ]
     },
@@ -227,18 +290,39 @@
       "evaluation": "Quiz de providers, recursos, data sources y dependencias.",
       "quiz": [
         {
-          "type": "multiple_choice",
-          "question": "¿Cuál es la diferencia general entre un resource y un data source?",
-          "options": ["El resource administra un objeto; el data source consulta información existente", "Ambos crean siempre objetos nuevos", "El data source guarda el estado local"],
-          "answer": "El resource administra un objeto; el data source consulta información existente",
-          "explanation": "Los data sources leen información del proveedor, mientras que los resources gestionan el ciclo de vida de objetos."
+          "type": "code_snippet",
+          "question": "Un root module define dos bloques `provider \"aws\"`, ambos con `alias`. ¿Qué configuración usa un `aws_sqs_queue` que no indica `provider`?",
+          "options": ["El primer bloque con alias declarado en los ficheros, siguiendo su orden", "El alias cuya región coincida con la del último recurso creado en el state", "Ninguna: validate exige indicar provider en cada recurso de ese tipo de aws", "Una configuración vacía implícita, que puede apuntar donde no esperas"],
+          "answer": "Una configuración vacía implícita, que puede apuntar donde no esperas",
+          "explanation": "Un recurso sin provider usa la configuración por defecto, la que no tiene alias. Si todos la tienen, se usa una vacía implícita, que puede tomar región o credenciales del entorno. El orden de los bloques no influye."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué aporta el archivo .terraform.lock.hcl?",
-          "options": ["Registra selecciones de providers para mantener instalaciones reproducibles", "Almacena el estado remoto", "Cifra automáticamente los valores de variables"],
-          "answer": "Registra selecciones de providers para mantener instalaciones reproducibles",
-          "explanation": "El lockfile conserva versiones seleccionadas y verificaciones asociadas a providers."
+          "question": "Otro equipo administra una red existente y tu configuración solo necesita su identificador. ¿Qué debes declarar?",
+          "options": ["Un bloque resource con los mismos argumentos que la red ya existente", "Un bloque data que consulte la red, sin asumir su ciclo de vida", "Un bloque import que incorpore la red a un resource de tu proyecto", "Un bloque removed para leer la red sin que quede en tu configuración"],
+          "answer": "Un bloque data que consulte la red, sin asumir su ciclo de vida",
+          "explanation": "Un data source solo lee, y si borras el bloque el objeto no se toca. Importar o declarar un resource te haría responsable de algo que ya administra otro equipo, y los cambios se pisarían."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Con `count` sobre `[\"api\",\"web\",\"worker\"]` ya aplicado, quieres pasar a `for_each` sin destruir nada. ¿Qué necesitas declarar?",
+          "options": ["Un depends_on de cada clave hacia su antiguo índice numérico", "El meta-argumento create_before_destroy en el bloque resource", "Un bloque import por clave, conservando count en paralelo", "Bloques moved desde cada índice hacia la clave correspondiente"],
+          "answer": "Bloques moved desde cada índice hacia la clave correspondiente",
+          "explanation": "Al cambiar de count a for_each cambian las direcciones ([0] pasa a [\"api\"]). moved indica que son el mismo objeto. create_before_destroy solo altera el orden del reemplazo, que seguiría ocurriendo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una aplicación necesita que una política de permisos esté concedida antes de arrancar, pero no lee ningún atributo de ella. ¿Cómo lo expresas?",
+          "options": ["Escribiendo el bloque de la política por encima del bloque de la aplicación", "Ejecutando apply con -parallelism=1 para que todo se cree en secuencia", "Con depends_on hacia la política, acompañado de un comentario", "Copiando a mano el ARN de la política como etiqueta de la instancia"],
+          "answer": "Con depends_on hacia la política, acompañado de un comentario",
+          "explanation": "Es una dependencia oculta: no pasa por ningún valor, así que hay que declararla con depends_on. El orden en el fichero no cuenta, reducir el paralelismo no crea aristas y un ARN escrito a mano tampoco genera dependencia."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Tu equipo trabaja en macOS y el pipeline en Linux. `init -lockfile=readonly` falla en CI por falta de checksums. ¿Qué debes hacer?",
+          "options": ["Registrar los hashes de ambas plataformas con providers lock y versionarlos", "Borrar .terraform.lock.hcl en el runner para que init genere otro", "Añadir .terraform.lock.hcl a .gitignore y dejar que cada máquina elija", "Ejecutar init -upgrade en CI para descargar los providers más recientes"],
+          "answer": "Registrar los hashes de ambas plataformas con providers lock y versionarlos",
+          "explanation": "terraform providers lock -platform=... añade los checksums de cada plataforma al lockfile, que se revisa y se sube a Git. Borrarlo o usar -upgrade pierde la reproducibilidad y la verificación."
         }
       ]
     },
@@ -281,17 +365,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Por qué debe restringirse el acceso al state?",
-          "options": ["Puede contener valores sensibles y es necesario para gestionar recursos", "Es un fichero público sin relación con recursos", "Solo almacena el formato visual de la consola"],
-          "answer": "Puede contener valores sensibles y es necesario para gestionar recursos",
-          "explanation": "El state puede exponer datos y modificarlo incorrectamente puede causar operaciones no deseadas."
+          "question": "Quieres dejar de administrar una cola desde esta configuración sin borrarla en la nube, y que se vea en el plan. ¿Qué haces?",
+          "options": ["Quitar solo el bloque resource y aplicar el plan que salga", "Quitar el resource y declarar removed con destroy = false", "Declarar un bloque moved cuyo destino sea una dirección vacía", "Añadir prevent_destroy al resource y después borrar el bloque"],
+          "answer": "Quitar el resource y declarar removed con destroy = false",
+          "explanation": "removed elimina el mapeo del state y conserva el objeto, y queda visible en el código y el plan. Borrar solo el bloque planifica la destrucción, y prevent_destroy desaparece junto con el bloque que lo contiene."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué problema ayuda a evitar el locking del state?",
-          "options": ["Operaciones concurrentes que escriban estado de forma incompatible", "La necesidad de revisar planes", "La selección de versiones de provider"],
-          "answer": "Operaciones concurrentes que escriban estado de forma incompatible",
-          "explanation": "El locking coordina operaciones que comparten un state y evita escrituras simultáneas incompatibles."
+          "question": "Un apply en CI crea los recursos, pero falla al escribir el state remoto y deja `errored.tfstate`. ¿Qué debe hacerse?",
+          "options": ["Borrar el fichero y repetir el apply para que vuelva a crear todo", "Ejecutar init -reconfigure para descartar la escritura que quedó a medias", "Rescatar el fichero, recuperar el acceso y subirlo con state push", "Restaurar la versión anterior del state y aplicar de nuevo el plan"],
+          "answer": "Rescatar el fichero, recuperar el acceso y subirlo con state push",
+          "explanation": "errored.tfstate es el único registro de lo que se acaba de crear. Repetir el apply o volver a una versión anterior haría que la herramienta ignore esos objetos. Además contiene secretos y en un runner efímero puede perderse."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Una contraseña pasa por una variable con `sensitive = true`. Alguien con acceso al state ejecuta `terraform output -raw` sobre un output sensible. ¿Qué obtiene?",
+          "options": ["El texto (sensitive value), igual que el que aparece en la salida del plan", "El valor en claro, porque sensitive solo lo oculta en ciertas salidas", "Un error, porque los outputs sensibles no se pueden consultar desde la CLI", "El valor cifrado, que solo puede descifrar el backend remoto configurado"],
+          "answer": "El valor en claro, porque sensitive solo lo oculta en ciertas salidas",
+          "explanation": "sensitive oculta en plan y apply, pero el valor se guarda en el state y output -raw u output -json lo muestran. Por eso el acceso al state debe tratarse como acceso a los secretos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un runner se destruyó a mitad de un apply y ahora aparece `Error acquiring the state lock`. ¿Qué procede?",
+          "options": ["Confirmar que ese proceso ya no corre, usar force-unlock y revisar un plan", "Añadir -lock=false al pipeline hasta que el bloqueo caduque por sí solo", "Ejecutar force-unlock de inmediato y lanzar apply sin un plan previo", "Aumentar -lock-timeout para que la siguiente ejecución tome el bloqueo"],
+          "answer": "Confirmar que ese proceso ya no corre, usar force-unlock y revisar un plan",
+          "explanation": "Un bloqueo huérfano se elimina con force-unlock <ID>, pero solo tras comprobar que el propietario no sigue en ejecución; después se revisa el plan por si la operación quedó a medias. Esperar no libera un bloqueo huérfano."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Dev y prod usan el mismo backend y la misma `key`, cada uno con su `.tfvars`. ¿Qué ocurrirá al aplicar `prod.tfvars` tras haber desplegado dev?",
+          "options": ["Se creará un segundo state para prod dentro del mismo objeto remoto", "El backend rechazará el apply porque el fichero de variables ha cambiado", "Los recursos de prod se añadirán junto a los de dev sin modificarlos", "El plan propondrá transformar los recursos de dev en los de prod"],
+          "answer": "El plan propondrá transformar los recursos de dev en los de prod",
+          "explanation": "El fichero de variables decide qué se construye, pero no dónde está el state. Con la misma key ambos entornos comparten registro, así que la herramienta ve un cambio sobre los recursos existentes."
         }
       ]
     },
@@ -333,17 +438,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Cuándo suele ser insuficiente un workspace como único límite entre entornos?",
-          "options": ["Cuando los entornos requieren separación fuerte de permisos, ownership o ciclo de vida", "Cuando se usa HCL", "Cuando hay más de un recurso"],
-          "answer": "Cuando los entornos requieren separación fuerte de permisos, ownership o ciclo de vida",
-          "explanation": "Los workspaces comparten configuración y acceso al backend; no siempre proporcionan aislamiento organizativo suficiente."
+          "question": "En el mismo directorio quieres dejar de apuntar al backend de dev para trabajar con el de prod, sin copiar nada entre ambos. ¿Qué comando usas?",
+          "options": ["terraform init -migrate-state con el .tfbackend de prod", "terraform init -reconfigure con el .tfbackend de prod", "terraform init -force-copy con el .tfbackend de prod", "terraform apply -var-file con las variables de prod"],
+          "answer": "terraform init -reconfigure con el .tfbackend de prod",
+          "explanation": "-reconfigure ignora la configuración anterior sin migrar. -migrate-state y -force-copy copiarían el state de dev hacia producción, y -var-file no cambia el backend."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué se debe revisar al migrar un state a otro backend?",
-          "options": ["Respaldo, identidad del state, locking y plan posterior a la migración", "Solo el nombre del fichero local", "Que no haya configuración versionada"],
-          "answer": "Respaldo, identidad del state, locking y plan posterior a la migración",
-          "explanation": "La migración debe preservar el mapeo de recursos y dejar una ruta verificable de recuperación."
+          "question": "Un backend `s3` no declara `use_lockfile` ni `dynamodb_table`. Dos pipelines aplican a la vez sobre la misma key. ¿Qué cabe esperar?",
+          "options": ["El versionado del bucket bloquea la segunda escritura hasta terminar", "S3 bloquea por defecto y el segundo pipeline falla al adquirirlo", "No hay bloqueo, así que una escritura del state puede pisar la otra", "El cifrado con encrypt impide que dos procesos escriban a la vez"],
+          "answer": "No hay bloqueo, así que una escritura del state puede pisar la otra",
+          "explanation": "En s3 el locking es opcional y use_lockfile está desactivado por defecto. El versionado ayuda a recuperar después y encrypt protege el contenido, pero ninguno coordina escritores."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Con Terraform, escribes `bucket = \"tfstate-${var.entorno}\"` dentro del bloque `backend`. ¿Cuál es la forma correcta de variar el bucket por entorno?",
+          "options": ["Usar configuración parcial y pasar -backend-config en el init", "Declarar un default para la variable en variables.tf antes del init", "Definir el nombre en un local y referenciarlo dentro del backend", "Pasar -var=\"entorno=dev\" al init para que resuelva la expresión"],
+          "answer": "Usar configuración parcial y pasar -backend-config en el init",
+          "explanation": "En Terraform el bloque backend no admite variables ni locals, porque se necesita antes de evaluar la configuración. OpenTofu sí permite valores resolubles en init, pero la configuración parcial sirve para ambos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tras `init -migrate-state`, que terminó sin errores, el plan propone crear todos los recursos. ¿Qué debes hacer?",
+          "options": ["Aplicar, porque es normal que el backend nuevo registre todo", "Borrar el state antiguo para que no interfiera con el nuevo", "Importar uno a uno los recursos que propone crear el plan", "No aplicar y revisar bucket, key y workspace del destino"],
+          "answer": "No aplicar y revisar bucket, key y workspace del destino",
+          "explanation": "Un plan que quiere crear todo indica un state de destino vacío o una ruta equivocada: la migración no está terminada. El state antiguo y la copia previa son la vuelta atrás."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Producción y desarrollo deben tener credenciales, aprobadores y versiones del módulo distintas. ¿Qué organización encaja mejor?",
+          "options": ["Dos workspaces del mismo directorio, uno para cada entorno", "Directorios por entorno con su backend y módulos compartidos", "Un state común con dos ficheros .tfvars, uno para cada entorno", "Prefijos distintos en los nombres de recursos de un mismo state"],
+          "answer": "Directorios por entorno con su backend y módulos compartidos",
+          "explanation": "Los workspaces separan el state, pero comparten backend, credenciales y código. Con directorios cada entorno puede tener su backend, identidad y versión. Los prefijos ordenan nombres, no restringen accesos."
         }
       ]
     },
@@ -386,17 +512,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué caracteriza a un módulo reutilizable bien diseñado?",
-          "options": ["Una responsabilidad clara y una interfaz explícita y estable", "La mayor cantidad posible de parámetros sin validación", "Dependencias ocultas del entorno de la persona autora"],
-          "answer": "Una responsabilidad clara y una interfaz explícita y estable",
-          "explanation": "Los módulos deben encapsular una responsabilidad útil sin ocultar requisitos ni dependencias relevantes."
+          "question": "Divides un proyecto en los módulos `red` y `app` dentro del mismo directorio raíz. ¿Qué efecto tiene sobre el riesgo de un apply?",
+          "options": ["Reduce el radio de impacto, porque cada módulo hijo tiene su propio state", "Permite que cada módulo se bloquee por separado durante la ejecución", "Hace que un error en app deje la red fuera del plan y del bloqueo", "Ninguno en el aislamiento: ambos comparten state y se planifican juntos"],
+          "answer": "Ninguno en el aislamiento: ambos comparten state y se planifican juntos",
+          "explanation": "Un módulo hijo organiza código, pero no es un límite de aislamiento: sus recursos van al mismo state que los del raíz. Para aislar riesgo hacen falta configuraciones raíz separadas."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Por qué versionar una fuente de módulo remoto?",
-          "options": ["Para hacer revisables y reproducibles las actualizaciones de su implementación", "Para evitar ejecutar validate", "Para sustituir el estado remoto"],
-          "answer": "Para hacer revisables y reproducibles las actualizaciones de su implementación",
-          "explanation": "Una referencia versionada permite controlar cuándo se adopta un cambio del módulo."
+          "question": "Un módulo `servicio` busca la red con un data source según una convención de nombres. Quieres usarlo también con redes creadas de otra forma. ¿Qué rediseño conviene?",
+          "options": ["Añadir un flag crear_red y que el módulo la cree cuando no la encuentre", "Poner depends_on sobre el módulo de red para garantizar que ya exista", "Recibir las subredes como entrada y dejar que el módulo raíz las aporte", "Meter la creación de la red dentro del módulo servicio como submódulo"],
+          "answer": "Recibir las subredes como entrada y dejar que el módulo raíz las aporte",
+          "explanation": "Con inversión de dependencias el módulo recibe lo que necesita y no le importa su origen: otro módulo, un data source o una lista. Los flags de creación multiplican caminos de código que casi nadie prueba."
+        },
+        {
+          "type": "code_snippet",
+          "question": "`source = \"git::https://example.com/infra.git//modules/red\"` descarga código distinto en dos `init` de días diferentes. ¿Cómo lo fijas?",
+          "options": ["Añadiendo ?ref= con un tag o el SHA del commit tras el subdirectorio", "Añadiendo el argumento version = \"1.2.0\" al bloque module", "Versionando en Git el .terraform.lock.hcl que genera init", "Añadiendo ?ref=main antes del subdirectorio //modules/red"],
+          "answer": "Añadiendo ?ref= con un tag o el SHA del commit tras el subdirectorio",
+          "explanation": "Sin ref se clona la rama por defecto. version solo vale para módulos de un registry y el lockfile fija providers, no módulos. El subdirectorio va con // y los parámetros después; main seguiría moviéndose."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Publicas un módulo donde cambias el `default` de una variable, lo que modifica recursos ya desplegados de quienes actualicen. ¿Qué versión corresponde?",
+          "options": ["Una versión menor, porque las variables y outputs conservan su nombre", "Una versión mayor, porque altera infraestructura sin que toquen su código", "Un parche, porque solo cambia un valor y no la estructura del módulo", "Una versión menor, porque el consumidor puede indicar el valor anterior"],
+          "answer": "Una versión mayor, porque altera infraestructura sin que toquen su código",
+          "explanation": "En un módulo, el contrato incluye el efecto sobre lo desplegado. Si alguien actualiza sin tocar su código y ve cambios inesperados, no es compatible, aunque la interfaz no haya cambiado de nombre."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Los ejemplos de `examples/` se validan en CI, pero un bloque `run` de un test crea recursos reales en la nube. ¿Qué omitió el test?",
+          "options": ["expect_failures, que evita que el bloque run llegue a crear recursos", "Un assert, porque sin aserciones el bloque se ejecuta aplicando cambios", "command = plan o mocks, ya que run usa apply de forma predeterminada", "La opción -backend=false en init, que impide crear cualquier recurso"],
+          "answer": "command = plan o mocks, ya que run usa apply de forma predeterminada",
+          "explanation": "En los ficheros .tftest.hcl un bloque run aplica por defecto. expect_failures solo comprueba que una validación rechaza algo y -backend=false afecta al state, no a las llamadas del provider."
         }
       ]
     },
@@ -438,17 +585,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué debe confirmarse antes de aplicar un plan AWS?",
-          "options": ["Cuenta, región, identidad, operaciones previstas y posible coste", "Solo que el fichero HCL esté formateado", "Que el state sea público para el equipo"],
-          "answer": "Cuenta, región, identidad, operaciones previstas y posible coste",
-          "explanation": "La revisión de contexto evita aplicar cambios en la cuenta o región equivocada y controla el impacto."
+          "question": "Configuras `assume_role` en el provider AWS, pero el state en S3 se sigue leyendo con tu identidad de partida. ¿Por qué?",
+          "options": ["assume_role del provider solo se aplica durante la fase de apply", "El backend resuelve sus credenciales aparte de las del provider", "El backend hereda el rol solo si el bucket está en la misma región", "La sesión del rol caduca antes de que el state llegue a leerse"],
+          "answer": "El backend resuelve sus credenciales aparte de las del provider",
+          "explanation": "El backend S3 tiene su propia configuración de autenticación. Asumir un rol en el provider cambia quién gestiona la infraestructura, no quién lee y escribe el state."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué principio debe guiar los permisos de la identidad de automatización AWS?",
-          "options": ["Mínimo privilegio para las acciones y recursos requeridos", "Acceso administrador permanente para todos los jobs", "Compartir credenciales personales"],
-          "answer": "Mínimo privilegio para las acciones y recursos requeridos",
-          "explanation": "La automatización debe recibir permisos acotados a su función y ciclo de vida."
+          "question": "Con el provider AWS 6.x necesitas un recurso en otra región de la misma cuenta y con el mismo rol. ¿Cuál es la opción más directa?",
+          "options": ["Indicar el argumento region en ese recurso", "Crear otra cuenta dedicada a esa región", "Declarar otro workspace para esa región", "Añadir una etiqueta Region al recurso"],
+          "answer": "Indicar el argumento region en ese recurso",
+          "explanation": "Desde la versión 6.0 la mayoría de recursos regionales admiten region. Los alias siguen siendo útiles para otra cuenta u otro rol. Ojo: cambiar region en un recurso aplicado fuerza su reemplazo."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Una instancia usa un `data \"aws_ami\"` con `most_recent = true`. Sin cambios en el código, el plan propone reemplazarla. ¿Cuál es la causa más probable?",
+          "options": ["El data source recrea la AMI en cada ejecución del plan", "La etiqueta Name de la instancia obliga a reemplazarla", "El lockfile del provider fija la imagen anterior y choca", "Se publicó una imagen más nueva que cumple los filtros"],
+          "answer": "Se publicó una imagen más nueva que cumple los filtros",
+          "explanation": "El data source se vuelve a consultar y, con most_recent, puede devolver otro ID, que fuerza el reemplazo. En producción suele fijarse el ID y actualizarlo mediante revisión."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un pipeline necesita crear roles IAM para sus cargas. ¿Qué medida limita mejor la escalada de privilegios?",
+          "options": ["Conceder iam:* solo al pipeline y auditar las llamadas cada trimestre", "Acotar iam:PassRole a ARNs concretos y exigir permissions boundaries", "Usar inline_policy en los roles para que no se reutilicen políticas", "Añadir una etiqueta Owner a cada rol que el pipeline vaya creando"],
+          "answer": "Acotar iam:PassRole a ARNs concretos y exigir permissions boundaries",
+          "explanation": "Quien crea roles y los entrega puede escalar. Limitar PassRole restringe qué roles puede pasar a servicios, y la boundary fija el máximo de permisos de los roles creados sin conceder nada."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tienes un presupuesto de AWS Budgets con alertas en la cuenta del laboratorio. ¿Qué puedes esperar de él?",
+          "options": ["Apagará los recursos al alcanzar el importe límite configurado", "Bloqueará en el plan los recursos que superen la cifra mensual", "Avisará con retraso, pero por sí solo no detendrá los recursos", "Calculará en cada apply el importe exacto antes de crear nada"],
+          "answer": "Avisará con retraso, pero por sí solo no detendrá los recursos",
+          "explanation": "Un presupuesto es detección: sus datos se actualizan pocas veces al día y no apaga nada salvo que configures acciones. Los límites preventivos se ponen con validaciones, permisos, SCP y cuotas."
         }
       ]
     },
@@ -489,18 +657,39 @@
       "evaluation": "Quiz de provider AzureRM, jerarquía, RBAC y controles de coste.",
       "quiz": [
         {
-          "type": "multiple_choice",
-          "question": "¿Qué ámbito conviene comprobar antes de planificar cambios en Azure?",
-          "options": ["Tenant, suscripción, resource group y región efectivos", "Solo el nombre local del fichero", "La cuenta de correo de quien escribió el módulo"],
-          "answer": "Tenant, suscripción, resource group y región efectivos",
-          "explanation": "La jerarquía y el contexto determinan dónde se evaluarán y aplicarán los recursos."
+          "type": "code_snippet",
+          "question": "Tras actualizar AzureRM de 4.x a 5.x, un apply en una suscripción nueva falla por namespace no registrado. ¿Por qué?",
+          "options": ["resource_provider_registrations vale none por defecto desde la 5.0", "El bloque features vacío desactiva el registro desde la versión 5.0", "validate dejó de registrar los namespaces antes de cada apply", "El lockfile conserva el registro de namespaces de la versión 4.x"],
+          "answer": "resource_provider_registrations vale none por defecto desde la 5.0",
+          "explanation": "En la 5.0 no se registra nada automáticamente. Puedes registrar fuera de la herramienta, declarar resource_providers_to_register o usar \"legacy\" durante la migración; registrar exige permisos en la suscripción."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué control reduce el riesgo de una identidad Azure demasiado amplia?",
-          "options": ["Asignar roles RBAC mínimos en el scope necesario", "Usar Owner en el tenant para cualquier pipeline", "Guardar un secreto compartido en el state"],
-          "answer": "Asignar roles RBAC mínimos en el scope necesario",
-          "explanation": "Los roles mínimos y el scope acotado limitan el impacto de una identidad comprometida o mal usada."
+          "question": "Un `destroy` falla porque el resource group contiene recursos creados a mano. ¿Qué debe hacerse primero?",
+          "options": ["Poner prevent_deletion_if_contains_resources = false y reintentar", "Eliminar el grupo desde el portal y volver a ejecutar el destroy", "Quitar el grupo del state y crear otro con un nombre diferente", "Averiguar qué hay dentro antes de tocar la protección de borrado"],
+          "answer": "Averiguar qué hay dentro antes de tocar la protección de borrado",
+          "explanation": "La protección por defecto existe porque borrar un grupo borra todo su contenido, incluido lo que esta configuración no conoce. Desactivarla solo para que pase puede destruir recursos de otras personas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una aplicación con `Contributor` sobre una cuenta de almacenamiento no puede leer blobs usando Entra ID. ¿Qué falta?",
+          "options": ["El rol Owner sobre la suscripción, que incluye el acceso a los datos", "Un rol de datos, como Storage Blob Data Reader, en el ámbito mínimo", "Una segunda asignación Reader para sumar el permiso de lectura", "Un lock CanNotDelete para habilitar el acceso al plano de datos"],
+          "answer": "Un rol de datos, como Storage Blob Data Reader, en el ámbito mínimo",
+          "explanation": "Contributor actúa sobre el plano de control: administra el recurso, no lee su contenido con Entra ID. Reader tampoco da acceso a los datos, y Owner concede muchísimo más de lo necesario."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una policy con efecto `modify` añade una etiqueta al crear recursos y cada plan posterior quiere quitarla. ¿Cuál es la respuesta adecuada?",
+          "options": ["Añadir un lock ReadOnly para impedir que el plan retire la etiqueta", "Cambiar la policy a deny para que acepte la etiqueta ya añadida", "Ejecutar destroy y apply para que el state registre la etiqueta", "Declarar la etiqueta en el código o, si no cabe, ignorar esa clave"],
+          "answer": "Declarar la etiqueta en el código o, si no cabe, ignorar esa clave",
+          "explanation": "La policy cambia recursos fuera de la configuración y genera drift. Declarar la etiqueta alinea código y realidad; si es inevitable, ignore_changes. Un lock bloquearía también tus cambios legítimos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El plan de un laboratorio es correcto, pero el apply falla al crear la máquina en `spaincentral`. ¿Qué conviene comprobar?",
+          "options": ["El presupuesto, porque detiene el apply al superar el umbral", "La etiqueta delete-after, porque Azure la exige al crear", "La cuota de la región y la disponibilidad del SKU elegido", "El formato del código, porque plan no revisa la sintaxis"],
+          "answer": "La cuota de la región y la disponibilidad del SKU elegido",
+          "explanation": "Cuotas por suscripción y región o un SKU no disponible solo se manifiestan al crear. Un presupuesto únicamente avisa y una etiqueta no condiciona la creación salvo que una policy lo imponga."
         }
       ]
     },
@@ -542,17 +731,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué valor debe verificarse cuidadosamente en una configuración de Google Cloud?",
-          "options": ["El proyecto efectivo donde se crearían o consultarían los recursos", "El título del repositorio únicamente", "El nombre del usuario local como sustituto de IAM"],
-          "answer": "El proyecto efectivo donde se crearían o consultarían los recursos",
-          "explanation": "El proyecto determina el ámbito de recursos y puede afectar costes, cuotas y políticas."
+          "question": "Una terminal tiene `CLOUDSDK_CORE_PROJECT` apuntando a producción y la configuración no declara `project`. ¿Qué diseño evita que el plan cambie de destino en silencio?",
+          "options": ["Declarar project desde una variable obligatoria y sin valor por defecto", "Confiar en el proyecto activo de gcloud config antes de cada ejecución", "Añadir un default con el proyecto de producción a la variable project_id", "Fijar region y zone, que determinan el proyecto donde se crea todo"],
+          "answer": "Declarar project desde una variable obligatoria y sin valor por defecto",
+          "explanation": "Las variables de entorno rellenan project si el código no lo declara. Una variable obligatoria y sin default hace explícito y revisable el destino; region y zone no deciden el proyecto."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué práctica es apropiada para autenticar automatización cloud?",
-          "options": ["Usar identidad de workload o federación cuando esté disponible y acotar roles", "Subir una clave privada sin caducidad al repositorio", "Compartir credenciales personales entre equipos"],
-          "answer": "Usar identidad de workload o federación cuando esté disponible y acotar roles",
-          "explanation": "La identidad federada y los permisos mínimos reducen la gestión de secretos estáticos."
+          "question": "Has ejecutado `gcloud auth login`, pero el provider de Google no encuentra credenciales. ¿Qué comando genera las que usa Terraform?",
+          "options": ["gcloud config set project en el portátil", "gcloud auth application-default login", "gcloud iam service-accounts keys create", "gcloud auth activate-refresh-token"],
+          "answer": "gcloud auth application-default login",
+          "explanation": "gcloud auth login autentica la CLI gcloud; application-default login crea las Application Default Credentials que usan las bibliotecas y, por tanto, el provider. Crear claves añadiría un secreto de larga duración."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Otro equipo añade miembros a `roles/logging.logWriter` fuera de tu código. Quieres conceder ese rol a tu service account sin afectarlos. ¿Qué recurso usas?",
+          "options": ["google_project_iam_binding", "google_project_iam_policy", "google_project_iam_member", "google_org_policy_policy"],
+          "answer": "google_project_iam_member",
+          "explanation": "_member es aditivo. _binding fija todos los miembros del rol y expulsaría los añadidos fuera; _policy sustituye la política completa. Una organization policy limita configuraciones, no concede roles."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un plan crea un bucket en `us-central1` sin avisos, pero el apply es rechazado. La organización restringe ubicaciones. ¿Qué explica el comportamiento?",
+          "options": ["La política solo afecta a los recursos creados antes de activarla", "plan no evalúa las organization policies; la API las aplica al crear", "El label de entorno del bucket anula la restricción durante el plan", "El modo dry run bloquea el apply pero deja que el plan termine"],
+          "answer": "plan no evalúa las organization policies; la API las aplica al crear",
+          "explanation": "Un plan válido no implica cumplimiento. Puedes adelantar el fallo replicando las reglas como validaciones o checks sobre el plan. El dry run solo registra infracciones, no bloquea."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres que un laboratorio no supere un gasto. Configuras `google_billing_budget` con umbrales. ¿Qué afirmación es correcta?",
+          "options": ["Ese presupuesto de alertas avisa con retraso y no detiene el consumo", "El presupuesto impide el apply de recursos que superen el importe", "El presupuesto apaga las VM al alcanzar el último umbral definido", "El plan reserva la cuota disponible según el importe presupuestado"],
+          "answer": "Ese presupuesto de alertas avisa con retraso y no detiene el consumo",
+          "explanation": "Un presupuesto de alertas solo notifica, y el coste llega con retraso, por lo que conviene fijar el importe por debajo de lo asumible. plan tampoco comprueba cuotas ni precios."
         }
       ]
     },
@@ -595,17 +805,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué indica normalmente una operación replace en el plan?",
-          "options": ["El objeto se destruiría y volvería a crear debido al cambio propuesto", "Solo se actualizaría un output local", "El backend está bloqueado de forma permanente"],
-          "answer": "El objeto se destruiría y volvería a crear debido al cambio propuesto",
-          "explanation": "Un reemplazo puede tener impacto y requiere entender qué atributo o cambio lo provoca."
+          "question": "Una base de datos tiene `prevent_destroy = true`. Alguien borra del código el bloque resource completo. ¿Qué propondrá el plan?",
+          "options": ["Fallar, porque el state conserva la protección del recurso borrado", "Sacarla del state sin destruirla, al estar marcada como protegida", "Reemplazarla por una nueva que conserve los datos del original", "Destruirla, porque la protección desapareció junto con el bloque"],
+          "answer": "Destruirla, porque la protección desapareció junto con el bloque",
+          "explanation": "prevent_destroy solo actúa mientras el bloque está en la configuración. Complétalo con la protección de borrado del servicio e IAM; para dejar de gestionar sin destruir se usa removed."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un plan de adopción muestra `1 to import, 0 to add, 1 to change, 0 to destroy`. El objeto real es correcto. ¿Qué haces?",
+          "options": ["Aplicar, porque en una importación los cambios solo tocan el state", "Ajustar el código hasta que el plan no proponga cambios en el objeto", "Repetir la importación en un segundo state para comparar ambos", "Añadir ignore_changes = all para que el plan quede sin cambios"],
+          "answer": "Ajustar el código hasta que el plan no proponga cambios en el objeto",
+          "explanation": "El objetivo de importar es 0 to change: si hay cambios, el código aún no refleja la realidad y aplicar modificaría el objeto. ignore_changes = all oculta el problema y el drift futuro."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué permite un bloque moved durante una refactorización?",
-          "options": ["Cambiar la dirección lógica de un objeto sin interpretarlo necesariamente como otro recurso", "Desactivar el state remoto", "Ignorar todas las diferencias del plan"],
-          "answer": "Cambiar la dirección lógica de un objeto sin interpretarlo necesariamente como otro recurso",
-          "explanation": "Moved blocks registran movimientos de direcciones para preservar el vínculo con objetos ya administrados."
+          "question": "Pasas un recurso de `count` a `for_each` y escribes los bloques `moved`. ¿Cómo decides qué clave corresponde a cada índice?",
+          "options": ["Siguiendo el orden alfabético que tendrán las claves en el mapa nuevo", "Dejando que la herramienta empareje por el contenido de cada objeto", "Consultando el state con state list y state show antes de escribirlos", "Usando el orden en que aparecen las claves escritas en el código"],
+          "answer": "Consultando el state con state list y state show antes de escribirlos",
+          "explanation": "El índice es la identidad registrada en el state; suponer la correspondencia puede intercambiar objetos. moved no deduce nada: traslada exactamente lo que declaras."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El drift de un atributo es correcto y ejecutas `apply -refresh-only`, sin tocar el código. ¿Qué pasará en el siguiente plan normal?",
+          "options": ["Propondrá volver a los valores que todavía declara la configuración", "No mostrará cambios, porque el state ya acepta el valor nuevo", "Reescribirá los argumentos de los ficheros .tf con el valor que quedó registrado en el state", "Ignorará ese atributo, como si figurase en ignore_changes"],
+          "answer": "Propondrá volver a los valores que todavía declara la configuración",
+          "explanation": "apply -refresh-only actualiza el state, no el código. Para adoptar un cambio externo hay que reflejarlo en la configuración; si otro sistema es dueño del valor, usar ignore_changes acotado."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un apply que reemplazó una base de datos salió mal. ¿Qué consigue revertir el commit y aplicar de nuevo?",
+          "options": ["Restaurar el objeto original con su mismo ID y los datos que contenía", "Deshacer el apply anterior usando la copia .tfstate.backup como punto de retorno", "Devolver los datos, porque el state guarda el contenido de la base", "Crear un objeto según la configuración anterior, sin recuperar sus datos"],
+          "answer": "Crear un objeto según la configuración anterior, sin recuperar sus datos",
+          "explanation": "No hay rollback: volver atrás es aplicar otra configuración, y revertir un reemplazo crea un objeto nuevo. El state no es un backup de datos; hacen falta snapshots del servicio."
         }
       ]
     },
@@ -647,17 +878,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué comprueba principalmente terraform validate?",
-          "options": ["Consistencia sintáctica y semántica básica de la configuración inicializada", "Que los recursos cloud estén disponibles en producción", "Que el coste real coincida exactamente con el plan"],
-          "answer": "Consistencia sintáctica y semántica básica de la configuración inicializada",
-          "explanation": "validate detecta problemas de configuración, pero no prueba por sí solo todos los efectos del despliegue."
+          "question": "Un pipeline debe detenerse si el nombre no sigue la convención, pero usas un bloque `check` y termina con éxito. ¿Por qué?",
+          "options": ["check se evalúa únicamente al ejecutar terraform test, no en el plan", "check solo emite un aviso; para bloquear usa validation o precondition", "check requiere añadir la opción -detailed-exitcode para que el fallo detenga el plan", "validate ignora los assert cuando init se ejecuta con -backend=false"],
+          "answer": "check solo emite un aviso; para bloquear usa validation o precondition",
+          "explanation": "Un check que falla genera un warning y la operación continúa. validation detiene por entradas inválidas y precondition por supuestos incumplidos."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Añades un `run` a un `.tftest.hcl` sin indicar `command`, con el provider real. ¿Qué ocurre al ejecutar los tests?",
+          "options": ["Solo planifica, porque un test no llega a crear recursos reales", "Usa valores simulados hasta que se declare command = apply", "Modifica el state del entorno para registrar lo probado", "Aplica: crea infraestructura real y después intenta destruirla"],
+          "answer": "Aplica: crea infraestructura real y después intenta destruirla",
+          "explanation": "El valor por defecto de command es apply. Las pruebas usan un state propio en memoria, pero los recursos son reales; usa command = plan o mock_provider salvo que necesites valores posteriores."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué ventaja ofrecen mocks o pruebas sin aprovisionamiento real?",
-          "options": ["Permiten validar parte del comportamiento sin crear recursos y asumir costes", "Garantizan que nunca harán falta pruebas de integración", "Sustituyen el control de versiones"],
-          "answer": "Permiten validar parte del comportamiento sin crear recursos y asumir costes",
-          "explanation": "Los mocks reducen dependencias y costes, aunque no cubren todos los comportamientos del provider real."
+          "question": "Todas las pruebas con `mock_provider` pasan. ¿Qué riesgo sigue sin estar cubierto?",
+          "options": ["Que una validación de variable acepte un valor fuera del rango", "Que las claves de for_each se generen con un formato erróneo", "Que falten permisos o cuota, o que la API rechace la combinación", "Que un output del módulo no devuelva el nombre que se ha construido con las entradas"],
+          "answer": "Que falten permisos o cuota, o que la API rechace la combinación",
+          "explanation": "Los mocks validan contra el esquema y demuestran tu lógica, no el comportamiento de la nube. Permisos, cuotas, nombres ocupados o regiones solo se comprueban con el provider real."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Una política Rego deniega buckets solo si `public_access == true`. En el plan ese valor aún es desconocido. ¿Cuál es el riesgo y su corrección?",
+          "options": ["Pasa sin control; hay que exigir el valor seguro y denegar si falta", "Se deniega siempre; hay que tratar lo desconocido como un valor falso", "El plan falla; hay que evaluar la política después de ejecutar apply", "OPA consulta la API; basta con darle credenciales de solo lectura"],
+          "answer": "Pasa sin control; hay que exigir el valor seguro y denegar si falta",
+          "explanation": "Lo desconocido no cumple la igualdad con true, así que la regla no se dispara. Exigir explícitamente el valor correcto hace que lo ausente o desconocido se deniegue."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Vas a publicar una versión nueva de un módulo. ¿Qué snapshot detecta mejor un renombrado sin `moved`?",
+          "options": ["Las acciones de una creación desde cero con la versión que publicas", "Las acciones al actualizar un state creado con la versión anterior", "La salida de consola completa del plan guardada como referencia", "El fichero binario de plan -out de la última versión publicada"],
+          "answer": "Las acciones al actualizar un state creado con la versión anterior",
+          "explanation": "Sobre un state vacío todo es create y el renombrado no se nota. Partiendo de la versión anterior aparecen delete y create inesperados. Conviene guardar solo direcciones y acciones normalizadas."
         }
       ]
     },
@@ -700,17 +952,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Por qué sensitive no es suficiente para proteger un secreto en Terraform?",
-          "options": ["Puede ocultarlo de algunas salidas, pero el valor aún puede persistir en state u otros artefactos", "Desactiva el provider", "Convierte automáticamente el state en almacenamiento cifrado"],
-          "answer": "Puede ocultarlo de algunas salidas, pero el valor aún puede persistir en state u otros artefactos",
-          "explanation": "Se requieren controles de acceso y protección de todos los artefactos que puedan contener el valor."
+          "question": "Se descubre que una contraseña quedó impresa en el log de un pipeline. ¿Qué acción va primero?",
+          "options": ["Borrar el commit y reescribir el historial antes de avisar a nadie", "Marcar la variable como sensitive y volver a ejecutar el pipeline", "Rotarla o revocarla, y después revisar su uso y limpiar artefactos", "Eliminar el log y las versiones antiguas del state, y conservarla"],
+          "answer": "Rotarla o revocarla, y después revisar su uso y limpiar artefactos",
+          "explanation": "Una credencial expuesta debe considerarse comprometida: borrar rastros o marcarla sensitive no la invalida. Primero se rota, luego se investiga el uso y se limpian historial, logs y artefactos."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Una trust policy de AWS para GitHub OIDC usa `repo:mi-org/*` en el claim `sub`. ¿Cuál es el problema?",
+          "options": ["Autoriza a cualquier usuario de GitHub porque el emisor es compartido", "Autoriza cualquier repositorio, rama y pull request de la organización", "Impide asumir el rol, porque IAM no admite patrones en este claim", "Obliga a guardar además una access key junto al token firmado que entrega GitHub"],
+          "answer": "Autoriza cualquier repositorio, rama y pull request de la organización",
+          "explanation": "El comodín abarca todos los repositorios y contextos de mi-org, así que un repo poco protegido podría desplegar. La condición debe fijar repositorio y, por ejemplo, environment, además de aud."
         },
         {
           "type": "multiple_choice",
-          "question": "¿En qué momento debe evaluarse una política preventiva de IaC?",
-          "options": ["Antes de aplicar cambios, como parte del plan y la revisión", "Solo después de que un recurso quede expuesto", "Únicamente al borrar el repositorio"],
-          "answer": "Antes de aplicar cambios, como parte del plan y la revisión",
-          "explanation": "La evaluación previa puede bloquear configuraciones no conformes antes de que afecten al entorno."
+          "question": "Vas a cifrar con OpenTofu un state que hoy está sin cifrar. ¿Cómo se configura la transición?",
+          "options": ["Usar un fallback unencrypted temporal, aplicar y activar enforced después", "Activar enforced = true junto al fallback unencrypted y ejecutar apply", "Activar encrypt = true en el backend, que cifra el state en el cliente", "Borrar el state, configurar el cifrado e importar después cada recurso"],
+          "answer": "Usar un fallback unencrypted temporal, aplicar y activar enforced después",
+          "explanation": "Mientras exista el fallback sin cifrar no puede haber enforced en ese destino. Tras reescribir el state con apply se retiran método y fallback y se activa. Antes, copia del state y de la clave."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En un repositorio con cientos de hallazgos antiguos quieres introducir un escáner sin que el equipo lo ignore. ¿Qué estrategia conviene?",
+          "options": ["Bloquear todos los hallazgos desde el primer día sin excepción", "Usar --skip-check con cada regla que falle hasta quedar en verde", "Ejecutarlo solo en local para que cada autor decida qué corregir", "Bloquear los hallazgos nuevos y graves, y planificar el resto"],
+          "answer": "Bloquear los hallazgos nuevos y graves, y planificar el resto",
+          "explanation": "Un pipeline que falla siempre acaba ignorado. --skip-check omite la regla en toda la ejecución, lo que es demasiado amplio. Las excepciones deben tener motivo, responsable y fecha."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una norma sin excepciones dice que ningún almacenamiento puede ser público, venga el cambio de IaC, consola o CLI. ¿Dónde debe imponerse?",
+          "options": ["En un bloque validation del módulo que crea el almacenamiento", "En una política de la plataforma, como una SCP o Azure Policy deny", "En una política OPA que se ejecute sobre el plan en JSON dentro del pipeline", "En un bloque check que se evalúe al terminar cada apply"],
+          "answer": "En una política de la plataforma, como una SCP o Azure Policy deny",
+          "explanation": "El módulo y el pipeline se pueden saltar usando recursos directos o la consola, y check solo avisa. La plataforma aplica la regla a toda llamada; las capas de IaC aportan el aviso temprano."
         }
       ]
     },
@@ -752,17 +1025,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué separación mejora la seguridad de un pipeline IaC?",
-          "options": ["Validación y plan con permisos limitados; apply con identidad y aprobación acotadas", "Dar permisos de escritura a cada pull request", "Compartir una credencial personal en todos los jobs"],
-          "answer": "Validación y plan con permisos limitados; apply con identidad y aprobación acotadas",
-          "explanation": "Separar etapas y permisos limita el impacto de cambios no confiables y de errores de automatización."
+          "question": "¿Cuál de estas etapas de un pipeline de pull request puede ejecutarse sin credenciales cloud?",
+          "options": ["El plan contra el state remoto del entorno", "Un terraform test que aplique sin mocks", "fmt -check, init -backend=false y validate", "La detección de drift con plan programado"],
+          "answer": "fmt -check, init -backend=false y validate",
+          "explanation": "Formato, inicialización sin backend y validación no consultan APIs. El plan necesita leer state y objetos, y un test con apply sin mocks crea recursos reales."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Por qué debe protegerse un plan guardado como artefacto?",
-          "options": ["Puede revelar valores sensibles y representa cambios que podrían aplicarse", "Es siempre una imagen cifrada", "No contiene información sobre recursos"],
-          "answer": "Puede revelar valores sensibles y representa cambios que podrían aplicarse",
-          "explanation": "Los planes deben tratarse con acceso, retención e integridad acordes a su contenido y uso."
+          "question": "Subes `tfplan` como artefacto en un repositorio público de GitHub Actions porque es binario. ¿Qué riesgo hay?",
+          "options": ["Puede descargarse y convertirse a JSON con valores sensibles en claro", "Ninguno, porque el formato binario va cifrado con la clave del state", "Solo se exponen las direcciones, porque sensitive elimina los valores", "El artefacto permite aplicar cambios, pero no leer ningún contenido"],
+          "answer": "Puede descargarse y convertirse a JSON con valores sensibles en claro",
+          "explanation": "El plan guardado es opaco, no cifrado: show -json lo hace legible, incluidos los valores sensibles. Los artefactos son descargables por quien tiene lectura y se conservan 90 días por defecto."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un job de apply espera aprobación en el environment `prod`, pero AWS rechaza el token porque la condición usa `ref:refs/heads/main`. ¿Por qué?",
+          "options": ["La aprobación manual hace que el token llegue sin el claim de audiencia", "id-token: write solo permite tokens en ejecuciones de pull request", "Las credenciales caducan mientras el job espera a quien aprueba", "Al declarar environment, el claim sub pasa a identificar el environment"],
+          "answer": "Al declarar environment, el claim sub pasa a identificar el environment",
+          "explanation": "El sujeto de un job con environment es repo:ORG/REPO:environment:NOMBRE, no el de la rama. La condición de confianza debe usar ese formato. El token se pide al ejecutar el paso, no antes de aprobar."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Dos ramas despliegan sobre el mismo state. ¿Cómo debe configurarse `concurrency` en GitHub Actions?",
+          "options": ["Un grupo por rama y cancel-in-progress: true", "Un grupo por state y cancel-in-progress: false", "Un grupo por commit y cancel-in-progress: false", "Un grupo por actor y cancel-in-progress: true"],
+          "answer": "Un grupo por state y cancel-in-progress: false",
+          "explanation": "El recurso compartido es el state, así que ambas ramas deben compartir grupo. Cancelar un apply en curso puede dejar recursos a medias o un lock sin liberar."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un job programado con `plan -detailed-exitcode` devuelve 2. ¿Qué conclusión es correcta?",
+          "options": ["Alguien modificó un recurso en la consola y hay que revertirlo ya", "El plan ha fallado y no se sabe si la infraestructura coincide", "El state está desfasado y apply -refresh-only lo corregirá todo", "Hay cambios pendientes; pueden ser drift u otra causa que investigar"],
+          "answer": "Hay cambios pendientes; pueden ser drift u otra causa que investigar",
+          "explanation": "El código 2 indica diferencias: puede haber drift, código sin aplicar, otro provider o un data source distinto. El error es el 1. Aplicar a ciegas podría deshacer un arreglo de un incidente."
         }
       ]
     },
@@ -788,7 +1082,7 @@
         { "label": "OpenTofu documentation", "url": "https://opentofu.org/docs/" },
         { "label": "AWS Well-Architected Framework", "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html" },
         { "label": "Azure Well-Architected Framework", "url": "https://learn.microsoft.com/azure/well-architected/" },
-        { "label": "Google Cloud Architecture Framework", "url": "https://cloud.google.com/architecture/framework" }
+        { "label": "Google Cloud Well-Architected Framework", "url": "https://docs.cloud.google.com/architecture/framework" }
       ],
       "support_videos": [
         { "label": "HashiCorp YouTube", "url": "https://www.youtube.com/@HashiCorp" },
@@ -811,17 +1105,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué demuestra mejor que el proyecto es operable por un equipo?",
-          "options": ["Código reproducible con pruebas, state protegido, plan revisable y runbook", "Un único apply manual sin registro", "Un módulo sin entradas documentadas ni owner"],
-          "answer": "Código reproducible con pruebas, state protegido, plan revisable y runbook",
-          "explanation": "La operación compartida exige reproducibilidad, controles, ownership y procedimientos para cambios y fallos."
+          "question": "El módulo de red de tu landing zone recibe subredes que tienen identidad propia y pueden reordenarse. ¿Qué contrato de entrada es el adecuado?",
+          "options": ["Una lista de objetos recorrida con count según su posición", "Una variable de tipo any que acepte cualquier estructura", "Un map de objetos con claves estables, recorrido con for_each", "Una variable obligatoria aparte para cada subred posible"],
+          "answer": "Un map de objetos con claves estables, recorrido con for_each",
+          "explanation": "Las claves estables evitan reemplazos al reordenar o quitar elementos, y map(object) mantiene el contrato tipado. Con count la identidad es el índice, y any renuncia al contrato."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué debe hacerse antes de un apply real en el proyecto final?",
-          "options": ["Confirmar alcance, identidad, permisos, plan, coste, aprobación y procedimiento de limpieza", "Ejecutarlo desde cualquier cuenta para ahorrar tiempo", "Omitir la revisión si validate terminó correctamente"],
-          "answer": "Confirmar alcance, identidad, permisos, plan, coste, aprobación y procedimiento de limpieza",
-          "explanation": "La validación de sintaxis no sustituye la revisión operativa y de impacto de un despliegue."
+          "question": "Quieres escribir en el README que tu proyecto es compatible con Terraform y OpenTofu. ¿Qué lo justifica?",
+          "options": ["Un CI que ejecute las comprobaciones con ambas herramientas", "Que ambas compartan HCL y el mismo flujo de init, plan y apply", "Alternar apply de ambas herramientas sobre el state del entorno", "Un required_version en .tf que acote las dos a la misma cifra"],
+          "answer": "Un CI que ejecute las comprobaciones con ambas herramientas",
+          "explanation": "Evolucionan por separado, así que la compatibilidad no probada es una suposición. Un state no debe alternar entre herramientas, y OpenTofu reciente ignora required_version en ficheros .tf."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El state debe vivir en un bucket que la propia IaC crea. ¿Cómo se resuelve el arranque?",
+          "options": ["Declarar el backend antes de crear el bucket y usar init -reconfigure", "Aplicar bootstrap con state local y luego migrar con init -migrate-state", "Crear el bucket y el backend en un mismo apply usando un depends_on", "Usar un workspace temporal, que guarda su state sin necesitar ningún backend remoto"],
+          "answer": "Aplicar bootstrap con state local y luego migrar con init -migrate-state",
+          "explanation": "El bucket no puede contener su propio state antes de existir. Se crea con backend local, se añade el bloque backend y se migra. -reconfigure no copiaría el state, y un workspace usa el mismo backend."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Los tests con mocks de la landing zone pasan y no se ha hecho ningún apply. ¿Qué puedes afirmar en la entrega?",
+          "options": ["Que la solución está lista para producción porque no hubo ningún fallo", "Que los permisos, cuotas y nombres únicos quedan verificados por los mocks", "Que el contrato y la lógica se comprobaron, con el despliegue sin probar", "Que el coste mensual real coincide con lo que muestra el plan revisado"],
+          "answer": "Que el contrato y la lógica se comprobaron, con el despliegue sin probar",
+          "explanation": "Los mocks no comprueban permisos, cuotas, disponibilidad regional ni nombres globales, y el plan no calcula costes. Los límites deben declararse, indicando cómo se cubrirían."
+        },
+        {
+          "type": "code_snippet",
+          "question": "En el workflow, el job de plan se omite para pull requests desde forks. ¿Cuál es la razón principal?",
+          "options": ["Los forks no pueden ejecutar fmt ni validate sin acceso al backend", "Planificar ejecuta código no revisado con una identidad que lee el state", "El plan generado desde un fork sustituiría el state remoto del entorno al terminar el job", "El locking del backend impide que dos repositorios lean un state"],
+          "answer": "Planificar ejecuta código no revisado con una identidad que lee el state",
+          "explanation": "Un plan ejecuta providers y data sources como external con la identidad del job, y el state puede contener secretos. fmt y validate sí pueden ejecutarse sin credenciales."
         }
       ]
     }

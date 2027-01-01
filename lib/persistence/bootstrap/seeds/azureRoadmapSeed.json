@@ -70,17 +70,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué modelo deja al cliente administrar el sistema operativo de una máquina virtual?",
-          "options": ["IaaS", "PaaS", "SaaS"],
-          "answer": "IaaS",
-          "explanation": "En IaaS el proveedor administra la infraestructura física, mientras el cliente conserva más control sobre el sistema operativo y la carga de trabajo."
+          "question": "Una empresa mantiene su base de datos en su propio centro de datos por normativa y, en los picos, amplía la web hacia Azure. ¿Qué modelo describe?",
+          "options": ["Multicloud, porque reparte la carga entre dos entornos de ejecución distintos", "Nube privada, porque los datos sensibles siguen en sus instalaciones", "Nube híbrida, porque interconecta recursos privados con recursos públicos", "Nube pública, porque la capacidad extra la aporta un proveedor externo"],
+          "answer": "Nube híbrida, porque interconecta recursos privados con recursos públicos",
+          "explanation": "La nube híbrida combina pública y privada interconectadas y permite desbordar picos hacia la pública. Multicloud es otra cosa: usar dos o más proveedores de nube pública."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué describe mejor una zona de disponibilidad?",
-          "options": ["Una ubicación física separada dentro de una región", "Un grupo de recursos de una suscripción", "Una regla para clasificar costes"],
-          "answer": "Una ubicación física separada dentro de una región",
-          "explanation": "Las zonas de disponibilidad son ubicaciones físicamente separadas dentro de una región y ayudan a tolerar fallos locales."
+          "question": "Un equipo migra una aplicación de App Service (PaaS). ¿Cuál de estas tareas sigue siendo suya y no de Microsoft?",
+          "options": ["Decidir quién puede acceder a los datos de la aplicación", "Parchear el sistema operativo donde se ejecuta la aplicación", "Mantener la red física que conecta los servidores", "Sustituir el hardware averiado de los hosts físicos"],
+          "answer": "Decidir quién puede acceder a los datos de la aplicación",
+          "explanation": "En todos los modelos el cliente conserva sus datos, identidades y accesos. En PaaS, el sistema operativo, los hosts y la red física son responsabilidad de Microsoft."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Despliegas un recurso zonal en la zona 1 de una región y no configuras nada más. ¿Qué ocurre si esa zona cae?",
+          "options": ["Azure lo traslada a otra zona y mantiene el servicio sin cambios por tu parte", "Conmuta a la región emparejada, que guarda una copia de cada recurso", "Sigue activo, porque una zona se compone de varios centros de datos", "Puede quedar indisponible, porque la resiliencia entre zonas depende de ti"],
+          "answer": "Puede quedar indisponible, porque la resiliencia entre zonas depende de ti",
+          "explanation": "Un recurso zonal vive en una zona concreta; para resistir su caída debes desplegar en varias zonas y configurar replicación y conmutación. La gestión automática corresponde a los recursos redundantes entre zonas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Alguien borra por error registros de una base de datos que está replicada en varias zonas. ¿Qué permite recuperarlos?",
+          "options": ["La réplica de otra zona, que conserva los datos anteriores al borrado", "Una copia de seguridad probada, ya que la réplica también recibe el borrado", "El autoescalado horizontal, que crea instancias nuevas con los datos", "El SLA del servicio, que obliga a Microsoft a restaurar los registros"],
+          "answer": "Una copia de seguridad probada, ya que la réplica también recibe el borrado",
+          "explanation": "Una réplica no sustituye a una copia de seguridad: si se replica un borrado, se replica en todas partes. Las zonas protegen frente a fallos de infraestructura, no frente a errores sobre los datos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un bloqueo de eliminación protege una base de datos, pero un usuario borra filas con una consulta. ¿Por qué ha sido posible?",
+          "options": ["El bloqueo actúa en el plano de control y la consulta usa el plano de datos", "El bloqueo solo se aplica cuando la petición llega desde el portal de Azure", "La consulta pasa por Azure Resource Manager, que ignora los bloqueos", "El bloqueo deja de tener efecto mientras la base de datos recibe tráfico"],
+          "answer": "El bloqueo actúa en el plano de control y la consulta usa el plano de datos",
+          "explanation": "Los bloqueos los aplica Azure Resource Manager a las operaciones de gestión, como eliminar el recurso. Las consultas van al endpoint propio del servicio, es decir, al plano de datos."
         }
       ]
     },
@@ -123,17 +144,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué debes hacer antes de desplegar un recurso para una práctica?",
-          "options": ["Comprobar el precio, los límites y la elegibilidad actuales", "Asumir que todo recurso del portal es gratuito", "Crear primero los recursos y revisar la factura al final"],
-          "answer": "Comprobar el precio, los límites y la elegibilidad actuales",
-          "explanation": "Las ofertas gratuitas se aplican solo a servicios y cantidades concretas, y pueden tener requisitos de elegibilidad o generar cargos al superarlos."
+          "question": "Quieres cambiar el directorio de Entra de una suscripción «para probar». ¿Qué consecuencia debes esperar?",
+          "options": ["Las asignaciones de roles se copian al nuevo directorio junto con los usuarios", "Se pierden las asignaciones de roles de Azure RBAC hechas en el directorio anterior", "Los recursos se eliminan y deben volver a desplegarse desde cero en otra región", "La suscripción pasa a confiar a la vez en el directorio antiguo y en el nuevo"],
+          "answer": "Se pierden las asignaciones de roles de Azure RBAC hechas en el directorio anterior",
+          "explanation": "Al cambiar de directorio, las asignaciones de RBAC no se transfieren y las identidades administradas hay que reactivarlas. Una suscripción confía en un único directorio a la vez."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Para qué sirve un presupuesto en Cost Management?",
-          "options": ["Definir un umbral de seguimiento y recibir alertas", "Impedir automáticamente cualquier gasto por encima del límite", "Cambiar el SKU de todos los recursos"],
-          "answer": "Definir un umbral de seguimiento y recibir alertas",
-          "explanation": "Un presupuesto permite monitorizar gasto y enviar alertas; no debe interpretarse como un límite de gasto garantizado."
+          "question": "Vas a pasar de la cuenta gratuita a pago por uso. ¿Qué cambio importante debes tener presente?",
+          "options": ["Desaparece la protección de gasto y un recurso olvidado se cobrará", "Todos los servicios pasan a cobrarse, incluidas las cantidades gratuitas", "Los recursos creados se eliminan y tienes que desplegarlos de nuevo", "El crédito inicial restante se pierde en el momento de actualizar"],
+          "answer": "Desaparece la protección de gasto y un recurso olvidado se cobrará",
+          "explanation": "La cuenta gratuita no carga la tarjeta; en pago por uso esa protección desaparece. Pagas lo que supere las cantidades gratuitas y, si actualizas antes, conservas el crédito restante hasta acabar el periodo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Apagaste una máquina virtual desde su sistema operativo y el cómputo se sigue facturando. ¿Qué debes hacer para detener ese cargo?",
+          "options": ["Reiniciarla y volver a apagarla desde el sistema operativo", "Desasignarla, por ejemplo con az vm deallocate", "Cerrar todas las sesiones remotas abiertas en la máquina", "Quitarle las etiquetas para excluirla del informe de consumo"],
+          "answer": "Desasignarla, por ejemplo con az vm deallocate",
+          "explanation": "Apagada desde el sistema operativo, la máquina sigue asignada al host y se factura. En estado deallocated no se cobra el cómputo, aunque discos e IP pueden seguir generando cargos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un presupuesto de Cost Management supera su umbral del 100 %. ¿Qué ocurre si no hay ninguna automatización asociada?",
+          "options": ["Se detienen las máquinas virtuales hasta el siguiente periodo", "Se bloquea la creación de recursos nuevos en la suscripción", "Se deshabilita la suscripción hasta que amplíes el presupuesto", "Se envían notificaciones y los recursos siguen consumiendo"],
+          "answer": "Se envían notificaciones y los recursos siguen consumiendo",
+          "explanation": "Un presupuesto avisa, no frena: el consumo continúa. Además, los datos de coste llegan con horas de retraso, por lo que la alerta no es inmediata."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres asegurarte de poder eliminar de una vez todo lo creado en una práctica. ¿Qué haces al empezar?",
+          "options": ["Crear un grupo de recursos exclusivo y desplegar todo dentro de él", "Poner la misma etiqueta a cada recurso para que se borren en bloque", "Definir un presupuesto bajo para que elimine los recursos al superarlo", "Añadir un bloqueo CanNotDelete a cada recurso de la práctica"],
+          "answer": "Crear un grupo de recursos exclusivo y desplegar todo dentro de él",
+          "explanation": "Al eliminar un grupo de recursos se eliminan todos sus recursos. Las etiquetas solo sirven para identificar y agrupar, y un bloqueo impediría justamente el borrado."
         }
       ]
     },
@@ -173,17 +215,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué recurso es el contenedor habitual para administrar componentes con un ciclo de vida común?",
-          "options": ["Grupo de recursos", "Zona de disponibilidad", "Grupo de seguridad de red"],
-          "answer": "Grupo de recursos",
-          "explanation": "Un grupo de recursos agrupa recursos relacionados que se administran y eliminan como una unidad lógica."
+          "question": "Una web y su plan de hospedaje se crean y se borran juntos; la red corporativa la comparten varias aplicaciones. ¿Cómo los agrupas?",
+          "options": ["Los tres en un único grupo, porque la web necesita conectarse a la red", "La red en ambos grupos a la vez, para que cada aplicación pueda usarla", "Un grupo de recursos por cada elemento, incluido el plan de hospedaje", "Web y plan en un grupo de recursos, y la red compartida en otro distinto"],
+          "answer": "Web y plan en un grupo de recursos, y la red compartida en otro distinto",
+          "explanation": "Un grupo debe reunir recursos con el mismo ciclo de vida. Los recursos pueden conectarse entre grupos distintos, y cada recurso pertenece a un solo grupo."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Cuál es el orden correcto de scopes de Azure, de mayor a menor?",
-          "options": ["Grupo de administración, suscripción, grupo de recursos, recurso", "Suscripción, tenant, región, recurso", "Región, zona, grupo de recursos, tenant"],
-          "answer": "Grupo de administración, suscripción, grupo de recursos, recurso",
-          "explanation": "Azure RBAC y Azure Policy pueden asignarse en esos scopes y heredarse hacia los niveles inferiores."
+          "question": "Quieres que una directiva de regiones permitidas cubra las suscripciones de desarrollo y producción, y las que se añadan a ese conjunto. ¿Dónde la asignas?",
+          "options": ["En un grupo de administración que contenga esas suscripciones", "En un grupo de recursos de producción, para que se propague hacia arriba", "En cada recurso, porque las directivas no se heredan entre niveles", "En la suscripción de desarrollo, que la comparte con la de producción"],
+          "answer": "En un grupo de administración que contenga esas suscripciones",
+          "explanation": "Lo aplicado en un grupo de administración lo heredan todas las suscripciones que cuelgan de él. La herencia va siempre hacia abajo, nunca hacia arriba ni entre suscripciones hermanas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un grupo de recursos está en una región y una de sus cuentas de almacenamiento en otra. ¿Qué determina la región del grupo?",
+          "options": ["Dónde se almacenan los datos que escribe la cuenta de almacenamiento", "Desde qué región se atienden las lecturas de los blobs de la cuenta", "Dónde se guardan los metadatos del grupo sobre sus recursos", "En qué región se crean obligatoriamente los recursos siguientes"],
+          "answer": "Dónde se guardan los metadatos del grupo sobre sus recursos",
+          "explanation": "La ubicación del grupo es la de sus metadatos y por ella se enrutan las operaciones de administración. No afecta a dónde viven los recursos ni a las peticiones de datos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una cuenta de almacenamiento tiene un bloqueo CanNotDelete. Intentas eliminar todo su grupo de recursos. ¿Qué sucede?",
+          "options": ["Se elimina todo el grupo salvo la cuenta, que queda en otro grupo", "Se eliminan los demás recursos y el grupo queda solo con la cuenta", "Se elimina todo, porque el bloqueo solo protege el borrado directo", "Falla toda la operación y no se elimina ningún recurso del grupo"],
+          "answer": "Falla toda la operación y no se elimina ningún recurso del grupo",
+          "explanation": "No hay borrado parcial: si un recurso del grupo tiene un bloqueo de eliminación, la operación completa falla. Hay que retirar el bloqueo antes."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Dos despliegues intentan actualizar el mismo recurso a la vez y uno recibe un error 409. ¿Cómo debes actuar?",
+          "options": ["Reenviar la misma solicitud en bucle hasta que Azure Resource Manager la acepte", "Pedir el rol Owner, porque el código indica permisos insuficientes", "Consultar el estado actual del recurso y decidir si reenvías la solicitud", "Eliminar el recurso y crearlo de nuevo para resolver el conflicto"],
+          "answer": "Consultar el estado actual del recurso y decidir si reenvías la solicitud",
+          "explanation": "Azure Resource Manager deja completar solo una operación y devuelve 409 a la otra. Reenviar a ciegas puede pisar cambios; primero hay que revisar cómo quedó el recurso."
         }
       ]
     },
@@ -223,17 +286,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué tres elementos componen una asignación de Azure RBAC?",
-          "options": ["Principal, definición de rol y scope", "Tenant, región y zona", "Usuario, contraseña y grupo de recursos"],
-          "answer": "Principal, definición de rol y scope",
-          "explanation": "RBAC concede permisos a un principal mediante un rol en un alcance concreto."
+          "question": "Un usuario inicia sesión en el portal sin problemas, pero no ve ningún recurso. ¿Cuál es la causa más probable?",
+          "options": ["Entra ID no ha podido autenticarlo y le muestra un directorio vacío", "Le falta un rol de Microsoft Entra como User Administrator", "Su cuenta de miembro solo permite ver recursos creados por él mismo", "Está autenticado, pero no tiene ninguna asignación de rol en Azure"],
+          "answer": "Está autenticado, pero no tiene ninguna asignación de rol en Azure",
+          "explanation": "Autenticación y autorización son distintas: entrar no concede permisos sobre recursos. Los roles de Entra gestionan el directorio, no las máquinas ni el almacenamiento."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué práctica sigue el principio de privilegio mínimo?",
-          "options": ["Asignar Reader en el grupo de recursos necesario", "Asignar Owner en toda la suscripción por comodidad", "Compartir una cuenta de administrador entre el equipo"],
-          "answer": "Asignar Reader en el grupo de recursos necesario",
-          "explanation": "El rol y el scope deben limitar el acceso a las acciones y recursos necesarios para la tarea."
+          "question": "Tres máquinas virtuales que se recrean a menudo necesitan leer el mismo Key Vault sin guardar secretos. ¿Qué identidad encaja mejor?",
+          "options": ["Una identidad administrada asignada por el sistema, reutilizada entre las tres", "Una cuenta de usuario invitada con la contraseña en variables de entorno", "Una identidad administrada asignada por el usuario, compartida por las tres", "El registro de una aplicación con su secreto guardado en cada máquina"],
+          "answer": "Una identidad administrada asignada por el usuario, compartida por las tres",
+          "explanation": "La identidad asignada por el usuario es un recurso independiente, sobrevive a la recreación y se comparte. La del sistema pertenece a un solo recurso y se borra con él. Después hay que darle un rol."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu organización necesita exigir MFA con excepciones y reglas según las circunstancias. ¿Qué opción corresponde?",
+          "options": ["Acceso condicional, que requiere al menos Microsoft Entra ID P1", "Security defaults, editando sus reglas para añadir cada excepción", "Azure RBAC, asignando un rol que obligue a usar un segundo factor", "Un bloqueo ReadOnly en la suscripción para los usuarios sin MFA"],
+          "answer": "Acceso condicional, que requiere al menos Microsoft Entra ID P1",
+          "explanation": "Security defaults es gratuito, pero solo se activa o desactiva. Las reglas personalizadas requieren acceso condicional, y al adoptarlo hay que desactivar security defaults."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Ana tiene Contributor en una suscripción y además le asignan Reader en un grupo de recursos de ella. ¿Qué puede hacer en ese grupo?",
+          "options": ["Solo leerlos, porque el rol del ámbito más pequeño tiene prioridad", "Nada, porque dos roles distintos en conflicto bloquean el acceso", "Gestionarlos y asignar roles, porque dos asignaciones equivalen a Owner", "Gestionar los recursos como antes, porque los permisos se suman"],
+          "answer": "Gestionar los recursos como antes, porque los permisos se suman",
+          "explanation": "Azure RBAC es aditivo: el permiso efectivo es la suma de las asignaciones, así que Reader no recorta a Contributor. Contributor sigue sin poder asignar roles."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Bea tiene Owner en la suscripción y se autentica con Entra ID, pero no puede leer los blobs de un contenedor. ¿Qué le falta?",
+          "options": ["El rol Reader asignado directamente sobre la cuenta de almacenamiento", "Un rol de datos, por ejemplo Storage Blob Data Reader", "El rol User Access Administrator en el grupo de recursos", "El rol Global Administrator dentro del directorio de Entra"],
+          "answer": "Un rol de datos, por ejemplo Storage Blob Data Reader",
+          "explanation": "Owner cubre la gestión del recurso, pero no incluye DataActions. Leer blobs es una operación del plano de datos y necesita un rol de datos, con el alcance más pequeño posible."
         }
       ]
     },
@@ -274,18 +358,39 @@
       "evaluation": "Quiz sobre VNet, subredes, NSG, conectividad privada y exposición de servicios.",
       "quiz": [
         {
-          "type": "multiple_choice",
-          "question": "¿Qué componente permite filtrar tráfico de red por origen, destino, puerto y protocolo?",
-          "options": ["Network Security Group", "Resource group", "Azure Policy"],
-          "answer": "Network Security Group",
-          "explanation": "Un NSG contiene reglas de entrada y salida que filtran tráfico de red asociado a subredes o interfaces compatibles."
+          "type": "code_snippet",
+          "question": "Vas a crear dos VNets que más adelante conectarás por peering. Ya tienes una con 10.0.0.0/16. ¿Qué rango eliges para la segunda?",
+          "options": ["10.0.0.0/16, para que ambas redes usen el mismo direccionamiento", "10.0.1.0/24, porque es más pequeño que el rango de la primera", "10.0.0.0/24, porque la máscara distinta evita el conflicto", "10.1.0.0/16, porque no se solapa con el rango de la primera"],
+          "answer": "10.1.0.0/16, porque no se solapa con el rango de la primera",
+          "explanation": "Las redes que se conecten no deben solaparse. 10.0.1.0/24 y 10.0.0.0/24 quedan dentro de 10.0.0.0/16 aunque tengan otra máscara."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué riesgo debe comprobarse al planificar dos redes virtuales?",
-          "options": ["Que sus rangos IP no se solapen si deben conectarse", "Que tengan el mismo nombre de suscripción", "Que cada subred esté en una región distinta"],
-          "answer": "Que sus rangos IP no se solapen si deben conectarse",
-          "explanation": "Los rangos solapados dificultan o impiden el enrutamiento entre redes conectadas."
+          "question": "Un NSG tiene Allow TCP 22 con prioridad 200 y Deny TCP 22 con prioridad 300, ambas entrantes y con el mismo origen. ¿Qué pasa con SSH?",
+          "options": ["Se deniega, porque una regla Deny prevalece siempre sobre una Allow", "Se permite, porque se evalúa antes la regla con el número 200", "Se deniega, porque 300 es un número mayor y tiene más prioridad", "Se deniega, porque las dos reglas se anulan y actúa DenyAllInbound"],
+          "answer": "Se permite, porque se evalúa antes la regla con el número 200",
+          "explanation": "En un NSG el número menor tiene mayor prioridad y, al coincidir una regla, se detiene la evaluación. La de 300 nunca llega a aplicarse a ese tráfico."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En una subred privada nueva, una VM sin IP pública no llega a Internet aunque el NSG conserva AllowInternetOutBound. ¿Qué falta?",
+          "options": ["Un método de salida explícito, como un NAT Gateway", "Una regla entrante que permita las respuestas desde Internet", "Un emparejamiento con otra VNet que sí tenga recursos públicos", "Una IP privada estática en la interfaz de red de la máquina"],
+          "answer": "Un método de salida explícito, como un NAT Gateway",
+          "explanation": "La regla NSG solo permite el tráfico, no proporciona conectividad. En subredes privadas hace falta NAT Gateway u otra salida explícita. Los NSG son con estado, así que las respuestas no necesitan regla."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "VNet A está emparejada con B, y B con C. Una VM de A no alcanza una VM de C. ¿Cuál es la explicación?",
+          "options": ["El peering solo admite dos VNets por suscripción, así que C queda fuera", "El peering no es transitivo: A y C no quedan conectadas a través de B", "El tráfico entre A y C debe salir por Internet con una IP pública en cada VM", "El peering tarda en propagarse a las redes que no están unidas de forma directa"],
+          "answer": "El peering no es transitivo: A y C no quedan conectadas a través de B",
+          "explanation": "Conectar A con B y B con C no conecta A con C automáticamente. Hace falta, por ejemplo, un peering entre A y C."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu red local, unida por VPN, debe acceder a una cuenta de almacenamiento mediante una IP privada. ¿Qué usas?",
+          "options": ["Un endpoint de servicio habilitado en la subred de la puerta de enlace", "Una regla NSG saliente con la etiqueta de servicio Storage en la VNet", "Una IP pública Standard asociada a la interfaz de la cuenta de almacenamiento", "Un private endpoint con la resolución DNS configurada hacia su IP privada"],
+          "answer": "Un private endpoint con la resolución DNS configurada hacia su IP privada",
+          "explanation": "Private Link asigna al recurso una IP privada de tu VNet y sirve desde on-premises por VPN. El endpoint de servicio mantiene la IP pública del servicio y no vale para tráfico local."
         }
       ]
     },
@@ -328,17 +433,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué servicio suele encajar mejor con una API web que no necesita administrar el sistema operativo?",
-          "options": ["Azure App Service", "Azure Virtual Machines", "Azure Virtual Network"],
-          "answer": "Azure App Service",
-          "explanation": "App Service es una plataforma administrada para aplicaciones web y APIs; Azure gestiona buena parte de la infraestructura subyacente."
+          "question": "Borraste una máquina virtual de laboratorio y siguen apareciendo cargos. ¿Qué es lo primero que conviene revisar?",
+          "options": ["Si la red virtual sin uso está generando coste por existir", "Si quedaron discos e IP públicas creados junto a la máquina", "Si el NSG asociado sigue facturando por cada regla definida", "Si la máquina borrada continúa facturando cómputo por hora"],
+          "answer": "Si quedaron discos e IP públicas creados junto a la máquina",
+          "explanation": "Los discos y las IP públicas son recursos aparte, con su propia facturación. Virtual Network y los NSG no tienen cargo."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué característica describe Azure Functions?",
-          "options": ["Ejecución de código en respuesta a eventos o disparadores", "Administración manual obligatoria de un sistema operativo invitado", "Almacenamiento de objetos sin ejecución de código"],
-          "answer": "Ejecución de código en respuesta a eventos o disparadores",
-          "explanation": "Functions permite ejecutar código ante eventos y ofrece opciones de hosting serverless y otros planes."
+          "question": "Una aplicación de App Service tiene poco tráfico y decides borrarla, pero mantienes su plan de pago. ¿Qué ocurre con el coste?",
+          "options": ["Deja de pagarse, porque el plan solo se cobra cuando atiende peticiones", "Se reduce a cero, porque un plan vacío pasa automáticamente al nivel F1", "Se paga únicamente el almacenamiento del código de la aplicación borrada", "Se sigue pagando, porque lo que se factura es el plan y sus instancias"],
+          "answer": "Se sigue pagando, porque lo que se factura es el plan y sus instancias",
+          "explanation": "El plan reserva los recursos de cómputo y es lo que se factura, tenga aplicaciones o no. Un mismo plan puede alojar varias."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una función HTTP genera un informe que tarda varios minutos y el cliente recibe un error antes de que acabe. ¿Qué solución encaja?",
+          "options": ["Usar un patrón asíncrono, por ejemplo con Durable Functions", "Aumentar sin límite el tiempo de espera configurado de la función", "Añadir un segundo trigger HTTP a la misma función para repartirlo", "Pasar al plan Consumption heredado, que admite respuestas largas"],
+          "answer": "Usar un patrón asíncrono, por ejemplo con Durable Functions",
+          "explanation": "Una función disparada por HTTP tiene un máximo de 230 segundos para responder, sea cual sea el tiempo de espera configurado. Además, cada función tiene exactamente un trigger."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Necesitas microservicios en contenedor con autoescalado y reparto de tráfico entre revisiones, sin administrar Kubernetes. ¿Qué eliges?",
+          "options": ["Azure Container Instances, que reparte tráfico entre grupos de contenedores", "Azure Kubernetes Service, que oculta por completo la API de Kubernetes", "Azure Container Apps, que ofrece revisiones y escalado gestionado", "Azure Virtual Machines, instalando Docker en cada máquina del conjunto"],
+          "answer": "Azure Container Apps, que ofrece revisiones y escalado gestionado",
+          "explanation": "Container Apps es serverless, autoescala y admite revisiones. Container Instances no tiene autoescalado integrado ni orquestación, y AKS expone Kubernetes con mayor carga operativa."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Guardas las sesiones en la memoria local de la web y al pasar de una a tres instancias los usuarios pierden la sesión. ¿Qué lo explica?",
+          "options": ["Al escalar verticalmente, la plataforma borra la memoria al redimensionar", "El autoescalado replica las sesiones, pero tarda en sincronizar", "Tres instancias obligan a desplegar cada una en una región distinta", "Al escalar horizontalmente, cada instancia tiene su propia memoria"],
+          "answer": "Al escalar horizontalmente, cada instancia tiene su propia memoria",
+          "explanation": "Añadir instancias es escalado horizontal y el estado en memoria local no se comparte entre ellas. Una petición que cae en otra instancia no encuentra la sesión."
         }
       ]
     },
@@ -380,17 +506,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué servicio está diseñado para almacenar objetos no estructurados como imágenes y documentos?",
-          "options": ["Azure Blob Storage", "Azure Virtual Network", "Azure RBAC"],
-          "answer": "Azure Blob Storage",
-          "explanation": "Blob Storage es el servicio de almacenamiento de objetos de Azure para datos no estructurados."
+          "question": "Has activado el sitio web estático y subido index.html a un contenedor llamado web, pero no se sirve. ¿Qué debes hacer?",
+          "options": ["Habilitar el acceso anónimo en el contenedor web que has creado", "Renombrar el fichero a Index.html para que actúe como índice", "Subir los ficheros al contenedor $web, que crea la característica", "Crear un recurso compartido de Azure Files para servir las páginas"],
+          "answer": "Subir los ficheros al contenedor $web, que crea la característica",
+          "explanation": "El sitio estático sirve el contenido del contenedor $web a través del endpoint web. Los nombres distinguen mayúsculas, así que Index.html no equivale a index.html."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué práctica es preferible para controlar el acceso a datos de Storage?",
-          "options": ["Usar Microsoft Entra ID y permisos mínimos cuando sea compatible", "Hacer público el contenedor para simplificar el acceso", "Compartir una clave de cuenta en el repositorio"],
-          "answer": "Usar Microsoft Entra ID y permisos mínimos cuando sea compatible",
-          "explanation": "Microsoft recomienda autorización con Microsoft Entra ID y Azure RBAC para un control más granular y seguro."
+          "question": "Una aplicación heredada usa rutas como /mnt/datos y varias máquinas virtuales deben leer y escribir a la vez. ¿Qué servicio encaja?",
+          "options": ["Blob Storage, sustituyendo cada ruta por la URL de un contenedor", "Un disco temporal, que comparten las máquinas del mismo tamaño", "Queue Storage, enviando cada fichero como un mensaje a la cola", "Azure Files, montando el mismo recurso compartido en las máquinas"],
+          "answer": "Azure Files, montando el mismo recurso compartido en las máquinas",
+          "explanation": "Azure Files ofrece un sistema de ficheros compartido por SMB o NFS sin cambiar el código. Blob Storage es un almacén de objetos accesible por URL y API."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una VM perdió unos archivos de trabajo tras detenerla y volver a arrancarla. Estaban en el disco temporal. ¿Qué debió hacerse?",
+          "options": ["Apagarla desde el sistema operativo para conservar ese disco", "Activar ZRS en la cuenta para replicar el disco temporal", "Guardarlos en un disco de datos administrado y persistente", "Aumentar el tamaño de la VM para ampliar el disco temporal"],
+          "answer": "Guardarlos en un disco de datos administrado y persistente",
+          "explanation": "El disco temporal es almacenamiento a corto plazo, no es un disco administrado y sus datos pueden perderse. La información persistente va en discos de datos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Necesitas seguir escribiendo si cae una zona y además conservar una copia en otra región. ¿Qué redundancia encaja?",
+          "options": ["GZRS, que combina zonas en la primaria y copia a la secundaria", "LRS, que mantiene varias copias dentro de un centro de datos", "ZRS, que replica de forma síncrona entre las zonas de la región", "GRS, que usa LRS en la primaria y replica a la secundaria"],
+          "answer": "GZRS, que combina zonas en la primaria y copia a la secundaria",
+          "explanation": "GZRS aplica ZRS en la región primaria y replica de forma asíncrona a otra región. GRS usa LRS en la primaria y ZRS no sale de la región."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una aplicación intenta leer un blob que está en el nivel Archive. ¿Qué hay que hacer antes de poder leerlo?",
+          "options": ["Pedir un SAS con permisos de lectura sobre ese blob archivado", "Añadir a la identidad el rol Storage Blob Data Contributor", "Esperar a que una política de ciclo de vida lo rehidrate sola", "Rehidratarlo a un nivel en línea y esperar a que termine"],
+          "answer": "Rehidratarlo a un nivel en línea y esperar a que termine",
+          "explanation": "Archive es un nivel fuera de línea: primero se rehidrata y puede tardar horas. Los permisos no cambian eso y las políticas de ciclo de vida no rehidratan blobs."
         }
       ]
     },
@@ -433,17 +580,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué opción suele ser más adecuada para datos relacionales con joins y transacciones SQL?",
-          "options": ["Azure SQL Database", "Azure Blob Storage", "Azure Virtual Network"],
-          "answer": "Azure SQL Database",
-          "explanation": "Azure SQL Database es un servicio relacional PaaS basado en SQL Server."
+          "question": "Un catálogo tiene productos JSON cuyos atributos cambian según la categoría y se leen por identificador. ¿Qué modelo encaja mejor?",
+          "options": ["Documento, que admite campos distintos en cada elemento", "Relacional, que obliga a fijar las columnas antes de escribir", "Grafo, que está pensado para recorrer relaciones profundas", "Almacenamiento de objetos, que permite consultar por atributo"],
+          "answer": "Documento, que admite campos distintos en cada elemento",
+          "explanation": "Un almacén de documentos admite formas de datos que evolucionan y encaja con APIs centradas en JSON. El modelo de grafo sirve cuando lo importante son los recorridos entre relaciones."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué consideración es importante al elegir Azure Cosmos DB?",
-          "options": ["Modelo de datos, distribución, patrón de consulta y rendimiento", "Solo el nombre del grupo de recursos", "Que cualquier modelo relacional se convierte automáticamente en una buena opción NoSQL"],
-          "answer": "Modelo de datos, distribución, patrón de consulta y rendimiento",
-          "explanation": "Cosmos DB está orientado a patrones NoSQL y escenarios que pueden beneficiarse de distribución y escalado; no reemplaza automáticamente a una base relacional."
+          "question": "Vas a probar Azure SQL Database con la oferta gratuita y no quieres cargos al agotar el límite mensual. ¿Qué configuras?",
+          "options": ["La opción BillOverUsage, que detiene la base al llegar al límite", "Un presupuesto de coste cero, que apaga la base automáticamente", "Un elastic pool, que reparte el límite gratuito sin facturar", "La opción AutoPause, que pausa la base al alcanzar el límite"],
+          "answer": "La opción AutoPause, que pausa la base al alcanzar el límite",
+          "explanation": "Con AutoPause la base se pausa al agotar la cantidad gratuita. BillOverUsage sigue cobrando, y un presupuesto solo avisa."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En Cosmos DB, las lecturas son lentas y caras: casi todas filtran por clienteId, pero la clave de partición es pais. ¿Qué conviene?",
+          "options": ["Editar la clave de partición del contenedor actual para usar clienteId", "Copiar los datos a un contenedor nuevo particionado por clienteId", "Subir a consistencia Strong para que las consultas lean una partición", "Añadir más regiones para repartir las particiones de cada país"],
+          "answer": "Copiar los datos a un contenedor nuevo particionado por clienteId",
+          "explanation": "Una clave con pocos valores que no coincide con los filtros provoca particiones calientes y consultas entre particiones. La clave no puede cambiarse en el sitio: hay que copiar los datos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una aplicación de Cosmos DB necesita que cada usuario vea sus propias escrituras, sin pagar de más. ¿Qué nivel de consistencia eliges?",
+          "options": ["Session, que garantiza leer lo escrito dentro de la sesión", "Strong, que es el nivel necesario para leer escrituras propias", "Eventual, que asegura el orden de lectura dentro de la sesión", "Consistent prefix, que siempre devuelve la última escritura"],
+          "answer": "Session, que garantiza leer lo escrito dentro de la sesión",
+          "explanation": "Session cubre exactamente esa necesidad con latencias comparables a eventual. Strong consume más RU por lectura, y eventual y consistent prefix pueden devolver datos antiguos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Añades dos regiones a una cuenta de Cosmos DB con 400 RU/s aprovisionadas, que tenía una sola. ¿Qué pasa con el rendimiento facturado?",
+          "options": ["Se reparte entre las regiones, con unas 133 RU/s en cada una", "Se aplica en cada región, así que se facturan 400 RU/s en las tres", "Se mantiene en 400 RU/s, porque las réplicas de lectura no cuentan", "Se factura una vez y solo se añade el tráfico entre las regiones"],
+          "answer": "Se aplica en cada región, así que se facturan 400 RU/s en las tres",
+          "explanation": "El rendimiento aprovisionado se aplica en cada región de la cuenta: con N regiones, las RU/s se multiplican. Añadir regiones mejora latencia y disponibilidad a cambio de coste."
         }
       ]
     },
@@ -485,17 +653,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué permite hacer Azure Policy?",
-          "options": ["Definir y evaluar reglas de gobernanza sobre recursos", "Reemplazar Microsoft Entra ID", "Garantizar que todos los recursos sean gratuitos"],
-          "answer": "Definir y evaluar reglas de gobernanza sobre recursos",
-          "explanation": "Azure Policy permite definir reglas, asignarlas a scopes y evaluar o controlar el cumplimiento según su efecto."
+          "question": "Quieres exigir una etiqueta en una suscripción compartida donde ya hay automatizaciones, sin romperlas. ¿Cómo empiezas?",
+          "options": ["Asignando la política con efecto audit y revisando qué incumple", "Asignando la política con efecto deny y corrigiendo cada fallo que surja", "Aplicando un bloqueo ReadOnly a la suscripción mientras etiquetas", "Quitando el rol Contributor a quien no suela poner las etiquetas"],
+          "answer": "Asignando la política con efecto audit y revisando qué incumple",
+          "explanation": "La documentación recomienda empezar con audit o auditIfNotExists para medir el impacto antes de reforzar con deny o modify. Así no se rompen despliegues existentes."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Para qué sirve principalmente un resource lock?",
-          "options": ["Reducir el riesgo de modificar o eliminar accidentalmente un recurso", "Cifrar los datos de un disco", "Asignar una región a una suscripción"],
-          "answer": "Reducir el riesgo de modificar o eliminar accidentalmente un recurso",
-          "explanation": "Los locks aplican restricciones de administración, como impedir eliminación o cambios, según el tipo de bloqueo."
+          "question": "Una persona con rol Contributor no puede crear una cuenta de almacenamiento en una región que su equipo tiene prohibida. ¿Qué la frena?",
+          "options": ["El rol Contributor, que no permite elegir la región de un recurso", "Una asignación de Azure Policy con efecto deny sobre la región", "Una etiqueta de región aplicada al grupo de recursos de destino", "Una recomendación de Azure Advisor pendiente de completar"],
+          "answer": "Una asignación de Azure Policy con efecto deny sobre la región",
+          "explanation": "RBAC decide quién puede actuar; Azure Policy evalúa cómo queda el recurso, sea quien sea. Aunque tenga permiso, un resultado que incumple una política deny se rechaza."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un grupo de recursos tiene la etiqueta environment=prod, pero sus máquinas no aparecen con ella en los informes. ¿Por qué?",
+          "options": ["Las etiquetas de grupo tardan un ciclo mensual en propagarse", "Las máquinas virtuales no admiten etiquetas y solo cuentan las del grupo", "Los valores de etiqueta no distinguen mayúsculas y se han fusionado", "Los recursos no heredan las etiquetas de su grupo de recursos"],
+          "answer": "Los recursos no heredan las etiquetas de su grupo de recursos",
+          "explanation": "La herencia no es automática. Para copiar etiquetas a los recursos se puede usar una política como Inherit a tag from the resource group. Los valores, además, sí distinguen mayúsculas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Pones un bloqueo ReadOnly a un grupo de recursos con una máquina virtual detenida. ¿Qué efecto lateral debes esperar?",
+          "options": ["No podrás arrancarla, porque esa operación usa una solicitud POST", "Seguirás arrancándola, porque arrancar no modifica su configuración", "Sus discos quedarán en solo lectura y el sistema no podrá escribir", "Solo los usuarios con rol Reader perderán la capacidad de arrancarla"],
+          "answer": "No podrás arrancarla, porque esa operación usa una solicitud POST",
+          "explanation": "ReadOnly bloquea operaciones de gestión que usan POST, como arrancar o reiniciar la máquina, y se aplica a todos los usuarios. No actúa sobre el plano de datos, como las escrituras en disco."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu equipo asigna una iniciativa ISO 27001 de Azure Policy y obtiene todo en verde. ¿Qué puedes afirmar?",
+          "options": ["Que la organización cumple ISO 27001 completa, incluidos sus procesos", "Que la aplicación hereda la certificación que tiene la plataforma Azure", "Que las comprobaciones técnicas que cubre la iniciativa se cumplen", "Que ya no hace falta revisar accesos, incidentes ni formación del equipo"],
+          "answer": "Que las comprobaciones técnicas que cubre la iniciativa se cumplen",
+          "explanation": "Una iniciativa evalúa propiedades de recursos, no procesos, formación ni contratos. Que la plataforma esté certificada tampoco significa que tu aplicación cumpla."
         }
       ]
     },
@@ -537,17 +726,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué se utiliza habitualmente para analizar logs y trazas almacenados en Log Analytics?",
-          "options": ["Kusto Query Language (KQL)", "Bicep", "CIDR"],
-          "answer": "Kusto Query Language (KQL)",
-          "explanation": "Log Analytics usa KQL para consultar registros y trazas recopilados en un workspace."
+          "question": "La latencia de una web ha subido y la petición atraviesa front-end, API y base de datos. ¿Qué señal muestra dónde se pierde el tiempo?",
+          "options": ["Una traza distribuida, que mide cada salto de la petición", "El Activity log, que registra el tiempo de cada petición web", "Una métrica de CPU, que indica qué componente responde lento", "Un presupuesto, que desglosa el consumo de cada componente"],
+          "answer": "Una traza distribuida, que mide cada salto de la petición",
+          "explanation": "La traza sigue una petición a través del sistema y muestra la duración en cada componente. El Activity log recoge operaciones sobre recursos, no las peticiones de usuario."
+        },
+        {
+          "type": "code_snippet",
+          "question": "¿Qué devuelve esta consulta?\nAppRequests\n| where TimeGenerated > ago(24h)\n| summarize count() by bin(TimeGenerated, 1h)",
+          "options": ["Las peticiones que duraron más de una hora durante el último día", "El total de peticiones de la última hora, agrupadas en 24 filas iguales", "El número de peticiones en cada intervalo de una hora del último día", "Las primeras 24 peticiones de cada hora, ordenadas por su duración"],
+          "answer": "El número de peticiones en cada intervalo de una hora del último día",
+          "explanation": "El filtro limita a las últimas 24 horas, y summarize cuenta filas agrupando el tiempo en tramos de una hora con bin. No se filtra ni ordena por duración."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué debe tener una alerta útil además de una condición técnica?",
-          "options": ["Una respuesta o responsable accionable", "Un nombre de recurso aleatorio", "Todos los logs de la suscripción sin filtro"],
-          "answer": "Una respuesta o responsable accionable",
-          "explanation": "Una alerta debe ayudar a tomar una acción; las señales y destinatarios han de ser pertinentes y proporcionales."
+          "question": "Quieres saber qué endpoint de tu API falla y qué dependencia externa provoca el error. ¿Qué herramienta usas?",
+          "options": ["Las métricas de plataforma, sin modificar nada de la aplicación", "Azure Status, que publica los errores de cada aplicación", "Cost analysis, filtrando por el recurso que sirve la API", "Application Insights, con la aplicación instrumentada"],
+          "answer": "Application Insights, con la aplicación instrumentada",
+          "explanation": "Application Insights es la función de APM de Azure Monitor: muestra fallos por petición y sus dependencias. Azure Status solo informa del estado global de los servicios."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una alerta de Service Health no funciona con el grupo de acciones que quieres usar. ¿Qué requisito conviene comprobar?",
+          "options": ["Que el grupo de acciones use solo notificaciones por SMS", "Que la regla sea de métrica y con severidad 0", "Que la región del grupo de acciones sea Global", "Que el grupo esté en la misma región que cada recurso"],
+          "answer": "Que la región del grupo de acciones sea Global",
+          "explanation": "Para alertas de Service Health, el grupo de acciones debe tener región Global. Estas alertas son de Activity log, no de métricas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Para abaratar un workspace propones bajar la retención analítica de las tablas a 7 días. ¿Qué efecto tiene en el coste?",
+          "options": ["No reduce el coste: 31 días van incluidos en la ingesta", "Reduce el coste en proporción, porque cada día se factura", "Elimina el cargo de ingesta de los datos con más de 7 días", "Detiene la ingesta cuando se llena el periodo de retención"],
+          "answer": "No reduce el coste: 31 días van incluidos en la ingesta",
+          "explanation": "Bajar la retención por debajo de 31 días no ahorra. En Logs el coste principal suele ser la ingesta, así que conviene recoger solo datos con un propósito."
         }
       ]
     },
@@ -587,17 +797,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué expresa principalmente un archivo Bicep?",
-          "options": ["El estado deseado de recursos de Azure", "Una secuencia de capturas del portal", "Una factura estimada de la suscripción"],
-          "answer": "El estado deseado de recursos de Azure",
-          "explanation": "Bicep es un lenguaje declarativo para describir recursos que Azure Resource Manager despliega."
+          "question": "Abres Cloud Shell, descargas archivos en una carpeta fuera de $HOME y al volver otro día no están. ¿Qué lo explica?",
+          "options": ["Cloud Shell borra $HOME cada vez que caduca una sesión", "El uso gratuito no incluye ningún tipo de almacenamiento", "El host es temporal y los archivos persisten solo en $HOME", "Los archivos se movieron a la suscripción activa al cerrar"],
+          "answer": "El host es temporal y los archivos persisten solo en $HOME",
+          "explanation": "Cada sesión corre en un host temporal; lo que persiste es $HOME, mediante un recurso compartido de archivos. Ese almacenamiento sí tiene su coste normal."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Para qué sirve una operación what-if?",
-          "options": ["Previsualizar cambios antes de desplegar una plantilla", "Cambiar automáticamente el plan de soporte", "Crear una identidad de usuario"],
-          "answer": "Previsualizar cambios antes de desplegar una plantilla",
-          "explanation": "What-if ayuda a revisar qué cambios propone un despliegue antes de aplicarlo."
+          "question": "Tienes dos suscripciones y quieres listar los grupos de la otra sin cambiar la activa. ¿Qué haces?",
+          "options": ["Añadir --subscription al comando az group list", "Ejecutar az account set y después az group list", "Ejecutar az login --tenant antes de cada consulta", "Usar az account show con el nombre de la otra"],
+          "answer": "Añadir --subscription al comando az group list",
+          "explanation": "--subscription afecta solo a ese comando. az account set cambia la suscripción activa para los siguientes, que es justo lo que se quiere evitar."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Este fragmento se despliega dos veces seguidas sin cambios. ¿Qué cabe esperar del segundo despliegue?\nresource st 'Microsoft.Storage/storageAccounts@2023-05-01' = { ... }",
+          "options": ["Se crea una segunda cuenta con un sufijo numérico distinto", "Falla, porque ya existe una cuenta con el mismo nombre en el grupo", "Se borra la cuenta y se vuelve a crear vacía con el mismo nombre", "El recurso queda igual, porque se declara un estado deseado"],
+          "answer": "El recurso queda igual, porque se declara un estado deseado",
+          "explanation": "Bicep es declarativo e idempotente: Resource Manager solo cambia lo que es diferente. Un script imperativo de pasos no garantiza ese comportamiento."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Pasas una contraseña a un parámetro marcado con @secure(). ¿Qué garantiza ese decorador?",
+          "options": ["Que queda cifrada dentro del archivo de parámetros que subas a Git", "Que Resource Manager no la guarda en el historial de despliegues", "Que ningún script ni salida del despliegue podrá llegar a mostrarla", "Que la opción --debug de la CLI la oculta al imprimir la petición"],
+          "answer": "Que Resource Manager no la guarda en el historial de despliegues",
+          "explanation": "@secure() evita que el valor se registre y se muestre como parámetro, pero no cifra los archivos fuente ni impide fugas en scripts o salidas. Además, --debug lo imprime en claro."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un what-if no muestra ningún cambio peligroso. ¿Qué conclusión es correcta?",
+          "options": ["Sirve de ayuda a la revisión, pero no demuestra que sea seguro", "Garantiza que el despliegue terminará sin errores de permisos", "Confirma que las referencias a listKeys() se han evaluado bien", "Indica que los recursos ya se actualizaron sin incidencias"],
+          "answer": "Sirve de ayuda a la revisión, pero no demuestra que sea seguro",
+          "explanation": "La propia documentación avisa de que un what-if correcto o vacío no demuestra por sí solo que el despliegue sea seguro. No modifica recursos ni evalúa funciones como listKeys()."
         }
       ]
     },
@@ -643,17 +874,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué evidencia demuestra mejor que el proyecto considera costes antes del despliegue?",
-          "options": ["Una estimación con supuestos, límites y estrategia de limpieza", "Una lista de servicios sin cantidades ni región", "Una captura del portal sin detalles del coste"],
-          "answer": "Una estimación con supuestos, límites y estrategia de limpieza",
-          "explanation": "La estimación debe explicar qué se modeló, bajo qué supuestos y cómo se evitarán recursos activos innecesarios."
+          "question": "En tu proyecto escribes el requisito «la web debe ser rápida». ¿Cómo lo mejoras?",
+          "options": ["Clasificándolo como funcional para que no requiera medición alguna", "Con un criterio comprobable, como cargar 50 avisos en 2 segundos", "Eligiendo primero una máquina grande que asegure la velocidad", "Añadiendo varias regiones para cubrir cualquier expectativa"],
+          "answer": "Con un criterio comprobable, como cargar 50 avisos en 2 segundos",
+          "explanation": "Un requisito debe ser verificable. Es no funcional, y conviene fijarlo antes de elegir servicios, ajustado a la escala real del proyecto."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué debe hacerse antes de publicar evidencias de un laboratorio?",
-          "options": ["Eliminar secretos y datos personales, y comprobar el estado de los recursos", "Compartir claves para que el revisor pueda entrar", "Dejar la suscripción abierta para que el proyecto siga disponible"],
-          "answer": "Eliminar secretos y datos personales, y comprobar el estado de los recursos",
-          "explanation": "La evidencia debe poder revisarse sin exponer credenciales o información sensible y sin dejar recursos facturables activos por accidente."
+          "question": "Tu tablón muestra avisos de texto que cambian dos veces por trimestre y se editan por Git. ¿Qué decisión sobre datos es más razonable?",
+          "options": ["Publicarlos como contenido estático, sin base de datos", "Usar Cosmos DB en varias regiones por su baja latencia", "Usar Azure SQL para guardar cada aviso en tablas relacionadas", "Instalar una base de datos propia en una máquina virtual"],
+          "answer": "Publicarlos como contenido estático, sin base de datos",
+          "explanation": "Si el contenido cambia poco y se versiona en Git, quizá no haga falta base de datos. Cada servicio añadido suma coste, configuración, seguridad y monitorización."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu API del proyecto debe leer de una cuenta de almacenamiento. ¿Qué diseño de acceso aplicas?",
+          "options": ["Clave de la cuenta guardada en una etiqueta del grupo de recursos", "Identidad administrada con un rol de datos limitado a lo necesario", "Rol Owner para la identidad de la API en toda la suscripción", "Contenedor de acceso público para que la API no necesite identidad"],
+          "answer": "Identidad administrada con un rol de datos limitado a lo necesario",
+          "explanation": "La identidad administrada evita claves en el código y el rol se limita por mínimo privilegio. Las etiquetas son texto plano y nunca deben guardar secretos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu estimación incluye cómputo y base de datos, pero no la telemetría ni el tráfico saliente. ¿Qué falta por hacer?",
+          "options": ["Omitirlos, porque un presupuesto cortará el gasto que no previste", "Omitirlos, porque la ingesta de logs nunca genera ningún cargo", "Sustituir la tabla por una cifra total sin supuestos que revisar", "Añadirlos con su uso supuesto, la región y la fecha de consulta"],
+          "answer": "Añadirlos con su uso supuesto, la región y la fecha de consulta",
+          "explanation": "La ingesta de telemetría y la transferencia saliente son costes que suelen olvidarse. El presupuesto solo avisa y una estimación sin supuestos no se puede revisar."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Terminas el laboratorio y borras su grupo de recursos con --no-wait. ¿Cómo confirmas la limpieza?",
+          "options": ["Comprobar que el grupo ya no existe y revisar los costes después", "Darla por hecha, porque el comando devolvió el control sin errores", "Mirar que el presupuesto no haya enviado alertas en esa hora", "Comprobar que las etiquetas del proyecto han dejado de aplicarse"],
+          "answer": "Comprobar que el grupo ya no existe y revisar los costes después",
+          "explanation": "Con --no-wait el comando no espera a que termine el borrado. Hay que verificarlo, por ejemplo con az group exists, y revisar Cost analysis unos días después porque los datos llegan con retraso."
         }
       ]
     }

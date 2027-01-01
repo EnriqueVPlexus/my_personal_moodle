@@ -480,15 +480,15 @@ export function makeContentService(ports: ContentPorts) {
         cooldown_minutes: number | null
       }
     ): Promise<ModuleQuizBankState | null> {
-      const serializedBank = input.questions.length > 0
-        ? JSON.stringify(input.questions.map(question => ({
-            type: question.type,
-            question: question.question,
-            options: question.options,
-            answer: question.answer,
-            ...(question.explanation ? { explanation: question.explanation } : {})
-          })))
-        : null
+      // An emptied bank is stored as '[]', not NULL: the seed sync fills NULL
+      // banks of bundled modules and would bring the removed quiz back.
+      const serializedBank = JSON.stringify(input.questions.map(question => ({
+        type: question.type,
+        question: question.question,
+        options: question.options,
+        answer: question.answer,
+        ...(question.explanation ? { explanation: question.explanation } : {})
+      })))
 
       const updatedRows = await modules.updateQuiz(moduleId, {
         quiz_bank: serializedBank,

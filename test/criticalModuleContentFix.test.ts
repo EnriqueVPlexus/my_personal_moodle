@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
@@ -8,6 +9,7 @@ import {
   CRITICAL_MODULE_CONTENT_FIXES as FIXES,
   fixCriticalModuleContent
 } from '../lib/persistence/bootstrap/criticalModuleContentFix'
+import { QUIZ_FIXES } from '../migrations/0026_module_quizzes_lesson_titles'
 import type { DatabaseClient } from '../lib/persistence/database'
 
 const clients: DatabaseClient[] = []
@@ -39,7 +41,13 @@ afterEach(async () => {
 describe('critical module content fix', () => {
   it('targets exactly what a fresh database is seeded with', async () => {
     const db = await seededDb()
-    for (const fix of FIXES) expect(await read(db, fix), `${fix.module} ${fix.column}`).toBe(fix.to)
+    for (const fix of FIXES) {
+      const later = QUIZ_FIXES.find(item =>
+        item.roadmap === fix.roadmap && item.module === fix.module && item.column === fix.column)
+      expect(await read(db, fix), `${fix.module} ${fix.column}`).toBe(later?.to ?? fix.to)
+      // A later migration replaced this value: it has to know it as published.
+      if (later) expect(later.from).toContain(createHash('sha256').update(fix.to, 'utf8').digest('hex'))
+    }
     expect(await fixCriticalModuleContent(db)).toBe(0)
   })
 

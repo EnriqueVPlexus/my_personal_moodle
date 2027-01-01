@@ -26,6 +26,7 @@
     "Repositorio y calidad de entrega": "20%",
     "Cuestionarios": "10%"
   },
+  "duration": "12 semanas",
   "modules": [
     {
       "position": 0,
@@ -78,7 +79,69 @@
         "Documento de 1-2 páginas o README en GitHub.",
         "Diagrama simple del flujo: código, pipeline, infraestructura, despliegue y monitorización."
       ],
-      "evaluation": "Quiz de fundamentos: DevOps, IaC, cloud, responsabilidad compartida y ciclo básico de entrega."
+      "evaluation": "Quiz de fundamentos: DevOps, IaC, cloud, responsabilidad compartida y ciclo básico de entrega.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Una empresa crea un \"equipo DevOps\" aparte que recibe el código de desarrollo y lo despliega solo. ¿Qué problema tiene ese enfoque?",
+          "options": [
+            "Impide usar integración continua, que exige que operaciones escriba las pruebas",
+            "Contradice las métricas DORA, que obligan a que cada persona despliegue su código",
+            "Reproduce el muro entre desarrollo y operaciones en lugar de compartir responsabilidad",
+            "Obliga a abandonar los contenedores, que requieren un único equipo por servicio"
+          ],
+          "answer": "Reproduce el muro entre desarrollo y operaciones en lugar de compartir responsabilidad",
+          "explanation": "DevOps es una forma de trabajar con responsabilidad compartida durante el ciclo de vida. Un equipo aislado vuelve a introducir traspasos y esperas; las herramientas son un medio, no el objetivo."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un script de despliegue ejecuta `echo \"export APP=prod\" >> entorno.sh` en cada ejecución. ¿Qué propiedad incumple?",
+          "options": [
+            "La idempotencia: repetirlo añade otra línea y cambia el resultado",
+            "La trazabilidad: el cambio no puede quedar registrado en el historial",
+            "El mínimo privilegio: añadir líneas exige permisos de administrador",
+            "El enfoque imperativo: un script no indica el orden de los comandos"
+          ],
+          "answer": "La idempotencia: repetirlo añade otra línea y cambia el resultado",
+          "explanation": "Una operación idempotente deja el mismo estado final tras una o varias ejecuciones. El operador >> añade siempre; habría que comprobar antes si la línea existe."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un equipo pequeño quiere desplegar una web sin encargarse de parchear el sistema operativo, y acepta las limitaciones de la plataforma. ¿Qué modelo encaja?",
+          "options": [
+            "IaaS, donde el proveedor entrega máquinas con el sistema ya parcheado",
+            "SaaS, donde el equipo despliega su código y configura el runtime",
+            "Nube privada, donde un tercero parchea los servidores propios",
+            "PaaS, donde el proveedor gestiona la infraestructura subyacente"
+          ],
+          "answer": "PaaS, donde el proveedor gestiona la infraestructura subyacente",
+          "explanation": "En PaaS gestionas tu aplicación y su configuración. En IaaS el sistema operativo es tuyo, SaaS ofrece aplicaciones ya hechas y la nube privada describe el modelo de despliegue, no quién parchea."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Despliegas una función serverless que lee de un almacenamiento de objetos. ¿Qué sigue siendo responsabilidad tuya?",
+          "options": [
+            "La seguridad física del centro de datos y del hardware de cómputo",
+            "Las dependencias del código, los permisos y el acceso a los datos",
+            "El parcheo del sistema operativo de los servidores que la ejecutan",
+            "Nada relevante, porque en serverless el proveedor asume la seguridad"
+          ],
+          "answer": "Las dependencias del código, los permisos y el acceso a los datos",
+          "explanation": "En servicios muy gestionados el proveedor cubre más capas, pero el cliente responde de su código, librerías, configuración, identidades y datos. Delegar la operación no es delegar la seguridad."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Descubres una clave de API real en un commit antiguo de un repositorio remoto. ¿Qué debes hacer primero?",
+          "options": [
+            "Borrar el fichero en un commit nuevo para retirarla del repositorio",
+            "Añadir el fichero a .gitignore para que Git deje de publicarlo",
+            "Poner el repositorio en privado y conservar la misma clave",
+            "Revocarla o rotarla en el proveedor y generar una clave nueva"
+          ],
+          "answer": "Revocarla o rotarla en el proveedor y generar una clave nueva",
+          "explanation": "La clave queda en el historial y puede haber copias, así que debe considerarse comprometida. Borrar el fichero, ignorarlo o cerrar el repositorio no anula una credencial que ya ha salido."
+        }
+      ]
     },
     {
       "position": 1,
@@ -141,7 +204,69 @@
         "README con uso, ejemplos de salida y explicación de permisos.",
         "Captura o log de ejecución correcta."
       ],
-      "evaluation": "Revisión del script: claridad, uso de argumentos, tratamiento de errores y comandos utilizados."
+      "evaluation": "Revisión del script: claridad, uso de argumentos, tratamiento de errores y comandos utilizados.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Un fichero con credenciales solo debe poder leerlo y escribirlo su propietario. ¿Qué modo le asignas?",
+          "options": [
+            "644",
+            "700",
+            "600",
+            "660"
+          ],
+          "answer": "600",
+          "explanation": "6 suma lectura y escritura para el propietario y los ceros niegan todo a grupo y otros. 644 deja leer a cualquiera, 660 abre el fichero al grupo y 700 añade una ejecución que no hace falta."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "`systemctl status` muestra que tu servicio funciona, pero tras reiniciar la máquina no arranca. ¿Qué te falta probablemente?",
+          "options": [
+            "Habilitarlo con systemctl enable para que arranque con el sistema",
+            "Ejecutar systemctl start otra vez para dejarlo activo de forma permanente",
+            "Ejecutar systemctl restart, que registra la unidad en cada arranque",
+            "Lanzarlo con ps -ef para que quede anotado como proceso del sistema"
+          ],
+          "answer": "Habilitarlo con systemctl enable para que arranque con el sistema",
+          "explanation": "start activa el servicio ahora; enable crea los enlaces para el arranque y no lo inicia salvo con --now. restart solo detiene y vuelve a iniciar."
+        },
+        {
+          "type": "code_snippet",
+          "question": "En un script, `curl -s https://example.com/salud && echo OK` imprime OK aunque el servidor responde 500. ¿Qué cambio lo corrige?",
+          "options": [
+            "Añadir -I para que curl pida las cabeceras y valide el estado",
+            "Añadir -f para que curl falle ante respuestas HTTP de error",
+            "Añadir --connect-timeout para convertir el 500 en un error",
+            "Añadir set -o pipefail para detectar el código HTTP devuelto"
+          ],
+          "answer": "Añadir -f para que curl falle ante respuestas HTTP de error",
+          "explanation": "Sin --fail, curl considera correcta una transferencia aunque el estado sea 400 o superior. -I solo pide cabeceras, el timeout limita la conexión y pipefail no interpreta códigos HTTP."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un script recibe el argumento `informe final.txt` y ejecuta `rm $1`. ¿Qué ocurre y cómo se evita?",
+          "options": [
+            "Bash lo trata como un patrón; hay que escribir '$1' con comillas simples",
+            "rm rechaza los espacios; hay que sustituirlo por $@ sin comillas",
+            "Bash separa en dos palabras; hay que escribir \"$1\" entre comillas",
+            "No hay problema, porque un argumento nunca se vuelve a separar"
+          ],
+          "answer": "Bash separa en dos palabras; hay que escribir \"$1\" entre comillas",
+          "explanation": "Una variable sin comillas sufre separación de palabras, así que rm recibiría dos nombres. Las comillas dobles expanden la variable conservando el valor; las simples dejarían el texto literal $1."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Quieres contar cuántas veces aparece cada línea de un fichero con `uniq -c`. ¿Qué pipeline es correcto?",
+          "options": [
+            "uniq -c accesos.log | sort",
+            "sort accesos.log | uniq -c",
+            "grep -c . accesos.log | uniq",
+            "uniq -c accesos.log | uniq"
+          ],
+          "answer": "sort accesos.log | uniq -c",
+          "explanation": "uniq solo agrupa repeticiones consecutivas, así que la entrada debe ordenarse antes. Ordenar después no fusiona los recuentos parciales, y grep -c solo da el número total de líneas."
+        }
+      ]
     },
     {
       "position": 2,
@@ -209,7 +334,69 @@
         "Captura de conflicto resuelto.",
         "Captura de pipeline ejecutado correctamente."
       ],
-      "evaluation": "Revisión del historial Git, calidad de mensajes, uso de ramas y pipeline mínimo."
+      "evaluation": "Revisión del historial Git, calidad de mensajes, uso de ramas y pipeline mínimo.",
+      "quiz": [
+        {
+          "type": "code_snippet",
+          "question": "Haces `git add app.py`, vuelves a editar el fichero y ejecutas `git commit`. ¿Qué contiene el commit?",
+          "options": [
+            "La versión preparada al ejecutar git add, sin la última edición",
+            "La versión actual del disco, porque el fichero ya tiene seguimiento",
+            "Las dos versiones, guardadas como dos commits consecutivos",
+            "Nada, porque Git cancela el commit si el fichero cambió"
+          ],
+          "answer": "La versión preparada al ejecutar git add, sin la última edición",
+          "explanation": "git add prepara el contenido tal como está en ese momento. Los cambios posteriores quedan sin preparar hasta repetir git add; git diff los muestra y git diff --staged enseña lo preparado."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu rama local tiene tres commits sin publicar y `main` ha avanzado. Quieres una historia lineal. ¿Qué operación es adecuada?",
+          "options": [
+            "git merge main desde tu rama, que reordena tus commits sobre main",
+            "git rebase sobre tu rama estando en main, aunque main sea compartida",
+            "git reset --hard main, que coloca tus commits al final de main",
+            "git rebase main desde tu rama, ya que esos commits no son compartidos"
+          ],
+          "answer": "git rebase main desde tu rama, ya que esos commits no son compartidos",
+          "explanation": "Rebase reaplica tus commits sobre la punta de main; es seguro porque nadie se ha basado en ellos. merge crea un commit de fusión, rebasar main reescribe historia compartida y reset --hard descarta tu trabajo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un merge se detiene con conflictos y no entiendes qué cambió cada lado. ¿Cómo vuelves al estado anterior con seguridad?",
+          "options": [
+            "Ejecutar git commit -a sin editar",
+            "Ejecutar git merge --abort",
+            "Ejecutar git branch -D en tu rama",
+            "Borrar los marcadores y hacer add"
+          ],
+          "answer": "Ejecutar git merge --abort",
+          "explanation": "merge --abort cancela la fusión y restaura el estado previo. Confirmar sin resolver guardaría marcadores en el código, y borrar los marcadores a ciegas mezclaría los cambios sin entenderlos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu pull request muestra un check fallido, aunque la persona revisora ya la aprobó. ¿Qué es lo adecuado?",
+          "options": [
+            "Fusionar, porque la aprobación humana sustituye a las pruebas automáticas",
+            "Cerrar la pull request y subir el cambio directamente a la rama main",
+            "Leer el log, corregir con un nuevo commit en la rama y esperar el check",
+            "Quitar el job del workflow para que la caja de fusión quede en verde"
+          ],
+          "answer": "Leer el log, corregir con un nuevo commit en la rama y esperar el check",
+          "explanation": "Las comprobaciones y la revisión cubren cosas distintas. La corrección se añade a la misma rama y el pipeline se ejecuta de nuevo; saltarse el check integra código que se sabe defectuoso."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Has subido `.env` con una contraseña y ahora lo añades a `.gitignore`. ¿Qué queda pendiente?",
+          "options": [
+            "Rotar la contraseña, porque el fichero sigue en el historial",
+            "Nada, porque .gitignore retira el fichero de todos los commits",
+            "Ejecutar git diff --staged para borrar la copia del remoto",
+            "Crear una rama nueva, que ya no incluirá commits anteriores"
+          ],
+          "answer": "Rotar la contraseña, porque el fichero sigue en el historial",
+          "explanation": ".gitignore solo afecta a ficheros sin seguimiento y no reescribe historia. El secreto ya pudo copiarse, así que hay que invalidarlo; además conviene dejar de seguir el fichero con git rm --cached."
+        }
+      ]
     },
     {
       "position": 3,
@@ -270,7 +457,69 @@
         "Captura del bucket o contenedor de almacenamiento.",
         "Checklist de limpieza de recursos."
       ],
-      "evaluation": "Preguntas sobre acceso SSH, firewall/security groups, almacenamiento de objetos y limpieza de costes."
+      "evaluation": "Preguntas sobre acceso SSH, firewall/security groups, almacenamiento de objetos y limpieza de costes.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Terminas un laboratorio en AWS pero quieres volver a usar la misma VM mañana sin pagar por la instancia encendida. ¿Qué haces?",
+          "options": [
+            "Terminar la instancia, que después puede volver a arrancarse cuando quieras",
+            "Cerrar el puerto 22 en el security group para que deje de facturarse",
+            "Dejarla encendida y poner una alerta, que detendrá el gasto al saltar",
+            "Detener la instancia, revisando qué recursos asociados se siguen facturando"
+          ],
+          "answer": "Detener la instancia, revisando qué recursos asociados se siguen facturando",
+          "explanation": "Detener permite arrancarla después, aunque discos y otros recursos pueden seguir generando cargos. Terminar es irreversible, el firewall no afecta a la facturación y una alerta solo avisa."
+        },
+        {
+          "type": "code_snippet",
+          "question": "`ssh -i lab.pem ec2-user@host` falla con \"unprotected private key file\". ¿Qué comando lo resuelve?",
+          "options": [
+            "chmod 644 lab.pem",
+            "chmod 400 lab.pem",
+            "chmod 777 lab.pem",
+            "chown root lab.pem"
+          ],
+          "answer": "chmod 400 lab.pem",
+          "explanation": "OpenSSH rechaza claves privadas con permisos demasiado abiertos; 400 la deja de solo lectura para tu usuario. 644 y 777 permiten leerla a otros, y cambiar el propietario a root impediría usarla."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En un NSG de Azure tienes una regla Deny SSH con prioridad 200 y otra Allow SSH desde tu IP con prioridad 300. ¿Qué ocurre al conectar?",
+          "options": [
+            "Se permite: una regla con origen más concreto gana a una general",
+            "Se permite: el número de prioridad más alto es el que prevalece",
+            "Se permite: en un NSG las reglas Allow ganan sobre las Deny",
+            "Se deniega: la prioridad 200 se evalúa antes y detiene la búsqueda"
+          ],
+          "answer": "Se deniega: la prioridad 200 se evalúa antes y detiene la búsqueda",
+          "explanation": "En un NSG se procesa primero el número más bajo y, al coincidir, no se evalúan más reglas. La solución es dar a la regla Allow una prioridad menor. En AWS, en cambio, los security groups solo permiten."
+        },
+        {
+          "type": "code_snippet",
+          "question": "`aws s3 rb s3://mi-lab` falla porque el bucket tiene objetos sin versionado. ¿Qué opción lo borra junto con su contenido?",
+          "options": [
+            "aws s3 ls s3://mi-lab --force",
+            "aws s3 mb s3://mi-lab --force",
+            "aws s3 rb s3://mi-lab --force",
+            "aws s3 cp s3://mi-lab --force"
+          ],
+          "answer": "aws s3 rb s3://mi-lab --force",
+          "explanation": "rb solo elimina buckets vacíos; con --force borra antes los objetos no versionados. Si hay versiones, seguirá fallando hasta eliminarlas. mb crea, cp copia y ls lista."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un ADR ya aceptado fijó una región y ahora el equipo decide cambiarla. ¿Cómo se registra?",
+          "options": [
+            "Con un ADR nuevo, marcando el anterior como Superseded",
+            "Editando el ADR aceptado para que muestre la región actual",
+            "Borrando el ADR antiguo y explicando el cambio en un chat",
+            "Devolviendo el ADR a Proposed y sobrescribiendo su contexto"
+          ],
+          "answer": "Con un ADR nuevo, marcando el anterior como Superseded",
+          "explanation": "Un ADR aceptado es inmutable: se conserva el motivo de la decisión original y un documento nuevo la sustituye. Editarlo o borrarlo hace perder por qué se decidió."
+        }
+      ]
     },
     {
       "position": 4,
@@ -328,7 +577,69 @@
         "Captura de la app funcionando desde navegador.",
         "Captura de docker ps y logs."
       ],
-      "evaluation": "Revisión de Dockerfile, comandos utilizados, exposición de puerto y uso de variables/volúmenes."
+      "evaluation": "Revisión de Dockerfile, comandos utilizados, exposición de puerto y uso de variables/volúmenes.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Un contenedor guarda ficheros en su sistema de archivos. Lo eliminas y creas otro desde la misma imagen. ¿Qué pasa con los ficheros?",
+          "options": [
+            "Aparecen, porque los cambios quedaron incorporados a la imagen",
+            "Desaparecen, porque estaban en la capa de escritura del anterior",
+            "Aparecen, porque Docker guarda toda escritura en un volumen",
+            "Desaparecen solo si antes se borró también la imagen local"
+          ],
+          "answer": "Desaparecen, porque estaban en la capa de escritura del anterior",
+          "explanation": "La imagen es inmutable y cada contenedor añade su propia capa de escritura, que se elimina con él. Para conservar datos hay que montar un volumen o un bind mount."
+        },
+        {
+          "type": "code_snippet",
+          "question": "El Dockerfile incluye `EXPOSE 8000` y ejecutas `docker run -d web`, pero el navegador no llega. ¿Qué comando lo publica solo en tu máquina?",
+          "options": [
+            "docker run -d --expose 127.0.0.1:8080 web",
+            "docker run -d -p 8000:127.0.0.1:8080 web",
+            "docker run -d -p 127.0.0.1:8080:8000 web",
+            "docker run -d -e PORT=127.0.0.1:8080 web"
+          ],
+          "answer": "docker run -d -p 127.0.0.1:8080:8000 web",
+          "explanation": "EXPOSE solo documenta el puerto. Publicar requiere -p con el formato [IP:]host:contenedor; al indicar 127.0.0.1 no queda accesible desde la red. Una variable de entorno no publica nada."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Con `ENTRYPOINT [\"python\"]` y `CMD [\"app.py\"]`, ¿qué ejecuta `docker run img otro.py`?",
+          "options": [
+            "python app.py otro.py",
+            "python otro.py",
+            "otro.py en lugar de python",
+            "app.py con otro.py como entrada"
+          ],
+          "answer": "python otro.py",
+          "explanation": "Los argumentos de docker run sustituyen a CMD y se añaden a un ENTRYPOINT en forma exec. El ejecutable se mantiene y app.py, que era el argumento por defecto, se reemplaza."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En un proyecto, la web debe conectar con la base de datos usando su nombre y la base no debe ser accesible desde fuera. ¿Qué configuras?",
+          "options": [
+            "Una red bridge propia y sin publicar el puerto de la base de datos",
+            "La red bridge por defecto, publicando el puerto de la base de datos",
+            "La red host para ambos, conectando la web mediante su nombre",
+            "La red none para la base y localhost como dirección desde la web"
+          ],
+          "answer": "Una red bridge propia y sin publicar el puerto de la base de datos",
+          "explanation": "Solo las redes definidas por el usuario resuelven contenedores por nombre. Sin -p la base queda accesible para los contenedores de esa red. localhost es el propio contenedor y none lo aísla del todo."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un `RUN pip install` se repite en cada cambio de código porque el Dockerfile hace `COPY . .` antes. ¿Qué cambio aprovecha la caché?",
+          "options": [
+            "Añadir el código fuente a .dockerignore para que no invalide la capa",
+            "Sustituir RUN por CMD para instalar las dependencias al arrancar",
+            "Usar el tag latest en FROM para que Docker conserve las capas",
+            "Copiar primero las dependencias, instalarlas y copiar el código después"
+          ],
+          "answer": "Copiar primero las dependencias, instalarlas y copiar el código después",
+          "explanation": "Al cambiar una capa se reconstruyen esa y las siguientes. Poniendo arriba lo que cambia poco, la instalación se reutiliza. Excluir el código o instalar al arrancar rompe la imagen o la encarece."
+        }
+      ]
     },
     {
       "position": 5,
@@ -386,7 +697,69 @@
         "Captura del recurso creado.",
         "README con instrucciones y limpieza."
       ],
-      "evaluation": "Revisión de estructura Terraform, variables, plan/apply/destroy y manejo responsable de credenciales."
+      "evaluation": "Revisión de estructura Terraform, variables, plan/apply/destroy y manejo responsable de credenciales.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "¿Qué efecto tiene versionar `.terraform.lock.hcl` en Git?",
+          "options": [
+            "El equipo y el CI comparten el mismo estado y su bloqueo",
+            "El equipo y el CI instalan las mismas versiones de providers",
+            "El equipo y el CI usan las mismas credenciales del provider",
+            "El equipo y el CI omiten el comando init en cada ejecución"
+          ],
+          "answer": "El equipo y el CI instalan las mismas versiones de providers",
+          "explanation": "El lockfile registra las versiones de providers seleccionadas por init. El estado y su bloqueo dependen del backend, y las credenciales no deben estar en el repositorio."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Cambias la etiqueta de `resource \"aws_instance\" \"web\"` a `\"app\"` sin más. ¿Qué propondrá el plan?",
+          "options": [
+            "Renombrar en la nube la instancia existente sin interrumpirla",
+            "No hacer nada, porque la etiqueta no afecta al recurso real",
+            "Destruir la instancia registrada como web y crear otra como app",
+            "Crear una instancia app y mantener web fuera de la gestión"
+          ],
+          "answer": "Destruir la instancia registrada como web y crear otra como app",
+          "explanation": "La etiqueta no cambia el recurso en la nube, pero sí su dirección en Terraform, que es como se relaciona con el estado. Sin indicar el traslado, ve un recurso que sobra y otro que falta."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Existe `terraform.tfvars` con `instance_type = \"t3.micro\"` y ejecutas `plan -var 'instance_type=t3.small'`. ¿Qué valor se usa?",
+          "options": [
+            "t3.small, porque -var tiene más precedencia que ese fichero",
+            "t3.micro, porque los ficheros tfvars ganan a la línea de comandos",
+            "El default de la variable, porque hay dos valores en conflicto",
+            "Ninguno, porque Terraform pide confirmar cuál de los dos usar"
+          ],
+          "answer": "t3.small, porque -var tiene más precedencia que ese fichero",
+          "explanation": "-var y -var-file tienen la mayor precedencia, por encima de los ficheros .tfvars, las variables TF_VAR_ y el default."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Dos personas guardan el estado en el mismo bucket S3 y quieren impedir applies simultáneos. ¿Qué deben configurar en el backend?",
+          "options": [
+            "encrypt = true, que impide escribir mientras se cifra",
+            "El versionado del bucket, que bloquea el segundo apply",
+            "prevent_destroy, que reserva el estado para una persona",
+            "use_lockfile = true, que activa el bloqueo nativo en S3"
+          ],
+          "answer": "use_lockfile = true, que activa el bloqueo nativo en S3",
+          "explanation": "El bloqueo nativo de S3 se activa con use_lockfile. encrypt protege el contenido, el versionado permite recuperar versiones y prevent_destroy es una regla de lifecycle de recursos."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Tienes un bucket de laboratorio con objetos y `force_destroy = true` ya aplicado. ¿Qué hace `terraform destroy`?",
+          "options": [
+            "Falla porque el provider no borra un bucket que aún tiene objetos",
+            "Borra antes todos los objetos, sin recuperación, y después el bucket",
+            "Borra el bucket y conserva los objetos en otro bucket del provider",
+            "Saca el bucket del estado sin borrar nada de lo que tiene en la nube"
+          ],
+          "answer": "Borra antes todos los objetos, sin recuperación, y después el bucket",
+          "explanation": "force_destroy vacía el bucket antes de eliminarlo y los objetos no se recuperan: útil en laboratorio y peligroso con datos reales. Sin él, destroy da error hasta vaciarlo."
+        }
+      ]
     },
     {
       "position": 6,
@@ -444,7 +817,69 @@
         "Captura de Nginx funcionando.",
         "README explicando idempotencia."
       ],
-      "evaluation": "Revisión de playbook, inventario, variables y resultado repetible."
+      "evaluation": "Revisión de playbook, inventario, variables y resultado repetible.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "En un inventario, el grupo `webservers` define `http_port: 80` y el host `web1` define `http_port: 8080`. ¿Qué valor recibe `web1`?",
+          "options": [
+            "80, porque las variables de grupo se aplican después que las de host",
+            "80, porque group_vars tiene prioridad sobre las variables del host",
+            "Ninguno, porque Ansible detiene el play ante valores en conflicto",
+            "8080, porque la variable de host tiene prioridad sobre la de grupo"
+          ],
+          "answer": "8080, porque la variable de host tiene prioridad sobre la de grupo",
+          "explanation": "La precedencia en inventario va de all a grupo padre, grupo hijo y por último el host, que gana. Para saber de dónde sale un valor ayuda ansible-inventory --host."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Ejecutas un playbook por segunda vez y una task con `command: apt-get install nginx` sigue marcando `changed`. ¿Qué la arregla?",
+          "options": [
+            "Añadir become: true para que Ansible recuerde la instalación anterior",
+            "Ejecutar con --check, que hace idempotentes las órdenes arbitrarias",
+            "Usar ansible.builtin.apt con state: present, que comprueba el estado",
+            "Mover la orden a un handler, que así dejará de reportar cambios"
+          ],
+          "answer": "Usar ansible.builtin.apt con state: present, que comprueba el estado",
+          "explanation": "Ansible no sabe qué hace una orden de command y la reporta como cambio. El módulo apt declara el estado deseado y solo actúa si falta. --check no modifica la naturaleza de la task."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Dos tasks cambian ficheros de configuración y notifican al mismo handler que reinicia el servicio. ¿Cuándo y cuántas veces se ejecuta?",
+          "options": [
+            "Una sola vez, al final del play",
+            "Dos veces, tras cada una de las tasks",
+            "Una vez, justo tras la primera task",
+            "Dos veces, al final del playbook"
+          ],
+          "answer": "Una sola vez, al final del play",
+          "explanation": "Por defecto los handlers corren al final del play y una única vez aunque varias tasks los notifiquen. Además, solo se disparan si la task que notifica reportó changed."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Añades un usuario al grupo `sudo` con `ansible.builtin.user` y `groups: sudo`, y pierde sus otros grupos suplementarios. ¿Qué faltaba?",
+          "options": [
+            "become: true",
+            "append: true",
+            "state: present",
+            "create_home: true"
+          ],
+          "answer": "append: true",
+          "explanation": "Sin append, groups deja al usuario únicamente en los grupos listados. Con append: true se añaden sin quitar los existentes; conviene escribirlo siempre de forma explícita."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Vas a activar UFW en un servidor remoto con política de entrada `deny`. ¿Qué orden de tareas evita quedarte fuera?",
+          "options": [
+            "Activar el firewall, fijar la política deny y después permitir SSH",
+            "Fijar la política deny, activar y permitir SSH mediante un handler",
+            "Permitir SSH y los puertos de la aplicación antes de denegar y activar",
+            "Resetear el firewall y dejar que SSH quede abierto por defecto"
+          ],
+          "answer": "Permitir SSH y los puertos de la aplicación antes de denegar y activar",
+          "explanation": "Si se deniega la entrada antes de permitir SSH se pierde la conexión con la que Ansible gestiona la máquina. El handler correría al final, cuando ya no se podría llegar."
+        }
+      ]
     },
     {
       "position": 7,
@@ -502,7 +937,69 @@
         "Captura de logs.",
         "README con comandos y explicación."
       ],
-      "evaluation": "Preguntas sobre Pod, Deployment, Service, réplicas y comandos kubectl."
+      "evaluation": "Preguntas sobre Pod, Deployment, Service, réplicas y comandos kubectl.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Creas un Pod suelto, sin controlador, y alguien lo borra. ¿Qué ocurre?",
+          "options": [
+            "Kubernetes lo recrea en otro nodo con la misma dirección IP",
+            "No vuelve a crearse, porque nada declara que deba existir",
+            "El kubelet lo reinicia, ya que reiniciar contenedor y Pod es igual",
+            "El Service asociado genera otro a partir de su selector de labels"
+          ],
+          "answer": "No vuelve a crearse, porque nada declara que deba existir",
+          "explanation": "Un Pod borrado no regresa por sí solo. Para reemplazo automático se usa un Deployment u otro recurso de carga. Un Service solo dirige tráfico a Pods existentes."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Escalas con `kubectl scale deployment/web --replicas=5`. El YAML del repositorio dice `replicas: 3` y se vuelve a aplicar. ¿Resultado?",
+          "options": [
+            "El Deployment vuelve a tener 3 réplicas",
+            "El Deployment conserva las 5 réplicas",
+            "El Deployment suma ambas y llega a 8",
+            "El apply falla por conflicto de valores"
+          ],
+          "answer": "El Deployment vuelve a tener 3 réplicas",
+          "explanation": "apply impone lo que declara el manifiesto, por lo que deshace el cambio imperativo. Por eso en equipo se edita replicas en el fichero y se versiona."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un Service existe y resuelve por DNS, pero no responde y su EndpointSlice está vacío. ¿Qué revisas primero?",
+          "options": [
+            "Que el tipo del Service sea LoadBalancer en el clúster",
+            "Que containerPort abra el puerto en el cortafuegos del nodo",
+            "Que el Deployment conserve el ReplicaSet de la revisión anterior",
+            "Que el selector coincida con las etiquetas de los Pods"
+          ],
+          "answer": "Que el selector coincida con las etiquetas de los Pods",
+          "explanation": "Sin endpoints, el Service no ha encontrado Pods que encajen con su selector (o no están disponibles). Un ClusterIP no necesita balanceador y containerPort solo documenta."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un Pod está en `CrashLoopBackOff`. ¿Qué comando muestra por qué murió la ejecución anterior del contenedor?",
+          "options": [
+            "kubectl get pod <pod> -o wide",
+            "kubectl logs <pod> --previous",
+            "kubectl exec -it <pod> -- sh",
+            "kubectl get events --previous"
+          ],
+          "answer": "kubectl logs <pod> --previous",
+          "explanation": "--previous recupera los logs de la instancia anterior. exec suele fallar si el contenedor no se mantiene en marcha, y get -o wide solo añade IP y nodo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un Pod recién creado queda en `Pending` varios minutos. ¿Dónde buscas la causa y cuál es la más habitual?",
+          "options": [
+            "En kubectl logs: la aplicación suele terminar con error al arrancar",
+            "En los EndpointSlice: el Service todavía no ha registrado el Pod",
+            "En los eventos de describe: suelen faltar recursos para planificarlo",
+            "En rollout history: la revisión anterior bloquea la planificación"
+          ],
+          "answer": "En los eventos de describe: suelen faltar recursos para planificarlo",
+          "explanation": "Pending indica que el planificador no ha podido colocar el Pod; describe muestra sus mensajes. Sin contenedor en ejecución no hay logs, y el Service no influye en la planificación."
+        }
+      ]
     },
     {
       "position": 8,
@@ -559,7 +1056,69 @@
         "Captura de Argo CD o Flux sincronizado.",
         "README explicando el flujo GitOps."
       ],
-      "evaluation": "Revisión del chart, parametrización y explicación del flujo GitOps."
+      "evaluation": "Revisión del chart, parametrización y explicación del flujo GitOps.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Corriges una plantilla de tu chart sin cambiar la aplicación que despliega. ¿Qué campo de `Chart.yaml` debes subir?",
+          "options": [
+            "version, que identifica el chart",
+            "appVersion, que identifica el chart",
+            "apiVersion, que cuenta las revisiones",
+            "name, que distingue cada release"
+          ],
+          "answer": "version, que identifica el chart",
+          "explanation": "version es la versión del paquete y cambia con plantillas o valores; appVersion informa de la aplicación empaquetada. apiVersion describe el formato del chart."
+        },
+        {
+          "type": "code_snippet",
+          "question": "`values.yaml` tiene `replicaCount: 2`, `values-prod.yaml` pone 4 y ejecutas `helm install demo . -f values-prod.yaml --set replicaCount=3`. ¿Cuántas réplicas?",
+          "options": [
+            "2",
+            "4",
+            "9",
+            "3"
+          ],
+          "answer": "3",
+          "explanation": "La precedencia crece desde values.yaml del chart, luego los ficheros -f y por último --set, que gana. Los valores se sustituyen, no se suman."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres comprobar qué manifiestos genera tu chart sin contactar con el clúster. ¿Qué usas?",
+          "options": [
+            "helm install",
+            "helm template",
+            "helm history",
+            "helm rollback"
+          ],
+          "answer": "helm template",
+          "explanation": "helm template renderiza localmente las plantillas con los valores. install crea recursos, history y rollback trabajan sobre releases ya desplegadas. Un render correcto no garantiza que la API lo acepte."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Con Argo CD y `selfHeal: true`, alguien cambia las réplicas en producción con `kubectl edit`. ¿Qué ocurrirá?",
+          "options": [
+            "Argo CD hará commit del valor nuevo en el repositorio de Git",
+            "El cambio se mantendrá hasta que alguien haga push al repositorio",
+            "La Application se borrará del clúster al detectar la diferencia",
+            "Argo CD revertirá el cambio para igualar lo que declara Git"
+          ],
+          "answer": "Argo CD revertirá el cambio para igualar lo que declara Git",
+          "explanation": "selfHeal corrige la deriva respecto a Git, que es la fuente de verdad. El agente no escribe el estado real en el repositorio: un cambio duradero debe llegar por pull request."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una Application de Argo CD aparece como `Synced`, pero sus Pods no arrancan. ¿Cómo se interpreta?",
+          "options": [
+            "Git contiene manifiestos distintos de los aplicados en el clúster",
+            "La sincronización automática está desactivada y falta ejecutarla",
+            "Los manifiestos coinciden con Git, pero la aplicación no está sana",
+            "El repositorio no se ha consultado desde el último intervalo"
+          ],
+          "answer": "Los manifiestos coinciden con Git, pero la aplicación no está sana",
+          "explanation": "Synced compara estado deseado y aplicado; Healthy indica si funciona. Un manifiesto fielmente aplicado puede referirse a una imagen inexistente o a una configuración errónea."
+        }
+      ]
     },
     {
       "position": 9,
@@ -618,7 +1177,69 @@
         "Consulta de logs en Loki o salida de Fluentd.",
         "Documento breve de señales observadas."
       ],
-      "evaluation": "Revisión de métricas, logs, dashboard y explicación de una incidencia simulada."
+      "evaluation": "Revisión de métricas, logs, dashboard y explicación de una incidencia simulada.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Graficas un counter de peticiones HTTP y ves una línea que solo sube. ¿Qué consulta muestra cuántas peticiones llegan por segundo?",
+          "options": [
+            "rate(http_requests_total[5m])",
+            "count(http_requests_total)",
+            "http_requests_total[5m]",
+            "up{job=\"http_requests\"}"
+          ],
+          "answer": "rate(http_requests_total[5m])",
+          "explanation": "rate calcula la velocidad media por segundo de un counter en la ventana indicada. count cuenta series, no peticiones, y el selector con rango por sí solo devuelve muestras sin procesar."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En Grafana, ambos en el mismo Docker Compose, el data source `http://localhost:9090` no conecta con Prometheus. ¿Por qué?",
+          "options": [
+            "Prometheus debe enviar sus métricas a Grafana antes de poder consultarlas",
+            "localhost es el propio contenedor de Grafana; usa el nombre del servicio",
+            "Grafana solo admite data sources que se declaren mediante provisioning",
+            "El puerto 9090 pertenece a Node Exporter y Prometheus escucha en el 3000"
+          ],
+          "answer": "localhost es el propio contenedor de Grafana; usa el nombre del servicio",
+          "explanation": "Dentro de un contenedor, localhost apunta a él mismo. Con Compose se usa http://prometheus:9090. Grafana consulta a Prometheus, no al revés, y el 3000 es el puerto de Grafana."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Vas a enviar logs a Loki. ¿Cuál de estos datos NO conviene convertir en etiqueta?",
+          "options": [
+            "El entorno, como prod o staging",
+            "El nombre de la aplicación",
+            "El ID de usuario de cada petición",
+            "El namespace de Kubernetes"
+          ],
+          "answer": "El ID de usuario de cada petición",
+          "explanation": "Loki indexa etiquetas y cada combinación crea un flujo. Un identificador casi ilimitado multiplicaría los flujos; debe quedar en la línea y buscarse con un filtro de contenido."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En Fluentd, pusiste `<match **>` al principio del fichero y las reglas siguientes nunca reciben eventos. ¿Cuál es la causa?",
+          "options": [
+            "El comodín ** solo casa con etiquetas de una parte y bloquea el resto",
+            "Los patrones se evalúan en orden y el general captura todo antes",
+            "Las directivas match se ejecutan a la vez y compiten por el buffer",
+            "Fluentd exige un filter entre cada dos directivas match del fichero"
+          ],
+          "answer": "Los patrones se evalúan en orden y el general captura todo antes",
+          "explanation": "Fluentd aplica los patrones en el orden en que aparecen, así que ** debe ir al final. Además ** casa con cero o más partes de la etiqueta; es * el que casa con una sola."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una alerta de caída se dispara por un único scrape fallido y genera ruido. ¿Qué cambio en la regla lo evita?",
+          "options": [
+            "Añadir for para exigir que la condición dure unos minutos",
+            "Añadir una annotation que describa qué revisar primero",
+            "Subir el evaluation_interval a varias horas de duración",
+            "Añadir la etiqueta severity con el valor warning a la regla"
+          ],
+          "answer": "Añadir for para exigir que la condición dure unos minutos",
+          "explanation": "Con for la alerta queda en pending hasta que la condición se mantiene el tiempo indicado. Las anotaciones y etiquetas describen y enrutan, pero no cambian cuándo se dispara."
+        }
+      ]
     },
     {
       "position": 10,
@@ -676,7 +1297,69 @@
         "README explicando secretos y pasos.",
         "Captura de despliegue o sincronización GitOps si aplica."
       ],
-      "evaluation": "Revisión de pipeline, manejo de secretos, separación de pasos y reproducibilidad."
+      "evaluation": "Revisión de pipeline, manejo de secretos, separación de pasos y reproducibilidad.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "Cada cambio que pasa el pipeline queda listo, pero publicar en producción requiere que alguien apruebe. ¿Qué práctica es?",
+          "options": [
+            "Despliegue continuo",
+            "Integración tardía",
+            "Despliegue GitOps",
+            "Entrega continua"
+          ],
+          "answer": "Entrega continua",
+          "explanation": "En la entrega continua el artefacto siempre está preparado y el paso a producción es una decisión. En el despliegue continuo se publica automáticamente. GitOps describe cómo se sincroniza, no si hay aprobación."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Con `on.push` definido con `branches: [main]` y `paths: ['src/**']`, subes a `main` un cambio solo en `docs/`. ¿Qué pasa?",
+          "options": [
+            "Se ejecuta, porque basta con que coincida la rama",
+            "No se ejecuta, porque deben cumplirse ambos filtros",
+            "Se ejecuta, pero omite los jobs que usan esas rutas",
+            "No se ejecuta, porque push no admite filtrar rutas"
+          ],
+          "answer": "No se ejecuta, porque deben cumplirse ambos filtros",
+          "explanation": "Al combinar branches y paths se exigen los dos. La rama coincide, pero ningún fichero modificado está bajo src/, así que no se lanza el workflow."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El job `build` genera un fichero y el job `deploy`, con `needs: build`, no lo encuentra. ¿Qué falta?",
+          "options": [
+            "Repetir needs en cada step de deploy para compartir el disco",
+            "Poner ambos jobs en paralelo para que usen el mismo runner",
+            "Subir el fichero como artefacto en build y descargarlo en deploy",
+            "Dar permiso contents: write para que deploy lea el fichero"
+          ],
+          "answer": "Subir el fichero como artefacto en build y descargarlo en deploy",
+          "explanation": "needs solo ordena los jobs; cada uno usa un runner distinto y no comparten ficheros. Los steps de un mismo job sí comparten el disco."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres que el workflow acceda a tu nube sin guardar claves de larga duración. ¿Qué usas y qué permiso necesita el job?",
+          "options": [
+            "OIDC, concediendo al job el permiso id-token: write",
+            "Un secret de entorno, concediendo secrets: write",
+            "OIDC, concediendo al job el permiso contents: write",
+            "La clave en base64, concediendo id-token: read"
+          ],
+          "answer": "OIDC, concediendo al job el permiso id-token: write",
+          "explanation": "Con OIDC el proveedor confía en GitHub y entrega un token de corta duración. id-token: write solo permite pedirlo. Un secret sigue siendo una clave guardada y base64 no cifra."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una validación de lint termina con `npm run lint || true`. ¿Qué efecto tiene en el pipeline?",
+          "options": [
+            "El step se reintenta hasta que el lint termine sin errores",
+            "El job se detiene, pero permite fusionar la pull request",
+            "El lint solo se ejecuta cuando falla un step anterior del job",
+            "El step pasa aunque el lint falle y deja de bloquear cambios"
+          ],
+          "answer": "El step pasa aunque el lint falle y deja de bloquear cambios",
+          "explanation": "|| true fuerza un código de salida cero, así que el fallo queda oculto. Una validación debe salir con error y además exigirse como comprobación obligatoria para fusionar."
+        }
+      ]
     },
     {
       "position": 11,
@@ -743,7 +1426,69 @@
         "Pipeline con job de seguridad.",
         "Documento corto de hallazgos."
       ],
-      "evaluation": "Revisión de findings, correcciones aplicadas, falsos positivos y criterios de bloqueo del pipeline."
+      "evaluation": "Revisión de findings, correcciones aplicadas, falsos positivos y criterios de bloqueo del pipeline.",
+      "quiz": [
+        {
+          "type": "code_snippet",
+          "question": "Quieres que el pipeline falle solo ante vulnerabilidades graves que ya se pueden corregir. ¿Qué comando de Trivy sirve?",
+          "options": [
+            "trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 app",
+            "trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 app",
+            "trivy image --severity HIGH,CRITICAL --format sarif --output r.sarif app",
+            "trivy config --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 app"
+          ],
+          "answer": "trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 app",
+          "explanation": "--severity limita la gravedad, --ignore-unfixed omite lo que no tiene parche y --exit-code 1 hace fallar el job. Con 0 nunca bloquea, y trivy config analiza configuración, no la imagen."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tu workflow usa `uses: org/accion@v1`. ¿Cómo evitas que se ejecute código distinto si alguien mueve esa etiqueta?",
+          "options": [
+            "Cambiando v1 por latest para recibir cuanto antes las correcciones",
+            "Fijando una etiqueta más concreta, como v1.2.3, publicada por el autor",
+            "Copiando el SHA corto que aparezca en cualquier fork de la acción",
+            "Fijando un SHA de commit completo verificado en el repositorio oficial"
+          ],
+          "answer": "Fijando un SHA de commit completo verificado en el repositorio oficial",
+          "explanation": "Las etiquetas, incluidas las de versión completa, pueden reescribirse. Un SHA completo es inmutable, pero hay que comprobar que pertenece al repositorio legítimo y no a un fork."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una aplicación solo necesita leer el Secret `db-creds`. ¿Qué regla RBAC respeta el mínimo privilegio?",
+          "options": [
+            "Verbo list sobre secrets, para que solo vea los nombres de cada uno",
+            "Verbos get y watch sobre todos los secrets de su namespace",
+            "Verbo get sobre secrets, limitado con resourceNames a db-creds",
+            "Pertenecer a system:masters, restringido al namespace de la app"
+          ],
+          "answer": "Verbo get sobre secrets, limitado con resourceNames a db-creds",
+          "explanation": "get con resourceNames concede acceso a un único Secret. list permite leer el contenido de los Secrets, no solo sus nombres, y system:masters otorga control total."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Necesitas un token privado durante `docker build` sin que quede en la imagen. ¿Qué mecanismo usas?",
+          "options": [
+            "Un secret mount con RUN --mount=type=secret",
+            "Un argumento ARG que se pasa con --build-arg",
+            "Una variable ENV que se vacía al terminar",
+            "Un COPY del fichero seguido de un RUN rm"
+          ],
+          "answer": "Un secret mount con RUN --mount=type=secret",
+          "explanation": "El secret mount existe solo durante la instrucción que lo usa. ARG y ENV quedan accesibles en la imagen o sus metadatos, y borrar tras un COPY no elimina la capa anterior."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una vulnerabilidad `HIGH` sin parche afecta a una librería que solo se usa en tests. ¿Cómo registras la excepción?",
+          "options": [
+            "Como corregida, porque esa librería no llega a ejecutarse en producción",
+            "Como riesgo aceptado, con motivo, responsable y fecha de caducidad",
+            "Como ignorada sin caducidad, hasta que el proveedor publique un parche",
+            "Quitando HIGH de --severity para que el pipeline vuelva a pasar"
+          ],
+          "answer": "Como riesgo aceptado, con motivo, responsable y fecha de caducidad",
+          "explanation": "Aceptar un riesgo exige justificarlo, asignar responsable y poner caducidad para que se revise. No está corregido, y reducir las severidades ocultaría también otros hallazgos."
+        }
+      ]
     }
   ]
 }
