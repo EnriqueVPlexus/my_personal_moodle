@@ -71,17 +71,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué busca integrar DevSecOps en el ciclo de entrega?",
-          "options": ["Controles de seguridad continuos con feedback útil para los equipos", "Una aprobación manual única al final de cada año", "La eliminación de las pruebas automatizadas"],
-          "answer": "Controles de seguridad continuos con feedback útil para los equipos",
-          "explanation": "DevSecOps integra prácticas y responsabilidades de seguridad en el flujo habitual de desarrollo y operación."
+          "question": "Un equipo añadió SAST en cada pull request y decidió retirar las alertas y la gestión de vulnerabilidades en producción. ¿Qué pasa por alto?",
+          "options": ["El SAST debe ejecutarse solo al final, porque en cada pull request frena demasiado la entrega", "Con shift-left, la operación deja de ser responsabilidad de desarrollo y pasa a un equipo externo", "Hay riesgos que aparecen después, como vulnerabilidades publicadas en dependencias ya usadas", "El análisis estático cubre la operación siempre que sus reglas se actualicen cada semana"],
+          "answer": "Hay riesgos que aparecen después, como vulnerabilidades publicadas en dependencias ya usadas",
+          "explanation": "Shift-left adelanta la detección, pero no elimina los controles posteriores: una configuración errónea, un abuso o una vulnerabilidad nueva solo se ven en etapas tardías. El objetivo es la seguridad continua."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué aporta el NIST SSDF?",
-          "options": ["Prácticas para desarrollar software de forma segura a lo largo de su ciclo de vida", "Un formato para almacenar contraseñas de usuarios", "Un servicio cloud de despliegue"],
-          "answer": "Prácticas para desarrollar software de forma segura a lo largo de su ciclo de vida",
-          "explanation": "El SSDF organiza prácticas de desarrollo seguro que pueden adaptarse al contexto de una organización."
+          "question": "Una empresa evalúa su programa con OWASP SAMM y descubre que casi todo su esfuerzo está en pruebas de seguridad. ¿Qué lectura es correcta?",
+          "options": ["Verification es solo una función; conviene revisar también gobernanza, diseño, construcción y operación", "Está bien encaminada, porque SAMM considera las pruebas la función que resume la madurez del resto", "Debe llevar las quince prácticas al nivel máximo antes de priorizar cualquiera según su riesgo", "Debe abandonar los despliegues frecuentes, porque un modelo de madurez exige fases en cascada"],
+          "answer": "Verification es solo una función; conviene revisar también gobernanza, diseño, construcción y operación",
+          "explanation": "SAMM organiza la seguridad en cinco funciones con tres prácticas cada una. No exige alcanzar el máximo en todo: se eligen las prácticas que más importan según el riesgo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En una matriz RACI, la fila \"aceptar un riesgo con excepción temporal\" tiene A en Producto y también en Seguridad. ¿Qué habría que hacer?",
+          "options": ["Cambiar ambas por R, porque aceptar un riesgo es una tarea de ejecución y no requiere que nadie decida", "Mantener las dos A, ya que duplicar quien rinde cuentas reduce la probabilidad de que el riesgo se olvide", "Añadir una tercera A en Desarrollo, para que quien conoce el código desempate cuando haya discrepancia", "Dejar una sola A, porque debe haber un único responsable que rinda cuentas y decida"],
+          "answer": "Dejar una sola A, porque debe haber un único responsable que rinda cuentas y decida",
+          "explanation": "La regla clave de RACI es una sola A por actividad. Con dos decisores, en la práctica no hay ninguno y las excepciones se aceptan por inercia."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una credencial de base de datos llega por error al repositorio. Un escáner de secretos la señala y luego se rota. ¿Cómo se clasifican esas dos medidas?",
+          "options": ["El escáner es un control preventivo y la rotación es un control detectivo", "El escáner es un control detectivo y la rotación es un control correctivo", "El escáner es un control correctivo y la rotación es un control preventivo", "Las dos medidas son preventivas, porque evitan que alguien llegue a usar la credencial"],
+          "answer": "El escáner es un control detectivo y la rotación es un control correctivo",
+          "explanation": "El escáner permite enterarse de lo ocurrido; la rotación limita el daño después. El control preventivo habría sido, por ejemplo, guardar el secreto en un gestor con permisos mínimos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un equipo no puede corregir una dependencia porque aún no hay parche. ¿Qué excepción está bien planteada?",
+          "options": ["Comentario del programador en el código explicando que se corregirá cuando haya una versión", "Aceptación sin fecha, porque el plazo depende del proveedor y no se puede comprometer", "Responsable con autoridad, justificación, controles compensatorios y fecha de caducidad", "Reducir la severidad del hallazgo en el escáner hasta que deje de bloquear el pipeline"],
+          "answer": "Responsable con autoridad, justificación, controles compensatorios y fecha de caducidad",
+          "explanation": "Aceptar un riesgo es legítimo si es explícito: alguien con autoridad lo asume, se documenta el riesgo residual, se compensan sus efectos y se fija cuándo revisarlo."
         }
       ]
     },
@@ -123,17 +144,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué representa un límite de confianza en un modelo de amenazas?",
-          "options": ["Una frontera donde cambian los supuestos de confianza o control", "Una métrica de rendimiento del servicio", "La fecha en que expira una dependencia"],
-          "answer": "Una frontera donde cambian los supuestos de confianza o control",
-          "explanation": "Los límites ayudan a identificar dónde deben validarse datos, identidades y permisos."
+          "question": "En una aplicación, el frontend propio envía a la API el precio de cada producto del carrito. ¿Cómo debe tratar la API ese dato?",
+          "options": ["Como dato confiable, porque lo generó un frontend que el propio equipo desarrolla", "Como entrada no confiable, porque cruza el límite de confianza desde el navegador", "Como dato confiable si viaja por HTTPS, ya que TLS impide que el cliente lo altere", "Como dato interno, porque el usuario ya se autenticó antes de enviar el carrito"],
+          "answer": "Como entrada no confiable, porque cruza el límite de confianza desde el navegador",
+          "explanation": "Todo lo que llega del navegador es no confiable, lo haya generado o no nuestro frontend. TLS protege el tránsito, pero no impide que el propio usuario modifique lo que envía."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Cuál es un requisito de seguridad más verificable?",
-          "options": ["Los endpoints administrativos requieren autorización explícita y pruebas asociadas", "La aplicación debe ser muy segura", "El equipo debe revisar la seguridad cuando tenga tiempo"],
-          "answer": "Los endpoints administrativos requieren autorización explícita y pruebas asociadas",
-          "explanation": "Un requisito verificable indica una condición observable que puede comprobarse con pruebas o revisión."
+          "question": "El equipo tiene un diagrama con cajas y flechas sin etiquetas, y no logra razonar sobre amenazas. ¿Qué mejora es prioritaria?",
+          "options": ["Añadir a cada caja el lenguaje de programación, la versión y el número de réplicas", "Rehacerlo con una herramienta gráfica especializada para que use las formas estándar", "Unir todos los componentes en un único proceso para que el diagrama sea más legible", "Indicar en cada flecha qué dato viaja y por qué canal, y marcar los límites de confianza"],
+          "answer": "Indicar en cada flecha qué dato viaja y por qué canal, y marcar los límites de confianza",
+          "explanation": "Un DFD útil muestra qué se mueve, por dónde y dónde cambia la confianza. Las formas y la herramienta son convenciones; sin datos en las flechas no hay base para preguntar qué puede salir mal."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un usuario con rol de cliente modifica el contenido de su JWT y consigue entrar al panel de administración. ¿Qué categoría STRIDE describe mejor el resultado?",
+          "options": ["Elevation of Privilege", "Information Disclosure", "Repudiation", "Denial of Service"],
+          "answer": "Elevation of Privilege",
+          "explanation": "Un usuario sin privilegios obtiene acceso privilegiado, lo que vulnera la autorización. Aunque haya manipulación del token, el efecto descrito es la elevación de privilegios."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuál de estos requisitos se puede convertir directamente en una prueba automatizada?",
+          "options": ["El acceso a los apuntes debe estar controlado de forma robusta y conforme a buenas prácticas", "La plataforma debe proteger razonablemente la información personal de todo su alumnado", "Si un alumno pide el apunte de otro, el sistema lo rechaza sin devolver datos", "El equipo debe tener presente la autorización al diseñar cualquier endpoint de la API"],
+          "answer": "Si un alumno pide el apunte de otro, el sistema lo rechaza sin devolver datos",
+          "explanation": "Describe una situación y un resultado observable, incluido el caso negativo. Palabras como \"robusta\" o \"razonablemente\" no permiten decidir si se cumple."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una amenaza se puntuó con probabilidad baja porque \"el servicio solo es accesible desde la VPN\". Ahora se publica en internet. ¿Qué procede?",
+          "options": ["Revisar el modelo y la puntuación, porque ha cambiado el supuesto que la sostenía", "Mantener la puntuación hasta la revisión anual, para no mezclar criterios entre versiones", "Conservar la prioridad y subir solo el impacto, ya que la exposición no afecta a la probabilidad", "Cerrar la amenaza, porque el riesgo de red pasa a ser responsabilidad del proveedor cloud"],
+          "answer": "Revisar el modelo y la puntuación, porque ha cambiado el supuesto que la sostenía",
+          "explanation": "La exposición influye en la probabilidad. Por eso se anotan los supuestos: cuando cambian, o cambia la arquitectura, hay que actualizar el modelo y las prioridades."
         }
       ]
     },
@@ -175,17 +217,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué debe hacerse antes de tratar un resultado de SAST como vulnerabilidad confirmada?",
-          "options": ["Validar el contexto y la ruta de datos afectada", "Ignorar todo resultado que no tenga severidad crítica", "Publicar el informe con secretos incluidos"],
-          "answer": "Validar el contexto y la ruta de datos afectada",
-          "explanation": "El análisis estático requiere triage para comprender aplicabilidad, impacto y posibles falsos positivos."
+          "question": "Tras integrar varios escáneres, un equipo afirma: \"no tenemos ningún hallazgo del OWASP Top 10, así que la aplicación es segura\". ¿Qué fallo tiene el razonamiento?",
+          "options": ["El Top 10 solo describe vulnerabilidades concretas de dependencias, no del código propio", "El Top 10 exige repetir el análisis con dos herramientas antes de dar una categoría por cubierta", "El Top 10 se aplica a la infraestructura, mientras que el código se rige solo por STRIDE", "El Top 10 es una lista de concienciación, no un estándar que verifique toda la aplicación"],
+          "answer": "El Top 10 es una lista de concienciación, no un estándar que verifique toda la aplicación",
+          "explanation": "Son categorías de riesgo y un punto de partida. Puede haber problemas fuera de ellas, las herramientas no cubren todas (como el diseño inseguro) y para verificar en detalle existe ASVS."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un endpoint ejecuta esto tras comprobar que el usuario inició sesión:\nconn.execute(\"SELECT * FROM apuntes WHERE id = ?\", (apunte_id,))\n¿Qué problema persiste?",
+          "options": ["Permite inyección SQL porque el identificador llega como entrada del usuario", "No comprueba que el apunte pedido pertenezca al usuario autenticado", "No valida la sesión en el navegador antes de enviar el identificador a la API", "Devuelve la traza de la consulta al cliente cuando el identificador no existe"],
+          "answer": "No comprueba que el apunte pedido pertenezca al usuario autenticado",
+          "explanation": "La consulta está parametrizada, así que no hay inyección por concatenación. El fallo es de autorización por recurso: cualquier usuario puede probar identificadores ajenos."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué hace sostenible una excepción temporal de seguridad?",
-          "options": ["Tiene justificación, propietario, mitigación y fecha de revisión", "No se registra para evitar burocracia", "Se convierte en permanente al cerrar el ticket"],
-          "answer": "Tiene justificación, propietario, mitigación y fecha de revisión",
-          "explanation": "El seguimiento explícito evita que una excepción de riesgo quede olvidada y sin control."
+          "question": "Un equipo escribe una regla de Semgrep para requests.get(url, verify=False). No reporta nada cuando se pasa **opciones con verify en False. ¿Qué muestra el caso?",
+          "options": ["Un falso positivo: la regla informa de un riesgo que en este código no existe", "Una supresión implícita: Semgrep ignora las llamadas que desempaquetan opciones", "Un falso negativo: la ausencia de hallazgos no demuestra que no exista el fallo", "Un duplicado: la herramienta omite el caso porque ya lo registró en otra línea"],
+          "answer": "Un falso negativo: la ausencia de hallazgos no demuestra que no exista el fallo",
+          "explanation": "El fallo sigue ahí, pero el patrón no reconoce esa forma de escribirlo. Un informe limpio solo indica que no aparecieron los patrones que las reglas buscan."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El SAST marca MD5 como severidad alta en una huella usada solo para la caché de ficheros, sin proteger secretos. El equipo confirma que es falso positivo. ¿Cómo debe tratarlo?",
+          "options": ["Suprimir solo esa regla en esa línea y dejar escrito el motivo de la decisión", "Desactivar la regla en todo el repositorio para que no vuelva a molestar a nadie", "Excluir del análisis la carpeta completa donde está el fichero que usa la huella", "Dejar la alerta abierta sin comentarios hasta que la herramienta la retire sola"],
+          "answer": "Suprimir solo esa regla en esa línea y dejar escrito el motivo de la decisión",
+          "explanation": "La supresión debe ser estrecha y explicada, para no ocultar hallazgos futuros y para que quien lea el código sepa que hubo un análisis."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Se confirma que faltaba comprobar la propiedad de un recurso y se va a corregir. ¿Qué secuencia evita mejor que el fallo reaparezca?",
+          "options": ["Corregir primero y escribir después una prueba que confirme solo el acceso legítimo", "Escribir una prueba que falle, corregir en el servidor y verificar que ahora pasa", "Ocultar el enlace en la interfaz y añadir una prueba que compruebe que no se muestra", "Refactorizar todo el módulo de acceso a datos en el mismo cambio y revisar a mano"],
+          "answer": "Escribir una prueba que falle, corregir en el servidor y verificar que ahora pasa",
+          "explanation": "La prueba que falla antes de corregir demuestra que detecta el problema. Debe incluir el caso negativo: la petición abusiva se rechaza y la legítima sigue funcionando."
         }
       ]
     },
@@ -227,17 +290,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Por qué debe revisarse también el árbol transitivo de dependencias?",
-          "options": ["Una dependencia indirecta puede introducir código y vulnerabilidades en el producto", "Las dependencias transitivas no se incluyen en el artefacto", "Solo las dependencias directas afectan al runtime"],
-          "answer": "Una dependencia indirecta puede introducir código y vulnerabilidades en el producto",
-          "explanation": "Los componentes transitivos forman parte de la cadena de software aunque no se declaren directamente."
+          "question": "Aparece una vulnerabilidad en un paquete que no figura en tu package.json, pero sí en el lockfile. ¿Cuál es la interpretación correcta?",
+          "options": ["Es una dependencia transitiva que afecta al producto; conviene ver qué directa la trae", "Es una entrada sobrante del lockfile que puede borrarse a mano sin tener efecto alguno", "No afecta al producto, porque solo se ejecuta el código de las dependencias declaradas", "Es responsabilidad exclusiva del autor del paquete y no requiere seguimiento del equipo"],
+          "answer": "Es una dependencia transitiva que afecta al producto; conviene ver qué directa la trae",
+          "explanation": "Las transitivas se ejecutan con los mismos permisos que el resto. El arreglo suele pasar por actualizar la dependencia directa que las arrastra o forzar una versión."
+        },
+        {
+          "type": "code_snippet",
+          "question": "En CI, un paso falla con npm ci porque un PR cambió package.json sin actualizar package-lock.json. ¿Qué conviene hacer?",
+          "options": ["Sustituir npm ci por npm install en el pipeline para que resuelva el árbol al vuelo", "Eliminar el lockfile del repositorio para que cada entorno instale lo más reciente", "Regenerar el lockfile, revisar su diff y confirmarlo junto al cambio del manifest", "Editar a mano en el lockfile la versión del paquete hasta que coincidan ambos ficheros"],
+          "answer": "Regenerar el lockfile, revisar su diff y confirmarlo junto al cambio del manifest",
+          "explanation": "npm ci falla a propósito para no instalar algo distinto de lo revisado. Usar npm install en CI dejaría que el árbol cambiara sin que nadie lo viera."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué factor complementa la severidad al priorizar una alerta de dependencia?",
-          "options": ["Exposición y uso efectivo del componente en el producto", "El número de estrellas del repositorio únicamente", "La fecha de creación del equipo"],
-          "answer": "Exposición y uso efectivo del componente en el producto",
-          "explanation": "La priorización considera contexto, alcance, exposición y mitigaciones además de la severidad publicada."
+          "question": "Alerta A: CVSS 9.8, solo en desarrollo y no alcanzable. Alerta B: CVSS 7.5, en producción, expuesta y listada en el catálogo KEV. ¿Cómo se ordenan?",
+          "options": ["Primero A: la puntuación CVSS base más alta determina el orden de atención", "Primero B: hay explotación activa conocida y afecta a producción expuesta", "Igual prioridad, porque ambas superan el umbral de severidad alta de CVSS", "Primero A: lo que no es alcanzable hoy puede explotarse antes que lo expuesto"],
+          "answer": "Primero B: hay explotación activa conocida y afecta a producción expuesta",
+          "explanation": "CVSS base mide severidad intrínseca. KEV confirma explotación activa y el contexto (producción y exposición) pesa en el riesgo real. Que A sea menos prioritaria no significa ignorarla."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un build pasó el análisis SCA sin avisos la semana pasada y no se ha tocado el código. ¿Por qué conviene volver a escanearlo?",
+          "options": ["El lockfile cambia solo con el tiempo y resuelve versiones distintas cada semana", "Los resultados de SCA caducan porque analizan el código propio en ejecución", "La severidad base de CVSS aumenta de forma automática mientras no se actualice", "Pueden haberse publicado avisos nuevos sobre las versiones que ya utiliza"],
+          "answer": "Pueden haberse publicado avisos nuevos sobre las versiones que ya utiliza",
+          "explanation": "SCA correlaciona el inventario con bases de vulnerabilidades, y esas bases crecen. Por eso se ejecuta en el PR, en la rama principal y de forma periódica."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "La organización usa un paquete interno sin ámbito. Alguien publica en el registro público otro con el mismo nombre y versión mayor. ¿Qué defensa ataca la causa?",
+          "options": ["Subir con frecuencia el número de versión interna para superar siempre al paquete público", "Revisar las descargas del paquete público y aceptar el que tenga más usuarios", "Activar el cooldown de Dependabot y confiar en que retire el paquete antes de instalarlo", "Usar ámbitos propios y resolver los paquetes internos solo desde el registro interno"],
+          "answer": "Usar ámbitos propios y resolver los paquetes internos solo desde el registro interno",
+          "explanation": "Es confusión de dependencias: el gestor consulta dos orígenes sin reglas claras. Los ámbitos, la reserva de nombres y la resolución por origen impiden que elija el público."
         }
       ]
     },
@@ -279,17 +363,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué ventaja ofrece OIDC frente a guardar una clave cloud de larga duración en CI?",
-          "options": ["Permite solicitar credenciales temporales mediante federación de identidad", "Elimina la necesidad de restringir permisos", "Hace públicos los logs del pipeline"],
-          "answer": "Permite solicitar credenciales temporales mediante federación de identidad",
-          "explanation": "La federación puede evitar credenciales estáticas y emitir credenciales temporales sujetas a condiciones de confianza."
+          "question": "Se descubre una clave de API en un commit antiguo. Un compañero propone borrar la línea en un commit nuevo y cerrar el asunto. ¿Qué respuesta es correcta?",
+          "options": ["Borrar la línea basta si el repositorio es privado y nadie externo puede clonarlo", "Reescribir el historial y esperar a ver actividad sospechosa antes de revocarla", "Revocar la clave primero, reemplazarla y revisar en los logs si alguien la usó", "Añadir el fichero a .gitignore para que Git retire la clave de los commits previos"],
+          "answer": "Revocar la clave primero, reemplazarla y revisar en los logs si alguien la usó",
+          "explanation": "El historial y los clones conservan el secreto, así que debe tratarse como comprometido. Limpiar el historial es destructivo y a menudo innecesario una vez revocada la clave."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué respuesta inicial es apropiada si se confirma que un secreto fue expuesto?",
-          "options": ["Revocarlo o rotarlo, evaluar uso y preservar evidencia siguiendo el procedimiento", "Borrar el commit y asumir que el secreto dejó de existir", "Añadir el secreto a un archivo privado del mismo repositorio"],
-          "answer": "Revocarlo o rotarlo, evaluar uso y preservar evidencia siguiendo el procedimiento",
-          "explanation": "Eliminar una copia visible no invalida el secreto; se debe revocar y revisar posibles usos."
+          "question": "Un servicio admite dos credenciales activas a la vez. ¿Qué orden permite rotar sin interrumpirlo?",
+          "options": ["Crear la nueva, migrar los consumidores, verificar el desuso y revocar la antigua", "Revocar la antigua, crear la nueva, publicarla y reiniciar todos los consumidores", "Crear la nueva, revocar la antigua de inmediato y migrar consumidores según fallen", "Migrar los consumidores, crear después la credencial nueva y revocar ambas al terminar"],
+          "answer": "Crear la nueva, migrar los consumidores, verificar el desuso y revocar la antigua",
+          "explanation": "Con doble credencial cada fase es reversible hasta el último paso. Revocar antes de migrar provoca una caída. Ante un compromiso confirmado, la urgencia de revocar aumenta."
+        },
+        {
+          "type": "code_snippet",
+          "question": "La política de confianza de un rol de producción usa StringLike con sub igual a \"repo:ORG/REPO:*\". ¿Cuál es el riesgo principal?",
+          "options": ["El token OIDC dejará de caducar y podrá reutilizarse como una clave estática", "Cualquier repositorio de GitHub podría asumir el rol al no revisarse el emisor", "El comodín obliga a guardar una clave de acceso como secreto del repositorio", "Cualquier rama, pull request o entorno del repositorio podría asumir el rol"],
+          "answer": "Cualquier rama, pull request o entorno del repositorio podría asumir el rol",
+          "explanation": "El comodín acepta todos los contextos del repositorio. Conviene exigir valores exactos, como el entorno prod, y proteger ese entorno con restricciones de rama."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En un workflow solo el job de despliegue obtiene credenciales cloud por OIDC. ¿Cómo deberían declararse los permisos?",
+          "options": ["id-token: write a nivel de workflow, para que todos los jobs lo tengan disponible", "id-token: write solo en ese job, y en los demás los mínimos que necesiten", "write-all en el job de despliegue, ya que OIDC emite tokens de vida muy corta", "Ningún permiso, porque la confianza se configura por completo en el lado cloud"],
+          "answer": "id-token: write solo en ese job, y en los demás los mínimos que necesiten",
+          "explanation": "El job necesita id-token: write para solicitar el token; concederlo a todo el workflow amplía quién puede pedirlo. OIDC elimina la clave estática, no el exceso de privilegios."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un equipo introduce Gitleaks en un repositorio antiguo y crea una línea base con los hallazgos existentes. ¿Qué implica?",
+          "options": ["Los secretos de la línea base quedan invalidados y ya no suponen ningún riesgo", "La herramienta limpia esos secretos del historial en la siguiente ejecución", "Los hallazgos antiguos quedan aparcados y aún hay que revocarlos o justificarlos", "Los nuevos hallazgos se ignoran mientras coincidan en tipo con alguno antiguo"],
+          "answer": "Los hallazgos antiguos quedan aparcados y aún hay que revocarlos o justificarlos",
+          "explanation": "La línea base sirve para que solo lo nuevo rompa el pipeline. No elimina la exposición: cada secreto incluido sigue necesitando tratamiento."
         }
       ]
     },
@@ -331,17 +436,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Cuál es el propósito principal de un SBOM?",
-          "options": ["Describir componentes de software incluidos en un producto", "Demostrar por sí solo que un producto no tiene vulnerabilidades", "Reemplazar las pruebas de integración"],
-          "answer": "Describir componentes de software incluidos en un producto",
-          "explanation": "El SBOM aporta transparencia sobre componentes, pero no garantiza ausencia de vulnerabilidades."
+          "question": "Se publica un aviso sobre una librería. ¿Cómo aprovecha el equipo los SBOM que ya tiene almacenados?",
+          "options": ["Los regenera todos, porque un aviso nuevo modifica el contenido de cada producto", "Los consulta por componente y versión para localizar qué productos la contienen", "Descarta los productos cuyo SBOM no mencione ninguna vulnerabilidad conocida", "Edita cada SBOM publicado para añadir el aviso junto al componente afectado"],
+          "answer": "Los consulta por componente y versión para localizar qué productos la contienen",
+          "explanation": "Un aviso no cambia lo que contiene el producto, solo lo que se sabe sobre él. El SBOM es el inventario donde buscar; las vulnerabilidades se cruzan después."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué conviene registrar junto a un SBOM para facilitar su interpretación?",
-          "options": ["El artefacto, versión y contexto del proceso que lo generó", "La contraseña del registry", "Una afirmación de que todos los componentes son seguros"],
-          "answer": "El artefacto, versión y contexto del proceso que lo generó",
-          "explanation": "El contexto vincula el inventario a una entrega concreta y ayuda a evaluar su cobertura."
+          "question": "Un producto se entrega como imagen de contenedor y solo se publica el SBOM del código fuente. ¿Qué puede faltar?",
+          "options": ["Las dependencias directas declaradas en el manifest y fijadas en el lockfile", "El nombre del repositorio y las licencias de los ficheros escritos por el equipo", "Las dependencias de desarrollo que se usan en las pruebas y nunca se entregan", "Los paquetes del sistema y lo que aporta la imagen base o añade el build"],
+          "answer": "Los paquetes del sistema y lo que aporta la imagen base o añade el build",
+          "explanation": "El SBOM fuente describe lo que el proyecto declara. Lo que realmente se entrega se ve analizando el artefacto, que conviene vincular a su digest."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En un SBOM, varios componentes aparecen con el campo de licencia vacío. ¿Cómo se debe interpretar?",
+          "options": ["No se pudo determinar la licencia y queda pendiente de revisión", "Son componentes sin licencia, así que pueden redistribuirse libremente", "Heredan la licencia declarada por el producto raíz del documento", "Son componentes internos que quedan fuera del análisis de licencias"],
+          "answer": "No se pudo determinar la licencia y queda pendiente de revisión",
+          "explanation": "Un campo vacío expresa falta de información, no permiso. Tratarlo como autorización expone a incumplimientos al redistribuir."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un SBOM es JSON válido y cumple el esquema, pero muchos componentes no tienen versión. ¿Qué problema supone?",
+          "options": ["Ninguno relevante, porque la conformidad con el esquema garantiza que está completo", "Solo afecta a las licencias, ya que los avisos se cruzan únicamente por nombre", "Falla la calidad de los datos: no se pueden cruzar con fiabilidad con los avisos", "El fichero deja de ser un SBOM y hay que convertirlo a otro formato estándar"],
+          "answer": "Falla la calidad de los datos: no se pueden cruzar con fiabilidad con los avisos",
+          "explanation": "Hay tres niveles: sintaxis, conformidad y calidad. Los dos primeros pueden pasar y el inventario seguir sin servir para saber si una versión afectada está presente."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Antes de enviar un SBOM a un cliente, el equipo lo revisa. ¿Qué hallazgo justifica ajustar cómo se genera?",
+          "options": ["Rutas personales de la máquina de build y URLs de registros internos", "Componentes transitivos que el equipo no declaró de forma directa", "Relaciones de dependencia que muestran quién incluye cada librería", "La versión de la especificación y la herramienta usada para crearlo"],
+          "answer": "Rutas personales de la máquina de build y URLs de registros internos",
+          "explanation": "Esos datos revelan usuarios, estructura e infraestructura interna. Es preferible corregir la generación, por ejemplo en un entorno de CI limpio, que editar el SBOM a mano."
         }
       ]
     },
@@ -383,17 +509,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué evidencia aporta la procedencia de un build?",
-          "options": ["Relación verificable entre artefacto, fuente y proceso de construcción", "Garantía de que el código no contiene errores", "Una copia de todos los secretos usados en CI"],
-          "answer": "Relación verificable entre artefacto, fuente y proceso de construcción",
-          "explanation": "La procedencia describe cómo se produjo un artefacto y permite validar sus orígenes y builder."
+          "question": "Un equipo logra que su build produzca artefactos idénticos bit a bit y concluye que el software es seguro. ¿Qué respuesta es correcta?",
+          "options": ["Es correcto, porque dos hashes iguales demuestran que el código fue revisado antes", "Es correcto si además se alcanza SLSA L3, que exige builds reproducibles y herméticos", "La reproducibilidad no aporta nada, ya que SLSA la sustituye por completo con firmas", "Prueba coherencia entre fuente y artefacto, no que el código esté libre de malicia"],
+          "answer": "Prueba coherencia entre fuente y artefacto, no que el código esté libre de malicia",
+          "explanation": "Un build reproducible de código malicioso sigue siendo malicioso. Es un control útil para detectar un builder comprometido, y SLSA no lo exige en ningún nivel."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué debe validar un consumidor antes de aceptar una atestación?",
-          "options": ["Identidad del builder, fuente y parámetros contra una política de confianza", "Solo que el fichero tenga extensión JSON", "Que el artefacto sea el más reciente sin importar su origen"],
-          "answer": "Identidad del builder, fuente y parámetros contra una política de confianza",
-          "explanation": "La validez depende de que la evidencia corresponda a un origen y proceso autorizados."
+          "question": "Un consumidor recibe procedencia firmada, emitida por el builder esperado, pero externalParameters apunta a un fork. ¿Qué debe hacer?",
+          "options": ["Aceptarla, porque la firma del builder confiable valida todo el contenido declarado", "Rechazarla, porque el repositorio no coincide con la expectativa del paquete", "Aceptarla, porque los parámetros externos son informativos, igual que las marcas de tiempo", "Rechazar solo el campo del repositorio y aprobar el resto si el digest coincide"],
+          "answer": "Rechazarla, porque el repositorio no coincide con la expectativa del paquete",
+          "explanation": "La firma demuestra quién afirma algo, no que lo afirmado sea lo esperado. Los parámetros externos los puede influir quien lanza el build y hay que compararlos con la política."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un proyecto genera un fichero de procedencia desde un script en el portátil de un desarrollador, sin firma de plataforma. ¿Qué nivel SLSA Build describe mejor el caso?",
+          "options": ["L2, porque el fichero describe fuente, parámetros y digest del artefacto", "L3, siempre que el portátil no comparta caché con otras compilaciones", "Como máximo L1: existe procedencia, pero es trivial falsificarla", "L0, porque SLSA solo admite procedencia generada por GitHub Actions"],
+          "answer": "Como máximo L1: existe procedencia, pero es trivial falsificarla",
+          "explanation": "L2 requiere una plataforma de build hospedada que genere y firme la procedencia. L3 añade aislamiento y protege el material de firma de los pasos del usuario."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un workflow usa una acción como uses: org/accion@v4 y un paso curl ... | bash. ¿Qué cambio hace más predecible el build?",
+          "options": ["Fijar la acción a un SHA completo y descargar una versión concreta con checksum", "Cambiar la etiqueta v4 por latest y ejecutar el script descargado usando HTTPS", "Guardar en caché la acción y compartirla entre pull requests y releases", "Mantener la etiqueta v4 y pasar los secretos del script como argumentos"],
+          "answer": "Fijar la acción a un SHA completo y descargar una versión concreta con checksum",
+          "explanation": "Una etiqueta puede moverse y el script remoto ejecuta lo que el servidor sirva en ese momento. Además hay que comprobar que el SHA procede del repositorio original."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Se probó la imagen candidata en preproducción. ¿Cómo debe promocionarse a producción sin perder las garantías obtenidas?",
+          "options": ["Reconstruyéndolo desde el mismo commit con la etiqueta de producción", "Promoviendo el mismo artefacto por su digest, sin reconstruirlo", "Asignando la etiqueta latest y desplegando siempre a partir de ella", "Subiendo una copia manual desde el equipo de quien aprobó la versión"],
+          "answer": "Promoviendo el mismo artefacto por su digest, sin reconstruirlo",
+          "explanation": "Construye una vez, verifica y promociona por digest. Si se reconstruye, el artefacto de producción ya no es el que se probó, y una etiqueta puede reasignarse."
         }
       ]
     },
@@ -435,17 +582,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué comprueba una firma digital validada correctamente?",
-          "options": ["Integridad del artefacto y correspondencia con una identidad firmante confiable", "Que el software sea funcional y esté libre de defectos", "Que el artefacto no necesite análisis de componentes"],
-          "answer": "Integridad del artefacto y correspondencia con una identidad firmante confiable",
-          "explanation": "La firma valida integridad y origen según una identidad y política; no certifica por sí sola la calidad del software."
+          "question": "Una web publica un binario y, junto a él, su hash SHA-256. Un atacante toma el control del servidor. ¿Qué garantiza comparar ambos?",
+          "options": ["Casi nada sobre el origen, porque el atacante puede cambiar fichero y hash", "La autenticidad, porque SHA-256 no puede recalcularse sin la clave del autor", "La integridad y el origen, siempre que la descarga se haga mediante HTTPS", "La trazabilidad, porque cada hash queda anotado en un registro público"],
+          "answer": "Casi nada sobre el origen, porque el atacante puede cambiar fichero y hash",
+          "explanation": "El hash protege contra corrupción accidental. Contra un atacante que controla la web hace falta que llegue por otro canal o una firma ligada a una identidad de confianza."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un pipeline ejecuta cosign verify con --certificate-identity-regexp '.*' y termina correctamente. ¿Qué se ha demostrado?",
+          "options": ["Que lo firmó el workflow de release del repositorio del propio equipo", "Que el artefacto no contiene vulnerabilidades conocidas en sus componentes", "Que alguien firmó el artefacto, sin restringir qué identidad se acepta", "Que la imagen se construyó desde la rama principal con revisión previa"],
+          "answer": "Que alguien firmó el artefacto, sin restringir qué identidad se acepta",
+          "explanation": "Identidad y emisor son la política de verificación. Una expresión que acepta cualquier identidad la anula: se debe exigir el workflow y la referencia esperados."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Por qué no basta con comprobar que un artefacto tiene una firma?",
-          "options": ["También hay que verificar quién firmó y si esa identidad está autorizada", "Las firmas solo funcionan en código fuente", "Toda firma se considera confiable automáticamente"],
-          "answer": "También hay que verificar quién firmó y si esa identidad está autorizada",
-          "explanation": "La confianza depende de validar la identidad y los atributos del firmante contra una política."
+          "question": "El certificado de Fulcio dura 10 minutos. ¿Por qué una firma sigue pudiendo verificarse meses después?",
+          "options": ["Cosign renueva el certificado cada vez que alguien verifica el artefacto", "Rekor permite probar que se firmó mientras el certificado aún era válido", "La clave privada se conserva cifrada en Rekor para volver a firmarlo", "Fulcio amplía la validez del certificado al registrarlo en el log público"],
+          "answer": "Rekor permite probar que se firmó mientras el certificado aún era válido",
+          "explanation": "La marca temporal y la prueba de inclusión en el registro de transparencia sitúan la firma dentro de la ventana de validez. La clave privada efímera se descarta."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Al verificar antes de desplegar, cosign falla por un error de red. ¿Cómo debe comportarse el guardián?",
+          "options": ["Continuar y registrar un aviso, ya que la red no prueba una manipulación", "Desplegar por etiqueta hasta que vuelva el servicio de verificación", "Reutilizar el resultado correcto de la versión anterior de la imagen", "Bloquear el despliegue, porque no se ha podido demostrar lo exigido"],
+          "answer": "Bloquear el despliegue, porque no se ha podido demostrar lo exigido",
+          "explanation": "Se debe fallar cerrado: ante error, firma ausente o resultado ambiguo no se despliega. Un guardián que continúa si no puede verificar da falsa seguridad."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Con firma keyless, un atacante consigue ejecutar un workflow legítimo del repositorio y firma una imagen. ¿Qué respuesta es adecuada?",
+          "options": ["Revocar la clave privada duradera del workflow y distribuir otra pública", "Esperar a que caduque el certificado, que invalida las firmas ya emitidas", "Pedir a Rekor que borre los asientos para que dejen de verificarse", "Revisar el registro, cerrar el acceso y excluir lo firmado en esa ventana"],
+          "answer": "Revisar el registro, cerrar el acceso y excluir lo firmado en esa ventana",
+          "explanation": "El certificado obtenido es legítimo y la firma se sigue verificando. No hay clave duradera que rotar: hay que controlar la identidad, ajustar la política y monitorizar."
         }
       ]
     },
@@ -486,18 +654,39 @@
       "evaluation": "Quiz de permisos de CI, runners, dependencias de workflow y aislamiento de despliegues.",
       "quiz": [
         {
-          "type": "multiple_choice",
-          "question": "¿Qué principio debe aplicarse a los permisos de un job de CI?",
-          "options": ["Conceder solo los permisos requeridos por ese job", "Usar permisos administrativos para evitar errores", "Compartir el mismo token de larga duración con todos los repositorios"],
-          "answer": "Conceder solo los permisos requeridos por ese job",
-          "explanation": "El mínimo privilegio limita el impacto si un job o una dependencia se comporta de forma inesperada."
+          "type": "code_snippet",
+          "question": "Un workflow contiene: run: echo \"${{ github.event.pull_request.title }}\". ¿Cómo se corrige la inyección de scripts?",
+          "options": ["Envolver la expresión en comillas simples dentro del mismo bloque run del paso", "Cambiar el trigger a pull_request_target para que se ejecute la versión base", "Asignar el título a una variable de entorno y usarla entre comillas en el shell", "Fijar a un SHA completo todas las acciones que se ejecutan antes de ese paso"],
+          "answer": "Asignar el título a una variable de entorno y usarla entre comillas en el shell",
+          "explanation": "La expresión se sustituye antes de que el shell ejecute, así que un título puede cerrar las comillas. Con una variable intermedia el valor se trata como dato y no como código."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Por qué deben tratarse con cuidado los workflows activados por cambios no confiables?",
-          "options": ["Podrían ejecutar código que acceda a secretos o permisos privilegiados", "No pueden ejecutar pruebas", "Siempre se ejecutan en una red aislada automáticamente"],
-          "answer": "Podrían ejecutar código que acceda a secretos o permisos privilegiados",
-          "explanation": "Los workflows deben separar validación no confiable de tareas que reciben secretos o credenciales de despliegue."
+          "question": "Un workflow usa pull_request_target, hace checkout de la rama del PR de un fork y ejecuta sus tests. ¿Cuál es el problema?",
+          "options": ["Código ajeno se ejecuta en un contexto privilegiado, con acceso a secretos y escritura", "Los tests fallarán siempre, porque ese trigger no permite descargar ningún código", "El trigger omite la revisión de ramas y fusiona el PR antes de ejecutar los tests", "El token queda en solo lectura y no permite publicar los resultados del análisis"],
+          "answer": "Código ajeno se ejecuta en un contexto privilegiado, con acceso a secretos y escritura",
+          "explanation": "Es Poisoned Pipeline Execution. La validación de código no confiable va en pull_request con permisos mínimos; lo privilegiado, en flujos que solo usan código revisado."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un job malicioso en un runner autoalojado persistente deja un hook que afecta a los siguientes. ¿Qué medida ataca la causa?",
+          "options": ["Exigir revisores en el entorno de despliegue para aislar el runner de cada job", "Fijar todas las acciones a SHA para impedir que un job escriba en el disco", "Rotar el GITHUB_TOKEN al terminar cada job para borrar los ficheros residuales", "Usar runners efímeros que arranquen limpios y se eliminen tras un solo job"],
+          "answer": "Usar runners efímeros que arranquen limpios y se eliminen tras un solo job",
+          "explanation": "El problema es la persistencia entre ejecuciones. Los entornos y las aprobaciones no aíslan runners autoalojados; un entorno recreado en cada job sí evita heredar residuos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un entorno de producción permite desplegar \"solo desde ramas protegidas\", pero ninguna rama tiene reglas de protección. ¿Qué ocurre?",
+          "options": ["Ninguna rama puede desplegar hasta que un administrador cree las reglas necesarias", "La restricción no es efectiva y cualquier rama puede desplegar en el entorno", "Solo puede desplegar la rama por defecto, que GitHub protege de forma automática", "Los despliegues quedan en espera hasta que alguien con lectura los apruebe"],
+          "answer": "La restricción no es efectiva y cualquier rama puede desplegar en el entorno",
+          "explanation": "La opción depende de que exista protección real. Hay que comprobar las reglas de rama, o restringir con patrones concretos, en lugar de fiarse del nombre del ajuste."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un workflow declara a nivel superior permissions: contents: write para que un único job publique etiquetas. ¿Cómo aplicar el mínimo privilegio?",
+          "options": ["Cambiarlo por write-all, de modo que el job no falle al publicar la etiqueta", "Eliminar el bloque permissions para heredar los valores de la organización", "Dejar contents: read arriba y conceder la escritura solo al job que la usa", "Sustituirlo por un token personal guardado como secreto para todos los jobs"],
+          "answer": "Dejar contents: read arriba y conceder la escritura solo al job que la usa",
+          "explanation": "Un permiso de nivel superior llega a todos los jobs. Declarar lectura por defecto y ampliar por job limita lo que puede hacer una dependencia comprometida en los demás."
         }
       ]
     },
@@ -540,17 +729,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Por qué es preferible desplegar una imagen identificada por digest en una promoción controlada?",
-          "options": ["El digest identifica de forma inmutable el contenido concreto del artefacto", "El digest garantiza que no existan vulnerabilidades", "El digest cifra automáticamente todos los archivos"],
-          "answer": "El digest identifica de forma inmutable el contenido concreto del artefacto",
-          "explanation": "La referencia por digest evita ambigüedad cuando una etiqueta mutable cambia de contenido."
+          "question": "La referencia del FROM incluye tag y digest. Meses después se publican parches bajo ese tag. ¿Qué ocurre al reconstruir?",
+          "options": ["Se descargan los parches, porque el tag tiene prioridad sobre el digest", "Se usa el mismo contenido; hay que actualizar el digest para recibirlos", "Se descargan los parches solo si el build se ejecuta con --no-cache", "El build falla porque el tag y el digest han dejado de coincidir"],
+          "answer": "Se usa el mismo contenido; hay que actualizar el digest para recibirlos",
+          "explanation": "Cuando hay digest, manda el digest. Da reproducibilidad a cambio de no recibir correcciones solas, por lo que conviene automatizar las propuestas de actualización."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un Dockerfile hace ARG NPM_TOKEN y lo usa en RUN npm ci. ¿Cuál es la alternativa recomendada?",
+          "options": ["Cambiar ARG por ENV y vaciar la variable en una instrucción posterior", "Copiar el token a un fichero y borrarlo con rm en la capa siguiente", "Mantener ARG, porque desaparece al publicar solo la imagen final", "Montar el token con RUN --mount=type=secret y pasarlo con --secret"],
+          "answer": "Montar el token con RUN --mount=type=secret y pasarlo con --secret",
+          "explanation": "Los valores de ARG y ENV pueden persistir en la imagen, y borrar en una capa posterior no elimina la anterior. El montaje de secreto solo existe durante la instrucción."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Cómo deben pasarse secretos necesarios durante un build?",
-          "options": ["Mediante mecanismos dedicados de secretos, evitando persistirlos en capas", "Como argumentos permanentes del Dockerfile", "Copiándolos al repositorio antes de compilar"],
-          "answer": "Mediante mecanismos dedicados de secretos, evitando persistirlos en capas",
-          "explanation": "Los mecanismos específicos reducen el riesgo de que credenciales queden almacenadas en capas o metadatos."
+          "question": "Un Dockerfile usa multi-stage y la etapa final hace COPY . . desde el contexto. No hay .dockerignore. ¿Qué riesgo queda?",
+          "options": ["La imagen final puede incluir .git, ficheros .env y código innecesario", "El compilador de la etapa de construcción pasará siempre a la imagen final", "Las etapas anteriores se publican como imágenes separadas en el registro", "La imagen final se ejecutará como root aunque declare otro usuario"],
+          "answer": "La imagen final puede incluir .git, ficheros .env y código innecesario",
+          "explanation": "Multi-stage reduce lo que llega al final solo si se copian los artefactos necesarios con COPY --from. Un .dockerignore evita además que el contexto arrastre secretos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "La política bloquea cualquier CVE, incluso sin parche, y el equipo está pensando en desactivar el escáner. ¿Qué ajuste es razonable?",
+          "options": ["Ignorar de forma permanente todos los hallazgos que afecten a la base", "Escanear solo una vez al año, cuando los parches ya estén publicados", "Bloquear lo grave y corregible, y registrar el resto para revisarlo", "Bajar a informativo cualquier hallazgo, sea cual sea su severidad"],
+          "answer": "Bloquear lo grave y corregible, y registrar el resto para revisarlo",
+          "explanation": "Un umbral como HIGH y CRITICAL con corrección disponible mantiene el control útil. Lo que no tiene parche no desaparece: se documenta, con excepciones que caducan."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una imagen firmada y probada en staging debe llegar a producción. ¿Qué procedimiento conserva la evidencia?",
+          "options": ["Copiarla sin reconstruir, comprobar que el digest coincide y llevar sus firmas", "Reconstruirla en el registro de producción y volver a poner el mismo tag", "Darle al clúster de producción permiso de escritura sobre el registro", "Reetiquetarla como latest para que el clúster tome siempre la aprobada"],
+          "answer": "Copiarla sin reconstruir, comprobar que el digest coincide y llevar sus firmas",
+          "explanation": "La identidad del artefacto es el digest. Reconstruir produce algo distinto de lo probado, y las firmas y atestaciones asociadas deben acompañar a la imagen."
         }
       ]
     },
@@ -593,17 +803,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿En qué momento aporta más valor el análisis de IaC?",
-          "options": ["Antes de aprovisionar, dentro de la revisión del cambio", "Solo después de que una exposición sea detectada públicamente", "Únicamente durante el cierre anual"],
-          "answer": "Antes de aprovisionar, dentro de la revisión del cambio",
-          "explanation": "La validación temprana permite corregir configuraciones antes de que creen recursos expuestos."
+          "question": "El diff de un PR de Terraform solo cambia el nombre de un atributo y parece inocuo. ¿Qué revisión puede revelar que se reemplazará una base de datos?",
+          "options": ["La del formato con terraform fmt, que detecta cambios destructivos en recursos", "La del diff ampliado, que incluye los valores calculados y sus dependencias", "La de terraform validate, que compara la configuración con la infraestructura", "La del plan, que muestra las acciones reales de crear, actualizar o destruir"],
+          "answer": "La del plan, que muestra las acciones reales de crear, actualizar o destruir",
+          "explanation": "El diff enseña la intención; el plan enseña los efectos, incluidos reemplazos y valores finales. El plan guardado puede contener secretos y debe protegerse."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un recurso aprobado como público hace fallar una regla de Checkov. ¿Qué excepción es la más acotada y revisable?",
+          "options": ["La opción --skip-check con ese identificador en el comando del pipeline", "Un comentario checkov:skip con identificador y motivo dentro del recurso", "La opción --soft-fail para que todo el análisis termine siempre en cero", "Una línea base regenerada en cada ejecución para absorber el nuevo fallo"],
+          "answer": "Un comentario checkov:skip con identificador y motivo dentro del recurso",
+          "explanation": "La supresión en línea afecta solo a ese recurso y queda versionada con su justificación. --skip-check la excluye en toda la ejecución y --soft-fail deja de bloquear."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué distingue una política como código?",
-          "options": ["Reglas versionadas y ejecutables que evalúan configuraciones o decisiones", "Una lista informal sin pruebas ni control de cambios", "Un secreto almacenado en el repositorio"],
-          "answer": "Reglas versionadas y ejecutables que evalúan configuraciones o decisiones",
-          "explanation": "Las políticas como código permiten revisión, pruebas y aplicación consistente de reglas."
+          "question": "Una cuenta AWS miembro tiene una SCP que permite un servicio, pero el rol no tiene ninguna política que lo autorice. ¿Puede usarlo con ese rol?",
+          "options": ["Sí, porque la SCP concede a todos los roles de la cuenta lo que permite", "Sí, porque las SCP tienen prioridad sobre las políticas de identidad", "No, la SCP fija el máximo de permisos, pero por sí sola no concede ninguno", "No, porque las SCP solo se aplican a la cuenta de administración"],
+          "answer": "No, la SCP fija el máximo de permisos, pero por sí sola no concede ninguno",
+          "explanation": "Los permisos efectivos son la intersección entre lo que permiten las SCP y las políticas de identidad y recurso. Además, las SCP no afectan a la cuenta de administración."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una contraseña se declara como variable sensitive y se asigna a un recurso de Terraform. ¿Qué implica para el estado?",
+          "options": ["Se oculta en la salida, pero puede quedar en claro en el estado y el plan", "Se cifra automáticamente dentro del estado con una clave de Terraform", "Se omite del estado y del plan, y solo vive en memoria durante el apply", "Se sustituye en el estado por un hash que no permite recuperar el valor"],
+          "answer": "Se oculta en la salida, pero puede quedar en claro en el estado y el plan",
+          "explanation": "sensitive solo afecta a lo que se muestra. Por eso el estado se protege con backend remoto, cifrado y acceso mínimo; la excepción documentada son los valores efímeros."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Alguien abrió un puerto a mano en la consola. El equipo ejecuta terraform plan -refresh-only y lo aplica. ¿Qué ha conseguido?",
+          "options": ["Cerrar el puerto y devolver la infraestructura a lo que dice el código", "Actualizar el estado con la realidad, sin cerrar el puerto abierto", "Incorporar el cambio al código para que la revisión vuelva a ser fiel", "Bloquear nuevos cambios manuales sobre el grupo de seguridad afectado"],
+          "answer": "Actualizar el estado con la realidad, sin cerrar el puerto abierto",
+          "explanation": "refresh-only reconcilia el estado, no corrige el recurso. Hay que decidir si el cambio era legítimo y llevarlo al código, o investigarlo y revertirlo."
         }
       ]
     },
@@ -652,17 +883,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué conjunto de evidencias permite verificar mejor el origen de una entrega?",
-          "options": ["SBOM, procedencia y firma validados contra una política de confianza", "Una captura del pipeline en verde", "Una etiqueta de versión sin vínculo a un artefacto"],
-          "answer": "SBOM, procedencia y firma validados contra una política de confianza",
-          "explanation": "Cada evidencia responde preguntas distintas sobre componentes, proceso de build e integridad/origen."
+          "question": "¿Cuál de estos requisitos del proyecto final permite demostrar con una prueba negativa que el control funciona?",
+          "options": ["Una imagen sin firma válida es rechazada por la puerta de promoción", "El pipeline debe ser seguro y seguir las buenas prácticas del sector", "La firma de las imágenes es una prioridad para todo el equipo de release", "El registro de producción debe gestionarse con la máxima diligencia"],
+          "answer": "Una imagen sin firma válida es rechazada por la puerta de promoción",
+          "explanation": "Es comprobable: basta con intentar promocionar una imagen sin firmar y observar el rechazo por ese motivo. Los otros enunciados no definen ningún resultado observable."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué debe ocurrir si la verificación de procedencia o firma falla?",
-          "options": ["Detener la promoción, registrar el resultado e investigar según el procedimiento", "Ignorar el fallo si el build terminó correctamente", "Desactivar el control para todas las versiones futuras"],
-          "answer": "Detener la promoción, registrar el resultado e investigar según el procedimiento",
-          "explanation": "Una verificación fallida indica que no se ha demostrado el cumplimiento de la política de confianza."
+          "question": "La puerta de promoción no puede ejecutar el análisis de vulnerabilidades porque la herramienta falla. ¿Qué debe hacer?",
+          "options": ["Promocionar si el pipeline de construcción había terminado en verde", "Promocionar usando el informe que se guardó de la versión anterior", "No promocionar hasta que se pueda obtener la comprobación exigida", "Promocionar a producción y programar el análisis para más tarde"],
+          "answer": "No promocionar hasta que se pueda obtener la comprobación exigida",
+          "explanation": "La puerta falla cerrado: sin evidencia no hay promoción. Un pipeline en verde o un informe de otro artefacto no demuestran nada sobre este digest."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Los dos binarios Go compilados con -trimpath tienen el mismo hash, pero los digests de las imágenes difieren. ¿Qué es lo más razonable concluir?",
+          "options": ["El build del binario está manipulado, porque el digest de la imagen cambió", "El binario se reprodujo; la imagen puede variar por metadatos como la fecha", "La firma de la imagen es inválida hasta que ambos digests vuelvan a coincidir", "El SBOM de una de las imágenes es falso y hay que descartar los dos builds"],
+          "answer": "El binario se reprodujo; la imagen puede variar por metadatos como la fecha",
+          "explanation": "La imagen añade metadatos que pueden cambiar su digest aunque el binario sea idéntico. Por eso se compara primero el binario y se documenta lo observado."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una imagen pasó la puerta hace un mes y hoy se publica un CVE en una de sus librerías. ¿Cuál es el primer paso del procedimiento?",
+          "options": ["Volver a firmar las imágenes desplegadas para renovar su validez", "Reconstruir todas las imágenes antes de saber cuáles están afectadas", "Borrar del registro las imágenes anteriores a la fecha del aviso", "Buscar en los SBOM guardados qué artefactos contienen ese componente"],
+          "answer": "Buscar en los SBOM guardados qué artefactos contienen ese componente",
+          "explanation": "Primero se identifica el alcance, sin necesidad de descargar imágenes. Después se evalúa, se decide y se corrige por el flujo normal de reanálisis, firma y promoción."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un proyecto de laboratorio firma localmente y genera procedencia en el mismo script que construye. ¿Cómo debe presentar su nivel de garantía?",
+          "options": ["Declarar Build L3, porque la imagen está firmada y tiene un SBOM asociado", "Declarar Build L2, ya que usar cosign con clave equivale a una plataforma", "No mencionar el nivel, porque SLSA no se aplica a imágenes de contenedor", "Declarar el límite: no hay plataforma alojada que genere y firme la procedencia"],
+          "answer": "Declarar el límite: no hay plataforma alojada que genere y firme la procedencia",
+          "explanation": "L2 exige una plataforma de build alojada que genere y firme la procedencia. Reconocer las limitaciones es parte del entregable y evita prometer lo no demostrado."
         }
       ]
     }

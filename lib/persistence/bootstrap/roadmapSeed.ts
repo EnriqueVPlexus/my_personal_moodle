@@ -9,7 +9,6 @@ import terraformOpenTofuCloudEngineersRoadmapSeed from './seeds/terraformOpenTof
 import gitopsCicdAdvancedRoadmapSeed from './seeds/gitopsCicdAdvancedRoadmapSeed.json'
 import finopsAwsCloudRoadmapSeed from './seeds/finopsAwsCloudRoadmapSeed.json'
 import cloudComputingIntroRoadmapSeed from './seeds/cloudComputingIntroRoadmapSeed.json'
-import { getSeedQuizForModule } from './seeds/quizBanks'
 import { DEFAULT_ROADMAP_VERSION, normalizePublishedAt, normalizeRoadmapVersion } from '../../domains/content/version'
 import { normalizeModuleLevel, parseDurationWeeks } from '../../domains/content/metadata'
 import { CATALOG_SEED_LOCK, withBootstrapLock } from './bootstrapLock'
@@ -104,111 +103,34 @@ export type RoadmapSeed = {
   }>
 }
 
-type RoadmapQuizType = NonNullable<NonNullable<RoadmapSeed['modules'][number]['quiz']>[number]['type']>
+type RoadmapModuleSeed = RoadmapSeed['modules'][number]
+type RoadmapQuizQuestion = NonNullable<RoadmapModuleSeed['quiz']>[number]
+type RoadmapQuizType = NonNullable<RoadmapQuizQuestion['type']>
 
-function assertRoadmapQuizType(value: string): asserts value is RoadmapQuizType {
+/** A seed as imported from JSON, where the quiz `type` is any string. */
+type RawRoadmapSeed = Omit<RoadmapSeed, 'modules'> & {
+  modules: Array<Omit<RoadmapModuleSeed, 'quiz'> & {
+    quiz?: Array<Omit<RoadmapQuizQuestion, 'type'> & { type?: string }>
+  }>
+}
+
+function assertRoadmapQuizType(value: string | undefined): asserts value is RoadmapQuizType {
   if (value !== 'multiple_choice' && value !== 'true_false' && value !== 'code_snippet') {
     throw new Error(`Unsupported roadmap quiz type: ${value}`)
   }
 }
 
-const typedAiRoadmapSeed: RoadmapSeed = {
-  ...aiRoadmapSeed,
-  modules: aiRoadmapSeed.modules.map(module => ({
-    ...module,
-    quiz: module.quiz?.map(question => {
-      assertRoadmapQuizType(question.type)
-      return { ...question, type: question.type }
-    })
-  }))
-}
-
-const typedAzureRoadmapSeed: RoadmapSeed = {
-  ...azureRoadmapSeed,
-  modules: azureRoadmapSeed.modules.map(module => ({
-    ...module,
-    quiz: module.quiz.map(question => {
-      assertRoadmapQuizType(question.type)
-      return { ...question, type: question.type }
-    })
-  }))
-}
-
-const typedKubernetesPlatformRoadmapSeed: RoadmapSeed = {
-  ...kubernetesPlatformRoadmapSeed,
-  modules: kubernetesPlatformRoadmapSeed.modules.map(module => ({
-    ...module,
-    quiz: module.quiz.map(question => {
-      assertRoadmapQuizType(question.type)
-      return { ...question, type: question.type }
-    })
-  }))
-}
-
-const typedDevsecopsSupplyChainRoadmapSeed: RoadmapSeed = {
-  ...devsecopsSupplyChainRoadmapSeed,
-  modules: devsecopsSupplyChainRoadmapSeed.modules.map(module => ({
-    ...module,
-    quiz: module.quiz.map(question => {
-      assertRoadmapQuizType(question.type)
-      return { ...question, type: question.type }
-    })
-  }))
-}
-
-const typedSreObservabilityCloudRoadmapSeed: RoadmapSeed = {
-  ...sreObservabilityCloudRoadmapSeed,
-  modules: sreObservabilityCloudRoadmapSeed.modules.map(module => ({
-    ...module,
-    quiz: module.quiz.map(question => {
-      assertRoadmapQuizType(question.type)
-      return { ...question, type: question.type }
-    })
-  }))
-}
-
-const typedTerraformOpenTofuCloudEngineersRoadmapSeed: RoadmapSeed = {
-  ...terraformOpenTofuCloudEngineersRoadmapSeed,
-  modules: terraformOpenTofuCloudEngineersRoadmapSeed.modules.map(module => ({
-    ...module,
-    quiz: module.quiz.map(question => {
-      assertRoadmapQuizType(question.type)
-      return { ...question, type: question.type }
-    })
-  }))
-}
-
-const typedGitopsCicdAdvancedRoadmapSeed: RoadmapSeed = {
-  ...gitopsCicdAdvancedRoadmapSeed,
-  modules: gitopsCicdAdvancedRoadmapSeed.modules.map(module => ({
-    ...module,
-    quiz: module.quiz.map(question => {
-      assertRoadmapQuizType(question.type)
-      return { ...question, type: question.type }
-    })
-  }))
-}
-
-const typedFinopsAwsCloudRoadmapSeed: RoadmapSeed = {
-  ...finopsAwsCloudRoadmapSeed,
-  modules: finopsAwsCloudRoadmapSeed.modules.map(module => ({
-    ...module,
-    quiz: module.quiz.map(question => {
-      assertRoadmapQuizType(question.type)
-      return { ...question, type: question.type }
-    })
-  }))
-}
-
-const typedCloudComputingIntroRoadmapSeed: RoadmapSeed = {
-  ...cloudComputingIntroRoadmapSeed,
-  modules: cloudComputingIntroRoadmapSeed.modules.map(module => ({
-    ...module,
-    quiz: module.quiz.map(question => {
-      assertRoadmapQuizType(question.type)
-      return { ...question, type: question.type }
-    })
-  }))
+function typedSeed(seed: RawRoadmapSeed): RoadmapSeed {
+  return {
+    ...seed,
+    modules: seed.modules.map(module => ({
+      ...module,
+      quiz: module.quiz?.map(question => {
+        assertRoadmapQuizType(question.type)
+        return { ...question, type: question.type }
+      })
+    }))
+  }
 }
 
 /**
@@ -219,17 +141,17 @@ const typedCloudComputingIntroRoadmapSeed: RoadmapSeed = {
 export type BundledRoadmap = { key: string; seed: RoadmapSeed }
 
 export const bundledRoadmaps: BundledRoadmap[] = [
-  { key: 'aws', seed: awsRoadmapSeed },
-  { key: 'ai', seed: typedAiRoadmapSeed },
-  { key: 'devops', seed: devopsRoadmapSeed },
-  { key: 'azure', seed: typedAzureRoadmapSeed },
-  { key: 'kubernetesPlatform', seed: typedKubernetesPlatformRoadmapSeed },
-  { key: 'devsecopsSupplyChain', seed: typedDevsecopsSupplyChainRoadmapSeed },
-  { key: 'sreObservabilityCloud', seed: typedSreObservabilityCloudRoadmapSeed },
-  { key: 'terraformOpenTofuCloudEngineers', seed: typedTerraformOpenTofuCloudEngineersRoadmapSeed },
-  { key: 'gitopsCicdAdvanced', seed: typedGitopsCicdAdvancedRoadmapSeed },
-  { key: 'finopsAwsCloud', seed: typedFinopsAwsCloudRoadmapSeed },
-  { key: 'cloudComputingIntro', seed: typedCloudComputingIntroRoadmapSeed }
+  { key: 'aws', seed: typedSeed(awsRoadmapSeed) },
+  { key: 'ai', seed: typedSeed(aiRoadmapSeed) },
+  { key: 'devops', seed: typedSeed(devopsRoadmapSeed) },
+  { key: 'azure', seed: typedSeed(azureRoadmapSeed) },
+  { key: 'kubernetesPlatform', seed: typedSeed(kubernetesPlatformRoadmapSeed) },
+  { key: 'devsecopsSupplyChain', seed: typedSeed(devsecopsSupplyChainRoadmapSeed) },
+  { key: 'sreObservabilityCloud', seed: typedSeed(sreObservabilityCloudRoadmapSeed) },
+  { key: 'terraformOpenTofuCloudEngineers', seed: typedSeed(terraformOpenTofuCloudEngineersRoadmapSeed) },
+  { key: 'gitopsCicdAdvanced', seed: typedSeed(gitopsCicdAdvancedRoadmapSeed) },
+  { key: 'finopsAwsCloud', seed: typedSeed(finopsAwsCloudRoadmapSeed) },
+  { key: 'cloudComputingIntro', seed: typedSeed(cloudComputingIntroRoadmapSeed) }
 ]
 
 const roadmapSeeds: RoadmapSeed[] = bundledRoadmaps.map(entry => entry.seed)
@@ -673,9 +595,7 @@ export function buildModuleColumns(
   normalizedModule: ReturnType<typeof normalizeModuleSeed>
 ) {
   const deliverableEvidence = moduleSeed.deliverable_evidence ?? moduleSeed.deliverable ?? null
-  const quiz = moduleSeed.quiz && moduleSeed.quiz.length > 0
-    ? moduleSeed.quiz
-    : getSeedQuizForModule(normalizedModule.title)
+  const quiz = moduleSeed.quiz ?? []
 
   return {
     position: normalizedModule.position,

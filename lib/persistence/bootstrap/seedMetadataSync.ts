@@ -8,6 +8,12 @@ import {
   type SeedFix,
   type SyncStore
 } from '../../../migrations/0025_seed_levels_durations_links'
+import {
+  CONTENT_FIXES,
+  planQuizAndTitleSync,
+  QUIZ_FIXES,
+  syncQuizzesAndTitles
+} from '../../../migrations/0026_module_quizzes_lesson_titles'
 import { CATALOG_SEED_LOCK, withBootstrapLock } from './bootstrapLock'
 import type { DatabaseClient } from '../database'
 
@@ -50,7 +56,12 @@ const STEPS: SyncStep[] = [
     },
     sync: syncFollowUp
   },
-  columnStep(SEED_FIXES)
+  columnStep(SEED_FIXES),
+  {
+    fixes: [...QUIZ_FIXES, ...CONTENT_FIXES],
+    plan: planQuizAndTitleSync,
+    sync: syncQuizzesAndTitles
+  }
 ]
 
 /**

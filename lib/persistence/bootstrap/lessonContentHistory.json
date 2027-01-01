@@ -286,7 +286,8 @@
         "07848a6efce3a7cf39d24569aef7c06c0f38be70dcb7f8979f509474e9485f17"
       ],
       "Secrets": [
-        "e29ff722fc88f37520b08e645c85195c16dbccdcd29979d29904da247079fefe"
+        "e29ff722fc88f37520b08e645c85195c16dbccdcd29979d29904da247079fefe",
+        "d471367ea9a9f27e7eb884854a27e6c6d77b271128e96a2306cfc8d84ec2cb56"
       ],
       "Ejecución automática al hacer push": [
         "1f36d19e4d82fc0905584a0fb914de6c137e0e9859082055cba7650e5c916369",
@@ -316,10 +317,12 @@
       "IAM": [
         "e08d4fc341f171f95bd8c38a2e1fab762771944f6078292abc298727f41513aa",
         "1175f705c0dd3f88d7077234a28c29c82039e464e27d7fa77a55b3bb060a1e4e",
-        "29033bba98c742da72730ba2ecfb6d5143a75c93e233e65af6be46800be810a1"
+        "29033bba98c742da72730ba2ecfb6d5143a75c93e233e65af6be46800be810a1",
+        "3932fb5f73d0586abd2d7cc9190dc2e06adc54a5d0537d68d59bdee20367190c"
       ],
       "CloudWatch": [
-        "51b9ebbb25ef517cc513e44d4e7c548b3214726b7cac3bae792832d2f2b470b6"
+        "51b9ebbb25ef517cc513e44d4e7c548b3214726b7cac3bae792832d2f2b470b6",
+        "bc5f4ab7dc9dd4f87feb881e0cc18225a6356250bc7b761cdf526d8634f2a8f8"
       ],
       "Terraform opcional": [
         "35b2e6f582f70d77bc0ff4507ae117b04cd08be31258c3f61f266d3d9ef78b46",
@@ -540,7 +543,8 @@
         "58b4a7da5dce8e63126e9f0b6227faa69805ab0680a199eef61f9825dcc99c42"
       ],
       "Contexto de cuenta, tenant y suscripción al usar herramientas de línea de comandos": [
-        "80aa3c3cec0ded93d93bc6f9d8fe54bd90d535fdf11f0d711f9d066ebd2cdb10"
+        "80aa3c3cec0ded93d93bc6f9d8fe54bd90d535fdf11f0d711f9d066ebd2cdb10",
+        "3887e5526e7c54fc2d97e6caaa69bad38a12c5c7c8dc6c2ba1af9764d1a2e8a6"
       ],
       "Infraestructura como código y diferencias entre enfoque imperativo y declarativo": [
         "6fffe954ef9ebbdf4f7fea9980d5afb542383ef55e967b7cc9b58b57392bfa20",
@@ -777,7 +781,8 @@
         "9cfa8285795891ec387ce45fee5ccdf225ec8c37e90497da835dedfc5d8ca1cf"
       ],
       "Instalación y actualización con Helm": [
-        "5108d582c24b0ebb648d45efb201d6e52c086925a9dfbe75125bd2c90706061a"
+        "5108d582c24b0ebb648d45efb201d6e52c086925a9dfbe75125bd2c90706061a",
+        "6cbfb447e331375a9ac1492b533bd6389b3215c701d3f7638a181e65c540223e"
       ],
       "Concepto de GitOps": [
         "b130ec3b2820a610f02320f1621cd401ebc4200728737204e4cd701506e8c9a8"
@@ -958,10 +963,12 @@
         "e63949f7dbc0ceb52fcc4b9939b14f512447bdde20e45dbc86e2c2a7959eb0da"
       ],
       "SCA y advisories de vulnerabilidades": [
-        "c3d6fabba76f3374d51a25d8cff757593ed0c7687711110dd363f678e49e82f6"
+        "c3d6fabba76f3374d51a25d8cff757593ed0c7687711110dd363f678e49e82f6",
+        "5c904141bddc932b4980e335df832550c25da8ac1ccab1bba619136be20e5924"
       ],
       "Priorización según severidad, exposición y alcance real": [
-        "50c1fa9091f384d62015fc621f44872d98284d0aee4ad7b377251c86e29f72b1"
+        "50c1fa9091f384d62015fc621f44872d98284d0aee4ad7b377251c86e29f72b1",
+        "3484e15019b9df5d6335cddafccab7038c1c2ccb6d924c692ef86e8f411bda38"
       ],
       "Actualizaciones automatizadas y revisión de cambios": [
         "1e2b9eaf6eea7765832f5971433336855b5377c47897fa8062bd8119c69f2ace"
@@ -987,7 +994,8 @@
       ],
       "Permisos mínimos para repositorios, jobs y entornos": [
         "fc32d78a85b576657e2ddf05f3f244aba4b5f893af46e15cac8bc4cefc47f9a6",
-        "e5572ca37ea25921ec952adf5aab52be3f8470bde66bee184959a855d1c1db60"
+        "e5572ca37ea25921ec952adf5aab52be3f8470bde66bee184959a855d1c1db60",
+        "71e1385c2f4181835ed87656841ec9778609c936b2741132d70749739d1ca815"
       ],
       "Respuesta a una credencial expuesta": [
         "a63bb3f7c9f9b836836d6e4dcb419b6a0b9f180d0cb4772725a303c65a189dfa"
@@ -1094,7 +1102,8 @@
       ],
       "Separación entre pull requests, ramas protegidas y despliegues": [
         "a63dfa9d4b6fdf45d7341e3a2bbb43ad8936df5c5a129f72803688368433b6ee",
-        "84dda5d9046c27efdb11d0d69037015c77ffafc9c39ea52f0a364d2c84deed0f"
+        "84dda5d9046c27efdb11d0d69037015c77ffafc9c39ea52f0a364d2c84deed0f",
+        "43db1013c20f7d153745ce387866af6e9db87dcb17f846b87914c80095d76b77"
       ],
       "Protecciones de entorno, aprobaciones y registros de auditoría": [
         "cbd673e259da774b8d6ffa42ab090b19edf10539aea35af7949f6f4cf04301fd"
@@ -1129,7 +1138,8 @@
       "Firma, SBOM y verificación antes del despliegue": [
         "beafc6a5c41a869879e4629eca7cf11d0197fe06d9dc4aa7c376ac8bad3ed6c1",
         "fd4c84852c80462c1c091ecdb7c14336ee2e220a009d8f08364481b5b55e30ce",
-        "09ec6680ee4d5b5e271ea058d6c47795c52aa0e0dfb2b658e46b1d5513832372"
+        "09ec6680ee4d5b5e271ea058d6c47795c52aa0e0dfb2b658e46b1d5513832372",
+        "96f9a39bcf0537adb6db017ac52df0d47a545098bc5f40fc3d34f2b57863cfb4"
       ]
     },
     "Seguridad de IaC y políticas cloud": {
@@ -1182,18 +1192,21 @@
       "Procedencia y firma verificables": [
         "1eb61a975b5892afb8fb9d8d3372d1c2e27f9db696aef48b0a37f5099e3b21a9",
         "866977966157ecb2422ccd3e29c1002689957e05079bc4b1dede6f23d8f5f136",
-        "374f90889075c9214b470308879d2b51e1b85c3a92e39390d593897a9785fbb9"
+        "374f90889075c9214b470308879d2b51e1b85c3a92e39390d593897a9785fbb9",
+        "f3f38d17a16a1108843998dd47a6145edd1797de8d5280bbcb9035eaf18d2980"
       ],
       "Análisis y promoción controlada de imagen o paquete": [
         "b1574a028fe95901ff70175fbb65d482c212a4d80bf97e27f460138a52030854",
         "f55eb569e5d7fd31ba939c9936da03611254b1047df446caa6b541f37a26a4f1",
         "5a3b5a5509225060e34857e4c59cdf9d8ba80bb7725abe3b55b9eb9e45e30e97",
         "60b56fcb1d9a3cd3588e7328904850a37159326b0f079cfc6c5b869a73516660",
-        "2497086d27b4fc29baa28d826a9c927fd97fb35ddd4f0ed54a68dfe541c78466"
+        "2497086d27b4fc29baa28d826a9c927fd97fb35ddd4f0ed54a68dfe541c78466",
+        "557a80289c8ac80ba5fdbe5334c5e476335f7948912448e9c762446416bc817a"
       ],
       "Políticas, evidencias, respuesta y mantenimiento del flujo": [
         "03a2cfd82eb033d7ea81c4d0a588f07d4069eb0e68d9b59ff85ecfd7f33d900b",
-        "6a021c06650758e0f256182d223f52bcf598c113936945c9f07796d4ded9d3f6"
+        "6a021c06650758e0f256182d223f52bcf598c113936945c9f07796d4ded9d3f6",
+        "b2a414cc2e0ec4a569e69b1a8eb9a676d0d3f543121938b2b7326f130d22410c"
       ]
     }
   },
@@ -1207,7 +1220,8 @@
       ],
       "Tokens y contexto": [
         "18c46a5879638568b20ea60ced474c4a1cb80ef8eccde5f6c9b8d036a5ba5b10",
-        "2e708ab48bfb1082dc87217a894835472c31df60678993bbe8af26dfef032260"
+        "2e708ab48bfb1082dc87217a894835472c31df60678993bbe8af26dfef032260",
+        "b7231602e946757e6f86dc49723db9a36b3e300208b3dfb4cfed0a47a4cb04a5"
       ],
       "Embeddings": [
         "cd4459687dc7cad093cd980001f93e3b896f12f64d3369b9cae7cac2935915a8"
@@ -1282,7 +1296,8 @@
     },
     "RAG para documentación, runbooks y troubleshooting": {
       "chunking": [
-        "c763c728ed57ae928413a782bc0e859838fb455859f0292408a1d378bbeef639"
+        "c763c728ed57ae928413a782bc0e859838fb455859f0292408a1d378bbeef639",
+        "bc454f60dd5506b7aee1ceb551b21863e8a4114ee6d918d4e39e13e09fa10f87"
       ],
       "embeddings": [
         "dd061bbb1e6ef0287b9554c181b63b92abece7e26274f08138d2387f1a2d9f05",
@@ -1299,10 +1314,12 @@
         "3b76ad1a52926263fddb7315d1c2a2105e27e0a930f59d502e604eeaf6d834d0"
       ],
       "metadata filters": [
-        "7a1ba0f6c4261ddf7f24d5e529ce217198e80f6675c8b4c0f4986ace3c46ed92"
+        "7a1ba0f6c4261ddf7f24d5e529ce217198e80f6675c8b4c0f4986ace3c46ed92",
+        "312ad914ef0d4daf7223e4a378da44b295551030d5de4f2f5c7cb4794c4414b5"
       ],
       "citaciones": [
-        "7962cee32063b2e16e4d749fbfe02c6536334c1f33aa458e18fafb3c93f7972a"
+        "7962cee32063b2e16e4d749fbfe02c6536334c1f33aa458e18fafb3c93f7972a",
+        "c90e9f296e14286111be936bbc81d2efbdfee6e8c58567f1884fa8280982bf0e"
       ],
       "evaluación de respuestas": [
         "0d2bc880ac3069a09a5bb978cdaea8c5e55bdc347a4ab72b5cd809f16ca0cd3c"
@@ -1343,10 +1360,11 @@
       ]
     },
     "Plataformas cloud de IA: Azure OpenAI, AWS Bedrock y Google Gemini Enterprise Agent Platform (antes Vertex AI)": {
-      "Azure AI Foundry / Azure OpenAI": [
+      "Microsoft Foundry / Azure OpenAI": [
         "7fb217cf35bb0aa2a5684a4933a7709324644a7f8fe12439a7e36e4ddebc1483",
         "f814bd88afdb8babd9497dbb3889576e9744b795fb84b648dc748022b731f93f",
-        "100f5a15f2606c6936dbebf96f36888646d3a296685a7b0bbccaf40df46c3476"
+        "100f5a15f2606c6936dbebf96f36888646d3a296685a7b0bbccaf40df46c3476",
+        "649d373c9786a169778b22d7cfca562a949c7834dbeeececd8a815b471fe52b6"
       ],
       "AWS Bedrock": [
         "8ca91a3a1a706037e977dacb455b4a1be4fd04ffaba26d79300e40cd5bcabd70",
@@ -1360,7 +1378,8 @@
         "618a456f83d627f998dcb18341f8be828c0ec4a8e0829b5bc72a3fb214590bf1"
       ],
       "quotas": [
-        "75a3ce254136897c8b381e724a29b64fed7fc828bb160737adfdcf2c29ae4c32"
+        "75a3ce254136897c8b381e724a29b64fed7fc828bb160737adfdcf2c29ae4c32",
+        "c626480981a93d8aef9a9c77d539678299a7aecbdfdfeada223f2187e0d51b5c"
       ],
       "costes": [
         "721f73c033d0aa01018431f019c370cd0763d8667876e008cd3ffff7d9680f59",
@@ -1440,7 +1459,8 @@
         "48b9ec1402f8ffff3e699c393a0b3d09111cbda0d4499ccf99addb2a08b466eb"
       ],
       "resource requests/limits": [
-        "c8818565887af8fdb630a85d79926308f1e799abaae6605d2e0c6c34530e69cb"
+        "c8818565887af8fdb630a85d79926308f1e799abaae6605d2e0c6c34530e69cb",
+        "86443521837afec7d0b19141885c01404e05a2e70838fbf955f7d970cb3b6e45"
       ],
       "cost optimization": [
         "291e7954ca4cb523097d25907c54109865cdbe4171a76d8a7703638dc269bb5c"
@@ -1608,7 +1628,8 @@
       ],
       "Rolling updates, historial de revisiones, rollback y estrategia de rollout": [
         "b875d340627a77f4bd8b637736cf54f931699bde323e79edc96f09663993aa29",
-        "5a33c62544aa5f9b01d5f408b569009db7e6a06d2a53eea6c7e2008b16c11c45"
+        "5a33c62544aa5f9b01d5f408b569009db7e6a06d2a53eea6c7e2008b16c11c45",
+        "a8d8f07d803a94af6c9e5905aa683af44d411892fc05c86c75407ad0f0ce78e4"
       ],
       "PodDisruptionBudget y drenado voluntario de nodos": [
         "3cfe6039f3d59b578557d6cdc21f00b96e1b478355323ed06a3d21e625b8a5a5"
@@ -1641,7 +1662,8 @@
         "3864a76b106a389cba0306beedbb7dc7729b2d4f8d3a47fb0941db0f136b9c79"
       ],
       "Troubleshooting por capas: DNS, Service, endpoints, rutas y políticas": [
-        "49b96dbb05aa4cbb2819bf601cf9b6a37188a06dc77dfe5d4fa8ef23bf72464f"
+        "49b96dbb05aa4cbb2819bf601cf9b6a37188a06dc77dfe5d4fa8ef23bf72464f",
+        "8459d607913ea9e8ed7216ebf3ac2bcafcff3b9586fdfe32183935f63ff9a4f0"
       ],
       "Diferencias de exposición en Kubernetes upstream y OpenShift Routes": [
         "36bb5ef2adfb9e162a3828e8915ea93b6382b1079444c428e454ccee7eaf5c4c",
@@ -1664,7 +1686,8 @@
       ],
       "Snapshots y límites del respaldo de volúmenes frente a backup de aplicación": [
         "a8cf185a85a571ae51a72e5408b1811de969e2a054380cd58a4d9cb56f9acf9b",
-        "b7cdcc9d73416b316dc2084abc40cbb92d221a55ca7d700cff589241d15fdd7f"
+        "b7cdcc9d73416b316dc2084abc40cbb92d221a55ca7d700cff589241d15fdd7f",
+        "993379982c4022e8bd7a5470e4deda681aa48ab198a167e9ae93f3a2126dd476"
       ],
       "Diagnóstico de PVC Pending, attach/mount errors y espacio agotado": [
         "5ff5931166bd835d38d93c74d09124e66867f72ce5ee5de34e2729977a285d99"
@@ -1755,7 +1778,8 @@
       "Routes, hostnames, edge/passthrough/reencrypt TLS a nivel conceptual": [
         "31f0fe8da9136ccb21c906a6e5cf75a6abb2f8af81d0b6683115204cda745648",
         "17603f75e369e969736bdfac9f1736e007220ce7c278d631fa3e8b6b167a2145",
-        "3b99eb9d3ef935767497f562cb8dc95d6a19e9dccb03f9d396b5de54b416d047"
+        "3b99eb9d3ef935767497f562cb8dc95d6a19e9dccb03f9d396b5de54b416d047",
+        "b015fbe69756a14ded0c2913d448843fd741dc42e5b4b7c7d57c961a35ad3106"
       ],
       "Ingress Controller y relación entre Route, Service y Pods": [
         "dd604f2142abecab79e8ffc85463d268390932e9a26b2d4311887fe324d1fa76",
@@ -3307,7 +3331,7 @@
       "Plan de despliegue, pruebas, vuelta atrás y limpieza": [
         "2f1610d7ba6d08753289bbacc195ed0212b6c490288b49cebba2118d413cffe1"
       ],
-      "Elegir el siguiente roadmap: AWS para cantera junior DevOps o Microsoft Azure: fundamentos": [
+      "Elegir el siguiente roadmap: «Roadmap AWS para cantera junior DevOps» o «Microsoft Azure: fundamentos y servicios principales»": [
         "187990e16418b161e5a5407303229567cec0918ae4d9c82b29523a9c12b20720"
       ]
     }

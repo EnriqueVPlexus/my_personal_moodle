@@ -9,6 +9,7 @@ import { backfillLessonContent } from '../lib/persistence/bootstrap/lessonConten
 import { CRITICAL_MODULE_CONTENT_FIXES } from '../lib/persistence/bootstrap/criticalModuleContentFix'
 import { syncBundledSeedMetadata } from '../lib/persistence/bootstrap/seedMetadataSync'
 import { normalizeMetadataKey } from '../lib/domains/content/metadata'
+import { createServices } from '../lib/container'
 import {
   COLUMN_FIXES,
   LESSON_RENAMES,
@@ -17,8 +18,15 @@ import {
 } from '../migrations/0023_seed_metadata_sync'
 import { FOLLOW_UP_FIXES } from '../migrations/0024_seed_metadata_follow_up'
 import { SEED_FIXES } from '../migrations/0025_seed_levels_durations_links'
+import {
+  CONTENT_FIXES,
+  QUIZ_FIXES,
+  RENAMED_LESSONS
+} from '../migrations/0026_module_quizzes_lesson_titles'
 import { previousValue } from './seedFollowUpPrevious'
+import before0026 from './fixtures/seed-values-before-0026.json'
 import before0025 from './fixtures/seed-values-before-0025.json'
+import { createQuizSessionRepository } from '../lib/domains/progress/repositories/quizSessionRepository'
 import type { DatabaseClient } from '../lib/persistence/database'
 
 const clients: DatabaseClient[] = []
@@ -83,7 +91,7 @@ async function degrade(db: DatabaseClient) {
   for (const fix of CRITICAL_MODULE_CONTENT_FIXES) await write(db, fix, fix.from)
   await db.run('UPDATE roadmaps SET category_id = NULL')
   await db.run('DELETE FROM roadmap_topics')
-  for (const rename of LESSON_RENAMES) await renameLessonBack(db, rename)
+  for (const rename of [...LESSON_RENAMES, ...RENAMED_LESSONS]) await renameLessonBack(db, rename)
 }
 
 beforeEach(() => {
@@ -113,8 +121,8 @@ describe('seed metadata sync data', () => {
       .toBe('6c8426dcf50ed4f83924f409097a145b2db1e92c471ab8cc5ca20d661d620791')
   })
 
-  it('chains 0023, 0024 and 0025 to the current seed output, never listed as an old value', () => {
-    const chain = [...COLUMN_FIXES, ...FOLLOW_UP_FIXES, ...SEED_FIXES] as ColumnFix[]
+  it('chains the migrations to the current seed output, never listed as an old value', () => {
+    const chain = [...COLUMN_FIXES, ...FOLLOW_UP_FIXES, ...SEED_FIXES, ...QUIZ_FIXES, ...CONTENT_FIXES] as ColumnFix[]
     for (const [index, fix] of chain.entries()) {
       // Only the last owner of a column has to match the seed.
       if (chain.slice(index + 1).some(later => sameColumn(fix, later))) continue
@@ -133,6 +141,29 @@ describe('seed metadata sync data', () => {
       const label = `${old.module ?? old.roadmap} ${old.column}`
       if (old.value === null || old.value === fix.to) continue
       expect(fix.from, label).toContain(typeof old.value === 'number' ? old.value : hash(old.value))
+    }
+  })
+
+  it('knows in 0026 what each column held before it', () => {
+    const fixes = [...QUIZ_FIXES, ...CONTENT_FIXES]
+    expect(before0026).toHaveLength(fixes.length)
+    for (const old of before0026) {
+      const fix = fixes.find(item => sameColumn(item as ColumnFix, old as ColumnFix))!
+      expect(fix.from, `${old.module} ${old.column}`).toContain(hash(old.value))
+    }
+  })
+
+  it('has a quiz fix in 0026 for every bundled module', () => {
+    expect(QUIZ_FIXES.map(fix => JSON.stringify([fix.roadmap, fix.module])).sort())
+      .toEqual([...columns.keys()].filter(key => JSON.parse(key)[1] !== null).sort())
+  })
+
+  it('knows in 0026 the values the earlier migrations write', () => {
+    for (const fix of QUIZ_FIXES) {
+      for (const earlier of COLUMN_FIXES.filter(item => sameColumn(fix as ColumnFix, item))) {
+        if (earlier.to === null || earlier.to === fix.to) continue
+        expect(fix.from, `${fix.module}`).toContain(hash(String(earlier.to)))
+      }
     }
   })
 
@@ -175,7 +206,7 @@ describe('seed metadata sync data', () => {
   })
 
   it('renames to titles the seeds use', () => {
-    for (const rename of LESSON_RENAMES) {
+    for (const rename of [...LESSON_RENAMES, ...RENAMED_LESSONS]) {
       const contents = String(columns.get(JSON.stringify([rename.roadmap, rename.module]))!.contents)
       expect(JSON.parse(contents)).toContain(rename.to)
       expect(JSON.parse(contents)).not.toContain(rename.from)
@@ -421,5 +452,156 @@ describe('seed metadata sync (SQLite)', () => {
     expect(await syncBundledSeedMetadata(db)).toBe(0)
     expect(await snapshot(db)).toEqual(before)
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('not renamed'))
+  })
+})
+
+describe('module quizzes and lesson titles sync (SQLite)', () => {
+  const writeBefore0026 = async (db: DatabaseClient) => {
+    for (const old of before0026) await write(db, old as ColumnFix, old.value)
+    for (const rename of RENAMED_LESSONS) {
+      const { id } = await target(db, rename)
+      await db.run('UPDATE lessons SET title = ? WHERE module_id = ? AND title = ?', [rename.from, id, rename.to])
+    }
+  }
+
+  const column = async (db: DatabaseClient, fix: { roadmap: string; module?: string }, name: string) => {
+    const { id } = await target(db, fix)
+    return (await db.get<Record<string, string | null>>(`SELECT ${name} AS value FROM modules WHERE id = ?`, [id]))!.value
+  }
+
+  it('upgrades to the fresh state keeping lesson ids and progress, then stays quiet', async () => {
+    const db = await seededDb()
+    const userId = (await db.run(`INSERT INTO users (email, password_hash) VALUES ('s@example.com', 'x')`)).lastID
+    const ids: number[] = []
+    for (const rename of RENAMED_LESSONS) {
+      const id = (await lessonId(db, rename, rename.to))!
+      ids.push(id)
+      await db.run('INSERT INTO user_lesson_progress (user_id, lesson_id, time_spent_seconds) VALUES (?, ?, 60)', [userId, id])
+    }
+    const fresh = await snapshot(db)
+    await writeBefore0026(db)
+
+    expect(await syncBundledSeedMetadata(db)).toBeGreaterThan(0)
+    await backfillLessonContent(db)
+
+    expect(await snapshot(db)).toEqual(fresh)
+    for (const [index, rename] of RENAMED_LESSONS.entries()) {
+      expect(await lessonId(db, rename, rename.to)).toBe(ids[index])
+    }
+    expect(await db.all('SELECT lesson_id FROM user_lesson_progress ORDER BY lesson_id'))
+      .toEqual([...ids].sort((a, b) => a - b).map(lesson_id => ({ lesson_id })))
+
+    vi.mocked(console.info).mockClear()
+    expect(await syncBundledSeedMetadata(db)).toBe(0)
+    expect(console.info).not.toHaveBeenCalled()
+    expect(console.warn).not.toHaveBeenCalled()
+  })
+
+  it('fills blank quizzes and contents, and renames the lesson with them', async () => {
+    const db = await seededDb()
+    const fresh = await snapshot(db)
+    await writeBefore0026(db)
+    for (const old of before0026) await write(db, old as ColumnFix, null)
+
+    await syncBundledSeedMetadata(db)
+    await backfillLessonContent(db)
+
+    expect(await snapshot(db)).toEqual(fresh)
+  })
+
+  it('keeps and reports an admin quiz', async () => {
+    const db = await seededDb()
+    const [fix] = QUIZ_FIXES
+    await write(db, fix as ColumnFix, '[{"question":"Own"}]')
+
+    expect(await syncBundledSeedMetadata(db)).toBe(0)
+    expect(await column(db, fix, 'quiz_bank')).toBe('[{"question":"Own"}]')
+    expect(console.warn).toHaveBeenCalledTimes(1)
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('quiz_bank was edited'))
+  })
+
+  it('does not bring back a quiz an admin emptied', async () => {
+    const db = await seededDb()
+    const [fix] = QUIZ_FIXES
+    const { id } = await target(db, fix)
+    await createServices(db).content.updateModuleQuizBank(id, {
+      questions: [],
+      pass_percentage: null,
+      max_attempts: null,
+      cooldown_minutes: null
+    })
+
+    expect(await syncBundledSeedMetadata(db)).toBe(0)
+    expect(await column(db, fix, 'quiz_bank')).toBe('[]')
+    expect(console.warn).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['lost the old item', ['Own']],
+    ['repeats the old item', null]
+  ])('renames the lesson but keeps an edited contents list that %s', async (_case, items) => {
+    const db = await seededDb()
+    const [rename] = RENAMED_LESSONS
+    await writeBefore0026(db)
+    const edited = JSON.stringify(items ?? [rename.from, rename.from])
+    await write(db, { ...rename, column: 'contents' }, edited)
+    const id = await lessonId(db, rename, rename.from)
+
+    await syncBundledSeedMetadata(db)
+
+    expect(await lessonId(db, rename, rename.to)).toBe(id)
+    expect(await column(db, rename, 'contents')).toBe(edited)
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('contents was edited: kept'))
+  })
+
+  it('renames the old item of an edited contents list and keeps the rest', async () => {
+    const db = await seededDb()
+    const [rename] = RENAMED_LESSONS
+    await writeBefore0026(db)
+    await write(db, { ...rename, column: 'contents' }, JSON.stringify([rename.from, 'Own']))
+
+    await syncBundledSeedMetadata(db)
+
+    expect(JSON.parse(String(await column(db, rename, 'contents')))).toEqual([rename.to, 'Own'])
+    expect(await lessonId(db, rename, rename.to)).toBeDefined()
+  })
+
+  it('leaves the module alone when a lesson with the new title already exists', async () => {
+    const db = await seededDb()
+    const [rename] = RENAMED_LESSONS
+    await writeBefore0026(db)
+    const { id } = await target(db, rename)
+    await db.run('INSERT INTO lessons (module_id, title, completed) VALUES (?, ?, 0)', [id, rename.to])
+    const contents = await column(db, rename, 'contents')
+
+    await syncBundledSeedMetadata(db)
+
+    expect(await column(db, rename, 'contents')).toBe(contents)
+    expect(await lessonId(db, rename, rename.from)).toBeDefined()
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('the new title already exists'))
+  })
+
+  it('keeps the snapshot of a quiz session in progress', async () => {
+    const db = await seededDb()
+    const [fix] = QUIZ_FIXES
+    await writeBefore0026(db)
+    const { id } = await target(db, fix)
+    const userId = (await db.run(`INSERT INTO users (email, password_hash) VALUES ('q@example.com', 'x')`)).lastID!
+    const questions = JSON.parse(String(await column(db, fix, 'quiz_bank')))
+    const sessions = createQuizSessionRepository(db)
+    const now = new Date().toISOString()
+    await sessions.create({
+      id: 'session-before-0026',
+      userId,
+      moduleId: id,
+      questions,
+      createdAt: now,
+      expiresAt: new Date(Date.now() + 60_000).toISOString()
+    })
+
+    await syncBundledSeedMetadata(db)
+
+    expect(await column(db, fix, 'quiz_bank')).toBe(fix.to)
+    expect((await sessions.findActive(userId, id, now))?.questions).toEqual(questions)
   })
 })

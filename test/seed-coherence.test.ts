@@ -13,6 +13,8 @@ const roadmaps = bundledRoadmaps.map(({ key, seed }) => ({ key, title: seed.titl
 
 const isEmpty = (value: unknown) => value === null || value === undefined || ['', '[]', '{}'].includes(String(value).trim())
 const MAX_OPTION_LENGTH = 140
+const MAX_LONGEST_ANSWER_SHARE = 0.35
+const OPTION_POSITION = /\b(?:(?:opci[oó]n|respuesta|alternativa) (?:[A-D]\b|[1-4]\b)|(?:primera|segunda|tercera|cuarta|[uú]ltima) (?:opci[oó]n|respuesta|alternativa)|(?:opci[oó]n|respuesta|alternativa) anterior)/
 
 describe.each(roadmaps)('bundled seed $key', ({ built }) => {
   const { roadmap, modules } = built
@@ -49,14 +51,21 @@ describe.each(roadmaps)('bundled seed $key', ({ built }) => {
     for (const item of modules) expect(MODULE_LEVELS, item.title).toContain(item.level)
   })
 
-  it('has quizzes with unique, short options that include the answer', () => {
-    for (const item of modules) {
-      const entries = JSON.parse(String(item.quiz_bank)) as Array<{ question: string; answer: string; options: string[] }>
-      expect(entries.length, item.title).toBeGreaterThan(0)
-      for (const { question, answer, options } of entries) {
-        const label = `${item.title}: ${question}`
+  const quizzes = modules.map(item => ({
+    title: item.title,
+    entries: JSON.parse(String(item.quiz_bank)) as Array<{ question: string; answer: string; options: string[]; explanation: string }>
+  }))
+
+  it('has five questions per module with four unique, short options that include the answer', () => {
+    for (const { title, entries } of quizzes) {
+      expect(entries.length, title).toBe(5)
+      for (const { question, answer, options, explanation } of entries) {
+        const label = `${title}: ${question}`
         expect(question.trim(), label).not.toBe('')
-        expect(options.length, label).toBeGreaterThanOrEqual(2)
+        expect(explanation?.trim(), label).toBeTruthy()
+        // Options are shuffled per attempt, so a position or letter means nothing.
+        expect(explanation, label).not.toMatch(OPTION_POSITION)
+        expect(options.length, label).toBe(4)
         expect(options, label).toContain(answer)
         expect(new Set(options.map(option => option.trim().toLowerCase())).size, label).toBe(options.length)
         for (const option of options) {
@@ -65,6 +74,14 @@ describe.each(roadmaps)('bundled seed $key', ({ built }) => {
         }
       }
     }
+  })
+
+  it('does not give the answer away by its length', () => {
+    const entries = quizzes.flatMap(quiz => quiz.entries)
+    const longest = entries.filter(({ answer, options }) =>
+      options.every(option => option === answer || option.length < answer.length))
+
+    expect(longest.length / entries.length).toBeLessThanOrEqual(MAX_LONGEST_ANSWER_SHARE)
   })
 })
 

@@ -71,17 +71,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué describe mejor el objetivo de SRE?",
-          "options": ["Aplicar ingeniería de software a la operación de servicios fiables", "Eliminar todos los cambios de producción", "Sustituir las métricas por revisiones manuales"],
-          "answer": "Aplicar ingeniería de software a la operación de servicios fiables",
-          "explanation": "SRE aplica prácticas de ingeniería para operar servicios y gestionar explícitamente su fiabilidad."
+          "question": "Un equipo SRE dedica el 70 % de su tiempo a tickets y guardias desde hace un trimestre. Según el modelo de Google, ¿qué procede?",
+          "options": ["Ampliar el equipo en proporción a la carga para absorber todos los tickets", "Subir el límite operativo al 70 % para que refleje el trabajo que hay", "Redirigir el exceso, por ejemplo devolviendo tickets a desarrollo", "Suspender los postmortems hasta que baje el volumen de incidencias"],
+          "answer": "Redirigir el exceso, por ejemplo devolviendo tickets a desarrollo",
+          "explanation": "Las tareas operativas no deben superar el 50 %. El exceso se redirige para que quien diseña el sistema sienta el coste y el equipo conserve tiempo de ingeniería."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué caracteriza principalmente al toil?",
-          "options": ["Trabajo operativo manual y repetitivo que crece con el tamaño del servicio y no aporta valor duradero", "Cualquier tarea de desarrollo de producto", "Una alerta que siempre requiere una llamada"],
-          "answer": "Trabajo operativo manual y repetitivo que crece con el tamaño del servicio y no aporta valor duradero",
-          "explanation": "Reducir toil libera capacidad para trabajo de ingeniería que mejora de forma duradera la operación."
+          "question": "El proceso está levantado y la CPU al 30 %, pero muchos usuarios no logran confirmar pedidos. ¿Qué indicador refleja mejor su experiencia?",
+          "options": ["La proporción de confirmaciones correctas dentro de un tiempo límite", "El porcentaje del tiempo en que el proceso ha permanecido en ejecución", "El uso medio de CPU y memoria de las instancias durante la hora punta", "El número total de peticiones atendidas por el servicio en el día"],
+          "answer": "La proporción de confirmaciones correctas dentro de un tiempo límite",
+          "explanation": "Se parte de lo que el usuario intenta hacer. Proceso y CPU ayudan a diagnosticar, pero no dicen si la operación termina bien y a tiempo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuál de estas tareas es el caso más claro de toil?",
+          "options": ["Limpiar la configuración de alertas para que quede menos ruidosa", "Asistir a la reunión trimestral de objetivos y formación del equipo", "Diseñar la solución a un fallo nuevo que exige investigar su causa", "Reiniciar a mano cada semana un worker que vuelve a colgarse"],
+          "answer": "Reiniciar a mano cada semana un worker que vuelve a colgarse",
+          "explanation": "Es manual, repetitiva, reactiva y sin valor duradero. La limpieza de alertas deja el sistema mejor, las reuniones son overhead y resolver algo nuevo es ingeniería."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Pasar de 99,9 % a 99,99 % aporta unos 900 dólares al año en ingresos y cuesta 50.000. No hay otros riesgos relevantes. ¿Qué decisión es coherente?",
+          "options": ["Invertir, porque cada nueve adicional compensa siempre a largo plazo", "No invertir: el servicio ya es suficientemente fiable para ese caso", "Invertir y aspirar al 100 %, que es el objetivo natural de un servicio", "Congelar todos los cambios para lograr la mejora sin coste alguno"],
+          "answer": "No invertir: el servicio ya es suficientemente fiable para ese caso",
+          "explanation": "El coste crece mucho más que la fiabilidad ganada. El objetivo es ser suficientemente fiable, no más de lo necesario; congelar cambios acumula riesgo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "La comprobación de liveness de una API consulta la base de datos. La base cae un momento. ¿Qué efecto es más probable?",
+          "options": ["Las instancias salen de rotación sin que ninguna llegue a reiniciarse", "El balanceador reconduce el tráfico a una réplica de la base de datos", "Reinicios en cadena de instancias que estaban sanas", "La monitorización black-box deja de detectar los errores del usuario"],
+          "answer": "Reinicios en cadena de instancias que estaban sanas",
+          "explanation": "Liveness decide si hay que reiniciar. Si depende de algo externo, un fallo común reinicia toda la flota. La capacidad de atender tráfico se comprueba con readiness."
         }
       ]
     },
@@ -123,17 +144,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Cuál es un ejemplo de SLI orientado al usuario para una API?",
-          "options": ["Porcentaje de solicitudes elegibles completadas correctamente dentro del umbral de latencia", "Número de servidores comprados este año", "Cantidad de líneas de configuración"],
-          "answer": "Porcentaje de solicitudes elegibles completadas correctamente dentro del umbral de latencia",
-          "explanation": "Un SLI mide un aspecto cuantificable de la experiencia del servicio para una población y periodo definidos."
+          "question": "Un equipo publica un SLA de 99,9 % y usa ese mismo valor como SLO interno. ¿Qué problema tiene?",
+          "options": ["El SLO deja de poder medirse, porque un SLA no admite un SLI asociado", "No hay margen: cuando salta el aviso ya se está incumpliendo el contrato", "El presupuesto de error se duplica al sumar el del contrato y el interno", "Ninguno, porque es recomendable que el contrato y el objetivo coincidan"],
+          "answer": "No hay margen: cuando salta el aviso ya se está incumpliendo el contrato",
+          "explanation": "El SLO interno debe ser más estricto que lo prometido para reaccionar antes de que haya consecuencias contractuales."
+        },
+        {
+          "type": "code_snippet",
+          "question": "El SLI de latencia usa http_request_duration_seconds_bucket{le=\"0.3\"}, pero el SLO pide 250 ms y no existe ese bucket. ¿Qué corresponde hacer?",
+          "options": ["Usar la latencia media de _sum entre _count y compararla con 250 ms", "Promediar los percentiles de cada instancia para aproximar el umbral", "Dejar le=\"0.3\" y anotar en el panel que el objetivo real es 250 ms", "Añadir un límite de 0,25 s en la instrumentación antes de medir el SLO"],
+          "answer": "Añadir un límite de 0,25 s en la instrumentación antes de medir el SLO",
+          "explanation": "En un histograma clásico el umbral debe coincidir con un límite de bucket. La media disimula la cola y el bucket de 0,3 s cuenta como buenas peticiones que no lo son."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué representa el presupuesto de error de un SLO?",
-          "options": ["El margen de incumplimiento permitido por el objetivo durante su ventana", "El presupuesto mensual de infraestructura", "El total de errores de compilación"],
-          "answer": "El margen de incumplimiento permitido por el objetivo durante su ventana",
-          "explanation": "El presupuesto de error expresa cuánto fallo admite el objetivo; no es una partida económica."
+          "question": "Tras un mal mes, alguien propone excluir del SLI las peticiones rechazadas por sobrecarga porque \"el código funcionaba bien\". ¿Qué respuesta es correcta?",
+          "options": ["Deben contar como malas: el usuario no obtuvo el servicio que pedía", "Deben excluirse, porque un rechazo deliberado protege al resto de usuarios", "Deben contar como buenas, ya que el balanceador respondió con rapidez", "Deben excluirse del numerador y seguir sumando en otro SLO de latencia"],
+          "answer": "Deben contar como malas: el usuario no obtuvo el servicio que pedía",
+          "explanation": "Son elegibles y malas. Las exclusiones se escriben y aprueban antes del incidente; cambiarlas después para aprobar vacía de sentido el objetivo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "SLO de 99,9 % en 28 días con 1.000.000 de peticiones. Un despliegue causa 300 errores. ¿Qué parte del presupuesto consumió?",
+          "options": ["Un 0,03 % de los errores permitidos en la ventana", "Un 3 % de los errores permitidos en la ventana", "Un 30 % de los errores permitidos en la ventana", "La totalidad de los errores permitidos en la ventana"],
+          "answer": "Un 30 % de los errores permitidos en la ventana",
+          "explanation": "El presupuesto es el 0,1 % de 1.000.000, es decir 1.000 errores. 300 de 1.000 es el 30 %; 0,03 % es la proporción sobre todas las peticiones."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El SLI global de una tienda cumple el 99,9 %, pero casi ningún pago funciona. El catálogo recibe mil veces más tráfico. ¿Qué mejora lo detectaría?",
+          "options": ["Definir un objetivo propio para la operación o el recorrido de pago", "Calcular la media de la latencia de todas las operaciones de la tienda", "Alargar la ventana del SLO global a un trimestre para suavizar datos", "Aumentar el presupuesto de error global hasta que incluya los pagos"],
+          "answer": "Definir un objetivo propio para la operación o el recorrido de pago",
+          "explanation": "Un agregado oculta operaciones pequeñas y críticas. Desglosar por recorrido u operación importante hace visible el fallo."
         }
       ]
     },
@@ -176,17 +218,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Por qué retries sin límites pueden empeorar una interrupción?",
-          "options": ["Aumentan la carga sobre una dependencia ya degradada y pueden propagar el fallo", "Siempre reducen la latencia observada", "Eliminan la necesidad de timeouts"],
-          "answer": "Aumentan la carga sobre una dependencia ya degradada y pueden propagar el fallo",
-          "explanation": "Los reintentos deben acotarse y combinarse con timeouts y estrategias de backoff para evitar amplificación."
+          "question": "La tienda llama de forma síncrona a un recomendador, con timeout corto y una lista genérica como alternativa. ¿Cómo se clasifica la dependencia?",
+          "options": ["Síncrona y dura: toda llamada que espera respuesta es imprescindible", "Asíncrona y blanda: tener una alternativa elimina la espera del llamante", "Asíncrona y dura: el usuario no recibe la lista original hasta más tarde", "Síncrona y blanda: se espera respuesta, pero se puede seguir sin ella"],
+          "answer": "Síncrona y blanda: se espera respuesta, pero se puede seguir sin ella",
+          "explanation": "Que espere respuesta define si es síncrona; que pueda funcionar sin ella define si es blanda. Son dos preguntas independientes."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué expresa RTO?",
-          "options": ["El tiempo objetivo para recuperar un servicio tras una interrupción", "La cantidad máxima de errores en una ventana SLO", "El tiempo entre dos despliegues"],
-          "answer": "El tiempo objetivo para recuperar un servicio tras una interrupción",
-          "explanation": "RTO es el objetivo de tiempo de recuperación; RPO expresa el punto de recuperación de datos."
+          "question": "Una API depende de forma dura de tres componentes independientes, cada uno con 99,9 %. ¿Qué disponibilidad teórica cabe esperar?",
+          "options": ["99,9 %, porque manda el componente que tenga la disponibilidad más baja", "Cerca de 99,7 %, porque en serie las disponibilidades se multiplican", "Cerca de 99,9999 %, porque cada componente cubre los fallos de los demás", "Cerca de 99,97 %, porque las indisponibilidades se promedian entre sí"],
+          "answer": "Cerca de 99,7 %, porque en serie las disponibilidades se multiplican",
+          "explanation": "En serie todos son necesarios: 0,999 elevado a 3 da aproximadamente 0,997. La fórmula de redundancia solo sirve cuando basta con que funcione uno."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Cliente, gateway y servicio reintentan cada uno hasta 3 intentos ante un fallo de la base de datos. ¿Cuál es el cambio prioritario?",
+          "options": ["Subir a cinco los intentos de la capa más cercana a la base de datos", "Quitar los timeouts para que los intentos en curso puedan terminar", "Reintentar en una sola capa, con límite, presupuesto y backoff con jitter", "Reintentar de inmediato en las tres capas y sin ninguna aleatoriedad"],
+          "answer": "Reintentar en una sola capa, con límite, presupuesto y backoff con jitter",
+          "explanation": "Los reintentos por capas se multiplican: hasta 27 intentos por petición. Justo cuando falta capacidad, conviene limitarlos y repartirlos en el tiempo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un DROP accidental de una tabla se propaga a la réplica en segundos. ¿Qué protege frente a este caso?",
+          "options": ["Copias con historial o recuperación a un punto en el tiempo", "Añadir una segunda réplica síncrona en otra zona de disponibilidad", "Reducir el RTO activando un despliegue multisite active/active", "Aumentar la frecuencia de las comprobaciones de salud de la réplica"],
+          "answer": "Copias con historial o recuperación a un punto en el tiempo",
+          "explanation": "La replicación copia también borrados y corrupciones. El RPO real ante corrupción lo marca la última copia sana, y hay que probar su restauración."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tras un timeout al cobrar, el cliente no sabe si el cargo se aplicó. ¿Qué diseño evita duplicarlo o perderlo?",
+          "options": ["Asumir que no se aplicó y volver a enviar el cobro como uno nuevo", "Un identificador de operación con consulta de estado e idempotencia", "Asumir que se aplicó y marcar el pedido como pagado sin comprobarlo", "Alargar el timeout indefinidamente hasta recibir alguna respuesta"],
+          "answer": "Un identificador de operación con consulta de estado e idempotencia",
+          "explanation": "El timeout no demuestra que el efecto no ocurriera. Hay que poder preguntar y repetir sin daño, y conciliar después los estados inconsistentes."
         }
       ]
     },
@@ -229,17 +292,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué riesgo introduce una etiqueta con valores únicos por solicitud, como request_id?",
-          "options": ["Una explosión de cardinalidad y consumo de recursos", "La pérdida automática de todos los histogramas", "La imposibilidad de recolectar logs"],
-          "answer": "Una explosión de cardinalidad y consumo de recursos",
-          "explanation": "Cada combinación de etiquetas crea series temporales; identificadores de alta variabilidad deben evitarse como labels."
+          "question": "Salta una alerta de errores en checkout y al desglosar se ve que solo afecta a una versión. ¿Qué señal conviene usar para saber en qué llamada se va el tiempo?",
+          "options": ["Una traza fallida, que muestra el recorrido de la solicitud por sus spans", "Una métrica con más etiquetas, como el identificador de cada petición", "Un log aislado, que indica qué porcentaje del tráfico está afectado", "La serie up del servicio, que refleja la duración de cada dependencia"],
+          "answer": "Una traza fallida, que muestra el recorrido de la solicitud por sus spans",
+          "explanation": "Las métricas localizan cuánto y desde cuándo; la traza muestra por dónde pasó la solicitud y dónde se consumió el tiempo; el log detalla qué ocurrió en ese punto."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué señal dorada ayuda a detectar recursos cercanos a su capacidad?",
-          "options": ["Saturación", "Tráfico", "Disponibilidad contractual"],
-          "answer": "Saturación",
-          "explanation": "La saturación indica cuán cerca está un recurso de su límite de capacidad."
+          "question": "Durante una caída de la base de datos, la latencia media de la API mejora mientras suben los errores. ¿Cuál es la explicación probable?",
+          "options": ["Las respuestas correctas se aceleran porque la base recibe menos carga", "El contador de peticiones se reinicia y la media se calcula desde cero", "Los errores responden muy rápido y se mezclan con las respuestas correctas", "Prometheus descarta las peticiones lentas cuando el error supera un límite"],
+          "answer": "Los errores responden muy rápido y se mezclan con las respuestas correctas",
+          "explanation": "Por eso se separa la latencia de éxitos y fallos, y se observa la distribución en lugar de la media."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Tienes el histograma http_request_duration_seconds (abreviado como x en las consultas) en varias réplicas y quieres el p95 del servicio. ¿Qué consulta es correcta?",
+          "options": ["avg(histogram_quantile(0.95, rate(x_bucket[5m])))", "histogram_quantile(0.95, sum by (le) (rate(x_bucket[5m])))", "histogram_quantile(0.95, sum(rate(x_bucket[5m])))", "histogram_quantile(0.95, rate(sum by (le) (x_bucket)[5m]))"],
+          "answer": "histogram_quantile(0.95, sum by (le) (rate(x_bucket[5m])))",
+          "explanation": "Aquí x abrevia el nombre de la métrica. Primero se aplica rate, después se suman las réplicas conservando le, y al final se estima el cuantil. Promediar percentiles no es válido."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tras un despliegue, scrape_series_added crece sin parar. La métrica HTTP ganó la etiqueta path con la URL completa. ¿Cómo se corrige de raíz?",
+          "options": ["Fijar sample_limit bajo para que Prometheus recorte las series sobrantes", "Aumentar el intervalo de scrape para que se creen menos series nuevas", "Reducir la retención del almacenamiento y mantener la etiqueta como está", "Instrumentar la plantilla de ruta, como /orders/{id}, en lugar de la URL"],
+          "answer": "Instrumentar la plantilla de ruta, como /orders/{id}, en lugar de la URL",
+          "explanation": "La URL incluye identificadores no acotados y cada valor crea una serie. sample_limit no recorta: si se supera, el scrape falla entero."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "La serie up de un job vale 1, pero los usuarios no pueden completar compras. ¿Qué significa ese 1?",
+          "options": ["Que el servicio responde correctamente a las operaciones de los usuarios", "Que todas las reglas de alerta del job están en estado inactivo", "Que las dependencias del servicio superaron sus comprobaciones de salud", "Que el scrape del endpoint de métricas tuvo éxito, y nada más"],
+          "answer": "Que el scrape del endpoint de métricas tuvo éxito, y nada más",
+          "explanation": "up solo refleja si Prometheus pudo recoger el target. La experiencia del usuario se mide con métricas de resultado o sondas externas."
         }
       ]
     },
@@ -281,18 +365,39 @@
       "evaluation": "Quiz de logs estructurados, correlación, privacidad y políticas de retención.",
       "quiz": [
         {
-          "type": "multiple_choice",
-          "question": "¿Qué campo facilita correlacionar un log con una traza distribuida?",
-          "options": ["trace_id", "hostname aleatorio", "tamaño del fichero"],
-          "answer": "trace_id",
-          "explanation": "El trace_id permite vincular eventos de log con la traza correspondiente cuando la instrumentación lo propaga."
+          "type": "code_snippet",
+          "question": "El código registra f\"pago fallido para el pedido {order_id} tras {ms}ms\". Quieres contar y ordenar esos fallos. ¿Qué cambio lo permite mejor?",
+          "options": ["Escribir la misma frase en mayúsculas para distinguirla de los demás logs", "Envolver la frase completa en un JSON con un único campo llamado message", "Un mensaje constante con order_id y duration_ms como campos aparte", "Cambiar el nivel a DEBUG y extraer los valores con expresiones regulares"],
+          "answer": "Un mensaje constante con order_id y duration_ms como campos aparte",
+          "explanation": "Si los datos van interpolados, cada evento parece distinto. Un JSON con todo dentro del mensaje sigue sin ser estructurado."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué práctica es adecuada para evitar exponer secretos en logs?",
-          "options": ["Enmascararlos antes de exportar y evitar registrarlos innecesariamente", "Guardar el token completo para mejorar el diagnóstico", "Conservar indefinidamente todos los eventos"],
-          "answer": "Enmascararlos antes de exportar y evitar registrarlos innecesariamente",
-          "explanation": "Los logs deben limitarse a datos necesarios y excluir o enmascarar credenciales e información sensible."
+          "question": "Un usuario envía un formulario con un campo no válido, el servicio lo rechaza bien y alguien lo registra como ERROR. ¿Qué criterio se aplica?",
+          "options": ["No es un fallo del servicio, así que ERROR no es el nivel adecuado", "Es ERROR, porque cualquier petición rechazada es un fallo del servicio", "Es FATAL, ya que la operación solicitada no pudo llegar a completarse", "No debe registrarse nunca, porque la validación no aporta información"],
+          "answer": "No es un fallo del servicio, así que ERROR no es el nivel adecuado",
+          "explanation": "ERROR se reserva para operaciones que fallan por el servicio. Los fallos de validación sí pueden registrarse, con un nivel acorde, porque interesan a seguridad."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Los logs de dos servicios llevan trace_id, pero al filtrar por service.name aparece unknown_service. ¿Qué falta?",
+          "options": ["Generar en cada servicio un trace_id propio y distinto del recibido", "Convertir el trace_id a decimal para que el backend pueda indexarlo", "Subir el nivel a DEBUG para que el SDK incluya el nombre del servicio", "Configurar el atributo de resource service.name en cada despliegue"],
+          "answer": "Configurar el atributo de resource service.name en cada despliegue",
+          "explanation": "Sin configuración, los SDK usan un valor por defecto. Puede fijarse con OTEL_SERVICE_NAME, con los mismos valores en métricas, logs y trazas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un equipo aplica hash a un identificador numérico de cliente antes de registrarlo y lo considera anonimizado. ¿Qué objeción es correcta?",
+          "options": ["El hash impide correlacionar los eventos que pertenecen al mismo cliente", "Con un espacio pequeño y predecible, el hash puede revertirse en la práctica", "El hash solo protege si la redacción se hace en el backend de consulta", "El hash anonimiza siempre que el campo cambie de nombre en el esquema"],
+          "answer": "Con un espacio pequeño y predecible, el hash puede revertirse en la práctica",
+          "explanation": "Se pueden probar todos los valores posibles y comparar. Un hash permite correlacionar, pero no es anonimización; lo más seguro es no recoger el dato."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Para reducir volumen se quiere conservar el 10 % de los logs INFO sin romper la historia de cada petición. ¿Cómo muestrear?",
+          "options": ["Decidir al azar línea por línea, para repartir mejor la muestra obtenida", "Conservar las primeras líneas de cada minuto y descartar todas las demás", "Decidir según el trace_id, para conservar o descartar juntas sus líneas", "Muestrear por igual INFO, errores y auditoría para no sesgar los datos"],
+          "answer": "Decidir según el trace_id, para conservar o descartar juntas sus líneas",
+          "explanation": "Muestrear por petición mantiene el contexto completo. Errores, avisos y auditoría no deben recortarse igual, y conviene guardar la proporción aplicada."
         }
       ]
     },
@@ -336,17 +441,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué representa un span en una traza distribuida?",
-          "options": ["Una operación o unidad de trabajo dentro de una traza", "Una serie temporal de CPU", "Una política de retención de logs"],
-          "answer": "Una operación o unidad de trabajo dentro de una traza",
-          "explanation": "Una traza agrupa spans relacionados que representan el recorrido de una solicitud."
+          "question": "En una traza, la llamada a pagos dura 610 ms en el span client y 150 ms en el span server. ¿Qué sugiere la diferencia?",
+          "options": ["Que el reloj del cliente suma dos veces la duración de sus spans hijos", "Tiempo fuera del trabajo del servidor: red, colas o serialización", "Que el servidor muestreó la traza con una proporción distinta al cliente", "Que la operación falló y el status del span servidor quedó sin marcar"],
+          "answer": "Tiempo fuera del trabajo del servidor: red, colas o serialización",
+          "explanation": "El cliente mide la llamada completa y el servidor solo su atención. El hueco entre ambos es donde conviene investigar."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Cuál es una función del OpenTelemetry Collector?",
-          "options": ["Recibir, procesar y exportar telemetría", "Sustituir el código de negocio de la aplicación", "Definir el presupuesto de error del servicio"],
-          "answer": "Recibir, procesar y exportar telemetría",
-          "explanation": "El Collector desacopla la instrumentación de aplicaciones de los destinos de telemetría."
+          "question": "Cada servicio genera su propia traza, aunque el primero sí envía la cabecera traceparent. ¿Qué revisar en el segundo?",
+          "options": ["Que genere un trace_id nuevo antes de leer las cabeceras recibidas", "Que copie el parent-id recibido como identificador de su propio span", "Que guarde el trace_id en baggage y lo añada al nombre del span", "Que extraiga el contexto entrante y cree su span usándolo como padre"],
+          "answer": "Que extraiga el contexto entrante y cree su span usándolo como padre",
+          "explanation": "Propagar exige inyectar en el emisor y extraer en el receptor. Si se crea el span sin el contexto extraído, aparece un root span nuevo."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Una librería reutilizable quiere emitir spans sin obligar a sus usuarios a usar un backend. ¿De qué debe depender?",
+          "options": ["Solo de la API de OpenTelemetry, dejando el SDK a la aplicación", "Del SDK, configurando un exporter OTLP al importar la librería", "Del Collector, enviando cada span directamente a su receiver", "Del exporter de consola, para sustituirlo luego por variables"],
+          "answer": "Solo de la API de OpenTelemetry, dejando el SDK a la aplicación",
+          "explanation": "Sin SDK configurado, las llamadas a la API no hacen nada. La aplicación decide muestreo, procesado y destino."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Se configuró un processor de redacción en el Collector, pero los datos sensibles siguen llegando al backend. ¿Cuál es la primera sospecha?",
+          "options": ["El processor debe colocarse antes de los receivers para poder ejecutarse", "Los processors solo actúan sobre métricas y nunca sobre las trazas", "El processor está declarado, pero no incluido en el pipeline de service", "La extensión health_check desactiva los cambios mientras responde"],
+          "answer": "El processor está declarado, pero no incluido en el pipeline de service",
+          "explanation": "Declarar un componente no lo activa: solo se usa lo que aparece en service, en el pipeline del tipo de señal correspondiente y en el orden listado."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El equipo necesita conservar todas las trazas con error y tiene tres réplicas de Collector. ¿Qué diseño es adecuado?",
+          "options": ["Enrutar por trace ID y aplicar tail sampling en la capa siguiente", "Aplicar head sampling al 10 %, que elige primero las trazas con error", "Repartir los spans al azar y hacer tail sampling en cada réplica", "Muestrear en cada servicio por separado con una proporción distinta"],
+          "answer": "Enrutar por trace ID y aplicar tail sampling en la capa siguiente",
+          "explanation": "Tail sampling decide al ver la traza, así que todos sus spans deben llegar a la misma instancia. Al inicio todavía no se sabe si habrá un error."
         }
       ]
     },
@@ -388,17 +514,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué debería priorizar un dashboard de servicio para guardia?",
-          "options": ["Señales de salud y objetivos de usuario con contexto para investigar", "Todos los campos disponibles sin jerarquía", "Solo métricas de infraestructura sin relación con el servicio"],
-          "answer": "Señales de salud y objetivos de usuario con contexto para investigar",
-          "explanation": "Las vistas operativas deben responder preguntas relevantes y proporcionar caminos de diagnóstico."
+          "question": "Dirección pide un dashboard para decidir si prioriza fiabilidad frente a funcionalidades. ¿Qué contenido es el más adecuado?",
+          "options": ["CPU y memoria por pod, con un desglose de cada clúster y namespace", "Los logs de error más recientes de todos los servicios en una tabla", "Percentiles de latencia por instancia en una ventana de una hora", "Cumplimiento de SLO y presupuesto restante, con valor y objetivo"],
+          "answer": "Cumplimiento de SLO y presupuesto restante, con valor y objetivo",
+          "explanation": "Cada audiencia decide cosas distintas. Dirección necesita pocos indicadores agregados y comparables, y un porcentaje sin su meta no dice nada."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Con una variable multivalor service, el panel queda vacío al elegir dos servicios: http_requests_total{service=\"$service\"}. ¿Qué lo corrige?",
+          "options": ["Usar el operador !~ para excluir los servicios no seleccionados", "Usar el operador =~ para aceptar la expresión regular generada", "Escribir la variable como [[service]] para admitir varios valores", "Cambiar la variable a tipo Text box y conservar el operador ="],
+          "answer": "Usar el operador =~ para aceptar la expresión regular generada",
+          "explanation": "Grafana genera algo como (a|b). Con = se busca ese texto literal; =~ lo interpreta como expresión regular."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Para qué sirven las anotaciones de despliegue en un dashboard?",
-          "options": ["Relacionar cambios con variaciones observadas en las señales", "Aumentar automáticamente la disponibilidad", "Reemplazar el historial de versiones"],
-          "answer": "Relacionar cambios con variaciones observadas en las señales",
-          "explanation": "El contexto temporal de cambios ayuda a investigar correlaciones durante una degradación."
+          "question": "El dashboard tiene enlaces métrica-traza, pero al pulsar un exemplar la traza no existe. ¿Qué causa es verosímil?",
+          "options": ["El trace_id debería ser una etiqueta de la métrica para conservarla", "El exemplar es una media de varias trazas y no apunta a ninguna", "El muestreo o la retención hicieron que esa traza no esté guardada", "Grafana solo admite abrir trazas desde los logs, no desde métricas"],
+          "answer": "El muestreo o la retención hicieron que esa traza no esté guardada",
+          "explanation": "Un exemplar es una referencia a un ejemplo concreto. La traza puede haberse descartado por muestreo o haber expirado antes que la métrica."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un canary con el 5 % del tráfico muestra 40 errores; la versión estable, 200. ¿Cómo compararlos con justicia?",
+          "options": ["Por ratio de errores, en la misma ventana y con tráfico equivalente", "Por número absoluto de errores, que favorece claramente a la versión nueva", "Comparando el canary de hoy con la versión estable del día anterior", "Esperando a que el canary acumule tantos errores como la estable"],
+          "answer": "Por ratio de errores, en la misma ventana y con tráfico equivalente",
+          "explanation": "Con un reparto de 5 % frente a 95 %, 40 errores contra 200 indican un ratio mucho peor. Además hay que exigir un volumen mínimo."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un panel de errores tiene una línea roja en el umbral crítico, pero nadie se enteró de que se superó de madrugada. ¿Qué faltaba?",
+          "options": ["Un color más intenso en el panel para que destaque sobre el resto", "Una alerta con el mismo umbral, enlazada al panel correspondiente", "Un refresco cada pocos segundos para que la línea se actualice", "Más series en la gráfica para que el pico resulte más visible"],
+          "answer": "Una alerta con el mismo umbral, enlazada al panel correspondiente",
+          "explanation": "Los umbrales visuales ayudan a interpretar, pero no avisan. Toda condición que requiera actuar necesita una alerta, coherente con el panel."
         }
       ]
     },
@@ -441,17 +588,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué característica debe tener una alerta de guardia?",
-          "options": ["Indicar impacto accionable y orientar una respuesta", "Dispararse ante cada variación normal de una métrica", "Requerir acceso a un dashboard no documentado"],
-          "answer": "Indicar impacto accionable y orientar una respuesta",
-          "explanation": "Las alertas deben señalar un problema relevante y proporcionar una acción clara para quien responde."
+          "question": "La guardia recibe páginas frecuentes por CPU al 90 % sin efecto en los usuarios. ¿Qué rediseño es mejor?",
+          "options": ["Paginar por el impacto en el SLI y dejar la CPU para el diagnóstico", "Subir el umbral de CPU tras cada página hasta que dejen de llegar", "Enviar las mismas páginas a más personas para repartir la carga", "Silenciar sin caducidad todas las alertas relacionadas con CPU"],
+          "answer": "Paginar por el impacto en el SLI y dejar la CPU para el diagnóstico",
+          "explanation": "Las páginas deben partir de síntomas urgentes y accionables. Las causas sirven para depurar, salvo saturación inminente que permita actuar antes."
         },
         {
           "type": "multiple_choice",
-          "question": "Durante la respuesta inicial a un incidente, ¿qué se prioriza?",
-          "options": ["Coordinarse y reducir el impacto antes de buscar culpables", "Atribuir responsabilidad individual", "Esperar a tener una causa raíz definitiva antes de mitigar"],
-          "answer": "Coordinarse y reducir el impacto antes de buscar culpables",
-          "explanation": "La respuesta efectiva organiza roles y comunicación, y prioriza restaurar el servicio mientras se investiga."
+          "question": "Una alerta de burn rate usa una ventana larga de 1 h y otra corta de 5 min. ¿Para qué sirve la corta?",
+          "options": ["Detectar consumos lentos del presupuesto que duran varios días seguidos", "Sustituir a la larga cuando el servicio tiene muy poco tráfico legítimo", "Confirmar que el problema sigue y apagar la alerta pronto al resolverse", "Retrasar el aviso hasta que se agote la totalidad del presupuesto"],
+          "answer": "Confirmar que el problema sigue y apagar la alerta pronto al resolverse",
+          "explanation": "Ambas deben superar el umbral: la larga aporta significancia y la corta mejora el tiempo de restablecimiento."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Cae la base de datos y paginan a la vez ella y sus doce servicios clientes. ¿Qué mecanismo suprime las derivadas?",
+          "options": ["Un silencio permanente sobre todas las alertas de los servicios clientes", "Una regla de inhibición limitada con equal al mismo clúster o entorno", "Un repeat_interval más largo en la ruta raíz de Alertmanager", "Una cláusula for más larga en cada alerta de los servicios"],
+          "answer": "Una regla de inhibición limitada con equal al mismo clúster o entorno",
+          "explanation": "La inhibición calla unas alertas mientras otra está activa. Sin equal podría silenciar problemas de otros clústeres."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En pleno incidente, la persona Incident Commander se pone a revisar logs. ¿Qué riesgo principal aparece?",
+          "options": ["El postmortem deja de ser necesario porque el mando conoce la causa", "Los logs revisados por el mando pierden su validez como evidencia", "La severidad del incidente baja al haber más personas investigando", "Nadie coordina la respuesta mientras el mando está depurando"],
+          "answer": "Nadie coordina la respuesta mientras el mando está depurando",
+          "explanation": "El IC mantiene la visión global, organiza y delega. El diagnóstico corresponde a operaciones y a los expertos, que informan al mando."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Los errores suben justo tras un despliegue y aún no se conoce la causa. Las migraciones son compatibles. ¿Qué hacer primero?",
+          "options": ["Identificar la causa raíz completa antes de tocar nada en producción", "Aplicar rollback, escalado y cambio de configuración a la vez", "Publicar la resolución en la página de estado y observar después", "Revertir para detener el daño y verificar que el SLI se recupera"],
+          "answer": "Revertir para detener el daño y verificar que el SLI se recupera",
+          "explanation": "La prioridad es mitigar. Conviene cambiar una cosa cada vez, anotar el efecto esperado y no declarar la resolución hasta verificar."
         }
       ]
     },
@@ -496,17 +664,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué enfoque favorece la portabilidad de la instrumentación entre backends?",
-          "options": ["Usar APIs y convenciones abiertas como OpenTelemetry donde sean adecuadas", "Integrar toda la lógica de negocio con un único agente propietario", "Desactivar el contexto de servicio"],
-          "answer": "Usar APIs y convenciones abiertas como OpenTelemetry donde sean adecuadas",
-          "explanation": "Los estándares abiertos reducen el acoplamiento de instrumentación, aunque cada backend puede conservar integraciones específicas."
+          "question": "Una alarma de CloudWatch vigila un heartbeat que debe publicarse cada minuto. El servicio deja de emitir. ¿Qué ajuste la hace saltar?",
+          "options": ["treat-missing-data en notBreaching, igual que en un contador de errores", "treat-missing-data en ignore, para que conserve siempre su estado", "treat-missing-data en breaching, porque el silencio indica un fallo", "Un periodo más largo, para que los datos ausentes cuenten como cero"],
+          "answer": "treat-missing-data en breaching, porque el silencio indica un fallo",
+          "explanation": "El significado del silencio depende de la métrica. Sin errores publicados puede ser normal; sin heartbeat, no."
         },
         {
           "type": "multiple_choice",
-          "question": "Antes de habilitar una nueva fuente de logs en cloud, ¿qué conviene validar?",
-          "options": ["Volumen, retención, permisos y coste esperado", "Solo el color del dashboard", "Que se exporten todos los datos sin filtros"],
-          "answer": "Volumen, retención, permisos y coste esperado",
-          "explanation": "La ingestión y conservación de telemetría puede generar costes y riesgos de acceso si no se dimensiona."
+          "question": "Con sampling en Application Insights, una consulta con count() sobre AppRequests da mucho menos tráfico del real. ¿Qué usar?",
+          "options": ["sum(ItemCount), que indica cuántas peticiones representa cada fila", "count() multiplicado por el número de instancias que tiene el servicio", "percentile(DurationMs, 100), que incorpora las filas descartadas", "Una tabla Auxiliary, que reconstruye las filas que el muestreo quitó"],
+          "answer": "sum(ItemCount), que indica cuántas peticiones representa cada fila",
+          "explanation": "Con muestreo, cada fila guardada puede representar varios elementos. Contar filas infravalora tanto el total como los errores."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Se acaba de crear un Key Vault en Azure y en el workspace no aparecen sus eventos de auditoría. ¿Qué falta?",
+          "options": ["Un CloudWatch agent instalado junto al recurso para leer sus logs", "Un rol Monitoring Contributor asignado a quienes usan los secretos", "Nada: los resource logs se recogen solos pasadas las 24 horas", "Un diagnostic setting que envíe los resource logs a un destino"],
+          "answer": "Un diagnostic setting que envíe los resource logs a un destino",
+          "explanation": "Las platform metrics y el Activity log llegan automáticamente, pero los resource logs no se recogen por defecto."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una métrica basada en logs se crea durante un incidente para ver los errores de la semana anterior en Google Cloud. ¿Qué ocurrirá?",
+          "options": ["Rellenará el histórico con las entradas guardadas en _Default", "Solo contará las entradas que se reciban desde que se crea", "Contará los 400 días conservados en el bucket _Required", "Fallará hasta que los logs se copien antes a Cloud Storage"],
+          "answer": "Solo contará las entradas que se reciban desde que se crea",
+          "explanation": "Las métricas basadas en logs no son retroactivas. Para el pasado hay que consultar los logs que aún se conserven."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una empresa instrumenta con OpenTelemetry y cree que podrá cambiar de proveedor sin coste. ¿Qué matiz es correcto?",
+          "options": ["OpenTelemetry almacena los datos y por eso el histórico se mueve solo", "La instrumentación debe reescribirse, porque OTLP es propietario", "Consultas, alertas, dashboards e histórico siguen siendo específicos", "El Collector traduce automáticamente los dashboards entre proveedores"],
+          "answer": "Consultas, alertas, dashboards e histórico siguen siendo específicos",
+          "explanation": "OTel estandariza instrumentación y transporte, no el backend. La portabilidad es un espectro."
         }
       ]
     },
@@ -549,17 +738,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué elemento hace más segura una prueba de resiliencia?",
-          "options": ["Alcance autorizado, impacto acotado, señales y criterio de parada", "Ejecutarla directamente en producción sin comunicación", "Aumentar carga hasta que un componente falle sin monitorización"],
-          "answer": "Alcance autorizado, impacto acotado, señales y criterio de parada",
-          "explanation": "Las pruebas requieren controles explícitos, observabilidad y una forma segura de detenerlas."
+          "question": "Una base de datos tarda tres semanas en ampliarse y el equipo planifica con una previsión a siete días. ¿Qué problema tiene?",
+          "options": ["La previsión debería basarse en la media diaria y no en los picos", "La previsión no cubre el plazo de aprovisionamiento y llegará tarde", "El crecimiento orgánico no se puede estimar con datos históricos", "La capacidad debe expresarse solo como porcentaje de CPU ocupada"],
+          "answer": "La previsión no cubre el plazo de aprovisionamiento y llegará tarde",
+          "explanation": "Hay que anticipar más allá de lo que se tarda en ampliar. Además, los lanzamientos y campañas se preguntan a negocio, porque no salen en el histórico."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Por qué se deben probar las restauraciones de backups?",
-          "options": ["Porque la existencia del backup no demuestra que sea recuperable dentro del objetivo", "Porque los backups sustituyen a los SLO", "Porque las restauraciones eliminan la necesidad de permisos"],
-          "answer": "Porque la existencia del backup no demuestra que sea recuperable dentro del objetivo",
-          "explanation": "La restauración verifica integridad, procedimiento, tiempos y dependencias de recuperación."
+          "question": "El HPA puede llegar a 30 réplicas, cada una con un pool de 20 conexiones, y la base de datos admite 400. ¿Qué puede ocurrir en un pico?",
+          "options": ["El HPA detectará el límite de la base de datos y dejará de escalar solo", "Las réplicas nuevas compartirán el pool que ya tienen las antiguas", "La base de datos ampliará su máximo al recibir más conexiones", "El escalado agotará las conexiones y convertirá el pico en una caída"],
+          "answer": "El escalado agotará las conexiones y convertirá el pico en una caída",
+          "explanation": "30 por 20 son 600 conexiones. Antes de subir maxReplicas hay que multiplicarlo por el consumo de cada dependencia y revisar cuotas."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En una prueba de carga con usuarios virtuales en bucle, el servidor se ralentiza y las peticiones por segundo bajan. ¿Qué conviene usar en k6?",
+          "options": ["El executor ramping-arrival-rate, que fija el ritmo de llegada", "Más checks sin umbral, para que el fallo cambie el código de salida", "Un solo usuario virtual, para que la latencia no afecte al ritmo", "Una prueba smoke más larga, que mide el límite de capacidad"],
+          "answer": "El executor ramping-arrival-rate, que fija el ritmo de llegada",
+          "explanation": "En un modelo en bucle cada usuario espera la respuesta, así que un servidor lento recibe menos carga y disimula el problema."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Un DELETE erróneo se ejecuta en la base primaria, que replica a otra zona en tiempo real. ¿Qué permite recuperar los datos?",
+          "options": ["Promocionar la réplica de la otra zona como nueva base primaria", "Cambiar el DNS hacia un despliegue activo-activo en otra región", "Una copia con punto en el tiempo anterior al borrado, ya probada", "Reiniciar la primaria para que vuelva a leer los datos del disco"],
+          "answer": "Una copia con punto en el tiempo anterior al borrado, ya probada",
+          "explanation": "La replicación copia fielmente el borrado. Protege ante la caída de un nodo o zona, no ante corrupción o borrados lógicos."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El equipo quiere inyectar latencia en staging, pero ya sabe que el cliente no tiene timeout y se bloqueará. ¿Qué debe hacer?",
+          "options": ["Corregir primero el fallo conocido y experimentar después", "Ejecutarlo igualmente para confirmar en vivo que se bloquea", "Ampliar el experimento a producción para medir el impacto real", "Inyectar a la vez la caída de una zona para aprovechar la sesión"],
+          "answer": "Corregir primero el fallo conocido y experimentar después",
+          "explanation": "Un experimento sirve para poner a prueba una hipótesis de resiliencia. Si ya se sabe que fallará, no aporta confianza y sí riesgo."
         }
       ]
     },
@@ -601,17 +811,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué busca una cultura postmortem blameless?",
-          "options": ["Entender condiciones y factores sistémicos para mejorar el sistema", "Evitar registrar los incidentes", "Asignar cada fallo a una persona"],
-          "answer": "Entender condiciones y factores sistémicos para mejorar el sistema",
-          "explanation": "El análisis se centra en evidencia, contexto y cambios que reduzcan la probabilidad o el impacto de repetición."
+          "question": "Tras ejecutar la mitigación de un runbook, el comando termina sin errores. ¿Qué debe indicar el paso siguiente?",
+          "options": ["Que se cierre la alerta, porque la mitigación ya quedó aplicada", "Que se busque la causa raíz completa antes de avisar a nadie", "Que se repita el mismo comando para asegurar su efecto", "Qué señal observar, el valor esperado y durante cuánto tiempo"],
+          "answer": "Qué señal observar, el valor esperado y durante cuánto tiempo",
+          "explanation": "Ejecutar no es resolver: la verificación debe confirmar en la señal de usuario que el daño ha cesado, o indicar cuándo escalar."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué hace que una acción de postmortem sea verificable?",
-          "options": ["Tiene propietario, resultado esperado y criterio de cierre observable", "Solo indica que el equipo debe tener más cuidado", "No tiene fecha ni evidencia asociada"],
-          "answer": "Tiene propietario, resultado esperado y criterio de cierre observable",
-          "explanation": "Las acciones deben ser concretas y tener una forma de comprobar si redujeron el riesgo identificado."
+          "question": "Un borrador dice: «Marta borró la tabla por descuido». ¿Qué redacción encaja en un postmortem blameless?",
+          "options": ["Una persona del equipo borró la tabla por no prestar atención", "El script permitía borrar en producción sin pedir confirmación", "Marta actuó de buena fe, aunque debería haber tenido más cuidado", "El borrado se debió a un error humano que no se puede prevenir"],
+          "answer": "El script permitía borrar en producción sin pedir confirmación",
+          "explanation": "Sin culpa no significa omitir hechos, sino analizar qué permitió la acción. Quitar el nombre pero mantener el reproche no basta."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Un despliegue consta a las 10:02+01:00 y la alerta de errores a las 09:19Z. ¿Cómo se ordenan en la línea temporal?",
+          "options": ["El despliegue fue a las 11:02 UTC, después de sonar la alerta", "El despliegue fue a las 10:02 UTC, 43 minutos tras la alerta", "El despliegue fue a las 09:02 UTC, 17 minutos antes de la alerta", "No se pueden comparar porque proceden de fuentes distintas"],
+          "answer": "El despliegue fue a las 09:02 UTC, 17 minutos antes de la alerta",
+          "explanation": "+01:00 significa una hora por delante de UTC, así que se resta. Sin normalizar, el despliegue parecería posterior a los errores."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "¿Cuál es el mejor criterio de cierre para la acción «evitar cambios de pool sin prueba de carga»?",
+          "options": ["El pipeline rechaza un cambio de prueba que carece de ese informe", "El código del control está fusionado en la rama principal", "El equipo ha sido informado de la norma en la reunión semanal", "El ticket tiene prioridad alta y varias personas asignadas"],
+          "answer": "El pipeline rechaza un cambio de prueba que carece de ese informe",
+          "explanation": "El criterio debe describir evidencia de que el riesgo ha bajado. Código fusionado o un aviso solo demuestran actividad."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "En un trimestre ningún incidente gasta más del 20 % del presupuesto, pero tres comparten el factor «sin validación». ¿Qué indica?",
+          "options": ["Que no hace falta actuar, porque ninguno superó el umbral solo", "Un patrón cuyo consumo agregado puede justificar una inversión", "Que el factor debe borrarse para no inflar las estadísticas", "Que conviene priorizar únicamente el incidente de mayor duración"],
+          "answer": "Un patrón cuyo consumo agregado puede justificar una inversión",
+          "explanation": "La revisión de tendencias suma lo que cada postmortem ve por separado. La duración no equivale al impacto sobre el presupuesto."
         }
       ]
     },
@@ -661,17 +892,38 @@
       "quiz": [
         {
           "type": "multiple_choice",
-          "question": "¿Qué evidencia demuestra mejor que el proyecto está preparado para operar?",
-          "options": ["Una prueba reproducible que conecta SLO, señales, alerta, runbook y verificación de recuperación", "Una captura de un dashboard sin datos ni contexto", "Una lista de productos cloud sin decisiones de diseño"],
-          "answer": "Una prueba reproducible que conecta SLO, señales, alerta, runbook y verificación de recuperación",
-          "explanation": "La evidencia operativa debe demostrar una cadena coherente desde el objetivo de usuario hasta la respuesta y la recuperación."
+          "question": "En Tienda, confirmar un pedido falla si cae pagos; si cae el worker de correos, solo se retrasa el aviso. ¿Cómo se clasifican?",
+          "options": ["Pagos es dependencia dura y el worker de correos es blanda", "Pagos es dependencia blanda y el worker de correos es dura", "Las dos son duras, porque pertenecen a la misma arquitectura", "Las dos son blandas, porque admiten timeouts y reintentos"],
+          "answer": "Pagos es dependencia dura y el worker de correos es blanda",
+          "explanation": "Una dependencia dura impide completar el recorrido; una blanda permite continuar con menos funcionalidad."
+        },
+        {
+          "type": "code_snippet",
+          "question": "SLO del 99,5 % en 28 días y 1 000 000 de peticiones válidas en la ventana. ¿Cuántas pueden fallar?",
+          "options": ["500 peticiones, que equivalen al 0,05 % del volumen válido", "50 000 peticiones, que equivalen al 5 % del volumen válido", "5 000 peticiones, que equivalen al 0,5 % del volumen válido", "995 000 peticiones, que equivalen al 99,5 % del volumen"],
+          "answer": "5 000 peticiones, que equivalen al 0,5 % del volumen válido",
+          "explanation": "El presupuesto es 1 - SLO, es decir 0,005. Multiplicado por un millón de peticiones da 5 000."
         },
         {
           "type": "multiple_choice",
-          "question": "¿Qué debe documentar la comparación entre soluciones de observabilidad?",
-          "options": ["Capacidades, integración, coste, permisos, retención y portabilidad", "Solo el nombre comercial de cada producto", "Únicamente el número de paneles disponibles"],
-          "answer": "Capacidades, integración, coste, permisos, retención y portabilidad",
-          "explanation": "La selección operativa considera adecuación funcional y también límites, gobierno de datos y costes."
+          "question": "La API del proyecto deja de enviar telemetría y el panel de errores queda vacío, sin alertas. ¿Qué pieza faltaba?",
+          "options": ["Un umbral de burn rate más bajo en la alerta de ventana corta", "Una alerta o sonda que detecte la ausencia de datos esperados", "Un panel adicional que muestre el percentil 99 de latencia de cada instancia", "Una retención más larga para las métricas agregadas del SLO"],
+          "answer": "Una alerta o sonda que detecte la ausencia de datos esperados",
+          "explanation": "Un ratio sin datos no dispara y puede verse como todo correcto. Hay que vigilar también que la señal siga llegando."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El proyecto borra atributos con email en el Collector, pero el correo sigue apareciendo dentro de algunos mensajes de log. ¿Qué hacer?",
+          "options": ["Aumentar el muestreo de trazas para que se descarten esos logs", "Exportar por OTLP, que anonimiza el texto antes de transmitirlo", "Reducir la retención, con lo que el dato deja de ser personal", "Corregir el log en origen y probar la salida con un dato ficticio"],
+          "answer": "Corregir el log en origen y probar la salida con un dato ficticio",
+          "explanation": "Un procesador de atributos no limpia el texto del mensaje. La primera defensa es no recoger el dato."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El diseño incluye restauración de backups, pero nunca se ha ejecutado. ¿Cómo debe constar en la matriz de validación?",
+          "options": ["Como verificado, porque el job de copia termina sin errores", "Como verificado, porque el procedimiento está documentado y revisado por el equipo", "Fuera de la matriz, para no mostrar limitaciones en la demo", "Como diseñado y no verificado, hasta probarlo en un entorno nuevo"],
+          "answer": "Como diseñado y no verificado, hasta probarlo en un entorno nuevo",
+          "explanation": "Cada afirmación necesita evidencia. Lo no probado se declara como tal; un backup en verde no demuestra que se pueda restaurar."
         }
       ]
     }

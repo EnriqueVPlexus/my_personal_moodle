@@ -75,7 +75,7 @@ recogerán antes de iniciar su implementación.
 
 ### [ ] Auditoría de contenido de los roadmaps (2026-12-31)
 
-Estado: auditoría hecha; resueltos A1-A3, A5-A7, B1-B4 y C1-C8, resto pendiente.
+Estado: auditoría hecha; resueltos A1-A3, A5-A7, B1-B4, C1-C8 y D1-D11 (con D7b), resto pendiente.
 
 Alcance: los 11 roadmaps incluidos (134 módulos, 894 lecciones) en el repo y
 en la PostgreSQL local de desarrollo. La comparación BBDD/repo, la estructura
@@ -206,10 +206,14 @@ la lista con el resultado: los puntos siguientes reflejan lo que queda.
 
 #### Bloque D. Coherencia y mantenimiento
 
-- [ ] **D1. Ampliar los cuestionarios.** DevOps tiene 1 pregunta por módulo, IA
+- [x] **D1. Ampliar los cuestionarios.** DevOps tiene 1 pregunta por módulo, IA
   1 o 2 y ocho roadmaps, 2; AWS tiene 5. Objetivo: 5 por módulo, con
   distractores plausibles. En la mayoría, la opción más larga suele ser la
   correcta (por ejemplo, 47 de 56 en AWS y 29 de 30 en Terraform).
+  Resuelto: 5 preguntas con 4 opciones en los 134 módulos, dentro del seed de
+  cada roadmap; la correcta es la más larga como mucho en el 35 % por roadmap
+  (`test/seed-coherence.test.ts`). Bases existentes: migración `0026`.
+  Retirados `quizBanks.ts` y `awsRoadmapQuizzes.json`.
 - [x] **D2. Cuadrar duraciones.** IA suma 43 semanas y declara 6 meses. AWS y
   DevOps no tienen texto de duración, y solo IA indica dedicación semanal.
   DevSecOps y SRE ya cuadran en el seed (las bases existentes lo reciben con
@@ -252,10 +256,12 @@ la lista con el resultado: los puntos siguientes reflejan lo que queda.
   Resuelto: fechas, ECMA-424, Infracost, azurerm, NAT Gateway regional, Google
   Cloud Well-Architected Framework, escalabilidad en Azure y herramientas de IA.
   Lo que afecta a títulos queda en D7b.
-- [ ] **D7b. Nombres en títulos.** El último título de «Introducción a Cloud
+- [x] **D7b. Nombres en títulos.** El último título de «Introducción a Cloud
   Computing» corta el nombre del roadmap de Azure, y una lección de IA sigue
   llamándose «Azure AI Foundry / Azure OpenAI». Los títulos son claves: hace
   falta una migración de renombrado como la de 0023.
+  Resuelto: «Microsoft Foundry / Azure OpenAI» y los nombres completos de los
+  dos roadmaps; migración `0026`, que conserva identificadores y progreso.
 
 - [x] **D8. Test de coherencia:** duraciones, opciones de quiz y campos vacíos en
   todos los seeds, para que estos fallos no vuelvan a entrar.
@@ -280,6 +286,10 @@ la lista con el resultado: los puntos siguientes reflejan lo que queda.
   como entregable, aunque el proyecto final ya lo marca como opcional.
   Resuelto: el plan mensual deja LLMOps Starter Kit como opcional. El módulo 7
   conserva su propio proyecto con ese nombre.
+- [ ] **D12. Firmas al promocionar imágenes (DevSecOps).** Comprobar si
+  `docker buildx imagetools create` copia las firmas y atestaciones de cosign a
+  `reg-prod` en el proyecto final (`m11`). Si no las copia, la verificación final
+  del laboratorio falla.
 
 #### Bloque E. Ampliaciones de roadmaps existentes
 

@@ -25,7 +25,6 @@ import {
   normalizeTopics,
   parseDurationWeeks
 } from '../lib/domains/content/metadata'
-import { getSeedQuizForModule } from '../lib/persistence/bootstrap/seeds/quizBanks'
 
 describe('roadmap metadata helpers', () => {
   it('normalizes categories, topics and stable module levels', () => {
@@ -145,32 +144,6 @@ describe('quiz helpers', () => {
     expect(quiz.questions.every(question => question.explanation.startsWith('Explicación'))).toBe(true)
   })
 
-  it('provides a real seed question for the built-in module families', () => {
-    const awsQuiz = getSeedQuizForModule('Amazon EC2')
-    const devopsQuiz = getSeedQuizForModule('Fase 3 - Kubernetes básico')
-    const aiQuiz = getSeedQuizForModule('RAG para documentación')
-
-    expect(awsQuiz).toHaveLength(5)
-    expect(awsQuiz.every(question => question.options.includes(question.answer))).toBe(true)
-    expect(devopsQuiz[0]).toMatchObject({ answer: 'Deployment' })
-    expect(aiQuiz[0]).toMatchObject({ answer: 'Contexto relevante para generar la respuesta' })
-  })
-
-  it('picks the most specific quizBank match instead of shadowing with shorter AWS prefixes', () => {
-    expect(getSeedQuizForModule('Fase 2 - Docker y contenedores')[0]).toMatchObject({
-      answer: 'El proceso y sus dependencias'
-    })
-    expect(getSeedQuizForModule('Fase 2 - Terraform e Infraestructura como Código')[0]).toMatchObject({
-      answer: 'terraform plan'
-    })
-    expect(getSeedQuizForModule('Proyecto final y posicionamiento profesional')[0]).toMatchObject({
-      answer: 'Repositorio reproducible con resultados medidos'
-    })
-    expect(getSeedQuizForModule('Proyecto final')[0]).toMatchObject({
-      answer: 'Código, automatización y documentación versionados'
-    })
-  })
-
   it('keeps quiz answers out of module evaluation, classifies udemy_business as support videos, and honors explicit roadmap durations', async () => {
     const { buildRoadmapColumns, normalizeModuleSeed } = await import('../lib/persistence/bootstrap/roadmapSeed')
 
@@ -204,8 +177,7 @@ describe('quiz helpers', () => {
     expect(colsMonths.duration).toBe('6 meses')
   })
 
-  it('falls back safely for unknown or invalid banks', () => {
-    expect(getSeedQuizForModule('Módulo externo')).toEqual([])
+  it('falls back safely for an invalid bank', () => {
     expect(buildModuleQuiz({
       id: 23,
       title: 'Módulo externo',
