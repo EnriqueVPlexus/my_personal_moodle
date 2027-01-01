@@ -75,7 +75,7 @@ recogerán antes de iniciar su implementación.
 
 ### [ ] Auditoría de contenido de los roadmaps (2026-12-31)
 
-Estado: auditoría hecha; resueltos A1, A7 y B1-B4, resto pendiente.
+Estado: auditoría hecha; resueltos A1-A3, A5-A7 y B1-B4, resto pendiente.
 
 Alcance: los 11 roadmaps incluidos (134 módulos, 894 lecciones) en el repo y
 en la PostgreSQL local de desarrollo. La comparación BBDD/repo, la estructura
@@ -101,19 +101,23 @@ la lista con el resultado: los puntos siguientes reflejan lo que queda.
   anterior, sin pisar ediciones de un admin.
   Resuelto: `backfillLessonContent` actualiza los textos cuyo hash figura en
   `lessonContentHistory.json`, mantenido con `npm run content:history`.
-- [ ] **A2. AWS y DevOps Junior sin metadatos en la BBDD.** Faltan categoría y
+- [x] **A2. AWS y DevOps Junior sin metadatos en la BBDD.** Faltan categoría y
   temas en ambos roadmaps, el nivel de 11 módulos de AWS y el de los 12 de
   DevOps. Los filtros del catálogo no los encuentran. El seed sí los define.
-- [ ] **A3. Cuestionarios ausentes en la BBDD.** Los 12 módulos de DevOps Junior
+  Resuelto: la migración `0023_seed_metadata_sync` (y su equivalente al
+  arrancar en SQLite) rellena categoría, temas y niveles que estén vacíos.
+- [x] **A3. Cuestionarios ausentes en la BBDD.** Los 12 módulos de DevOps Junior
   y el proyecto final de AWS tienen `quiz_bank` nulo y muestran preguntas
   autogeneradas.
+  Resuelto: `0023_seed_metadata_sync` rellena los `quiz_bank` vacíos.
 - [ ] **A4. Decidir qué hacer con el roadmap antiguo `IA para DevOps`** (id 3):
   11 módulos y ninguna lección. La migración 0003 lo conservó porque un usuario
   tiene progreso en él. Opciones: trasladar ese progreso a la versión 2.0 y
   borrarlo, u ocultarlo del catálogo.
-- [ ] **A5. Diferencias menores en AWS, módulo `Fundamentos cloud`:** URL de una
+- [x] **A5. Diferencias menores en AWS, módulo `Fundamentos cloud`:** URL de una
   lista de YouTube y redacción de la actividad práctica.
-- [ ] **A6. Correcciones de seeds que no llegan a las BBDD existentes.** Las de
+  Resuelto: `0023_seed_metadata_sync` aplica los valores actuales del seed.
+- [x] **A6. Correcciones de seeds que no llegan a las BBDD existentes.** Las de
   2a03de6 solo se aplican en instalaciones nuevas: enlaces caídos de
   OpenTelemetry y Open Policy Agent, vídeos de Azure que no lo eran, cursos de
   Udemy de IA, duraciones y semanas mínimas y máximas, erratas y el quiz del
@@ -122,6 +126,9 @@ la lista con el resultado: los puntos siguientes reflejan lo que queda.
   `Aprobaciones y separación de duties` (Terraform). Mientras no se renombren en
   la BBDD conservan su material, pero no recibirán correcciones. Conviene
   resolverlo junto con A2, A3 y A5.
+  Resuelto: `0023_seed_metadata_sync` actualiza las columnas que conservan un
+  valor publicado antes y renombra las dos lecciones sin cambiar su
+  identificador.
 - [x] **A7. Dos lecciones sin material en instalaciones nuevas.** 2a03de6 cambió
   esos dos títulos en los seeds, pero no en el material, que se enlaza por
   título.
@@ -187,7 +194,8 @@ la lista con el resultado: los puntos siguientes reflejan lo que queda.
   correcta (por ejemplo, 47 de 56 en AWS y 29 de 30 en Terraform).
 - [ ] **D2. Cuadrar duraciones.** IA suma 43 semanas y declara 6 meses. AWS y
   DevOps no tienen texto de duración, y solo IA indica dedicación semanal.
-  DevSecOps y SRE ya cuadran en el seed (en la BBDD, ver A6).
+  DevSecOps y SRE ya cuadran en el seed (las bases existentes lo reciben con
+  la migración de A6).
 - [ ] **D3. Enlaces.** Los canales `@DockerIo` y `@OpenPolicyAgent` de YouTube dan
   404 en DevSecOps (módulos 9 y 10); el de Terraform ya está corregido, con
   `@openpolicyagent8458`. Comprobar en un
