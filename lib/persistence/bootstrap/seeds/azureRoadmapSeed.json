@@ -3,8 +3,8 @@
   "description": "Itinerario introductorio para comprender los conceptos de cloud y los servicios principales de Microsoft Azure. Cada módulo puede trabajarse de forma independiente e incluye práctica, evidencia y evaluación. Las actividades de despliegue son opcionales y deben realizarse revisando previamente los precios y límites vigentes.",
   "category": "Cloud y DevOps",
   "topics": ["Microsoft Azure", "Cloud", "Identidad", "Redes", "Seguridad", "Gobernanza", "Observabilidad", "Bicep"],
-  "duration": "13 semanas",
-  "duration_weeks_min": 12,
+  "duration": "14 semanas",
+  "duration_weeks_min": 14,
   "duration_weeks_max": 14,
   "version": "v1.0.0",
   "published_at": "2026-12-05T00:00:00.000Z",
@@ -617,6 +617,85 @@
     },
     {
       "position": 8,
+      "title": "Salida a Internet, balanceo de carga y secretos con Key Vault",
+      "level": "intermediate",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Dar salida explícita a recursos privados, repartir tráfico con el servicio adecuado y entregar secretos a una aplicación sin guardarlos en código ni exponer el almacén.",
+      "contents": [
+        "Salida a Internet explícita: subredes privadas y métodos de salida",
+        "NAT Gateway: IP de salida propia, zonas y puertos SNAT",
+        "Azure Load Balancer: capa 4, zonas y sondas de salud",
+        "Application Gateway y Azure Front Door: balanceo HTTP regional y global",
+        "Elegir balanceador y diseñar sondas resistentes a fallos de zona",
+        "Azure Key Vault: RBAC, soft delete y purge protection",
+        "Referencias de Key Vault en App Service y acceso privado"
+      ],
+      "importance": "Con subredes privadas por defecto, la salida, la entrada y los secretos son decisiones explícitas. Resolverlas mal deja aplicaciones sin conectividad, con un punto único de fallo o con credenciales expuestas.",
+      "official_resources": [
+        { "label": "Microsoft Learn: Default outbound access", "url": "https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/default-outbound-access" },
+        { "label": "Microsoft Learn: What is Azure NAT Gateway?", "url": "https://learn.microsoft.com/en-us/azure/nat-gateway/nat-overview" },
+        { "label": "Azure Architecture Center: load-balancing options", "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/load-balancing-overview" },
+        { "label": "Microsoft Learn: Azure RBAC for Key Vault", "url": "https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide" },
+        { "label": "Microsoft Learn: Key Vault references in App Service", "url": "https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references" }
+      ],
+      "support_videos": [
+        { "label": "Azure Friday: episodios oficiales sobre redes y seguridad", "url": "https://learn.microsoft.com/en-us/shows/azure-friday/" },
+        { "label": "Microsoft Azure: canal oficial en YouTube", "url": "https://www.youtube.com/@MicrosoftAzure" }
+      ],
+      "practical_activity": [
+        "Crear una subred privada y justificar el método de salida elegido.",
+        "Opcional en una suscripción autorizada: verificar la IP de salida de un NAT Gateway y retirar un backend de un Load Balancer mediante su sonda, con limpieza comprobada.",
+        "Ejecutar en local la simulación de sondas y elegir los balanceadores de una aplicación de dos regiones.",
+        "Opcional: entregar un secreto a App Service desde Key Vault con acceso privado y purgar el almacén al terminar."
+      ],
+      "deliverable_evidence": [
+        "Diagrama con entrada, salida, balanceo y acceso al almacén, indicando qué falla si cae una zona.",
+        "Tabla de decisión de balanceadores y sondas con rutas, códigos y tiempo de detección.",
+        "Lista de roles asignados con su ámbito y motivo.",
+        "Si se desplegó: salidas sin secretos y comprobación de que no quedan recursos ni almacenes eliminados sin purgar."
+      ],
+      "evaluation": "Quiz sobre salida explícita, elección de balanceador, sondas de salud, zonas y acceso seguro a Key Vault.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "En una VNet antigua añades un NAT Gateway a una subred cuyas VM tienen IP pública. Un proveedor filtra por esas IP. ¿Qué ocurre?",
+          "options": ["Las conexiones nuevas salen por el gateway y el proveedor puede rechazarlas", "Las VM conservan su IP pública de salida porque está en la propia interfaz", "El tráfico se reparte a partes iguales entre las dos direcciones", "El gateway queda inactivo hasta que se borran las IP públicas"],
+          "answer": "Las conexiones nuevas salen por el gateway y el proveedor puede rechazarlas",
+          "explanation": "NAT Gateway prevalece sobre la IP pública de la interfaz para las conexiones nuevas. Antes de asociarlo hay que autorizar en el proveedor las IP del gateway."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tres VM en tres zonas salen por un NAT Gateway Standard creado sin indicar zona. El requisito es soportar la caída de una zona. ¿Qué cambias?",
+          "options": ["Añado más IP públicas Standard al mismo gateway", "Creo un gateway StandardV2, redundante entre zonas", "Subo el tiempo de inactividad TCP a 120 minutos", "Asocio un segundo gateway Standard a esa misma subred"],
+          "answer": "Creo un gateway StandardV2, redundante entre zonas",
+          "explanation": "El gateway Standard vive en una sola zona aunque no la elijas, y una subred no admite dos. StandardV2 es redundante entre zonas, con sus propias IP StandardV2 y en las regiones que lo admiten."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Una sonda HTTP de Load Balancer pide `/`, y la aplicación responde 302 hacia el inicio de sesión. Todas las instancias aparecen caídas. ¿Qué haces?",
+          "options": ["Abrir en el NSG el puerto 443 desde Internet", "Reducir el intervalo de la sonda a 5 segundos", "Apuntar la sonda a una ruta de salud que devuelva 200", "Aumentar el número de instancias del grupo de backend"],
+          "answer": "Apuntar la sonda a una ruta de salud que devuelva 200",
+          "explanation": "Las sondas HTTP de Load Balancer solo consideran sano el código 200. Conviene una ruta de disponibilidad sin autenticación que refleje si la instancia puede atender."
+        },
+        {
+          "type": "code_snippet",
+          "question": "Una API tiene el rol `Key Vault Contributor` asignado a su identidad administrada y al leer un secreto recibe 403. El almacén usa RBAC. ¿Qué corriges?",
+          "options": ["Asignar Key Vault Reader sobre la suscripción completa", "Activar purge protection para habilitar la lectura", "Añadir la identidad al grupo de propietarios del almacén", "Asignar Key Vault Secrets User sobre ese almacén"],
+          "answer": "Asignar Key Vault Secrets User sobre ese almacén",
+          "explanation": "Key Vault Contributor es del plano de control y no lee secretos; Reader solo ve metadatos. Secrets User sobre el almacén concreto es el permiso mínimo para leer valores."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Tras cerrar el acceso público del almacén, una app Linux en App Service ya integrada con la VNet no resuelve la referencia. Hay private endpoint. ¿Qué revisas?",
+          "options": ["La zona DNS privada vinculada y la ruta del tráfico a la VNet", "Que la referencia incluya una versión concreta del secreto dentro de su URI", "Que la aplicación tenga un private endpoint propio de entrada", "Que el almacén tenga activada la purge protection"],
+          "answer": "La zona DNS privada vinculada y la ruta del tráfico a la VNet",
+          "explanation": "El nombre del almacén debe resolver a la IP privada y la salida de la aplicación debe pasar por la VNet. Un private endpoint de la app afectaría a la entrada, no a esta lectura."
+        }
+      ]
+    },
+    {
+      "position": 9,
       "title": "Gobernanza, cumplimiento y protección de recursos",
       "level": "beginner",
       "duration": "1 semana",
@@ -689,7 +768,7 @@
       ]
     },
     {
-      "position": 9,
+      "position": 10,
       "title": "Monitorización, registros y alertas",
       "level": "beginner",
       "duration": "1 semana",
@@ -762,7 +841,7 @@
       ]
     },
     {
-      "position": 10,
+      "position": 11,
       "title": "Administración con Azure CLI y fundamentos de Bicep",
       "level": "beginner",
       "duration": "1 semana",
@@ -833,7 +912,7 @@
       ]
     },
     {
-      "position": 11,
+      "position": 12,
       "title": "Proyecto final: diseñar una aplicación pequeña en Azure",
       "level": "capstone",
       "duration": "2 semanas",

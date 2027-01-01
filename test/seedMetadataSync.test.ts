@@ -23,6 +23,7 @@ import {
   QUIZ_FIXES,
   RENAMED_LESSONS
 } from '../migrations/0026_module_quizzes_lesson_titles'
+import { EXPANSION_FIXES, NEW_MODULES } from '../migrations/0027_roadmap_expansion_modules'
 import { previousValue } from './seedFollowUpPrevious'
 import before0026 from './fixtures/seed-values-before-0026.json'
 import before0025 from './fixtures/seed-values-before-0025.json'
@@ -122,7 +123,7 @@ describe('seed metadata sync data', () => {
   })
 
   it('chains the migrations to the current seed output, never listed as an old value', () => {
-    const chain = [...COLUMN_FIXES, ...FOLLOW_UP_FIXES, ...SEED_FIXES, ...QUIZ_FIXES, ...CONTENT_FIXES] as ColumnFix[]
+    const chain = [...COLUMN_FIXES, ...FOLLOW_UP_FIXES, ...SEED_FIXES, ...QUIZ_FIXES, ...CONTENT_FIXES, ...EXPANSION_FIXES] as ColumnFix[]
     for (const [index, fix] of chain.entries()) {
       // Only the last owner of a column has to match the seed.
       if (chain.slice(index + 1).some(later => sameColumn(fix, later))) continue
@@ -153,8 +154,11 @@ describe('seed metadata sync data', () => {
     }
   })
 
-  it('has a quiz fix in 0026 for every bundled module', () => {
-    expect(QUIZ_FIXES.map(fix => JSON.stringify([fix.roadmap, fix.module])).sort())
+  it('has a quiz fix in 0026, or the module itself in 0027, for every bundled module', () => {
+    expect([
+      ...QUIZ_FIXES.map(fix => JSON.stringify([fix.roadmap, fix.module])),
+      ...NEW_MODULES.map(item => JSON.stringify([item.roadmap, item.columns.title]))
+    ].sort())
       .toEqual([...columns.keys()].filter(key => JSON.parse(key)[1] !== null).sort())
   })
 

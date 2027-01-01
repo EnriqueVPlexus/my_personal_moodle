@@ -3,8 +3,8 @@
   "description": "Itinerario progresivo para diseñar y operar servicios cloud fiables con prácticas SRE. Cubre SLIs/SLOs, presupuestos de error, métricas, logs, trazas, OpenTelemetry, alertas, gestión de incidentes, resiliencia, costes y observabilidad nativa en AWS, Azure y Google Cloud. Los laboratorios son agnósticos de proveedor y no requieren desplegar recursos de pago.",
   "category": "Cloud y DevOps",
   "topics": ["SRE", "Cloud", "Observabilidad", "SLO", "OpenTelemetry", "Prometheus", "Gestión de incidentes", "Fiabilidad"],
-  "duration": "17 semanas",
-  "duration_weeks_min": 14,
+  "duration": "18 semanas",
+  "duration_weeks_min": 18,
   "duration_weeks_max": 18,
   "version": "v1.0.0",
   "published_at": "2026-12-07T00:00:00.000Z",
@@ -625,6 +625,84 @@
     },
     {
       "position": 8,
+      "title": "Monitorización sintética y de usuarios reales",
+      "level": "advanced",
+      "duration": "1 semana",
+      "duration_weeks": 1,
+      "objective": "Medir la experiencia desde fuera con comprobaciones sintéticas y desde el navegador con datos de usuarios reales, alertar sin ruido y convertir ambas fuentes en SLI respetando la privacidad.",
+      "contents": [
+        "Monitorización sintética: qué mide y cómo alimenta un SLI",
+        "Blackbox exporter: sondas HTTP como código",
+        "Comprobaciones de API y navegador como código",
+        "Ubicaciones de sondeo y alertas sin ruido",
+        "RUM y Core Web Vitals: percentiles y segmentos",
+        "Instrumentar el navegador: muestreo, cardinalidad y privacidad",
+        "De sondas y usuarios reales a SLI de experiencia"
+      ],
+      "importance": "Un servicio puede parecer sano por dentro mientras los usuarios no consiguen usarlo: las sondas detectan lo que está roto desde fuera y los datos de campo muestran cómo lo viven distintos dispositivos y segmentos.",
+      "official_resources": [
+        { "label": "SRE Workbook: Implementing SLOs", "url": "https://sre.google/workbook/implementing-slos/" },
+        { "label": "Prometheus blackbox exporter", "url": "https://github.com/prometheus/blackbox_exporter/blob/v0.30.0/README.md" },
+        { "label": "Playwright: Docker", "url": "https://playwright.dev/docs/docker" },
+        { "label": "web.dev: Web Vitals", "url": "https://web.dev/articles/vitals" },
+        { "label": "Librería web-vitals", "url": "https://github.com/GoogleChrome/web-vitals/blob/main/README.md" }
+      ],
+      "support_videos": [
+        { "label": "Google Cloud Tech: SRE", "url": "https://www.youtube.com/@googlecloudtech" },
+        { "label": "CNCF: cloud native talks", "url": "https://www.youtube.com/@cncf" }
+      ],
+      "practical_activity": [
+        "Sondear una API local desde dos ubicaciones simuladas y provocar un fallo que solo se ve en el contenido de la respuesta.",
+        "Escribir comprobaciones de API y de navegador como código y publicar su resultado como métricas.",
+        "Probar alertas que exigen coincidencia entre ubicaciones y que detectan la falta de datos.",
+        "Recoger Core Web Vitals con tráfico de prueba, comparar percentiles por dispositivo y calcular SLI sintéticos y de campo."
+      ],
+      "deliverable_evidence": [
+        "Plan de comprobaciones con criterios de éxito, frecuencia, ubicaciones y destinatarios.",
+        "Configuración de sondas, recorridos y reglas de alerta con sus pruebas.",
+        "Colector con etiquetas acotadas, nota de privacidad y SLO de experiencia propuestos."
+      ],
+      "evaluation": "Quiz de sondas, alertas sin ruido, Core Web Vitals, privacidad, cardinalidad y SLI de experiencia.",
+      "quiz": [
+        {
+          "type": "multiple_choice",
+          "question": "La API de catálogo responde 200 pero con la lista vacía. La sonda HTTP solo exige un código 2xx y sigue en verde. ¿Qué cambias?",
+          "options": ["Añadir una condición sobre el cuerpo que exija el contenido esperado de la respuesta", "Reducir el intervalo de sondeo para que la lista vacía se detecte en menos tiempo", "Alertar sobre la métrica up del exporter en lugar de hacerlo sobre probe_success", "Añadir una tercera ubicación de sondeo y exigir que coincidan dos para avisar"],
+          "answer": "Añadir una condición sobre el cuerpo que exija el contenido esperado de la respuesta",
+          "explanation": "El código de estado no describe el contenido. Una condición como fail_if_body_not_matches_regexp hace fallar la sonda cuando falta lo que el usuario necesita."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El ejecutor de recorridos se detuvo hace una hora y journey_success sigue en 1 en el Pushgateway. ¿Qué regla lo habría detectado?",
+          "options": ["Una que compare la hora actual con la marca de la última ejecución enviada", "Una que avise cuando journey_success valga 0 durante más de dos minutos", "Una que use up del Pushgateway, ya que deja de responder si nadie le envía", "Una que promedie journey_success en 30 días y avise si baja del objetivo"],
+          "answer": "Una que compare la hora actual con la marca de la última ejecución enviada",
+          "explanation": "El Pushgateway conserva el último valor. Solo la antigüedad de la ejecución revela que ya no se está comprobando nada."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "El p75 de LCP global es 1,8 s, pero soporte recibe quejas de lentitud desde móviles, que son el 20 % del tráfico. ¿Qué haces?",
+          "options": ["Calcular la media de LCP de todo el tráfico, que es más sensible que un percentil", "Dar las quejas por aisladas, porque el p75 global cumple con holgura el umbral recomendado", "Segmentar los datos por dispositivo y revisar el percentil 75 de móvil por separado", "Lanzar una sonda HTTP más frecuente contra la portada desde un centro de datos"],
+          "answer": "Segmentar los datos por dispositivo y revisar el percentil 75 de móvil por separado",
+          "explanation": "Un segmento minoritario puede ir muy mal sin mover el percentil global. La recomendación de Core Web Vitals separa móvil y escritorio."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Quieres medir Web Vitals sin cookies ni identificadores, enviando los datos con JavaScript a usuarios de la UE. ¿Qué es lo prudente?",
+          "options": ["Desplegarlo sin más, porque sin cookies la normativa de privacidad no se aplica", "Añadir el ID de usuario a cada muestra para poder atender después sus derechos", "Enviar la URL completa y filtrar los datos personales más adelante en el panel", "Revisar base legal y consentimiento con privacidad antes, y recoger lo mínimo"],
+          "answer": "Revisar base legal y consentimiento con privacidad antes, y recoger lo mínimo",
+          "explanation": "El artículo 5.3 de la Directiva ePrivacy alcanza el acceso a información del equipo, y el EDPB incluye el envío ordenado por JavaScript. No depende solo de usar cookies."
+        },
+        {
+          "type": "multiple_choice",
+          "question": "Ante una caída total de la web, ¿qué señal debe despertar a la guardia?",
+          "options": ["El percentil 75 de LCP de los usuarios reales, porque refleja fielmente su experiencia de carga", "Las sondas y recorridos desde fuera, porque no dependen de que haya visitas", "El SLI de INP en móvil, porque las interacciones caen antes que la carga", "El contador de errores 5xx de la aplicación, porque deja registrada cada una de las peticiones"],
+          "answer": "Las sondas y recorridos desde fuera, porque no dependen de que haya visitas",
+          "explanation": "Si la web no carga, no se envía telemetría del navegador y quizá las peticiones no lleguen a la aplicación. La comprobación externa sigue produciendo señal."
+        }
+      ]
+    },
+    {
+      "position": 9,
       "title": "Operación cloud y servicios nativos de observabilidad",
       "level": "advanced",
       "duration": "1 semana",
@@ -700,7 +778,7 @@
       ]
     },
     {
-      "position": 9,
+      "position": 10,
       "title": "Resiliencia, capacidad y recuperación",
       "level": "advanced",
       "duration": "1 semana",
@@ -774,7 +852,7 @@
       ]
     },
     {
-      "position": 10,
+      "position": 11,
       "title": "Runbooks, postmortems y mejora continua",
       "level": "advanced",
       "duration": "1 semana",
@@ -847,7 +925,7 @@
       ]
     },
     {
-      "position": 11,
+      "position": 12,
       "title": "Proyecto final: plataforma de fiabilidad cloud",
       "level": "capstone",
       "duration": "2 semanas",

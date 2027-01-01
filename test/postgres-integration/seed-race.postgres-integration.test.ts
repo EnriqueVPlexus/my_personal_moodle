@@ -73,7 +73,7 @@ describeIfPostgres('concurrent catalog seeding (real postgres, throwaway databas
     expect(Number(roadmaps.count)).toBe(11)
     expect(duplicateTitles).toEqual([])
     expect(duplicateModules).toEqual([])
-    expect(Number(modules.count)).toBe(134)
+    expect(Number(modules.count)).toBe(144)
     expect(Number(admins.count)).toBe(1)
   })
 })

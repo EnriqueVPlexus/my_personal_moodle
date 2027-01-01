@@ -62,7 +62,7 @@ export async function backfillLessonContent(
     let updated = 0
 
     for (const set of sets) {
-      const roadmaps = await tx.all<{ id: number; title: string }>('SELECT id, title FROM roadmaps')
+      const roadmaps = await tx.all<{ id: number; title: string }>('SELECT id, title FROM roadmaps ORDER BY id')
       const roadmap = roadmaps.find(row => normalizeTitle(row.title) === normalizeTitle(set.roadmapTitle))
       if (!roadmap) continue
 

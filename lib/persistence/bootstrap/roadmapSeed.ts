@@ -13,6 +13,9 @@ import { DEFAULT_ROADMAP_VERSION, normalizePublishedAt, normalizeRoadmapVersion 
 import { normalizeModuleLevel, parseDurationWeeks } from '../../domains/content/metadata'
 import { CATALOG_SEED_LOCK, withBootstrapLock } from './bootstrapLock'
 import type { DatabaseClient } from '../database'
+import { itemsWithoutRoadmap, recordExpansionLedger } from '../../../migrations/0027_roadmap_expansion_modules'
+import { seedItemLedger } from './seedItemLedger'
+import type { SyncStore } from '../../../migrations/0025_seed_levels_durations_links'
 import { saveRoadmapMetadata } from '../../domains/content/repositories/metadataRepository'
 
 type LearningResource = {
@@ -205,7 +208,7 @@ const seedMetadata: Record<string, { category: string; topics: string[] }> = {
 
 const iaModuleLevels = [
   'beginner', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
-  'intermediate', 'advanced', 'advanced', 'advanced', 'advanced', 'capstone'
+  'intermediate', 'advanced', 'advanced', 'advanced', 'advanced', 'advanced', 'capstone'
 ]
 
 /**
@@ -221,29 +224,34 @@ const iaModuleLevels = [
 export const seedModuleLevels: Record<string, string[]> = {
   'Roadmap AWS para cantera junior DevOps': [
     'beginner', 'beginner', 'beginner', 'beginner', 'beginner', 'beginner',
-    'beginner', 'beginner', 'intermediate', 'intermediate', 'intermediate', 'capstone'
+    'beginner', 'beginner', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
+    'intermediate', 'intermediate', 'capstone'
   ],
   'Roadmap IA para SRE/DevOps - Versión 2.0': iaModuleLevels,
   'Roadmap desde 0 a DevOps Junior': [
-    'beginner', 'beginner', 'beginner', 'beginner',
-    'intermediate', 'intermediate', 'intermediate', 'intermediate',
-    'intermediate', 'intermediate', 'intermediate', 'advanced'
+    'beginner', 'beginner', 'beginner', 'beginner', 'intermediate', 'intermediate',
+    'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
+    'advanced'
   ],
   'Microsoft Azure: fundamentos y servicios principales': [
     'beginner', 'beginner', 'beginner', 'beginner', 'beginner', 'beginner',
-    'beginner', 'beginner', 'beginner', 'beginner', 'beginner', 'capstone'
+    'beginner', 'beginner', 'intermediate', 'beginner', 'beginner', 'beginner',
+    'capstone'
   ],
   'Kubernetes y OpenShift para Platform Engineers': [
     'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
-    'intermediate', 'intermediate', 'intermediate', 'advanced', 'advanced', 'capstone'
+    'intermediate', 'intermediate', 'intermediate', 'intermediate', 'advanced', 'advanced',
+    'capstone'
   ],
   'DevSecOps y seguridad de la cadena de suministro': [
     'beginner', 'beginner', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
-    'advanced', 'advanced', 'advanced', 'advanced', 'advanced', 'capstone'
+    'advanced', 'advanced', 'advanced', 'advanced', 'advanced', 'advanced',
+    'capstone'
   ],
   'SRE y observabilidad para entornos cloud': [
     'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
-    'intermediate', 'advanced', 'advanced', 'advanced', 'advanced', 'capstone'
+    'intermediate', 'advanced', 'advanced', 'advanced', 'advanced', 'advanced',
+    'capstone'
   ],
   'Terraform y OpenTofu para Cloud Engineers': [
     'beginner', 'beginner', 'beginner', 'beginner', 'intermediate', 'intermediate',
@@ -256,7 +264,8 @@ export const seedModuleLevels: Record<string, string[]> = {
   ],
   'FinOps para entornos AWS y cloud': [
     'beginner', 'beginner', 'beginner', 'intermediate', 'intermediate', 'intermediate',
-    'intermediate', 'intermediate', 'advanced', 'advanced', 'advanced', 'capstone'
+    'intermediate', 'intermediate', 'advanced', 'advanced', 'advanced', 'advanced',
+    'capstone'
   ],
   'Introducción a Cloud Computing': [
     'beginner', 'beginner', 'beginner', 'beginner', 'beginner', 'beginner',
@@ -327,8 +336,35 @@ export async function ensureBundledRoadmaps(
       if (!freshDatabase) await logSeedAdded(tx, key, seed.title, roadmapId)
     }
 
+    // A seed just created its modules: note them, so that one an admin deletes
+    // before the next start is not inserted again by the SQLite sync. The same
+    // for a roadmap just recorded as deleted.
+    if (result.added.length + result.skipped.length > 0 && tx.backend !== 'postgres') {
+      const ledger = seedItemLedger(tx)
+      await recordExpansionLedger(tx, ledger)
+      for (const item of await retiredExpansionItems(tx, ledger)) await ledger.add(item)
+    }
+
     return result
   })
+}
+
+/**
+ * SQLite only. New items of a bundled roadmap that was already seeded here and
+ * is not there any more (deleted or renamed). Once noted in the ledger, a roadmap
+ * created later with that title gets none of them, as in Postgres.
+ */
+export async function retiredExpansionItems(
+  store: Pick<SyncStore, 'all'>,
+  ledger: Parameters<typeof itemsWithoutRoadmap>[1]
+): Promise<string[]> {
+  const tracked = new Set((await store.all('SELECT seed_key FROM bundled_roadmap_seeds')).map(row => row.seed_key))
+  const seeded = new Set(
+    bundledRoadmaps.filter(entry => tracked.has(entry.key)).map(entry => normalizeTitle(entry.seed.title))
+  )
+  return (await itemsWithoutRoadmap(store, ledger))
+    .filter(item => seeded.has(normalizeTitle(item.roadmap)))
+    .map(item => item.key)
 }
 
 async function recordBundledSeed(tx: DatabaseClient, key: string, roadmapId: number | null) {

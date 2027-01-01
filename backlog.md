@@ -75,7 +75,8 @@ recogerán antes de iniciar su implementación.
 
 ### [ ] Auditoría de contenido de los roadmaps (2026-12-31)
 
-Estado: auditoría hecha; resueltos A1-A3, A5-A7, B1-B4, C1-C8 y D1-D11 (con D7b), resto pendiente.
+Estado: auditoría hecha; resueltos A1-A3, A5-A7, B1-B4, C1-C8, D1-D11
+(con D7b) y E1-E8, resto pendiente.
 
 Alcance: los 11 roadmaps incluidos (134 módulos, 894 lecciones) en el repo y
 en la PostgreSQL local de desarrollo. La comparación BBDD/repo, la estructura
@@ -291,25 +292,45 @@ la lista con el resultado: los puntos siguientes reflejan lo que queda.
   `reg-prod` en el proyecto final (`m11`). Si no las copia, la verificación final
   del laboratorio falla.
 
+- [ ] **D13. Limpieza con `rm -rf` en lecciones de DevOps, DevSecOps y
+  Kubernetes.** Usan `rm -rf ~/<lab>`, que puede borrar una carpeta del alumno
+  con el mismo nombre. Sustituirlo por una limpieza protegida de una carpeta que
+  haya creado la propia lección.
+
 #### Bloque E. Ampliaciones de roadmaps existentes
 
 Por orden de prioridad:
 
-1. [ ] **AWS: alta disponibilidad y servicios de aplicación.** ALB y Auto
-   Scaling, RDS y DynamoDB, ECR y ECS/Fargate, Lambda. Hoy no hay módulo de
-   bases de datos, balanceo ni serverless.
-2. [ ] **DevOps: configuración y exposición en Kubernetes.** ConfigMap, Secret,
-   namespaces, probes e Ingress, más Docker Compose. Es el puente que falta
-   hacia Kubernetes y GitOps.
-3. [ ] **Kubernetes: migración de ingress-nginx a Gateway API** y diagnóstico con
-   `kubectl debug`.
-4. [ ] **IA: operación de modelos propios** (vLLM, batching, memoria de GPU,
-   cuantización) y patrón de AI gateway.
-5. [ ] **DevSecOps:** DAST y pruebas de API, respuesta a dependencias
-   comprometidas y Cyber Resilience Act.
-6. [ ] **Azure:** salida a Internet, balanceo de carga y Key Vault.
-7. [ ] **FinOps para cargas de IA.**
-8. [ ] **SRE:** monitorización sintética y experiencia real de usuario.
+- [x] **E1. AWS: alta disponibilidad y servicios de aplicación.** ALB y Auto
+  Scaling, RDS y DynamoDB, ECR y ECS/Fargate, Lambda.
+  Resuelto: tres módulos de una semana con 21 lecciones. Los laboratorios no se
+  han ejecutado en una cuenta AWS real.
+- [x] **E2. DevOps: configuración y exposición en Kubernetes.** ConfigMap, Secret,
+  namespaces, probes e Ingress, más Docker Compose.
+  Resuelto: módulo nuevo tras Kubernetes básico y lección de Docker Compose en
+  el módulo de Docker.
+- [x] **E3. Kubernetes: migración de ingress-nginx a Gateway API** y diagnóstico con
+  `kubectl debug`.
+  Resuelto: módulo nuevo tras el de networking. Lo específico de OpenShift no se
+  ha ejecutado en un clúster.
+- [x] **E4. IA: operación de modelos propios** (vLLM, batching, memoria de GPU,
+  cuantización) y patrón de AI gateway.
+  Resuelto: módulo de dos semanas; el roadmap pasa a 45 semanas y 11 meses. No
+  se ha probado nada con GPU.
+- [x] **E5. DevSecOps:** DAST y pruebas de API, respuesta a dependencias
+  comprometidas y Cyber Resilience Act.
+  Resuelto: módulo nuevo antes del proyecto final. La parte legal del CRA
+  necesita revisión.
+- [x] **E6. Azure:** salida a Internet, balanceo de carga y Key Vault.
+  Resuelto: módulo nuevo tras el de bases de datos. Los laboratorios con
+  suscripción de Azure no se han ejecutado.
+- [x] **E7. FinOps para cargas de IA.**
+  Resuelto: módulo nuevo tras FinOps multicloud, con datos ficticios.
+- [x] **E8. SRE:** monitorización sintética y experiencia real de usuario.
+  Resuelto: módulo nuevo tras el de alertas e incidentes.
+
+Las bases de datos existentes reciben estos cambios con la migración
+`0027_roadmap_expansion_modules`.
 
 #### Bloque F. Roadmaps nuevos propuestos
 
