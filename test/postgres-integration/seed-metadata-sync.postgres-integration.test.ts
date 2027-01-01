@@ -9,13 +9,15 @@ import { bundledRoadmaps, buildSeedColumns, deriveModuleLessonTitles } from '../
 import { CRITICAL_MODULE_CONTENT_FIXES } from '../../lib/persistence/bootstrap/criticalModuleContentFix'
 import { COLUMN_FIXES, LESSON_RENAMES, ROADMAP_TAXONOMY, up } from '../../migrations/0023_seed_metadata_sync'
 import { FOLLOW_UP_FIXES, up as followUp } from '../../migrations/0024_seed_metadata_follow_up'
+import { SEED_FIXES, up as seedFixes } from '../../migrations/0025_seed_levels_durations_links'
 import { previousValue } from '../seedFollowUpPrevious'
+import before0025 from '../fixtures/seed-values-before-0025.json'
 
 /**
  * Migration 0023 against a real Postgres, in a throwaway schema: migrate to
  * 0022, plant every bundled roadmap in an older state (NULLs, old published
  * values, no category or topics, old lesson titles) plus one admin edit, then
- * run 0023 twice. Then 0024 must take the columns it owns to the current seed.
+ * run 0023 twice. Then 0024 and 0025 must take the columns they own to the current seed.
  */
 const DATABASE_URL = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL
 const describeIfPostgres = DATABASE_URL ? describe : describe.skip
@@ -52,9 +54,17 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
   const followUpFix = (roadmap: string, module: string | undefined, column: string) =>
     FOLLOW_UP_FIXES.find(item => item.roadmap === roadmap && item.module === module && item.column === column)
 
-  /** What 0023 leaves: the seed, except the columns 0024 changed afterwards. */
-  const after0023 = (roadmap: string, module: string, columns: Record<string, unknown>) =>
+  /** The seed as it was before 0025. */
+  const asBefore0025 = <T extends object>(roadmap: string, module: string | undefined, columns: T) =>
     Object.fromEntries(Object.entries(columns).map(([column, value]) => {
+      const old = (before0025 as Array<{ roadmap: string; module?: string; column: string; value: unknown }>)
+        .find(item => item.roadmap === roadmap && item.module === module && item.column === column)
+      return [column, old ? old.value : value]
+    })) as Record<string, unknown>
+
+  /** What 0023 leaves: that, except the columns 0024 changed afterwards. */
+  const after0023 = (roadmap: string, module: string, columns: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(asBefore0025(roadmap, module, columns)).map(([column, value]) => {
       const later = followUpFix(roadmap, module, column)
       return [column, later ? previousValue(later) : value]
     }))
@@ -69,7 +79,8 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
   }
 
   const older = (roadmap: string, module: string | undefined, columns: Record<string, unknown>) =>
-    Object.fromEntries(Object.entries(columns).map(([column, value]) => [column, oldValue(roadmap, module, column, value)]))
+    Object.fromEntries(Object.entries(asBefore0025(roadmap, module, columns))
+      .map(([column, value]) => [column, oldValue(roadmap, module, column, value)]))
 
   beforeAll(async () => {
     adminPool = new Pool({ connectionString: DATABASE_URL, max: 2, ssl })
@@ -136,7 +147,7 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
     for (const { seed } of bundledRoadmaps) {
       const built = buildSeedColumns(seed)
       const roadmap = after.roadmaps.find(row => row.id === roadmapIds.get(seed.title))!
-      expect(roadmap, seed.title).toMatchObject(built.roadmap)
+      expect(roadmap, seed.title).toMatchObject(asBefore0025(seed.title, undefined, built.roadmap))
       for (const seedModule of built.modules) {
         const row = after.modules.find(item => item.id === moduleIds.get(`${seed.title}/${seedModule.title}`))!
         const isEdited = seed.title === edited.roadmap && seedModule.title === edited.module
@@ -162,7 +173,7 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
     warn.mockRestore()
   })
 
-  it('then 0024 brings its columns to the current seed, and is idempotent', async () => {
+  it('then 0024 brings its columns to the seed of its time, and is idempotent', async () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => { })
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => { })
 
@@ -177,12 +188,45 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
       for (const seedModule of buildSeedColumns(seed).modules) {
         const row = after.modules.find(item => item.id === moduleIds.get(`${seed.title}/${seedModule.title}`))!
         const isEdited = seed.title === edited.roadmap && seedModule.title === edited.module
-        expect(row, seedModule.title).toMatchObject(isEdited ? { ...seedModule, objective: ADMIN_TEXT } : seedModule)
+        const expected = asBefore0025(seed.title, seedModule.title, seedModule)
+        expect(row, seedModule.title).toMatchObject(isEdited ? { ...expected, objective: ADMIN_TEXT } : expected)
       }
     }
 
     info.mockClear()
     await followUp(db)
+    expect(await snapshot()).toEqual(after)
+    expect(info).not.toHaveBeenCalled()
+
+    info.mockRestore()
+    warn.mockRestore()
+  })
+
+  it('then 0025 takes the catalog to the current seed, and is idempotent', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => { })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => { })
+
+    const { error, results } = await migrator().migrateTo('0025_seed_levels_durations_links')
+    expect(error).toBeUndefined()
+    expect(results?.map(r => r.migrationName)).toEqual(['0025_seed_levels_durations_links'])
+    // `duration` of AWS and DevOps was NULL, so every fix with a new value writes one row.
+    expect(info.mock.calls.length).toBeGreaterThan(0)
+    expect(info.mock.calls.length).toBeLessThanOrEqual(SEED_FIXES.length)
+    expect(warn).not.toHaveBeenCalled()
+
+    const after = await snapshot()
+    for (const { seed } of bundledRoadmaps) {
+      const built = buildSeedColumns(seed)
+      expect(after.roadmaps.find(row => row.id === roadmapIds.get(seed.title)), seed.title).toMatchObject(built.roadmap)
+      for (const seedModule of built.modules) {
+        const row = after.modules.find(item => item.id === moduleIds.get(`${seed.title}/${seedModule.title}`))!
+        const isEdited = seed.title === edited.roadmap && seedModule.title === edited.module
+        expect(row, seedModule.title).toMatchObject(isEdited ? { ...seedModule, objective: ADMIN_TEXT } : seedModule)
+      }
+    }
+
+    info.mockClear()
+    await seedFixes(db)
     expect(await snapshot()).toEqual(after)
     expect(info).not.toHaveBeenCalled()
 

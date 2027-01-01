@@ -93,9 +93,8 @@ export const quizQuestionSchema = z.object({
   id: z.string(),
   type: z.enum(['multiple_choice', 'true_false', 'code_snippet']),
   prompt: z.string(),
-  options: z.array(z.string()),
-  explanation: z.string()
-}).meta({ description: 'Pregunta pública: nunca incluye `correct_option_index`.' })
+  options: z.array(z.string())
+}).meta({ description: 'Pregunta pública: nunca incluye `correct_option_index` ni `explanation`; ambos llegan en el `feedback` tras enviar el intento.' })
 
 export const moduleQuizSchema = z.object({
   scope: z.literal('module'),

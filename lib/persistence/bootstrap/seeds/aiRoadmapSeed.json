@@ -12,8 +12,9 @@
     "Cloud Engineer con foco en IA productiva"
   ],
   "positioning_goal": "Convertir un perfil SRE/DevOps en AI Platform / LLMOps / MLOps Engineer capaz de construir, desplegar, securizar, observar y operar soluciones de IA generativa en producción.",
+  "duration": "43 semanas",
   "estimated_duration": {
-    "total_months": 6,
+    "total_months": 10,
     "weekly_commitment_hours": "5-8",
     "mode": "compatible con trabajo a jornada completa"
   },
@@ -35,24 +36,18 @@
       "Uvicorn"
     ],
     "ai_frameworks": [
-      "LangChain",
-      "LlamaIndex",
       "Hugging Face",
       "OpenAI SDK",
-      "Azure OpenAI SDK",
+      "Azure AI Projects SDK",
       "Google Gemini API"
     ],
     "rag": [
       "ChromaDB",
-      "Qdrant",
-      "FAISS",
       "pgvector"
     ],
     "mlops_llmops": [
       "MLflow",
-      "Langfuse",
-      "Evidently AI",
-      "DVC"
+      "Langfuse"
     ],
     "platform": [
       "Docker",
@@ -66,9 +61,7 @@
     "observability": [
       "Prometheus",
       "Grafana",
-      "OpenTelemetry",
-      "Dynatrace",
-      "ELK/Kibana"
+      "OpenTelemetry"
     ],
     "security": [
       "OWASP Top 10 for LLM Apps",
@@ -1002,7 +995,6 @@
           "AI Observability",
           "AI Governance",
           "KServe",
-          "LangChain",
           "Langfuse",
           "MLflow",
           "Azure OpenAI",
@@ -1022,23 +1014,30 @@
   "suggested_monthly_plan": [
     {
       "month": 1,
-      "focus": "Fundamentos IA + Python AI Engineering + Prompt Engineering",
+      "focus": "Fundamentos de IA y Python para AI Engineering",
       "outputs": [
-        "AI Log Analyzer API",
-        "Prompt Pack SRE",
+        "mapa conceptual IA/ML/GenAI/RAG/LLMOps",
         "primer badge Google Skills"
       ]
     },
     {
       "month": 2,
-      "focus": "RAG básico y avanzado",
+      "focus": "Python, prompt engineering e inicio de RAG",
+      "outputs": [
+        "AI Log Analyzer API",
+        "Prompt Pack SRE"
+      ]
+    },
+    {
+      "month": 3,
+      "focus": "RAG para runbooks y troubleshooting",
       "outputs": [
         "Runbook AI Assistant v1",
         "documentación de arquitectura RAG"
       ]
     },
     {
-      "month": 3,
+      "month": 4,
       "focus": "Agentes, tool calling y ChatOps",
       "outputs": [
         "SRE ChatOps Agent",
@@ -1046,29 +1045,51 @@
       ]
     },
     {
-      "month": 4,
-      "focus": "Cloud AI platforms + MLOps/LLMOps",
+      "month": 5,
+      "focus": "Plataformas cloud de IA",
       "outputs": [
-        "LLMOps Starter Kit",
         "comparativa Azure/AWS/GCP"
       ]
     },
     {
-      "month": 5,
-      "focus": "Kubernetes/OpenShift + observabilidad + seguridad",
+      "month": 6,
+      "focus": "MLOps y LLMOps",
       "outputs": [
-        "despliegue en Kubernetes",
-        "dashboard",
-        "controles OWASP"
+        "dashboard de métricas",
+        "documento de operación SRE"
       ]
     },
     {
-      "month": 6,
-      "focus": "Capstone y posicionamiento profesional",
+      "month": 7,
+      "focus": "Kubernetes/OpenShift para IA",
       "outputs": [
-        "AI Incident Copilot",
+        "despliegue en Kubernetes"
+      ]
+    },
+    {
+      "month": 8,
+      "focus": "Observabilidad, evaluación y calidad",
+      "outputs": [
+        "dashboard de observabilidad",
+        "documento de SLOs"
+      ]
+    },
+    {
+      "month": 9,
+      "focus": "Seguridad, privacidad y gobierno",
+      "outputs": [
+        "controles OWASP",
+        "política de uso seguro de IA"
+      ]
+    },
+    {
+      "month": 10,
+      "focus": "Proyecto final y posicionamiento profesional",
+      "outputs": [
+        "AI Incident Copilot (obligatorio)",
         "portfolio",
-        "LinkedIn/CV actualizado"
+        "LinkedIn/CV actualizado",
+        "opcionales: Runbook RAG Assistant y LLMOps Starter Kit"
       ]
     }
   ],

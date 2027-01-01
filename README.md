@@ -115,7 +115,9 @@ detalle de cada ruta (parámetros, cuerpo, respuestas y errores).
   por ejemplo [Swagger Editor](https://editor.swagger.io), o impórtalo en Postman
   o Insomnia.
 - Reglas de versionado y cómo evoluciona: `API_CONTRACTS.md`. La versión del
-  contrato es `info.version` (semver) y hoy es **3.3.0**.
+  contrato es `info.version` (semver) y hoy es **4.0.0**.
+- Novedades de la 4.0.0: las preguntas públicas de los cuestionarios ya no incluyen
+  `explanation` (suele revelar la respuesta); llega en el `feedback` al enviar el intento.
 - Novedades de la 3.3.0: un fallo inesperado del servidor responde siempre `500` con
   JSON `{ "error": "Error interno del servidor." }` (antes, el `500` por defecto de
   Next, que no era JSON). El detalle solo se registra en el servidor.

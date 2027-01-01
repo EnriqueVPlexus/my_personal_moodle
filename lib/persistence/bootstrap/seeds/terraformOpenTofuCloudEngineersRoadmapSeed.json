@@ -788,7 +788,7 @@
         { "label": "OpenTofu documentation", "url": "https://opentofu.org/docs/" },
         { "label": "AWS Well-Architected Framework", "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html" },
         { "label": "Azure Well-Architected Framework", "url": "https://learn.microsoft.com/azure/well-architected/" },
-        { "label": "Google Cloud Architecture Framework", "url": "https://cloud.google.com/architecture/framework" }
+        { "label": "Google Cloud Well-Architected Framework", "url": "https://docs.cloud.google.com/architecture/framework" }
       ],
       "support_videos": [
         { "label": "HashiCorp YouTube", "url": "https://www.youtube.com/@HashiCorp" },

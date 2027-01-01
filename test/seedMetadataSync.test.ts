@@ -16,7 +16,9 @@ import {
   type ColumnFix
 } from '../migrations/0023_seed_metadata_sync'
 import { FOLLOW_UP_FIXES } from '../migrations/0024_seed_metadata_follow_up'
+import { SEED_FIXES } from '../migrations/0025_seed_levels_durations_links'
 import { previousValue } from './seedFollowUpPrevious'
+import before0025 from './fixtures/seed-values-before-0025.json'
 import type { DatabaseClient } from '../lib/persistence/database'
 
 const clients: DatabaseClient[] = []
@@ -111,17 +113,35 @@ describe('seed metadata sync data', () => {
       .toBe('6c8426dcf50ed4f83924f409097a145b2db1e92c471ab8cc5ca20d661d620791')
   })
 
-  it('chains 0023 and 0024 to the current seed output, never listed as an old value', () => {
-    const chain: ColumnFix[] = [
-      ...COLUMN_FIXES.filter(fix => !FOLLOW_UP_FIXES.some(later => sameColumn(fix, later))),
-      ...FOLLOW_UP_FIXES
-    ]
-    for (const fix of chain) {
+  it('chains 0023, 0024 and 0025 to the current seed output, never listed as an old value', () => {
+    const chain = [...COLUMN_FIXES, ...FOLLOW_UP_FIXES, ...SEED_FIXES] as ColumnFix[]
+    for (const [index, fix] of chain.entries()) {
+      // Only the last owner of a column has to match the seed.
+      if (chain.slice(index + 1).some(later => sameColumn(fix, later))) continue
       const label = `${fix.roadmap} / ${fix.module} / ${fix.column}`
       const current = columns.get(JSON.stringify([fix.roadmap, fix.module ?? null]))![fix.column]
       expect(fix.to, label).toBe(current ?? null)
       if (fix.to === null) continue
       expect(fix.from, label).not.toContain(typeof fix.to === 'number' ? fix.to : hash(fix.to))
+    }
+  })
+
+  it('knows in 0025 what each column held before it', () => {
+    expect(before0025).toHaveLength(SEED_FIXES.length)
+    for (const old of before0025) {
+      const fix = SEED_FIXES.find(item => sameColumn(item, old))!
+      const label = `${old.module ?? old.roadmap} ${old.column}`
+      if (old.value === null || old.value === fix.to) continue
+      expect(fix.from, label).toContain(typeof old.value === 'number' ? old.value : hash(old.value))
+    }
+  })
+
+  it('knows in 0025 the values the earlier migrations write', () => {
+    for (const fix of SEED_FIXES) {
+      for (const earlier of [...COLUMN_FIXES, ...FOLLOW_UP_FIXES].filter(item => sameColumn(fix, item))) {
+        if (earlier.to === null || earlier.to === fix.to) continue
+        expect(fix.from).toContain(typeof earlier.to === 'number' ? earlier.to : hash(earlier.to))
+      }
     }
   })
 
@@ -164,6 +184,53 @@ describe('seed metadata sync data', () => {
 })
 
 describe('seed metadata sync (SQLite)', () => {
+  const writeBefore0025 = async (db: DatabaseClient) => {
+    for (const old of before0025) await write(db, old, old.value)
+  }
+
+  it('upgrades a database seeded before 0025 to the fresh state, then stays quiet', async () => {
+    const db = await seededDb()
+    const fresh = await snapshot(db)
+    await writeBefore0025(db)
+
+    expect(await syncBundledSeedMetadata(db)).toBeGreaterThan(0)
+    expect(await snapshot(db)).toEqual(fresh)
+    vi.mocked(console.info).mockClear()
+    expect(await syncBundledSeedMetadata(db)).toBe(0)
+    expect(console.info).not.toHaveBeenCalled()
+    expect(console.warn).not.toHaveBeenCalled()
+  })
+
+  it('fills blank columns of 0025', async () => {
+    const db = await seededDb()
+    const fresh = await snapshot(db)
+    for (const old of before0025) await write(db, old, null)
+
+    await syncBundledSeedMetadata(db)
+
+    expect(await snapshot(db)).toEqual(fresh)
+    expect(await syncBundledSeedMetadata(db)).toBe(0)
+  })
+
+  it('keeps admin edits in the columns of 0025 and reports each one once per start', async () => {
+    const db = await seededDb()
+    await writeBefore0025(db)
+    for (const old of before0025) await write(db, old, old.column.startsWith('duration_weeks') ? 99 : 'Own')
+
+    for (const start of [1, 2]) {
+      vi.mocked(console.warn).mockClear()
+      expect(await syncBundledSeedMetadata(db), `start ${start}`).toBe(0)
+      const notes = vi.mocked(console.warn).mock.calls.map(([note]) => String(note))
+      expect(notes).toHaveLength(before0025.length)
+      expect(new Set(notes).size).toBe(notes.length)
+    }
+    for (const old of before0025) {
+      const { table, id } = await target(db, old)
+      const row = await db.get<Record<string, unknown>>(`SELECT ${old.column} AS value FROM ${table} WHERE id = ?`, [id])
+      expect(String(row!.value)).toBe(old.column.startsWith('duration_weeks') ? '99' : 'Own')
+    }
+  })
+
   it('does nothing on an empty or a fresh database', async () => {
     const empty = await emptyDb()
     expect(await syncBundledSeedMetadata(empty)).toBe(0)
@@ -192,7 +259,9 @@ describe('seed metadata sync (SQLite)', () => {
     const fresh = await snapshot(db)
     for (const later of FOLLOW_UP_FIXES) await write(db, later, previousValue(later))
 
-    expect(await syncBundledSeedMetadata(db)).toBe(FOLLOW_UP_FIXES.length)
+    // 0025 changed the AI capstone activity again: 0024 writes it and 0025 rewrites it.
+    const rewritten = FOLLOW_UP_FIXES.filter(fix => SEED_FIXES.some(later => later.module === fix.module && later.column === fix.column))
+    expect(await syncBundledSeedMetadata(db)).toBe(FOLLOW_UP_FIXES.length + rewritten.length)
     expect(await snapshot(db)).toEqual(fresh)
     vi.mocked(console.info).mockClear()
     expect(await syncBundledSeedMetadata(db)).toBe(0)

@@ -51,8 +51,8 @@
       "official_resources": [
         { "label": "Kubernetes: Cluster Architecture", "url": "https://kubernetes.io/docs/concepts/architecture/" },
         { "label": "Kubernetes: Cluster Administration", "url": "https://kubernetes.io/docs/concepts/cluster-administration/" },
-        { "label": "Red Hat OpenShift 4.22: Control plane", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/architecture/control-plane" },
-        { "label": "Red Hat OpenShift: Understanding development", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/architecture/understanding-development" }
+        { "label": "Red Hat OpenShift 4.22: Control plane", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/discover-about_control_planes" },
+        { "label": "Red Hat OpenShift 4.22: Understanding development", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/develop-developing_containerized_applications" }
       ],
       "support_videos": [
         { "label": "Kubernetes Community: videos oficiales", "url": "https://www.youtube.com/@KubernetesCommunity" },
@@ -266,7 +266,7 @@
         { "label": "Kubernetes: Storage", "url": "https://kubernetes.io/docs/concepts/storage/" },
         { "label": "Kubernetes: Persistent Volumes", "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/" },
         { "label": "Kubernetes: StatefulSets", "url": "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/" },
-        { "label": "OpenShift 4.22: persistent storage overview", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/storage/understanding-persistent-storage" }
+        { "label": "OpenShift 4.22: persistent storage overview", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/storage-storage_persistent_storage_overview_2" }
       ],
       "support_videos": [
         { "label": "Kubernetes Community: storage talks", "url": "https://www.youtube.com/@KubernetesCommunity" },
@@ -320,7 +320,7 @@
         { "label": "Kubernetes: RBAC good practices", "url": "https://kubernetes.io/docs/concepts/security/rbac-good-practices/" },
         { "label": "Kubernetes: Pod Security Standards", "url": "https://kubernetes.io/docs/concepts/security/pod-security-standards/" },
         { "label": "Kubernetes: Good practices for Secrets", "url": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/" },
-        { "label": "OpenShift 4.22: managing Security Context Constraints", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/authentication_and_authorization/managing-pod-security-policies" }
+        { "label": "OpenShift 4.22: managing Security Context Constraints", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/secure-security_context_constraints_about" }
       ],
       "support_videos": [
         { "label": "Kubernetes Community: security and RBAC talks", "url": "https://www.youtube.com/@KubernetesCommunity" },
@@ -373,8 +373,8 @@
       "official_resources": [
         { "label": "Kubernetes: Multi-tenancy", "url": "https://kubernetes.io/docs/concepts/security/multi-tenancy/" },
         { "label": "Kubernetes: Resource Quotas", "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/" },
-        { "label": "OpenShift 4.22: compute resource quotas", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/scalability_and_performance/compute-resource-quotas" },
-        { "label": "OpenShift 4.22: authorization and projects", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/authentication_and_authorization/understanding-authorization" }
+        { "label": "OpenShift 4.22: compute resource quotas", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/optimize-admin_quota_overview" },
+        { "label": "OpenShift 4.22: authorization and projects", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/secure-manage_cluster_authorization_and_rbac_permissions_con" }
       ],
       "support_videos": [
         { "label": "Red Hat: OpenShift platform engineering and cluster administration videos", "url": "https://www.youtube.com/@RedHat" }
@@ -424,9 +424,9 @@
       ],
       "importance": "OpenShift administra gran parte de la plataforma mediante Operators. Entender su reconciliación y estado evita aplicar cambios manuales que el controlador revierta o que bloqueen el soporte.",
       "official_resources": [
-        { "label": "Red Hat OpenShift 4.22: architecture and control plane", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/architecture/control-plane" },
-        { "label": "Red Hat OpenShift 4.22: understanding Operators", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/operators/understanding-operators" },
-        { "label": "Red Hat OpenShift 4.22: Operator Lifecycle Manager", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/operators/understanding-olm/olm-understanding-olm" }
+        { "label": "Red Hat OpenShift 4.22: architecture and control plane", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/discover-about_control_planes" },
+        { "label": "Red Hat OpenShift 4.22: understanding Operators", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/discover-operators_overview__default" },
+        { "label": "Red Hat OpenShift 4.22: Operator Lifecycle Manager", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/discover-olm_overview__default" }
       ],
       "support_videos": [
         { "label": "Red Hat: Operators and OpenShift platform videos", "url": "https://www.youtube.com/@RedHat" },
@@ -477,9 +477,9 @@
       ],
       "importance": "La experiencia de autoservicio de OpenShift depende de que equipos publiquen aplicaciones sin necesitar permisos de administrador de clúster.",
       "official_resources": [
-        { "label": "Red Hat OpenShift 4.22: ingress and load balancing", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html-single/ingress_and_load_balancing/index" },
-        { "label": "Red Hat OpenShift: Routes and ingress controllers", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/networking_operators/configuring-ingress" },
-        { "label": "Red Hat OpenShift: projects and namespaces", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/authentication_and_authorization/understanding-authorization" }
+        { "label": "Red Hat OpenShift 4.22: ingress and load balancing", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/networking-nw_understanding_networking_managing_traffic_entering_leaving" },
+        { "label": "Red Hat OpenShift 4.22: Routes and ingress controllers", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/networking-nw_ne_openshift_ingress" },
+        { "label": "Red Hat OpenShift 4.22: projects and namespaces", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/secure-manage_cluster_authorization_and_rbac_permissions_con" }
       ],
       "support_videos": [
         { "label": "Red Hat: OpenShift Routes and application exposure videos", "url": "https://www.youtube.com/@RedHat" }
@@ -529,8 +529,8 @@
       ],
       "importance": "Los cambios de clúster afectan workloads de varios equipos. Las operaciones deben ser observables, secuenciadas y reversibles cuando el producto lo permite.",
       "official_resources": [
-        { "label": "Red Hat OpenShift 4.22: updating clusters", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/updating_clusters/index" },
-        { "label": "Red Hat OpenShift 4.22: validating an installation and cluster state", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/validation_and_troubleshooting/validating-an-installation" },
+        { "label": "Red Hat OpenShift 4.22: updating clusters", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/upgrade-intro_to_updates_intro" },
+        { "label": "Red Hat OpenShift 4.22: validating an installation and cluster state", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/validate-validate_cluster_health_after_installation_intro" },
         { "label": "Kubernetes: Safely Drain a Node", "url": "https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/" },
         { "label": "Kubernetes: Upgrade a Cluster", "url": "https://kubernetes.io/docs/tasks/administer-cluster/cluster-upgrade/" }
       ],
@@ -584,7 +584,7 @@
       "official_resources": [
         { "label": "CNCF Platforms White Paper", "url": "https://tag-app-delivery.cncf.io/whitepapers/platforms/" },
         { "label": "DORA: Platform Engineering capability", "url": "https://dora.dev/capabilities/platform-engineering/" },
-        { "label": "OpenShift: understanding development", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/architecture/understanding-development" }
+        { "label": "OpenShift 4.22: understanding development", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/develop-developing_containerized_applications" }
       ],
       "support_videos": [
         { "label": "CNCF: Platform Engineering Day talks", "url": "https://www.youtube.com/@cncf" },
@@ -637,7 +637,7 @@
       "official_resources": [
         { "label": "Kubernetes: Multi-tenancy", "url": "https://kubernetes.io/docs/concepts/security/multi-tenancy/" },
         { "label": "Kubernetes: Cluster Administration", "url": "https://kubernetes.io/docs/concepts/cluster-administration/" },
-        { "label": "Red Hat OpenShift: architecture and platform operations", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/architecture/index" },
+        { "label": "Red Hat OpenShift: architecture and platform operations", "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/discover-understand_platform_architecture_con" },
         { "label": "CNCF Platforms White Paper", "url": "https://tag-app-delivery.cncf.io/whitepapers/platforms/" }
       ],
       "support_videos": [

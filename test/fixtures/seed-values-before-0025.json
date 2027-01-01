@@ -1,0 +1,184 @@
+[
+  {
+    "roadmap": "DevSecOps y seguridad de la cadena de suministro",
+    "module": "Seguridad de IaC y políticas cloud",
+    "column": "support_videos",
+    "value": "[{\"label\":\"Open Policy Agent community\",\"url\":\"https://www.youtube.com/@OpenPolicyAgent\"}]"
+  },
+  {
+    "roadmap": "DevSecOps y seguridad de la cadena de suministro",
+    "module": "Seguridad de imágenes y registros de contenedores",
+    "column": "support_videos",
+    "value": "[{\"label\":\"Docker\",\"url\":\"https://www.youtube.com/@DockerIo\"}]"
+  },
+  {
+    "roadmap": "GitOps y CI/CD avanzado con GitHub Actions y Argo CD",
+    "module": "Fundamentos de GitHub Actions",
+    "column": "level",
+    "value": "beginner"
+  },
+  {
+    "roadmap": "GitOps y CI/CD avanzado con GitHub Actions y Argo CD",
+    "module": "Principios de CI/CD y GitOps",
+    "column": "level",
+    "value": "beginner"
+  },
+  {
+    "roadmap": "Kubernetes y OpenShift para Platform Engineers",
+    "module": "Arquitectura y ciclo de vida de un clúster",
+    "column": "official_resources",
+    "value": "[{\"label\":\"Kubernetes: Cluster Architecture\",\"url\":\"https://kubernetes.io/docs/concepts/architecture/\"},{\"label\":\"Kubernetes: Cluster Administration\",\"url\":\"https://kubernetes.io/docs/concepts/cluster-administration/\"},{\"label\":\"Red Hat OpenShift 4.22: Control plane\",\"url\":\"https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/architecture/control-plane\"},{\"label\":\"Red Hat OpenShift: Understanding development\",\"url\":\"https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/architecture/understanding-development\"}]"
+  },
+  {
+    "roadmap": "Kubernetes y OpenShift para Platform Engineers",
+    "module": "Identidad, RBAC y seguridad de Pods",
+    "column": "official_resources",
+    "value": "[{\"label\":\"Kubernetes: RBAC good practices\",\"url\":\"https://kubernetes.io/docs/concepts/security/rbac-good-practices/\"},{\"label\":\"Kubernetes: Pod Security Standards\",\"url\":\"https://kubernetes.io/docs/concepts/security/pod-security-standards/\"},{\"label\":\"Kubernetes: Good practices for Secrets\",\"url\":\"https://kubernetes.io/docs/concepts/security/secrets-good-practices/\"},{\"label\":\"OpenShift 4.22: managing Security Context Constraints\",\"url\":\"https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/authentication_and_authorization/managing-pod-security-policies\"}]"
+  },
+  {
+    "roadmap": "Kubernetes y OpenShift para Platform Engineers",
+    "module": "Multi-tenancy, Projects y guardrails de plataforma",
+    "column": "official_resources",
+    "value": "[{\"label\":\"Kubernetes: Multi-tenancy\",\"url\":\"https://kubernetes.io/docs/concepts/security/multi-tenancy/\"},{\"label\":\"Kubernetes: Resource Quotas\",\"url\":\"https://kubernetes.io/docs/concepts/policy/resource-quotas/\"},{\"label\":\"OpenShift 4.22: compute resource quotas\",\"url\":\"https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/scalability_and_performance/compute-resource-quotas\"},{\"label\":\"OpenShift 4.22: authorization and projects\",\"url\":\"https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/authentication_and_authorization/understanding-authorization\"}]"
+  },
+  {
+    "roadmap": "Kubernetes y OpenShift para Platform Engineers",
+    "module": "OpenShift: Projects, Routes y publicación de aplicaciones",
+    "column": "official_resources",
+    "value": "[{\"label\":\"Red Hat OpenShift 4.22: ingress and load balancing\",\"url\":\"https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html-single/ingress_and_load_balancing/index\"},{\"label\":\"Red Hat OpenShift: Routes and ingress controllers\",\"url\":\"https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/networking_operators/configuring-ingress\"},{\"label\":\"Red Hat OpenShift: projects and namespaces\",\"url\":\"https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/authentication_and_authorization/understanding-authorization\"}]"
+  },
+  {
+    "roadmap": "Kubernetes y OpenShift para Platform Engineers",
+    "module": "OpenShift: arquitectura, Operators y extensibilidad",
+    "column": "official_resources",
+    "value": "[{\"label\":\"Red Hat OpenShift 4.22: architecture and control plane\",\"url\":\"https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/architecture/control-plane\"},{\"label\":\"Red Hat OpenShift 4.22: understanding Operators\",\"url\":\"https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/operators/understanding-operators\"},{\"label\":\"Red Hat OpenShift 4.22: Operator Lifecycle Manager\",\"url\":\"https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/operators/understanding-olm/olm-understanding-olm\"}]"
+  },
+  {
+    "roadmap": "Kubernetes y OpenShift para Platform Engineers",
+    "module": "Operación diaria, upgrades y troubleshooting de OpenShift",
+    "column": "official_resources",
+    "value": "[{\"label\":\"Red Hat OpenShift 4.22: updating clusters\",\"url\":\"https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/updating_clusters/index\"},{\"label\":\"Red Hat OpenShift 4.22: validating an installation and cluster state\",\"url\":\"https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/validation_and_troubleshooting/validating-an-installation\"},{\"label\":\"Kubernetes: Safely Drain a Node\",\"url\":\"https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/\"},{\"label\":\"Kubernetes: Upgrade a Cluster\",\"url\":\"https://kubernetes.io/docs/tasks/administer-cluster/cluster-upgrade/\"}]"
+  },
+  {
+    "roadmap": "Kubernetes y OpenShift para Platform Engineers",
+    "module": "Platform Engineering: autoservicio y caminos de oro",
+    "column": "official_resources",
+    "value": "[{\"label\":\"CNCF Platforms White Paper\",\"url\":\"https://tag-app-delivery.cncf.io/whitepapers/platforms/\"},{\"label\":\"DORA: Platform Engineering capability\",\"url\":\"https://dora.dev/capabilities/platform-engineering/\"},{\"label\":\"OpenShift: understanding development\",\"url\":\"https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/architecture/understanding-development\"}]"
+  },
+  {
+    "roadmap": "Kubernetes y OpenShift para Platform Engineers",
+    "module": "Proyecto final: plataforma multi-equipo en Kubernetes y OpenShift",
+    "column": "official_resources",
+    "value": "[{\"label\":\"Kubernetes: Multi-tenancy\",\"url\":\"https://kubernetes.io/docs/concepts/security/multi-tenancy/\"},{\"label\":\"Kubernetes: Cluster Administration\",\"url\":\"https://kubernetes.io/docs/concepts/cluster-administration/\"},{\"label\":\"Red Hat OpenShift: architecture and platform operations\",\"url\":\"https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/architecture/index\"},{\"label\":\"CNCF Platforms White Paper\",\"url\":\"https://tag-app-delivery.cncf.io/whitepapers/platforms/\"}]"
+  },
+  {
+    "roadmap": "Kubernetes y OpenShift para Platform Engineers",
+    "module": "Storage, StatefulSets y protección de datos",
+    "column": "official_resources",
+    "value": "[{\"label\":\"Kubernetes: Storage\",\"url\":\"https://kubernetes.io/docs/concepts/storage/\"},{\"label\":\"Kubernetes: Persistent Volumes\",\"url\":\"https://kubernetes.io/docs/concepts/storage/persistent-volumes/\"},{\"label\":\"Kubernetes: StatefulSets\",\"url\":\"https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/\"},{\"label\":\"OpenShift 4.22: persistent storage overview\",\"url\":\"https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/storage/understanding-persistent-storage\"}]"
+  },
+  {
+    "roadmap": "Roadmap AWS para cantera junior DevOps",
+    "column": "duration",
+    "value": null
+  },
+  {
+    "roadmap": "Roadmap AWS para cantera junior DevOps",
+    "column": "duration_weeks_max",
+    "value": 13
+  },
+  {
+    "roadmap": "Roadmap AWS para cantera junior DevOps",
+    "column": "duration_weeks_min",
+    "value": 12
+  },
+  {
+    "roadmap": "Roadmap IA para SRE/DevOps - Versión 2.0",
+    "column": "duration",
+    "value": "6 meses"
+  },
+  {
+    "roadmap": "Roadmap IA para SRE/DevOps - Versión 2.0",
+    "column": "duration_weeks_max",
+    "value": 24
+  },
+  {
+    "roadmap": "Roadmap IA para SRE/DevOps - Versión 2.0",
+    "column": "duration_weeks_min",
+    "value": 24
+  },
+  {
+    "roadmap": "Roadmap IA para SRE/DevOps - Versión 2.0",
+    "column": "methodology",
+    "value": "[\"Duración estimada: 6 meses, 5-8 h/semana, compatible con trabajo a jornada completa.\",\"No buscar ser data scientist puro al inicio; priorizar AI Engineering, RAG, LLMOps, MLOps, seguridad y operación.\",\"Cada módulo debe producir un entregable reutilizable en GitHub o portfolio.\",\"Priorizar recursos oficiales y prácticos (hands-on); usar Udemy Business y LinkedIn Learning como refuerzo.\",\"Orientar todos los proyectos a casos reales de SRE: logs, alertas, runbooks, incidentes, Kubernetes/OpenShift, costes, observabilidad y automatización.\",\"Mes 1: Fundamentos IA + Python AI Engineering + Prompt Engineering. Entregables: AI Log Analyzer API, Prompt Pack SRE, primer badge Google Skills.\",\"Mes 2: RAG básico y avanzado. Entregables: Runbook AI Assistant v1, documentación de arquitectura RAG.\",\"Mes 3: Agentes, tool calling y ChatOps. Entregables: SRE ChatOps Agent, threat model de agentes.\",\"Mes 4: Cloud AI platforms + MLOps/LLMOps. Entregables: LLMOps Starter Kit, comparativa Azure/AWS/GCP.\",\"Mes 5: Kubernetes/OpenShift + observabilidad + seguridad. Entregables: despliegue en Kubernetes, dashboard, controles OWASP.\",\"Mes 6: Capstone y posicionamiento profesional. Entregables: AI Incident Copilot, portfolio, LinkedIn/CV actualizado.\",\"languages: Python, Bash, YAML\",\"backend: FastAPI, Pydantic, Uvicorn\",\"ai_frameworks: LangChain, LlamaIndex, Hugging Face, OpenAI SDK, Azure OpenAI SDK, Google Gemini API\",\"rag: ChromaDB, Qdrant, FAISS, pgvector\",\"mlops_llmops: MLflow, Langfuse, Evidently AI, DVC\",\"platform: Docker, Kubernetes, OpenShift, Helm, Kustomize, KServe, Kubeflow\",\"observability: Prometheus, Grafana, OpenTelemetry, Dynatrace, ELK/Kibana\",\"security: OWASP Top 10 for LLM Apps, secret scanning, RBAC, policy-as-code\"]"
+  },
+  {
+    "roadmap": "Roadmap IA para SRE/DevOps - Versión 2.0",
+    "module": "Proyecto final y posicionamiento profesional",
+    "column": "practical_activity",
+    "value": "[\"AI Incident Copilot\",\"Proyecto obligatorio. Copiloto SRE que analiza alertas, logs y eventos de Kubernetes/OpenShift, consulta runbooks por RAG y propone diagnóstico, mitigación y comunicación.\",\"Debe incluir: FastAPI\",\"Debe incluir: RAG\",\"Debe incluir: tool calling simulado\",\"Debe incluir: Docker\",\"Debe incluir: Kubernetes/OpenShift manifests\",\"Debe incluir: Prometheus/Grafana\",\"Debe incluir: Langfuse o MLflow\",\"Debe incluir: controles OWASP LLM\",\"Runbook RAG Assistant\",\"Proyecto opcional. Asistente RAG sobre documentación técnica con referencias, feedback, evaluación y trazabilidad.\",\"Debe incluir: ingesta de documentos\",\"Debe incluir: vector store\",\"Debe incluir: respuestas con fuentes\",\"Debe incluir: evaluación\",\"Debe incluir: dashboard\",\"LLMOps Starter Kit\",\"Proyecto opcional. Plantilla reutilizable para desplegar apps LLM con CI/CD, observabilidad, prompt management, seguridad y documentación.\",\"Debe incluir: estructura limpia\",\"Debe incluir: CI/CD\",\"Debe incluir: Dockerfile\",\"Debe incluir: Helm/Kustomize\",\"Debe incluir: tests\",\"Debe incluir: README profesional\",\"Debe incluir: ADR\",\"Headline LinkedIn: SRE / DevOps especializado en AI Platform, MLOps y LLMOps\",\"About LinkedIn: SRE/DevOps con experiencia en Kubernetes/OpenShift, observabilidad, CI/CD y operación de plataformas críticas, especializado en llevar soluciones de IA generativa a producción mediante RAG, LLMOps, seguridad, trazabilidad y automatización de incidentes.\",\"Skill CV/LinkedIn: Generative AI\",\"Skill CV/LinkedIn: LLMOps\",\"Skill CV/LinkedIn: MLOps\",\"Skill CV/LinkedIn: RAG\",\"Skill CV/LinkedIn: Prompt Engineering\",\"Skill CV/LinkedIn: AI Observability\",\"Skill CV/LinkedIn: AI Governance\",\"Skill CV/LinkedIn: KServe\",\"Skill CV/LinkedIn: LangChain\",\"Skill CV/LinkedIn: Langfuse\",\"Skill CV/LinkedIn: MLflow\",\"Skill CV/LinkedIn: Azure OpenAI\",\"Skill CV/LinkedIn: AWS Bedrock\",\"Skill CV/LinkedIn: Google Gemini Enterprise Agent Platform (antes Vertex AI)\"]"
+  },
+  {
+    "roadmap": "Roadmap desde 0 a DevOps Junior",
+    "column": "duration",
+    "value": null
+  },
+  {
+    "roadmap": "Roadmap desde 0 a DevOps Junior",
+    "column": "duration_weeks_max",
+    "value": 12
+  },
+  {
+    "roadmap": "Roadmap desde 0 a DevOps Junior",
+    "column": "duration_weeks_min",
+    "value": 12
+  },
+  {
+    "roadmap": "Roadmap desde 0 a DevOps Junior",
+    "module": "Fase 4 - Pipeline de CI/CD",
+    "column": "level",
+    "value": "advanced"
+  },
+  {
+    "roadmap": "SRE y observabilidad para entornos cloud",
+    "module": "Diseño de fiabilidad y dependencias cloud",
+    "column": "official_resources",
+    "value": "[{\"label\":\"Google SRE Book: Addressing Cascading Failures\",\"url\":\"https://sre.google/sre-book/addressing-cascading-failures/\"},{\"label\":\"AWS Well-Architected: Reliability Pillar\",\"url\":\"https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html\"},{\"label\":\"Azure Well-Architected: Reliability\",\"url\":\"https://learn.microsoft.com/azure/well-architected/reliability/\"},{\"label\":\"Google Cloud Architecture Framework: Reliability\",\"url\":\"https://cloud.google.com/architecture/framework/reliability\"}]"
+  },
+  {
+    "roadmap": "SRE y observabilidad para entornos cloud",
+    "module": "Proyecto final: plataforma de fiabilidad cloud",
+    "column": "official_resources",
+    "value": "[{\"label\":\"Google SRE Book\",\"url\":\"https://sre.google/sre-book/table-of-contents/\"},{\"label\":\"OpenTelemetry documentation\",\"url\":\"https://opentelemetry.io/docs/\"},{\"label\":\"Prometheus documentation\",\"url\":\"https://prometheus.io/docs/\"},{\"label\":\"AWS Well-Architected Framework\",\"url\":\"https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html\"},{\"label\":\"Azure Well-Architected Framework\",\"url\":\"https://learn.microsoft.com/azure/well-architected/\"},{\"label\":\"Google Cloud Architecture Framework\",\"url\":\"https://cloud.google.com/architecture/framework\"}]"
+  },
+  {
+    "roadmap": "SRE y observabilidad para entornos cloud",
+    "module": "Resiliencia, capacidad y recuperación",
+    "column": "official_resources",
+    "value": "[{\"label\":\"Google SRE Book: Handling Overload\",\"url\":\"https://sre.google/sre-book/handling-overload/\"},{\"label\":\"AWS Well-Architected: Reliability Pillar\",\"url\":\"https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html\"},{\"label\":\"Azure Well-Architected: Reliability testing\",\"url\":\"https://learn.microsoft.com/azure/well-architected/reliability/\"},{\"label\":\"Google Cloud: Reliability architecture\",\"url\":\"https://cloud.google.com/architecture/framework/reliability\"}]"
+  },
+  {
+    "roadmap": "Terraform y OpenTofu para Cloud Engineers",
+    "module": "Proyecto final: landing zone modular y gobernada",
+    "column": "official_resources",
+    "value": "[{\"label\":\"Terraform documentation\",\"url\":\"https://developer.hashicorp.com/terraform/docs\"},{\"label\":\"OpenTofu documentation\",\"url\":\"https://opentofu.org/docs/\"},{\"label\":\"AWS Well-Architected Framework\",\"url\":\"https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html\"},{\"label\":\"Azure Well-Architected Framework\",\"url\":\"https://learn.microsoft.com/azure/well-architected/\"},{\"label\":\"Google Cloud Architecture Framework\",\"url\":\"https://cloud.google.com/architecture/framework\"}]"
+  },
+  {
+    "roadmap": "Roadmap AWS para cantera junior DevOps",
+    "module": "Cuenta AWS, Free Tier, seguridad inicial y control de costes",
+    "column": "deliverable_evidence",
+    "value": "[\"Captura de la alerta de presupuesto creada (sin datos personales)\",\"Captura de MFA activo en root (ocultando datos sensibles)\",\"Lista de comprobación de limpieza de recursos\"]"
+  },
+  {
+    "roadmap": "Roadmap AWS para cantera junior DevOps",
+    "module": "Cuenta AWS, Free Tier, seguridad inicial y control de costes",
+    "column": "importance",
+    "value": "Abrir una cuenta sin proteger el usuario root ni vigilar el consumo es la causa más habitual de sustos de facturación y de incidentes de seguridad. Este módulo fija los hábitos que se aplican en todos los laboratorios posteriores."
+  },
+  {
+    "roadmap": "Roadmap AWS para cantera junior DevOps",
+    "module": "Cuenta AWS, Free Tier, seguridad inicial y control de costes",
+    "column": "practical_activity",
+    "value": "[\"Crear la cuenta AWS (o usar la cuenta de laboratorio asignada) y revisar el plan activo en Billing\",\"Activar MFA en el usuario root\",\"Crear una alerta de presupuesto con aviso por correo\",\"Redactar una lista de comprobación de limpieza de recursos para usar al final de cada práctica\"]"
+  }
+]

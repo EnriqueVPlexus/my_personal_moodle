@@ -45,7 +45,7 @@
     {
       "position": 0,
       "title": "Principios de CI/CD y GitOps",
-      "level": "beginner",
+      "level": "intermediate",
       "duration": "1 semana",
       "duration_weeks": 1,
       "objective": "Explicar los principios de integración y entrega continuas y los cuatro principios de OpenGitOps, y distinguir entre despliegue por empuje (push) y por reconciliación (pull).",
@@ -125,7 +125,7 @@
     {
       "position": 1,
       "title": "Fundamentos de GitHub Actions",
-      "level": "beginner",
+      "level": "intermediate",
       "duration": "1 semana",
       "duration_weeks": 1,
       "objective": "Construir workflows básicos de GitHub Actions, comprendiendo eventos, jobs, steps, runners y contextos.",

@@ -12,7 +12,7 @@ hace coherentes los errores y las respuestas de `DELETE` roadmap y `PATCH` usuar
 la 3.1.0 documenta por completo el documento de `POST /api/roadmaps/import`;
 la 3.2.0 hace que `POST /api/users` devuelva `roadmap_access_ids` y corrige el doble
 `401`+`404` de las evidencias; la 3.3.0 hace que todo fallo inesperado responda un
-`500` JSON `{ error }`; la 3.4.0 sirve los quizzes por intento, con `attempt_id`; la 3.5.0 añade la exportación de los resultados de quiz del propio alumno (ver el [Historial](#historial-del-contrato)).
+`500` JSON `{ error }`; la 3.4.0 sirve los quizzes por intento, con `attempt_id`; la 3.5.0 añade la exportación de los resultados de quiz del propio alumno; la 4.0.0 deja de enviar la explicación de las preguntas antes de responder (ver el [Historial](#historial-del-contrato)).
 
 Si solo quieres consumir la API, lee la sección `API` de `README.md`.
 
@@ -272,6 +272,21 @@ contratos).
 | 3.3.0 | 2026-10-17 | Aditivo: todas las rutas documentan el `500` JSON `{ error: "Error interno del servidor." }` para fallos inesperados (antes, el `500` por defecto de Next, sin JSON). Ver [3.3.0](#330-2026-10-17). |
 | 3.4.0 | 2026-10-21 | Aditivo: los quizzes se sirven por intento (selección aleatoria del banco y opciones barajadas). `GET /api/quizzes/modules/{id}` devuelve `attempt_id`, `POST` acepta `attempt_id` opcional, lo devuelve y documenta el `409`. Los ids de pregunta de los quizzes con banco cambian de valor (opacos: recarga el cuestionario). Ver [3.4.0](#340-2026-10-21). |
 | 3.5.0 | 2026-10-26 | Aditivo: nueva ruta `GET /api/progress/quiz-attempts/export` (`format=json\|csv`) con los intentos de quiz del usuario autenticado, para enviarlos al mentor. Ver [3.5.0](#350-2026-10-26). |
+| 4.0.0 | 2027-01-01 | Corrección de seguridad: las preguntas públicas de los cuestionarios ya no incluyen `explanation`. Ver [4.0.0](#400-2027-01-01). |
+
+### 4.0.0 (2027-01-01)
+
+Versión **MAJOR** por la cláusula de [Correcciones de seguridad](#correcciones-de-seguridad).
+
+- Se quita `explanation` de las preguntas públicas: `quiz.questions[]` de
+  `GET /api/quizzes/modules/{id}` y de `GET /api/modules/{id}`, con y sin sesión.
+  La explicación solía revelar la respuesta antes de contestar (y, sin explicación
+  propia, era literalmente «La respuesta correcta es: X»).
+- Sin cambios: el `feedback` de `POST /api/quizzes/modules/{id}` sigue incluyendo
+  `explanation`, igual que el editor del banco (`.../bank`, admin y mentor asignado)
+  y la exportación de roadmaps (solo admin).
+- Qué hacer en un cliente: no leer `explanation` antes de enviar el intento; tomarla
+  del `feedback`.
 
 ### 3.5.0 (2026-10-26)
 

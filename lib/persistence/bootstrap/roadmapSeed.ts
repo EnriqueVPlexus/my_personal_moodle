@@ -286,6 +286,16 @@ const iaModuleLevels = [
   'intermediate', 'advanced', 'advanced', 'advanced', 'advanced', 'capstone'
 ]
 
+/**
+ * Level = the prior knowledge a module needs, measured from zero (not from the
+ * start of its roadmap), so levels compare across the whole catalog:
+ *  - beginner: no technical background beyond everyday computer use;
+ *  - intermediate: needs working knowledge of a base area the module does not
+ *    teach (Git, shell, containers, cloud, programming...);
+ *  - advanced: needs prior hands-on experience with the module's own subject,
+ *    or several of those areas combined;
+ *  - capstone: final project that integrates the roadmap.
+ */
 export const seedModuleLevels: Record<string, string[]> = {
   'Roadmap AWS para cantera junior DevOps': [
     'beginner', 'beginner', 'beginner', 'beginner', 'beginner', 'beginner',
@@ -295,7 +305,7 @@ export const seedModuleLevels: Record<string, string[]> = {
   'Roadmap desde 0 a DevOps Junior': [
     'beginner', 'beginner', 'beginner', 'beginner',
     'intermediate', 'intermediate', 'intermediate', 'intermediate',
-    'intermediate', 'intermediate', 'advanced', 'advanced'
+    'intermediate', 'intermediate', 'intermediate', 'advanced'
   ],
   'Microsoft Azure: fundamentos y servicios principales': [
     'beginner', 'beginner', 'beginner', 'beginner', 'beginner', 'beginner',
@@ -319,7 +329,7 @@ export const seedModuleLevels: Record<string, string[]> = {
     'advanced', 'advanced', 'capstone'
   ],
   'GitOps y CI/CD avanzado con GitHub Actions y Argo CD': [
-    'beginner', 'beginner', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
+    'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
     'intermediate', 'advanced', 'advanced', 'advanced', 'advanced', 'capstone'
   ],
   'FinOps para entornos AWS y cloud': [

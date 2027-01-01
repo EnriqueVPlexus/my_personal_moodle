@@ -524,7 +524,7 @@
         { "label": "Trivy documentation", "url": "https://trivy.dev/latest/docs/" }
       ],
       "support_videos": [
-        { "label": "Docker", "url": "https://www.youtube.com/@DockerIo" }
+        { "label": "Docker", "url": "https://www.youtube.com/@DockerInc" }
       ],
       "practical_activity": [
         "Revisar un Dockerfile de laboratorio para reducir superficie, evitar secretos y fijar entradas relevantes.",
@@ -577,7 +577,7 @@
         { "label": "Azure security best practices", "url": "https://learn.microsoft.com/azure/security/fundamentals/best-practices-and-patterns" }
       ],
       "support_videos": [
-        { "label": "Open Policy Agent community", "url": "https://www.youtube.com/@OpenPolicyAgent" }
+        { "label": "Open Policy Agent community", "url": "https://www.youtube.com/@openpolicyagent8458" }
       ],
       "practical_activity": [
         "Analizar configuraciones IaC de laboratorio y clasificar hallazgos por riesgo y exposición.",

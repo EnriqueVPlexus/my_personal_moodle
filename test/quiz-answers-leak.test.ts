@@ -18,7 +18,8 @@ const QUIZ_BANK = JSON.stringify([
   { question: '¿Capital de Francia?', answer: 'París', options: ['París', 'Roma'], explanation: 'Es París' },
   { question: '¿2 + 2?', answer: '4', options: ['3', '4', '5'], explanation: 'Suma' }
 ])
-const FORBIDDEN = ['quiz_bank', 'correct_option_index', '"answer"']
+// `explanation` and its texts: the explanation gives the answer away before the learner answers.
+const FORBIDDEN = ['quiz_bank', 'correct_option_index', '"answer"', 'explanation', 'Es París', 'Suma', 'La respuesta correcta']
 
 type Role = 'admin' | 'mentor' | 'unassigned_mentor' | 'user' | null
 const admin = { id: 1, email: 'admin@example.com', name: 'Admin', role: 'admin' as const }
@@ -206,6 +207,47 @@ describe('quiz attempt sessions never leak the stored snapshot', () => {
     const next = await call('../pages/api/quizzes/modules/[id]', { method: 'GET', query: { id: '3' } })
     expectNoAnswers(next, 200)
     expect(next.body.attempt_id).not.toBe(served.body.attempt_id)
+  })
+})
+
+describe('quiz explanations', () => {
+  it.each<Role>([null, 'user', 'mentor', 'admin'])('omits the explanation of generated and fallback bank questions for %s', async who => {
+    role = who
+    // Bank entries without an explanation get the "La respuesta correcta es: X" fallback.
+    await db.run('UPDATE modules SET quiz_bank = ? WHERE id = 3', [
+      JSON.stringify([{ question: '¿Capital de Italia?', answer: 'Roma', options: ['París', 'Roma'] }])
+    ])
+
+    const detail = await call('../pages/api/modules/[id]', { method: 'GET', query: { id: '3' } })
+    const quiz = await call('../pages/api/quizzes/modules/[id]', { method: 'GET', query: { id: '3' } })
+
+    for (const res of [detail, quiz]) {
+      expectNoAnswers(res, 200)
+      expect(res.body.quiz.questions).toHaveLength(1)
+    }
+  })
+
+  it('omits the explanation when an open session is served again', async () => {
+    role = 'user'
+    const first = await call('../pages/api/quizzes/modules/[id]', { method: 'GET', query: { id: '3' } })
+    const again = await call('../pages/api/quizzes/modules/[id]', { method: 'GET', query: { id: '3' } })
+
+    expect(again.body.attempt_id).toBe(first.body.attempt_id)
+    expectNoAnswers(again, 200)
+  })
+
+  it('returns the explanations in the feedback once the learner answers', async () => {
+    role = 'user'
+    const served = await call('../pages/api/quizzes/modules/[id]', { method: 'GET', query: { id: '3' } })
+    const answers = Object.fromEntries(served.body.quiz.questions.map((question: any) => [question.id, 0]))
+    const graded = await call('../pages/api/quizzes/modules/[id]', {
+      method: 'POST',
+      query: { id: '3' },
+      body: { attempt_id: served.body.attempt_id, answers }
+    })
+
+    expect(graded.statusCode).toBe(201)
+    expect(graded.body.feedback.map((item: any) => item.explanation).sort()).toEqual(['Es París', 'Suma'])
   })
 })
 

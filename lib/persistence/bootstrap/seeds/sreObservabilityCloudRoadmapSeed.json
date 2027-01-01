@@ -157,7 +157,7 @@
         { "label": "Google SRE Book: Addressing Cascading Failures", "url": "https://sre.google/sre-book/addressing-cascading-failures/" },
         { "label": "AWS Well-Architected: Reliability Pillar", "url": "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html" },
         { "label": "Azure Well-Architected: Reliability", "url": "https://learn.microsoft.com/azure/well-architected/reliability/" },
-        { "label": "Google Cloud Architecture Framework: Reliability", "url": "https://cloud.google.com/architecture/framework/reliability" }
+        { "label": "Google Cloud Well-Architected Framework: Reliability", "url": "https://docs.cloud.google.com/architecture/framework/reliability" }
       ],
       "support_videos": [
         { "label": "AWS Events: architecture and reliability", "url": "https://www.youtube.com/@AWSEventsChannel" }
@@ -530,7 +530,7 @@
         { "label": "Google SRE Book: Handling Overload", "url": "https://sre.google/sre-book/handling-overload/" },
         { "label": "AWS Well-Architected: Reliability Pillar", "url": "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html" },
         { "label": "Azure Well-Architected: Reliability testing", "url": "https://learn.microsoft.com/azure/well-architected/reliability/" },
-        { "label": "Google Cloud: Reliability architecture", "url": "https://cloud.google.com/architecture/framework/reliability" }
+        { "label": "Google Cloud: Reliability architecture", "url": "https://docs.cloud.google.com/architecture/framework/reliability" }
       ],
       "support_videos": [
         { "label": "Google Cloud Tech: reliability", "url": "https://www.youtube.com/@googlecloudtech" }
@@ -638,7 +638,7 @@
         { "label": "Prometheus documentation", "url": "https://prometheus.io/docs/" },
         { "label": "AWS Well-Architected Framework", "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html" },
         { "label": "Azure Well-Architected Framework", "url": "https://learn.microsoft.com/azure/well-architected/" },
-        { "label": "Google Cloud Architecture Framework", "url": "https://cloud.google.com/architecture/framework" }
+        { "label": "Google Cloud Well-Architected Framework", "url": "https://docs.cloud.google.com/architecture/framework" }
       ],
       "support_videos": [
         { "label": "OpenTelemetry: community talks", "url": "https://www.youtube.com/@otel-official" },

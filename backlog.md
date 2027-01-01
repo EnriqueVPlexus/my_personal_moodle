@@ -210,43 +210,76 @@ la lista con el resultado: los puntos siguientes reflejan lo que queda.
   1 o 2 y ocho roadmaps, 2; AWS tiene 5. Objetivo: 5 por módulo, con
   distractores plausibles. En la mayoría, la opción más larga suele ser la
   correcta (por ejemplo, 47 de 56 en AWS y 29 de 30 en Terraform).
-- [ ] **D2. Cuadrar duraciones.** IA suma 43 semanas y declara 6 meses. AWS y
+- [x] **D2. Cuadrar duraciones.** IA suma 43 semanas y declara 6 meses. AWS y
   DevOps no tienen texto de duración, y solo IA indica dedicación semanal.
   DevSecOps y SRE ya cuadran en el seed (las bases existentes lo reciben con
   la migración de A6).
-- [ ] **D3. Enlaces.** Los canales `@DockerIo` y `@OpenPolicyAgent` de YouTube dan
+  Resuelto: texto de duración en AWS, DevOps e IA (43 semanas, plan de 10
+  meses); el texto coincide con la suma en todos. La dedicación semanal sigue
+  solo en IA (no se ha inventado la de los demás).
+- [x] **D3. Enlaces.** Los canales `@DockerIo` y `@OpenPolicyAgent` de YouTube dan
   404 en DevSecOps (módulos 9 y 10); el de Terraform ya está corregido, con
   `@openpolicyagent8458`. Comprobar en un
   navegador 16 enlaces de Red Hat que redirigen a la portada (15 en Kubernetes
   y 1 en IA) y no pueden validarse de forma automática.
-- [ ] **D4. Unificar versiones en los ejemplos:** `actions/checkout` (v4, v6 y v7),
+  Resuelto: canales de YouTube y enlaces de Red Hat sustituidos por páginas de
+  la documentación 4.22, comprobadas por estado HTTP y título. Conviene que una
+  persona confirme en el navegador que cada una cubre lo que pide la lección.
+- [x] **D4. Unificar versiones en los ejemplos:** `actions/checkout` (v4, v6 y v7),
   Node.js 20, `required_version` con `use_lockfile`, exporter `otlp_http` y
   documentación de OKD 4.14 frente a OpenShift 4.22.
-- [ ] **D5. Quitar notas internas del material.** ddfb527 retiró parte. Queda
+  Resuelto: `actions/checkout@v7`, Node.js 24, `required_version >= 1.11` donde
+  se usa `use_lockfile`, `otlp_http` y documentación de OKD 4.22. Las imágenes de
+  los laboratorios Docker usan Node 24; `node:22-slim` queda solo en la
+  comparación de dos tags de AWS (`m09-l00`).
+- [x] **D5. Quitar notas internas del material.** ddfb527 retiró parte. Queda
   «devuelve 403 a clientes automáticos» en cuatro lecciones de Kubernetes
   (`m06-l00`, `m07-l00`, `m08-l00`, `m08-l02`) y la referencia `m03-l1` en GitOps
   (`m02-l07`).
-- [ ] **D6. Criterio común de niveles y referencias cruzadas.** El CI/CD básico es
+  Resuelto: retiradas las cuatro notas de Kubernetes y la referencia `m03-l1`.
+- [x] **D6. Criterio común de niveles y referencias cruzadas.** El CI/CD básico es
   avanzado en DevOps, intermedio en AWS y principiante en GitOps. Los roadmaps
   que se solapan no se enlazan entre sí.
-- [ ] **D7. Correcciones menores:** fechas vencidas en `.trivyignore`, historia de
+  Resuelto: criterio escrito (README_PROJECT.md), CI/CD básico intermedio en
+  los tres roadmaps y referencias cruzadas por título. El nivel del resto de
+  módulos no se ha vuelto a auditar.
+- [x] **D7. Correcciones menores:** fechas vencidas en `.trivyignore`, historia de
   ECMA-424, comando de Infracost, suscripción de azurerm, NAT Gateway regional,
   nombres antiguos (Azure AI Foundry,
   Google Cloud Architecture Framework), título truncado del roadmap de Azure,
   definición de escalabilidad en Azure y herramientas anunciadas en IA que no
   se enseñan.
-- [ ] **D8. Test de coherencia:** duraciones, opciones de quiz y campos vacíos en
-  todos los seeds, para que estos fallos no vuelvan a entrar.
+  Resuelto: fechas, ECMA-424, Infracost, azurerm, NAT Gateway regional, Google
+  Cloud Well-Architected Framework, escalabilidad en Azure y herramientas de IA.
+  Lo que afecta a títulos queda en D7b.
+- [ ] **D7b. Nombres en títulos.** El último título de «Introducción a Cloud
+  Computing» corta el nombre del roadmap de Azure, y una lección de IA sigue
+  llamándose «Azure AI Foundry / Azure OpenAI». Los títulos son claves: hace
+  falta una migración de renombrado como la de 0023.
 
-- [ ] **D9. Las explicaciones del quiz son públicas antes de responder.** La
+- [x] **D8. Test de coherencia:** duraciones, opciones de quiz y campos vacíos en
+  todos los seeds, para que estos fallos no vuelvan a entrar.
+  Resuelto: `test/seed-coherence.test.ts`. No exige 5 preguntas ni longitudes
+  equilibradas (D1); las semanas mínima y máxima del roadmap solo tienen que
+  contener la suma, porque ocho roadmaps publican un margen más amplio.
+
+- [x] **D9. Las explicaciones del quiz son públicas antes de responder.** La
   respuesta pública del quiz oculta el índice correcto, pero incluye
   `explanation`, que suele revelar la respuesta. Afecta a todos los roadmaps.
+  Resuelto: la API pública ya no envía `explanation` antes de responder
+  (contrato 4.0.0); sigue en el `feedback`, el editor y la exportación.
 
-- [ ] **D10. Alta en AWS.** El módulo 1 usa el registro clásico, con usuario root.
+- [x] **D10. Alta en AWS.** El módulo 1 usa el registro clásico, con usuario root.
   El registro nuevo de AWS no lo crea; hoy solo se avisa en una frase. Revisar
   el módulo para cubrir ambos.
-- [ ] **D11. Plan mensual de IA.** El mes 4 sigue pidiendo `LLMOps Starter Kit`
+  Resuelto: el módulo 1 cubre el registro clásico y el nuevo. No se ha probado
+  un alta real ni OIDC de GitHub con el registro nuevo. La actividad y la
+  evidencia del módulo y los pasos de facturación cubren ambos; el título de la
+  lección sobre MFA en root no cambia (es una clave).
+- [x] **D11. Plan mensual de IA.** El mes 4 sigue pidiendo `LLMOps Starter Kit`
   como entregable, aunque el proyecto final ya lo marca como opcional.
+  Resuelto: el plan mensual deja LLMOps Starter Kit como opcional. El módulo 7
+  conserva su propio proyecto con ese nombre.
 
 #### Bloque E. Ampliaciones de roadmaps existentes
 
