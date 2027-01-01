@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PostgresDb } from '../../lib/persistence/postgresDb'
 import { backfillLessonContent, type LessonContentSet } from '../../lib/persistence/bootstrap/lessonContentBackfill'
+import { hashLessonContent, type LessonContentHistory } from '../../lib/persistence/bootstrap/lessonContentHistory'
 
 /**
- * Bundled lesson content backfill against real Postgres: fills only empty
- * `lessons.content`, never overwrites edits, and stays correct when several
+ * Bundled lesson content backfill against real Postgres: fills empty
+ * `lessons.content`, updates untouched earlier bundled texts, never overwrites edits, and stays correct when several
  * independent pools (= processes) backfill at the same time under the
  * advisory lock. Requires TEST_DATABASE_URL/DATABASE_URL; skipped otherwise.
  */
@@ -61,5 +62,35 @@ describeIfPostgres('backfillLessonContent (real postgres)', () => {
     expect(rows.find(row => row.id === emptyLessonId)?.content).toBe('# Bundled')
     expect(rows.find(row => row.id === editedLessonId)?.content).toBe('Admin text')
     expect(await backfillLessonContent(db, sets)).toBe(0)
+  })
+
+  it('updates an earlier bundled text once, even with concurrent starts, and keeps admin edits', async () => {
+    const next: LessonContentSet[] = [{
+      roadmapTitle: `${marker}-roadmap`,
+      modules: { [`${marker}-module`]: { Empty: '# Corrected', Edited: 'Corrected (must not win)' } }
+    }]
+    const history: LessonContentHistory = {
+      [`${marker}-roadmap`]: {
+        [`${marker}-module`]: {
+          Empty: ['# Bundled', '# Corrected'].map(hashLessonContent),
+          Edited: ['Bundled (must not win)', 'Corrected (must not win)'].map(hashLessonContent)
+        }
+      }
+    }
+    await db.run('UPDATE lessons SET content = ? WHERE id = ?', ['# Bundled', emptyLessonId])
+    const racers = Array.from({ length: 4 }, () => {
+      const client = new PostgresDb(DATABASE_URL as string)
+      extraClients.push(client)
+      return client
+    })
+    const counts = await Promise.all(racers.map(client => backfillLessonContent(client, next, history)))
+    expect(counts.reduce((sum, count) => sum + count, 0)).toBe(1)
+
+    const rows = await db.all<{ id: number; content: string }>(
+      'SELECT id, content FROM lessons WHERE id IN (?, ?) ORDER BY id',
+      [emptyLessonId, editedLessonId]
+    )
+    expect(rows.find(row => row.id === emptyLessonId)?.content).toBe('# Corrected')
+    expect(rows.find(row => row.id === editedLessonId)?.content).toBe('Admin text')
   })
 })

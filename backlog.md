@@ -73,6 +73,192 @@ El detalle y los criterios de cada iniciativa están en las secciones
 funcionales de este backlog. Las preguntas de producto aún abiertas se
 recogerán antes de iniciar su implementación.
 
+### [ ] Auditoría de contenido de los roadmaps (2026-12-31)
+
+Estado: auditoría hecha; resueltos A1-A3, A5-A7 y B1-B4, resto pendiente.
+
+Alcance: los 11 roadmaps incluidos (134 módulos, 894 lecciones) en el repo y
+en la PostgreSQL local de desarrollo. La comparación BBDD/repo, la estructura
+de las lecciones y los enlaces se revisaron al completo. Los seeds se leyeron
+enteros; de las lecciones se leyó aproximadamente un tercio y el resto solo se
+revisó con búsquedas dirigidas. Salvo el ejemplo de Helm (B3), no se ejecutaron
+los laboratorios.
+
+Resultado: todas las lecciones tienen material y el texto de la BBDD coincide
+con el del repo. Hay metadatos incompletos en la BBDD, errores puntuales de
+contenido y huecos de temario.
+
+La auditoría se hizo sobre 042ddd9. El 2027-01-01 se integró `origin/develop`
+(5fbd497), con las correcciones de contenido 2a03de6 y ddfb527, y se contrastó
+la lista con el resultado: los puntos siguientes reflejan lo que queda.
+
+#### Bloque A. Base de datos y propagación de correcciones
+
+- [x] **A1. Propagar correcciones de lecciones a instalaciones existentes.**
+  Requisito previo de los bloques B, C y D: el backfill solo rellena lecciones
+  vacías y el seed no modifica roadmaps ya creados. Hace falta una migración o
+  un mecanismo que actualice una lección solo si conserva el texto incluido
+  anterior, sin pisar ediciones de un admin.
+  Resuelto: `backfillLessonContent` actualiza los textos cuyo hash figura en
+  `lessonContentHistory.json`, mantenido con `npm run content:history`.
+- [x] **A2. AWS y DevOps Junior sin metadatos en la BBDD.** Faltan categoría y
+  temas en ambos roadmaps, el nivel de 11 módulos de AWS y el de los 12 de
+  DevOps. Los filtros del catálogo no los encuentran. El seed sí los define.
+  Resuelto: la migración `0023_seed_metadata_sync` (y su equivalente al
+  arrancar en SQLite) rellena categoría, temas y niveles que estén vacíos.
+- [x] **A3. Cuestionarios ausentes en la BBDD.** Los 12 módulos de DevOps Junior
+  y el proyecto final de AWS tienen `quiz_bank` nulo y muestran preguntas
+  autogeneradas.
+  Resuelto: `0023_seed_metadata_sync` rellena los `quiz_bank` vacíos.
+- [ ] **A4. Decidir qué hacer con el roadmap antiguo `IA para DevOps`** (id 3):
+  11 módulos y ninguna lección. La migración 0003 lo conservó porque un usuario
+  tiene progreso en él. Opciones: trasladar ese progreso a la versión 2.0 y
+  borrarlo, u ocultarlo del catálogo.
+- [x] **A5. Diferencias menores en AWS, módulo `Fundamentos cloud`:** URL de una
+  lista de YouTube y redacción de la actividad práctica.
+  Resuelto: `0023_seed_metadata_sync` aplica los valores actuales del seed.
+- [x] **A6. Correcciones de seeds que no llegan a las BBDD existentes.** Las de
+  2a03de6 solo se aplican en instalaciones nuevas: enlaces caídos de
+  OpenTelemetry y Open Policy Agent, vídeos de Azure que no lo eran, cursos de
+  Udemy de IA, duraciones y semanas mínimas y máximas, erratas y el quiz del
+  proyecto final de IA, que en la BBDD es el de AWS. Incluye dos lecciones
+  renombradas: `Redacción de secretos y datos sensibles` (SRE) y
+  `Aprobaciones y separación de duties` (Terraform). Mientras no se renombren en
+  la BBDD conservan su material, pero no recibirán correcciones. Conviene
+  resolverlo junto con A2, A3 y A5.
+  Resuelto: `0023_seed_metadata_sync` actualiza las columnas que conservan un
+  valor publicado antes y renombra las dos lecciones sin cambiar su
+  identificador.
+- [x] **A7. Dos lecciones sin material en instalaciones nuevas.** 2a03de6 cambió
+  esos dos títulos en los seeds, pero no en el material, que se enlaza por
+  título.
+  Resuelto: material movido al título nuevo y test que exige material para
+  todas las lecciones de los seeds.
+
+#### Bloque B. Errores graves de contenido
+
+- [x] **B1. IA, módulos 0 y 3: las respuestas del quiz están a la vista.** El
+  campo de evaluación muestra las preguntas con sus respuestas. Corregir el
+  seed (o `normalizeQuizEvaluation`) y las filas existentes. Esas cuatro
+  preguntas tampoco tienen opciones ni explicación.
+  Resuelto: evaluación explícita sin respuestas y preguntas completas en el
+  seed; migración `0022_critical_module_content` para las bases existentes.
+- [x] **B2. AWS, módulo `AWS CLI`: riesgo de perder los créditos.** Se indica
+  activar IAM Identity Center sin avisar de que, en una cuenta independiente
+  del plan gratuito, crea una organización, pasa a plan de pago y los créditos
+  caducan. Proponer `aws login` como vía principal y revisar `m11-l04`.
+  Resuelto: lección reescrita con dos vías y aviso de facturación, y ajuste de
+  las demás lecciones de AWS que remitían a Identity Center.
+- [x] **B3. DevOps, lección `values.yaml` (`m08-l01`): el ejercicio falla.**
+  Sustituir todo el `values.yaml` generado por `helm create` rompe las
+  plantillas.
+  Resuelto: se editan solo las claves del ejemplo y se conserva el resto.
+- [x] **B4. DevSecOps, admisión con Kyverno (`m09-l05`, `m11-l05`): el control no
+  actúa.** Desde Kyverno 1.20 ya no se aplica `ClusterPolicy`. Migrar a
+  `ImageValidatingPolicy`.
+  Resuelto: ambas lecciones usan `ImageValidatingPolicy` y avisan del cambio.
+
+#### Bloque C. Errores de impacto medio
+
+- [ ] **C1. AWS:** los presupuestos incluyen los créditos y pueden no avisar
+  (`m01-l06`); la CLI y las identidades se usan antes de enseñarse (módulos 0 a
+  6); el proyecto final borra el repositorio ECR antes de usarlo y no da al rol
+  permisos de lectura (`m11-l01`, `m11-l02`, `m11-l04`).
+- [ ] **C2. Kubernetes/OpenShift:** `targetPort` de Route mal explicado y mal
+  usado (`m08-l03`, `m11-l03`); las NetworkPolicies del proyecto impiden el
+  tráfico interno y su prueba no demuestra el aislamiento (`m11-l01`); falta
+  avisar de la retirada de ingress-nginx (`m03-l02`, `m11-l03`).
+- [ ] **C3. DevOps:** la práctica de monitorización exige un clúster y las
+  lecciones usan Docker Compose, que tampoco se enseña antes (módulo 9).
+- [ ] **C4. DevSecOps:** una prueba negativa del proyecto da un falso OK
+  (`m11-l04`, `m11-l05`); serializaciones de SPDX incorrectas (`m05-l01`);
+  laboratorios con imágenes sin soporte. Alpine 3.20 ya pasó a 3.22 (con soporte
+  hasta mayo de 2027), pero queda 3.21 en el módulo 9 y el proyecto final, además
+  del módulo 4 de DevOps y el 9 de AWS. También `golang:1.24`: las versiones con
+  soporte son 1.26 y 1.27.
+- [ ] **C5. IA:** OWASP LLM Top 10 2025 en vez de la edición 2026 (módulos 3, 4,
+  9 y 10); modelos personalizados de Bedrock (`m05-l01`, `m05-l05`);
+  laboratorio de autoescalado no reproducible (`m07-l04`); el proyecto final
+  exige tres repositorios y la lección recomienda uno (`m10-l00`).
+- [ ] **C6. Azure:** las redes virtuales nuevas ya no tienen salida a Internet
+  implícita (`m04-l02`, incluida la respuesta 4).
+- [ ] **C7. Terraform/OpenTofu:** `const = true` ya permite variables en `source`
+  en ambas herramientas (`m06-l03`).
+- [ ] **C8. SRE:** se pide PromQL en el módulo 1 y se enseña en el 3 (`m01-l01`).
+
+#### Bloque D. Coherencia y mantenimiento
+
+- [ ] **D1. Ampliar los cuestionarios.** DevOps tiene 1 pregunta por módulo, IA
+  1 o 2 y ocho roadmaps, 2; AWS tiene 5. Objetivo: 5 por módulo, con
+  distractores plausibles. En la mayoría, la opción más larga suele ser la
+  correcta (por ejemplo, 47 de 56 en AWS y 29 de 30 en Terraform).
+- [ ] **D2. Cuadrar duraciones.** IA suma 43 semanas y declara 6 meses. AWS y
+  DevOps no tienen texto de duración, y solo IA indica dedicación semanal.
+  DevSecOps y SRE ya cuadran en el seed (las bases existentes lo reciben con
+  la migración de A6).
+- [ ] **D3. Enlaces.** Los canales `@DockerIo` y `@OpenPolicyAgent` de YouTube dan
+  404 en DevSecOps (módulos 9 y 10); el de Terraform ya está corregido, con
+  `@openpolicyagent8458`. Comprobar en un
+  navegador 16 enlaces de Red Hat que redirigen a la portada (15 en Kubernetes
+  y 1 en IA) y no pueden validarse de forma automática.
+- [ ] **D4. Unificar versiones en los ejemplos:** `actions/checkout` (v4, v6 y v7),
+  Node.js 20, `required_version` con `use_lockfile`, exporter `otlp_http` y
+  documentación de OKD 4.14 frente a OpenShift 4.22.
+- [ ] **D5. Quitar notas internas del material.** ddfb527 retiró parte. Queda
+  «devuelve 403 a clientes automáticos» en cuatro lecciones de Kubernetes
+  (`m06-l00`, `m07-l00`, `m08-l00`, `m08-l02`) y la referencia `m03-l1` en GitOps
+  (`m02-l07`).
+- [ ] **D6. Criterio común de niveles y referencias cruzadas.** El CI/CD básico es
+  avanzado en DevOps, intermedio en AWS y principiante en GitOps. Los roadmaps
+  que se solapan no se enlazan entre sí.
+- [ ] **D7. Correcciones menores:** fechas vencidas en `.trivyignore`, historia de
+  ECMA-424, comando de Infracost, suscripción de azurerm, NAT Gateway regional,
+  nombres antiguos (Azure AI Foundry,
+  Google Cloud Architecture Framework), título truncado del roadmap de Azure,
+  definición de escalabilidad en Azure y herramientas anunciadas en IA que no
+  se enseñan.
+- [ ] **D8. Test de coherencia:** duraciones, opciones de quiz y campos vacíos en
+  todos los seeds, para que estos fallos no vuelvan a entrar.
+
+- [ ] **D9. Las explicaciones del quiz son públicas antes de responder.** La
+  respuesta pública del quiz oculta el índice correcto, pero incluye
+  `explanation`, que suele revelar la respuesta. Afecta a todos los roadmaps.
+
+#### Bloque E. Ampliaciones de roadmaps existentes
+
+Por orden de prioridad:
+
+1. [ ] **AWS: alta disponibilidad y servicios de aplicación.** ALB y Auto
+   Scaling, RDS y DynamoDB, ECR y ECS/Fargate, Lambda. Hoy no hay módulo de
+   bases de datos, balanceo ni serverless.
+2. [ ] **DevOps: configuración y exposición en Kubernetes.** ConfigMap, Secret,
+   namespaces, probes e Ingress, más Docker Compose. Es el puente que falta
+   hacia Kubernetes y GitOps.
+3. [ ] **Kubernetes: migración de ingress-nginx a Gateway API** y diagnóstico con
+   `kubectl debug`.
+4. [ ] **IA: operación de modelos propios** (vLLM, batching, memoria de GPU,
+   cuantización) y patrón de AI gateway.
+5. [ ] **DevSecOps:** DAST y pruebas de API, respuesta a dependencias
+   comprometidas y Cyber Resilience Act.
+6. [ ] **Azure:** salida a Internet, balanceo de carga y Key Vault.
+7. [ ] **FinOps para cargas de IA.**
+8. [ ] **SRE:** monitorización sintética y experiencia real de usuario.
+
+#### Bloque F. Roadmaps nuevos propuestos
+
+1. [ ] **Fundamentos de Linux y redes** (prioridad alta): casi todos los
+   itinerarios lo dan por sabido y solo hay una semana de Linux en DevOps.
+2. [ ] **Kubernetes gestionado y contenedores en la nube** (EKS, AKS, GKE, ECS).
+3. [ ] **Python para automatización cloud y operaciones.**
+4. [ ] **Seguridad cloud operativa:** detección, auditoría y respuesta.
+5. [ ] **Desarrollo e IaC asistidos por IA.**
+6. [ ] **Consultoría técnica y comunicación con cliente.**
+7. [ ] **Google Cloud: fundamentos** (solo si hay demanda).
+
+Hecho cuando: los bloques A a D estén cerrados, las correcciones lleguen
+también a instalaciones existentes y se haya decidido qué ampliaciones de E y F
+se abordan.
+
 ### Despliegue y operación (sin fecha)
 
 El build de producción y la persistencia PostgreSQL están preparados a nivel
