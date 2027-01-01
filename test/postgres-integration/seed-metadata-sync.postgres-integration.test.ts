@@ -8,12 +8,14 @@ import { FileMigrationProvider, Migrator } from 'kysely/migration'
 import { bundledRoadmaps, buildSeedColumns, deriveModuleLessonTitles } from '../../lib/persistence/bootstrap/roadmapSeed'
 import { CRITICAL_MODULE_CONTENT_FIXES } from '../../lib/persistence/bootstrap/criticalModuleContentFix'
 import { COLUMN_FIXES, LESSON_RENAMES, ROADMAP_TAXONOMY, up } from '../../migrations/0023_seed_metadata_sync'
+import { FOLLOW_UP_FIXES, up as followUp } from '../../migrations/0024_seed_metadata_follow_up'
+import { previousValue } from '../seedFollowUpPrevious'
 
 /**
  * Migration 0023 against a real Postgres, in a throwaway schema: migrate to
  * 0022, plant every bundled roadmap in an older state (NULLs, old published
  * values, no category or topics, old lesson titles) plus one admin edit, then
- * run 0023 twice.
+ * run 0023 twice. Then 0024 must take the columns it owns to the current seed.
  */
 const DATABASE_URL = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL
 const describeIfPostgres = DATABASE_URL ? describe : describe.skip
@@ -47,10 +49,21 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
   const insert = async (table: string, values: Record<string, unknown>) =>
     (await db.insertInto(table).values(values).returning('id').executeTakeFirstOrThrow()).id as number
 
+  const followUpFix = (roadmap: string, module: string | undefined, column: string) =>
+    FOLLOW_UP_FIXES.find(item => item.roadmap === roadmap && item.module === module && item.column === column)
+
+  /** What 0023 leaves: the seed, except the columns 0024 changed afterwards. */
+  const after0023 = (roadmap: string, module: string, columns: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(columns).map(([column, value]) => {
+      const later = followUpFix(roadmap, module, column)
+      return [column, later ? previousValue(later) : value]
+    }))
+
   /** The value a column had before: a published one when the test knows it, else NULL. */
   function oldValue(roadmap: string, module: string | undefined, column: string, current: unknown) {
+    const later = followUpFix(roadmap, module, column)
     const fix = COLUMN_FIXES.find(item => item.roadmap === roadmap && item.module === module && item.column === column)
-    if (!fix || fix.to === null || fix.to === '[]') return current
+    if (!fix || fix.to === null || fix.to === '[]') return later ? previousValue(later) : current
     const known = CRITICAL_MODULE_CONTENT_FIXES.find(item => item.roadmap === roadmap && item.module === module && item.column === column)
     return known?.from ?? fix.from.find(value => typeof value === 'number') ?? null
   }
@@ -127,7 +140,8 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
       for (const seedModule of built.modules) {
         const row = after.modules.find(item => item.id === moduleIds.get(`${seed.title}/${seedModule.title}`))!
         const isEdited = seed.title === edited.roadmap && seedModule.title === edited.module
-        expect(row, seedModule.title).toMatchObject(isEdited ? { ...seedModule, objective: ADMIN_TEXT } : seedModule)
+        const expected = after0023(seed.title, seedModule.title, seedModule)
+        expect(row, seedModule.title).toMatchObject(isEdited ? { ...expected, objective: ADMIN_TEXT } : expected)
       }
     }
     for (const { roadmap, category, topics } of ROADMAP_TAXONOMY) {
@@ -141,6 +155,34 @@ describeIfPostgres('migration 0023: seed metadata sync (real postgres, throwaway
 
     info.mockClear()
     await up(db)
+    expect(await snapshot()).toEqual(after)
+    expect(info).not.toHaveBeenCalled()
+
+    info.mockRestore()
+    warn.mockRestore()
+  })
+
+  it('then 0024 brings its columns to the current seed, and is idempotent', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => { })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => { })
+
+    const { error, results } = await migrator().migrateTo('0024_seed_metadata_follow_up')
+    expect(error).toBeUndefined()
+    expect(results?.map(r => r.migrationName)).toEqual(['0024_seed_metadata_follow_up'])
+    expect(info).toHaveBeenCalledTimes(FOLLOW_UP_FIXES.length)
+    expect(warn).not.toHaveBeenCalled()
+
+    const after = await snapshot()
+    for (const { seed } of bundledRoadmaps) {
+      for (const seedModule of buildSeedColumns(seed).modules) {
+        const row = after.modules.find(item => item.id === moduleIds.get(`${seed.title}/${seedModule.title}`))!
+        const isEdited = seed.title === edited.roadmap && seedModule.title === edited.module
+        expect(row, seedModule.title).toMatchObject(isEdited ? { ...seedModule, objective: ADMIN_TEXT } : seedModule)
+      }
+    }
+
+    info.mockClear()
+    await followUp(db)
     expect(await snapshot()).toEqual(after)
     expect(info).not.toHaveBeenCalled()
 

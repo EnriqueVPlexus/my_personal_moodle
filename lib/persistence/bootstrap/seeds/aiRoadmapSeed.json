@@ -899,8 +899,8 @@
         {
           "type": "free",
           "provider": "OWASP Gen AI Security Project",
-          "title": "OWASP Top 10 for LLMs and Gen AI Apps",
-          "url": "https://genai.owasp.org/llm-top-10/",
+          "title": "OWASP Top 10 for LLM Applications 2026",
+          "url": "https://genai.owasp.org/top-10-for-llm-applications-2026/",
           "priority": "high"
         },
         {
@@ -953,7 +953,7 @@
       "portfolio_projects": [
         {
           "name": "AI Incident Copilot",
-          "description": "Copiloto SRE que analiza alertas, logs y eventos de Kubernetes/OpenShift, consulta runbooks por RAG y propone diagnóstico, mitigación y comunicación.",
+          "description": "Proyecto obligatorio. Copiloto SRE que analiza alertas, logs y eventos de Kubernetes/OpenShift, consulta runbooks por RAG y propone diagnóstico, mitigación y comunicación.",
           "must_include": [
             "FastAPI",
             "RAG",
@@ -967,7 +967,7 @@
         },
         {
           "name": "Runbook RAG Assistant",
-          "description": "Asistente RAG sobre documentación técnica con referencias, feedback, evaluación y trazabilidad.",
+          "description": "Proyecto opcional. Asistente RAG sobre documentación técnica con referencias, feedback, evaluación y trazabilidad.",
           "must_include": [
             "ingesta de documentos",
             "vector store",
@@ -978,7 +978,7 @@
         },
         {
           "name": "LLMOps Starter Kit",
-          "description": "Plantilla reutilizable para desplegar apps LLM con CI/CD, observabilidad, prompt management, seguridad y documentación.",
+          "description": "Proyecto opcional. Plantilla reutilizable para desplegar apps LLM con CI/CD, observabilidad, prompt management, seguridad y documentación.",
           "must_include": [
             "estructura limpia",
             "CI/CD",
@@ -1011,10 +1011,10 @@
         ]
       },
       "deliverables": [
-        "3 repositorios públicos o internos documentados.",
-        "1 artículo LinkedIn por proyecto.",
+        "1 repositorio público o interno documentado del proyecto obligatorio (AI Incident Copilot); los otros dos proyectos son opcionales y suman un repositorio cada uno.",
+        "1 artículo LinkedIn por proyecto completado.",
         "CV actualizado con bloque AI Platform / LLMOps.",
-        "Diagrama C4 o arquitectura por proyecto.",
+        "Diagrama C4 o arquitectura por proyecto completado.",
         "Demo grabada de 3-5 minutos."
       ]
     }
