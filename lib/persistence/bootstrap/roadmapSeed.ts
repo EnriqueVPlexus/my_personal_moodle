@@ -9,6 +9,7 @@ import terraformOpenTofuCloudEngineersRoadmapSeed from './seeds/terraformOpenTof
 import gitopsCicdAdvancedRoadmapSeed from './seeds/gitopsCicdAdvancedRoadmapSeed.json'
 import finopsAwsCloudRoadmapSeed from './seeds/finopsAwsCloudRoadmapSeed.json'
 import cloudComputingIntroRoadmapSeed from './seeds/cloudComputingIntroRoadmapSeed.json'
+import linuxNetworkingFundamentalsRoadmapSeed from './seeds/linuxNetworkingFundamentalsRoadmapSeed.json'
 import { DEFAULT_ROADMAP_VERSION, normalizePublishedAt, normalizeRoadmapVersion } from '../../domains/content/version'
 import { normalizeModuleLevel, parseDurationWeeks } from '../../domains/content/metadata'
 import { CATALOG_SEED_LOCK, withBootstrapLock } from './bootstrapLock'
@@ -154,7 +155,8 @@ export const bundledRoadmaps: BundledRoadmap[] = [
   { key: 'terraformOpenTofuCloudEngineers', seed: typedSeed(terraformOpenTofuCloudEngineersRoadmapSeed) },
   { key: 'gitopsCicdAdvanced', seed: typedSeed(gitopsCicdAdvancedRoadmapSeed) },
   { key: 'finopsAwsCloud', seed: typedSeed(finopsAwsCloudRoadmapSeed) },
-  { key: 'cloudComputingIntro', seed: typedSeed(cloudComputingIntroRoadmapSeed) }
+  { key: 'cloudComputingIntro', seed: typedSeed(cloudComputingIntroRoadmapSeed) },
+  { key: 'linuxNetworkingFundamentals', seed: typedSeed(linuxNetworkingFundamentalsRoadmapSeed) }
 ]
 
 const roadmapSeeds: RoadmapSeed[] = bundledRoadmaps.map(entry => entry.seed)
@@ -203,6 +205,10 @@ const seedMetadata: Record<string, { category: string; topics: string[] }> = {
   'Introducción a Cloud Computing': {
     category: 'Cloud y DevOps',
     topics: ['Cloud Computing', 'Cloud', 'AWS', 'Microsoft Azure', 'Google Cloud', 'Arquitectura cloud', 'Seguridad', 'Gestión de costes']
+  },
+  'Fundamentos de Linux y redes': {
+    category: 'Cloud y DevOps',
+    topics: ['Linux', 'Terminal', 'Bash', 'Redes', 'TCP/IP', 'DNS', 'HTTP y TLS', 'SSH', 'Cortafuegos', 'Diagnóstico']
   }
 }
 
@@ -270,6 +276,11 @@ export const seedModuleLevels: Record<string, string[]> = {
   'Introducción a Cloud Computing': [
     'beginner', 'beginner', 'beginner', 'beginner', 'beginner', 'beginner',
     'beginner', 'beginner', 'intermediate', 'intermediate', 'intermediate', 'capstone'
+  ],
+  'Fundamentos de Linux y redes': [
+    'beginner', 'beginner', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
+    'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate', 'intermediate',
+    'capstone'
   ]
 }
 

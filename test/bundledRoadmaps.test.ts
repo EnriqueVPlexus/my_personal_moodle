@@ -3,6 +3,8 @@ import os from 'os'
 import path from 'path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { openSqliteDb } from '../lib/persistence'
+import { backfillLessonContent } from '../lib/persistence/bootstrap/lessonContentBackfill'
+import { syncBundledSeedMetadata } from '../lib/persistence/bootstrap/seedMetadataSync'
 import { bundledRoadmaps, ensureBundledRoadmaps } from '../lib/persistence/bootstrap/roadmapSeed'
 import type { DatabaseClient } from '../lib/persistence/database'
 
@@ -32,7 +34,8 @@ describe('ensureBundledRoadmaps', () => {
     expect(new Set(bundledRoadmaps.map(entry => entry.seed.title)).size).toBe(bundledRoadmaps.length)
     expect(bundledRoadmaps.map(entry => entry.key)).toEqual([
       'aws', 'ai', 'devops', 'azure', 'kubernetesPlatform',
-      'devsecopsSupplyChain', 'sreObservabilityCloud', 'terraformOpenTofuCloudEngineers', 'gitopsCicdAdvanced', 'finopsAwsCloud', 'cloudComputingIntro'
+      'devsecopsSupplyChain', 'sreObservabilityCloud', 'terraformOpenTofuCloudEngineers', 'gitopsCicdAdvanced', 'finopsAwsCloud', 'cloudComputingIntro',
+      'linuxNetworkingFundamentals'
     ])
   })
 
@@ -40,9 +43,9 @@ describe('ensureBundledRoadmaps', () => {
     const { db } = await setupDb()
     const result = await ensureBundledRoadmaps(db)
 
-    expect(result.added).toHaveLength(11)
-    expect(await count(db, 'roadmaps')).toBe(11)
-    expect(await trackedKeys(db)).toHaveLength(11)
+    expect(result.added).toHaveLength(12)
+    expect(await count(db, 'roadmaps')).toBe(12)
+    expect(await trackedKeys(db)).toHaveLength(12)
     expect(await count(db, 'audit_logs')).toBe(0)
     expect(await count(db, 'user_roadmap_access')).toBe(0)
   })
@@ -54,7 +57,7 @@ describe('ensureBundledRoadmaps', () => {
     const second = await ensureBundledRoadmaps(db)
 
     expect(second).toEqual({ added: [], adopted: [], skipped: [] })
-    expect(await count(db, 'roadmaps')).toBe(11)
+    expect(await count(db, 'roadmaps')).toBe(12)
     expect(await count(db, 'modules')).toBe(modules)
   })
 
@@ -68,9 +71,9 @@ describe('ensureBundledRoadmaps', () => {
     const result = await ensureBundledRoadmaps(db)
 
     expect(result.adopted.sort()).toEqual(['ai', 'aws', 'devops'])
-    expect(result.added).toHaveLength(8)
-    expect(await count(db, 'roadmaps')).toBe(11)
-    expect(await trackedKeys(db)).toHaveLength(11)
+    expect(result.added).toHaveLength(9)
+    expect(await count(db, 'roadmaps')).toBe(12)
+    expect(await trackedKeys(db)).toHaveLength(12)
     // Adopted roadmaps are not modified by the seed.
     expect(await count(db, `modules WHERE roadmap_id IN (SELECT id FROM roadmaps WHERE version = 'v9.9.9')`)).toBe(0)
     const aws = await db.get("SELECT description, version FROM roadmaps WHERE LOWER(TRIM(title)) = ?", [titleOf('aws').toLowerCase()])
@@ -80,10 +83,42 @@ describe('ensureBundledRoadmaps', () => {
     const azure = await db.get('SELECT id FROM roadmaps WHERE title = ?', [titleOf('azure')])
     expect(await count(db, `modules WHERE roadmap_id = ${azure.id}`)).toBeGreaterThan(0)
     const audit = await db.all<{ action: string; actor_user_id: number | null }>('SELECT action, actor_user_id FROM audit_logs')
-    expect(audit).toHaveLength(8)
+    expect(audit).toHaveLength(9)
     expect(audit.every(row => row.action === 'roadmap.seed_added' && row.actor_user_id === null)).toBe(true)
     // No student access is granted to the new roadmaps.
     expect(await count(db, 'user_roadmap_access')).toBe(0)
+  })
+
+  it('adds only Linux and networking, with its lesson text, to an install that has the previous eleven', async () => {
+    const { db } = await setupDb()
+    vi.spyOn(console, 'info').mockImplementation(() => {})
+    const previous = bundledRoadmaps.filter(entry => entry.key !== 'linuxNetworkingFundamentals')
+    expect(previous).toHaveLength(11)
+    await ensureBundledRoadmaps(db, previous)
+    await backfillLessonContent(db)
+    const tables = ['roadmaps', 'modules', 'lessons', 'roadmap_topics', 'bundled_roadmap_seeds']
+    const snapshot = async () => Promise.all(tables.map(table => db.all(`SELECT * FROM ${table} ORDER BY rowid`)))
+    const before = await snapshot()
+
+    // The same steps a start runs on an existing SQLite database.
+    await syncBundledSeedMetadata(db)
+    const result = await ensureBundledRoadmaps(db)
+    await backfillLessonContent(db)
+
+    expect(result).toEqual({ added: ['linuxNetworkingFundamentals'], adopted: [], skipped: [] })
+    const after = await snapshot()
+    after.forEach((rows, index) => {
+      expect(rows.slice(0, before[index].length), tables[index]).toEqual(before[index])
+    })
+
+    const roadmap = await db.get('SELECT id FROM roadmaps WHERE title = ?', [titleOf('linuxNetworkingFundamentals')])
+    expect(await count(db, 'roadmaps')).toBe(12)
+    expect(await count(db, 'modules') - before[1].length).toBe(13)
+    expect(await count(db, 'lessons') - before[2].length).toBe(79)
+    expect(await count(db, `modules WHERE roadmap_id = ${roadmap.id}`)).toBe(13)
+    const ownLessons = `lessons WHERE module_id IN (SELECT id FROM modules WHERE roadmap_id = ${roadmap.id})`
+    expect(await count(db, ownLessons)).toBe(79)
+    expect(await count(db, `${ownLessons} AND TRIM(COALESCE(content, '')) <> ''`)).toBe(79)
   })
 
   it('does not recreate a tracked roadmap that an admin deleted', async () => {
@@ -94,7 +129,7 @@ describe('ensureBundledRoadmaps', () => {
     const result = await ensureBundledRoadmaps(db)
 
     expect(result).toEqual({ added: [], adopted: [], skipped: [] })
-    expect(await count(db, 'roadmaps')).toBe(10)
+    expect(await count(db, 'roadmaps')).toBe(11)
     expect(await trackedKeys(db)).toContain('azure')
   })
 
@@ -105,7 +140,7 @@ describe('ensureBundledRoadmaps', () => {
 
     await ensureBundledRoadmaps(db)
 
-    expect(await count(db, 'roadmaps')).toBe(11)
+    expect(await count(db, 'roadmaps')).toBe(12)
     expect(await db.get('SELECT id FROM roadmaps WHERE title = ?', [titleOf('azure')])).toBeUndefined()
   })
 
@@ -121,7 +156,7 @@ describe('ensureBundledRoadmaps', () => {
     const result = await ensureBundledRoadmaps(db)
 
     expect(result.skipped).toEqual(['azure'])
-    expect(result.added).toHaveLength(9)
+    expect(result.added).toHaveLength(10)
     expect(await db.get('SELECT id FROM roadmaps WHERE title = ?', [titleOf('azure')])).toBeUndefined()
     expect(await trackedKeys(db)).toContain('azure')
   })
@@ -133,9 +168,9 @@ describe('ensureBundledRoadmaps', () => {
 
     const results = await Promise.all([db, ...others].map(client => ensureBundledRoadmaps(client)))
 
-    expect(results.reduce((sum, r) => sum + r.added.length, 0)).toBe(11)
-    expect(await count(db, 'roadmaps')).toBe(11)
-    expect(await trackedKeys(db)).toHaveLength(11)
+    expect(results.reduce((sum, r) => sum + r.added.length, 0)).toBe(12)
+    expect(await count(db, 'roadmaps')).toBe(12)
+    expect(await trackedKeys(db)).toHaveLength(12)
     expect(await db.all('SELECT title FROM roadmaps GROUP BY title HAVING COUNT(*) > 1')).toEqual([])
   })
 })

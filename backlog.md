@@ -334,8 +334,11 @@ Las bases de datos existentes reciben estos cambios con la migración
 
 #### Bloque F. Roadmaps nuevos propuestos
 
-1. [ ] **Fundamentos de Linux y redes** (prioridad alta): casi todos los
+1. [x] **Fundamentos de Linux y redes** (prioridad alta): casi todos los
    itinerarios lo dan por sabido y solo hay una semana de Linux en DevOps.
+   Resuelto: roadmap de 13 módulos, 79 lecciones y 14 semanas, con prácticas en
+   una máquina virtual Ubuntu propia; llega a las bases existentes al arrancar,
+   sin migración.
 2. [ ] **Kubernetes gestionado y contenedores en la nube** (EKS, AKS, GKE, ECS).
 3. [ ] **Python para automatización cloud y operaciones.**
 4. [ ] **Seguridad cloud operativa:** detección, auditoría y respuesta.
